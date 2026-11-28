@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="守夜人桌遊社個人小屋與造型商店互動預覽。">
+  <title>管理員測試專區｜守夜人桌遊社</title>
+  <link rel="icon" href="../../assets/img/favicon.png">
+  <link rel="stylesheet" href="./member-space.css">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="./access-policy.js" defer></script>
+  <script src="./admin-gate.js" defer></script>
+</head>
+<body>
+  <section id="access-gate" class="access-gate" aria-labelledby="gate-title"><div class="gate-card"><span class="brand-mark" aria-hidden="true">☾</span><p class="eyebrow">NIGHT WATCH · ADMIN LAB</p><h1 id="gate-title">管理員測試專區</h1><p id="gate-message" role="status">正在確認 Firebase 登入身分…</p><form id="lab-login" hidden><label for="lab-email">管理員 Email</label><input id="lab-email" type="email" autocomplete="username" required><label for="lab-password">密碼</label><input id="lab-password" type="password" autocomplete="current-password" required><button class="button primary" type="submit" id="lab-login-button">登入測試專區</button><p class="small-note">沿用網站的 Firebase 帳號，不會建立新帳號。密碼直接交由 Firebase 驗證。</p></form><a href="https://itribgc.github.io/" class="gate-back">返回社團網站</a></div></section>
+  <div id="member-lab" hidden>
+  <div class="preview-note"><span class="preview-tag">管理員測試</span><span>僅使用獨立示範資料；餘額與價格供體驗，正式獎勵數字尚未設定。</span><button type="button" id="reset-demo">重設體驗</button><button type="button" id="lab-signout">登出測試</button></div>
+  <header class="site-header">
+    <a href="#home" class="brand" aria-label="守夜人桌遊社個人小屋"><span class="brand-mark" aria-hidden="true">☾</span><span>守夜人<span class="brand-sub">桌遊社 · NIGHT WATCH</span></span></a>
+    <nav aria-label="個人專區"><a href="#home" data-nav="home">個人小屋</a><a href="#shop" data-nav="shop">造型商店</a><a href="#wardrobe" data-nav="wardrobe">我的衣櫃</a></nav>
+    <div class="header-account"><span class="coin-balance" aria-label="示範守夜幣餘額"><span aria-hidden="true">◈</span><span id="header-balance">120</span><small>守夜幣</small></span><span class="account-avatar" id="account-avatar" aria-hidden="true"></span></div>
+  </header>
+  <main id="main-content" class="app-shell">
+    <div class="page-heading"><div><p class="eyebrow" id="page-eyebrow">THE NIGHT IS YOURS</p><h1 id="page-title" tabindex="-1">我的個人小屋</h1><p id="page-subtitle">把每一次相聚，收進屬於你的角落。</p></div><div id="heading-actions"></div></div>
+    <div id="app-content"></div>
+  </main>
+  <footer class="site-footer"><span>BEYOND THE BOARD, WE FIND EACH OTHER.</span><span>守夜人桌遊社 · 個人專區概念預覽</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="purchase-dialog" aria-labelledby="purchase-title"><form method="dialog" class="modal-content"><button class="modal-close" value="cancel" aria-label="關閉購買視窗">×</button><p class="eyebrow">A LITTLE SOMETHING FOR YOU</p><h2 id="purchase-title">兌換造型</h2><div id="purchase-detail"></div><p class="small-note">此為示範購買，不會扣除正式社員的守夜幣。</p><div class="modal-actions"><button class="button secondary" value="cancel">再想一下</button><button class="button primary" id="confirm-purchase" value="confirm">確認兌換</button></div></form></dialog>
+  <dialog id="edit-dialog" aria-labelledby="edit-title"><form id="edit-form" class="modal-content"><button type="button" class="modal-close" data-close-dialog="edit-dialog" aria-label="關閉編輯視窗">×</button><p class="eyebrow">MAKE YOURSELF AT HOME</p><h2 id="edit-title">編輯我的小屋</h2><label for="profile-name">社員名稱</label><input id="profile-name" name="name" maxlength="20" minlength="2" required autocomplete="nickname"><label for="profile-bio">關於我</label><textarea id="profile-bio" name="bio" maxlength="160" rows="4"></textarea><label for="profile-game">最愛的桌遊</label><input id="profile-game" name="game" maxlength="30"><p class="small-note">只會更新這個瀏覽器的示範個人資料。</p><p id="edit-error" role="alert" class="form-error"></p><div class="modal-actions"><button class="button secondary" type="button" data-close-dialog="edit-dialog">取消</button><button class="button primary" type="submit">儲存小屋</button></div></form></dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title"><form method="dialog" class="modal-content"><h2 id="reset-title">重新開始體驗？</h2><p>清除這個預覽的購買與外觀設定，恢復示範餘額。正式社員資料不受影響。</p><div class="modal-actions"><button class="button secondary" value="cancel">保留目前設定</button><button class="button primary" value="confirm">重設體驗</button></div></form></dialog>
+  </div>
+  <noscript><p class="no-script">請啟用 JavaScript。未驗證管理員身分前不會啟用測試功能。</p></noscript>
+</body>
+</html>

@@ -263,6 +263,8 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - functions
+  - scripts
+  - tests
 
 include:
   - _routes.json
