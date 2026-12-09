@@ -52,8 +52,9 @@
 #meeting-app .table-pick:focus-visible::after{outline:3px solid #67afea}
 #meeting-app .chair,#meeting-app .chair:disabled{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.25rem;border:0;background:transparent;color:inherit;opacity:1;padding:.25rem;min-width:54px}
 #meeting-app .upper .chair{flex-direction:column-reverse}
-#meeting-app .seat-icon{width:54px;height:54px;box-sizing:border-box;padding-top:3px;border-radius:8px;background:white url('./chair.png') center/contain no-repeat;color:#101519;text-align:center;font:700 16px/1.4 sans-serif}
-#meeting-app .chair:disabled .seat-icon{background-color:#bcc5ca;background-blend-mode:multiply}
-#meeting-app .chair.mine .seat-icon{background-color:#84c5ff;outline:2px solid #358cdb}
+#meeting-app .seat-icon{--seat-fill:#000;display:block;width:54px;height:54px;filter:drop-shadow(0 0 1px white)}
+#meeting-app .seat-icon text{fill:white;font:700 300px sans-serif}
+#meeting-app .chair.mine .seat-icon{--seat-fill:#1765ae}
+#meeting-app .chair.occupied .seat-icon{--seat-fill:#b32435}
 #meeting-app .seat-caption{line-height:1.25;text-align:center}
 #meeting-app .seat-table .table-pick{position:static}

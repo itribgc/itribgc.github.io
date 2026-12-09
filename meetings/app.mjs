@@ -25,13 +25,24 @@ function status(m){
 }
 function chair(m,t,n){
  const state=availability(m,t,n,actor);
- const name=m.roster[occupant(m,t.id,n)]||'';
- return `<button class="chair ${state==='我的'?'mine':''}" data-seat="${n}" data-table="${esc(t.id)}" ${state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}"><span class="seat-icon">${n}</span><span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
+ const uid=occupant(m,t.id,n);
+ const name=m.roster[uid]||'';
+ const style=uid?(uid===actor?'mine':'occupied'):'';
+ const icon=`<svg class="seat-icon" aria-hidden="true" viewBox="0 0 1254 1254">
+  <path fill="var(--seat-fill)" d="M496 66 H755 Q848 66 869 174 L887 422 Q890 549 769 551 H484 Q360 550 364 422 L382 180 Q390 66 496 66 Z M422 620 Q337 618 334 693 Q334 760 427 760 H823 Q922 760 918 697 Q918 624 834 625 Z"/>
+  <image href="/meetings/chair.png" width="1254" height="1254" filter="url(#chair-ink)"/>
+  <text x="627" y="321" text-anchor="middle" dominant-baseline="central">${n}</text>
+ </svg>`;
+ return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
 }
 const picture=t=>t.image?.startsWith('data:image/jpeg;base64,')?`<img class="table-image" loading="lazy" alt="${esc(t.name)}桌遊圖片" src="${esc(t.image)}">`:'';
 function board(m){
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
- return `<details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map(t=>`<section><h3>${esc(t.name)}</h3><strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p></section>`).join('')||'尚未新增桌次'}</details>
+ return `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+ <filter id="chair-ink" color-interpolation-filters="sRGB">
+ <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
+ <feComposite in2="SourceGraphic" operator="in"/>
+ </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map(t=>`<section><h3>${esc(t.name)}</h3><strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p></section>`).join('')||'尚未新增桌次'}</details>
  ${seatOnly?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(memberOptions(m),actor)+'</select></label>'}
  <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map(t=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
