@@ -1,3 +1,8 @@
+export function clearArchivedImages(meeting) {
+  if (meeting.status !== '已結束') throw Error('請先結束例會，再清理桌圖。');
+  for (const table of meeting.tables) delete table.image;
+}
+
 export function gameText(table) {
   return table.games.map(game => [game.name, game.difficulty].filter(Boolean).join(' ')).join(' ＋ ');
 }

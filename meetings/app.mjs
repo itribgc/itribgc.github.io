@@ -1,7 +1,7 @@
 import {states,seats,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs';
 import {localStore,firestoreStore} from './store.mjs';
 import {CLOUD_PILOT} from './config.mjs';
-import {gameText,description,thumbnail,checkMeetingSize} from './table-info.mjs';
+import {gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=v=>new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
@@ -84,6 +84,7 @@ function render(){
  ${list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有例會紀錄。</p>'}</div>
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>選位截止　${stamp(m.closes)}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):''}
+ ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
 }
@@ -128,6 +129,16 @@ root.onclick=async e=>{
  const m=meeting(),action=b.dataset.action;
  try{
   if(action==='csv'){csv(m);return;}
+  if(action==='clear-images'){
+   const count=m.tables.filter(t=>t.image).length;
+   if(!confirm(`確定永久刪除「${m.name}」的 ${count} 張桌圖？清理後無法復原，桌遊簡介與選位名單會保留。`))return;
+   await update(m.id,old=>{
+    if(old.rev!==m.rev)throw Error('例會資料已變更，請重新確認後再清理。');
+    clearArchivedImages(old);
+    return old;
+   },'已刪除本屆桌圖');
+   return;
+  }
   if(action==='new'||action==='copy'){
    const name=prompt('例會名稱',action==='copy'?m.name+'（新草稿）':'');if(!name?.trim())return;
    const next=blank(name.trim());
