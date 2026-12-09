@@ -35,9 +35,9 @@ export function saveTable(m,t){
  const old=m.tables.find(v=>v.id===t.id);
  if(t.host&&!Object.hasOwn(m.roster,t.host))throw Error('桌長須在本屆名單');
  const valid=n=>seats(t).includes(n)&&Number(n)<=t.capacity;
- for(const n of [...t.locked,...Object.keys(t.holds)])if(!valid(n))throw Error('鎖位或保留位超出容量');
- for(const [n,u] of Object.entries(t.holds))if(!Object.hasOwn(m.roster,u)||t.locked.includes(n))throw Error('請確認保留對象與鎖位');
- if(t.host&&(t.locked.includes('1')||t.holds['1']))throw Error('第 1 席為桌長席');
+ for(const n of [...t.locked,...Object.keys(t.holds)])if(!valid(n))throw Error('鎖定或保留的席號超出容量。請填入 1 到本桌人數上限之間的席號。');
+ for(const [n,u] of Object.entries(t.holds))if(!Object.hasOwn(m.roster,u)||t.locked.includes(n))throw Error('請使用本屆名單中的代號，並從鎖定席號移除要指定保留的席號。');
+ if(t.host&&(t.locked.includes('1')||t.holds['1']))throw Error('第 1 席已配給桌長，請移除第 1 席的鎖定或指定保留。');
  for(const [u,p] of Object.entries(m.places)){
   if(p.table!==t.id || (u===old?.host && u!==t.host))continue;
   if(!valid(p.seat)||t.locked.includes(p.seat)||(t.holds[p.seat]&&t.holds[p.seat]!==u))throw Error('座位 '+p.seat+' 已有人，請先調位');

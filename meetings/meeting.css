@@ -15,3 +15,30 @@
 #meeting-app summary{cursor:pointer;padding:.5rem}
 #meeting-msg{position:sticky;bottom:1rem;background:#163a40;color:white;padding:.5rem;border-radius:.4rem}
 #meeting-msg:empty{display:none}
+#meeting-app .panel{border:1px solid var(--line);border-radius:12px;margin:1rem 0;padding:1rem;min-width:0;overflow-wrap:anywhere}
+#meeting-app .panel h2,#meeting-app .panel h3{margin:.1rem 0 .8rem}
+#meeting-app .toolbar,#meeting-app form:not(:has(fieldset)),#meeting-app fieldset{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.85rem;align-items:end
+}
+#meeting-app .toolbar{margin:1rem 0}
+#meeting-app label{display:grid;min-width:0;margin:0;gap:.3rem}
+#meeting-app input:not([type=checkbox]),#meeting-app select,#meeting-app textarea,#meeting-app form button,#meeting-app .toolbar button{
+ width:100%;min-width:0;min-height:46px;margin:0;box-sizing:border-box
+}
+#meeting-app textarea{resize:vertical;min-height:6rem}
+#meeting-app .wide,#meeting-app .form-error{grid-column:1/-1}
+#meeting-app .checks,#meeting-app label.check{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+#meeting-app .checks{gap:.6rem 1.5rem}
+#meeting-app label.check{min-height:46px}
+#meeting-app .check input{width:1.15rem;height:1.15rem;margin:0}
+#meeting-app .panel details+details,#meeting-app #table-guide section{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.5rem}
+#meeting-app summary{min-height:44px;box-sizing:border-box}
+#meeting-app .chair{max-width:9rem;overflow-wrap:anywhere}
+#meeting-app .chair strong{display:block}
+#meeting-app .table-image{display:block;width:auto;max-width:100%;height:auto;max-height:12rem;margin:.4rem auto;object-fit:contain;border-radius:.4rem}
+#meeting-app .intro{white-space:pre-line}
+#meeting-app .form-error{color:#86182a;background:#fff0f1;border-left:4px solid #a41f35;border-radius:.35rem;padding:.6rem .8rem;font-weight:600}
+@media(max-width:600px){
+ #meeting-app .toolbar,#meeting-app form:not(:has(fieldset)),#meeting-app fieldset{grid-template-columns:minmax(0,1fr)}
+ #meeting-app .panel,#meeting-app fieldset{padding:.8rem}
+}
