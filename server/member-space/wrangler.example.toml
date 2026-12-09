@@ -1,0 +1,15 @@
+name = "nightwatch-member-economy"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "itribgc-0"
+ADMIN_UID = "oZ47YsZDQSdXPgu5igBFk7L3Rrf2"
+ALLOWED_ORIGINS = "https://itribgc.github.io,http://127.0.0.1:8768"
+ENABLE_OPENING_CREDIT = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nightwatch-member-economy"
+database_id = "REPLACE_WITH_FREE_D1_DATABASE_ID"

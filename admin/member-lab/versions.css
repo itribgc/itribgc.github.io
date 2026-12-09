@@ -1,0 +1,7 @@
+.lab-versions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(20px,calc((100% - 1320px)/2));background:#122b30;color:#f3f6f1;border-bottom:1px solid #49656a;font-family:system-ui,sans-serif}
+.lab-versions>span{font-size:13px;color:#c3d6d2;margin-right:6px}
+.lab-versions a{display:block;padding:9px 15px;border:1px solid #718b8b;border-radius:7px;color:#e4efeb;text-decoration:none;font-size:14px;line-height:1.5}
+.lab-versions a[aria-current=page]{background:#f2e7cc;color:#17363a;border-color:#f2e7cc;font-weight:700}
+.lab-versions a:hover{background:#35575c;color:#fff}
+.lab-versions a:focus-visible{outline:3px solid #e2ba70;outline-offset:3px}
+@media(max-width:480px){.lab-versions{gap:8px;padding:12px 16px}.lab-versions>span{width:100%}.lab-versions a{flex:1;text-align:center;padding:9px 10px}}

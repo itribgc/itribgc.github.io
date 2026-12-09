@@ -17,7 +17,7 @@
       const title = document.createElement("strong");
       title.textContent = "管理員限定測試：個人小屋與造型商店";
       const description = document.createElement("p");
-      description.textContent = "先體驗小屋、試穿與換裝。使用獨立示範資料，不會發放或扣除正式守夜幣。";
+      description.textContent = "進入後可切換「原版體驗」與「新版紙娃娃」。原版保留示範購買；新版可試穿，正式錢包尚未連接。";
       const link = document.createElement("a");
       link.href = "/admin/member-lab/";
       link.textContent = "進入小屋測試專區";

@@ -12,10 +12,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
   <script src="./access-policy.js" defer></script>
   <script src="./admin-gate.js" defer></script>
-</head>
+<link rel="stylesheet" href="./versions.css"></head>
 <body>
   <section id="access-gate" class="access-gate" aria-labelledby="gate-title"><div class="gate-card"><span class="brand-mark" aria-hidden="true">☾</span><p class="eyebrow">NIGHT WATCH · ADMIN LAB</p><h1 id="gate-title">管理員測試專區</h1><p id="gate-message" role="status">正在確認 Firebase 登入身分…</p><form id="lab-login" hidden><label for="lab-email">管理員 Email</label><input id="lab-email" type="email" autocomplete="username" required><label for="lab-password">密碼</label><input id="lab-password" type="password" autocomplete="current-password" required><button class="button primary" type="submit" id="lab-login-button">登入測試專區</button><p class="small-note">沿用網站的 Firebase 帳號，不會建立新帳號。密碼直接交由 Firebase 驗證。</p></form><a href="https://itribgc.github.io/" class="gate-back">返回社團網站</a></div></section>
-  <div id="member-lab" hidden>
+  <div id="member-lab" hidden><nav class="lab-versions" aria-label="管理員測試版本"><span>管理員測試專區</span><a href="../member-lab/" aria-current="page">原版體驗</a><a href="../member-space-next/">新版紙娃娃</a></nav>
   <div class="preview-note"><span class="preview-tag">管理員測試</span><span>僅使用獨立示範資料；餘額與價格供體驗，正式獎勵數字尚未設定。</span><button type="button" id="reset-demo">重設體驗</button><button type="button" id="lab-signout">登出測試</button></div>
   <header class="site-header">
     <a href="#home" class="brand" aria-label="守夜人桌遊社個人小屋"><span class="brand-mark" aria-hidden="true">☾</span><span>守夜人<span class="brand-sub">桌遊社 · NIGHT WATCH</span></span></a>

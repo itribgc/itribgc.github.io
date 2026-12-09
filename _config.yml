@@ -265,6 +265,7 @@ exclude:
   - functions
   - scripts
   - tests
+  - server
 
 include:
   - _routes.json
