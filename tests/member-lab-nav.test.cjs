@@ -21,13 +21,13 @@ test('anonymous and ordinary members never see the homepage test entry', async (
   await h.change({ uid: 'ordinary-member', email: 'itribgc@gmail.com' });
   assert.equal(h.mount.hidden, true); assert.equal(h.mount.children.length, 0);
 });
-test('verified administrator sees exactly one link to the protected test page', async () => {
+test('verified administrator sees the two protected test entries', async () => {
   const h = harness(), user = admin(); h.auth.currentUser = { uid: user.uid };
   await h.change(user);
   assert.equal(h.mount.hidden, false);
-  assert.equal(h.mount.children.filter(child => child.tag === 'a').length, 1);
+  assert.deepEqual(h.mount.children.filter(child => child.tag === 'a').map(child=>child.href), ['/admin/member-lab/', '/meetings/admin/']);
   assert.equal(h.mount.children.find(child => child.tag === 'a').href, '/admin/member-lab/');
-  await h.change(user); assert.equal(h.mount.children.length, 3);
+  await h.change(user); assert.equal(h.mount.children.length, 4);
 });
 test('logout removes an already-visible test entry', async () => {
   const h = harness(), user = admin(); h.auth.currentUser = user;

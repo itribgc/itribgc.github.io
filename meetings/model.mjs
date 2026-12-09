@@ -1,0 +1,56 @@
+export const states=['草稿','尚未開放','開放選位','已截止','已結束'];
+export const seats=t=>Array.from({length:t.chairs},(_,i)=>String(i+1));
+export function position(m,uid){return uid && m.places[uid];}
+export function occupant(m,id,n){return Object.keys(m.places).find(u=>m.places[u].table===id && m.places[u].seat===n);}
+export function availability(m,t,n,uid){
+ if(!seats(t).includes(n)||Number(n)>t.capacity)return '停用';
+ const who=occupant(m,t.id,n);
+ if(who)return who===uid?'我的':who===t.host?'桌長':'已選';
+ if(t.closed)return '關桌';
+ if(t.locked.includes(n))return '鎖定';
+ if(t.holds[n] && t.holds[n]!==uid)return '保留';
+ return '';
+}
+export function transfer(m,uid,target,{admin=false,now=Date.now()}={}){
+ if(!Object.hasOwn(m.roster,uid))throw Error('請先加入本屆名單');
+ if(m.status==='已結束')throw Error('例會已結束');
+ if(!admin && (m.status!=='開放選位'||now<m.opens||now>=m.closes))throw Error('目前不在選位時間內');
+ const old=position(m,uid);
+ if(m.tables.some(t=>t.host===uid))throw Error('桌長席固定，請先調整桌長');
+ if(target){
+  if(old&&!admin&&!m.swap)throw Error('本屆未開放換位');
+  const t=m.tables.find(t=>t.id===target.table);
+  if(!t || availability(m,t,target.seat,uid))throw Error('該座位已不可選，原座位已保留');
+  m.places[uid]={table:t.id,seat:target.seat};
+ }else{
+  if(!old)throw Error('尚未選位');
+  if(!admin&&!m.cancel)throw Error('本屆未開放取消');
+  delete m.places[uid];
+ }
+}
+export function saveTable(m,t){
+ if(m.status==='已結束')throw Error('例會已結束');
+ if(!Number.isInteger(t.capacity)||!Number.isInteger(t.chairs)||t.capacity<1||t.chairs<t.capacity||t.chairs>40)throw Error('請設定 1 至 40 席，容量不可大於椅數');
+ if(!t.games.length||!t.games.every(g=>g.name))throw Error('請填寫遊戲名稱');
+ const old=m.tables.find(v=>v.id===t.id);
+ if(t.host&&!Object.hasOwn(m.roster,t.host))throw Error('桌長須在本屆名單');
+ const valid=n=>seats(t).includes(n)&&Number(n)<=t.capacity;
+ for(const n of [...t.locked,...Object.keys(t.holds)])if(!valid(n))throw Error('鎖位或保留位超出容量');
+ for(const [n,u] of Object.entries(t.holds))if(!Object.hasOwn(m.roster,u)||t.locked.includes(n))throw Error('請確認保留對象與鎖位');
+ if(t.host&&(t.locked.includes('1')||t.holds['1']))throw Error('第 1 席為桌長席');
+ for(const [u,p] of Object.entries(m.places)){
+  if(p.table!==t.id || (u===old?.host && u!==t.host))continue;
+  if(!valid(p.seat)||t.locked.includes(p.seat)||(t.holds[p.seat]&&t.holds[p.seat]!==u))throw Error('座位 '+p.seat+' 已有人，請先調位');
+ }
+ if(t.host && t.host!==old?.host){
+  if(position(m,t.host)|| (occupant(m,t.id,'1') && occupant(m,t.id,'1')!==old?.host))throw Error('桌長或第 1 席已有安排，請先調位');
+ }
+ if(old?.host && old.host!==t.host)delete m.places[old.host];
+ if(t.host)m.places[t.host]={table:t.id,seat:'1'};
+ if(old)m.tables[m.tables.indexOf(old)]=t;else m.tables.push(t);
+ m.tables.sort((a,b)=>a.order-b.order);
+}
+export function removeTable(m,id){
+ if(m.status==='已結束'||Object.values(m.places).some(p=>p.table===id)||Object.keys(m.tables.find(t=>t.id===id).holds).length)throw Error('請先處理占用與保留席');
+ m.tables=m.tables.filter(t=>t.id!==id);
+}

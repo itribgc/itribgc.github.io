@@ -21,7 +21,11 @@
       const link = document.createElement("a");
       link.href = "/admin/member-lab/";
       link.textContent = "進入小屋測試專區";
-      mount.append(title, description, link);
+      const meetings = document.createElement("a");
+      meetings.href = "/meetings/admin/";
+      meetings.textContent = "例會管理";
+      title.textContent = "管理員限定測試";
+      mount.append(title, description, link, meetings);
       mount.hidden = false;
     } catch (_) { hide(); }
   });
