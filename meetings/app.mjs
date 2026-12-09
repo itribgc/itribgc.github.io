@@ -1,6 +1,6 @@
-import {states,seats,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs';
+import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs';
-import {CLOUD_PILOT} from './config.mjs';
+import {CLOUD_PILOT,seatTesters} from './config.mjs';
 import {gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,6 +10,7 @@ const parsed=v=>Date.parse(v+'+08:00');
 const options=(pairs,selected)=>pairs.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`).join('');
 const field=(label,name,value,type='text')=>`<label>${label}<input required type="${type}" name="${name}" value="${esc(value)}"></label>`;
 const btn=(key,label)=>`<button type="button" data-action="${key}">${label}</button>`;
+let seatOnly=false;
 let store,admin,actor,current,items=[],generation=0,msg='',readVersion=0;
 const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
@@ -25,18 +26,19 @@ function status(m){
 function chair(m,t,n){
  const state=availability(m,t,n,actor);
  const name=m.roster[occupant(m,t.id,n)]||'';
- return `<button class="chair ${state==='我的'?'mine':''}" data-seat="${n}" data-table="${esc(t.id)}" ${state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}">${n}<br>${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</button>`;
+ return `<button class="chair ${state==='我的'?'mine':''}" data-seat="${n}" data-table="${esc(t.id)}" ${state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}"><span class="seat-icon">${n}</span><span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
 }
 const picture=t=>t.image?.startsWith('data:image/jpeg;base64,')?`<img class="table-image" loading="lazy" alt="${esc(t.name)}桌遊圖片" src="${esc(t.image)}">`:'';
 function board(m){
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
  return `<details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map(t=>`<section><h3>${esc(t.name)}</h3><strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p></section>`).join('')||'尚未新增桌次'}</details>
- <label>測試選位身分<select id="actor">${options(memberOptions(m),actor)}</select></label>
+ ${seatOnly?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(memberOptions(m),actor)+'</select></label>'}
  <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map(t=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
- return `<article><div class="chairs">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
- <div class="tabletop">${picture(t)}<strong>${esc(t.name)}</strong>${esc(gameText(t))}</div>
+ const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
+ return `<article class="seat-table"><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
+ <div class="tabletop">${picture(t)}<strong>${esc(t.name)}</strong>${esc(gameText(t))}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
  <div class="chairs">${ids.slice(half).map(n=>chair(m,t,n)).join('')}</div>
  <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':'可選 '+free+' 席'}</p>
  </article>`;
@@ -61,6 +63,7 @@ function manage(m){
  ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}${field('例會開始','when',datetime(m.when),'datetime-local')}
  ${field('開放選位','opens',datetime(m.opens),'datetime-local')}${field('截止選位','closes',datetime(m.closes),'datetime-local')}
  <label>狀態<select name="status">${options(states.map(s=>[s,s]),m.status)}</select></label>
+ <label class="check wide"><input type="checkbox" name="pilotSeats" ${m.pilotSeats?'checked':''}>開放三個真實測試帳號參加本屆例會</label>
  <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button></fieldset></form>
  <section class="panel"><h2>測試社員名單</h2><form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>
@@ -78,8 +81,8 @@ function render(){
  const list=items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  const m=meeting();if(m&&!Object.hasOwn(m.roster,actor))actor=admin;
- root.innerHTML=`<nav><a href="/meetings/">例會選位</a><a href="/meetings/admin/">例會管理</a><a href="/meetings/history/">歷屆例會</a></nav>
- <p>${CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
+ root.innerHTML=`<nav><a href="/meetings/">例會選位</a>${seatOnly?'':'<a href="/meetings/admin/">例會管理</a><a href="/meetings/history/">歷屆例會</a>'}</nav>
+ <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
  ${list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有例會紀錄。</p>'}</div>
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>選位截止　${stamp(m.closes)}</p>`+
@@ -99,7 +102,7 @@ async function update(id,change,text){
 }
 root.onchange=e=>{
  if(e.target.id==='pick'){current=e.target.value;msg='';render();}
- if(e.target.id==='actor'){actor=e.target.value;msg='';render();}
+ if(!seatOnly&&e.target.id==='actor'){actor=e.target.value;msg='';render();}
 };
 function csv(m){
  const rows=[['例會','桌次','座號','社員'],...m.tables.flatMap(t=>seats(t).map(n=>[m.name,t.name,n,m.roster[occupant(m,t.id,n)]||'']))];
@@ -129,6 +132,7 @@ root.onclick=async e=>{
  const b=e.target.closest('button');if(!b||!authorized())return;
  const m=meeting(),action=b.dataset.action;
  try{
+  if(seatOnly&&!b.dataset.seat&&!b.dataset.auto&&action!=='cancel')return;
   if(action==='csv'){csv(m);return;}
   if(action==='delete-meeting'&&page==='history'&&m?.status==='已結束'){
    if(!confirm(`確定從資料庫永久刪除「${m.name}」（${stamp(m.when)}）？本屆桌次、圖片、測試名單與選位紀錄都會一併刪除，無法復原。`))return;
@@ -152,9 +156,16 @@ root.onclick=async e=>{
    if(action==='copy')next.tables=m.tables.map(t=>({...structuredClone(t),id:crypto.randomUUID(),host:'',holds:{},closed:false}));
    await update(next.id,()=>next,'草稿已建立');return;
   }
-  if(b.dataset.seat||action==='cancel'){
-   const uid=actor,target=b.dataset.seat?{table:b.dataset.table,seat:b.dataset.seat}:null;
-   await update(m.id,old=>{transfer(old,uid,target);return old;},target?'選位成功':'已取消選位');
+  if(b.dataset.seat||b.dataset.auto||action==='cancel'){
+   const uid=actor,automatic=b.dataset.auto,selected=b.dataset.seat?{table:b.dataset.table,seat:b.dataset.seat}:null;
+   await update(m.id,old=>{
+    const target=automatic?firstOpenSeat(old,uid,automatic):selected;
+    if(seatOnly){
+     old.sourceIndex=old.tables.findIndex(t=>t.id===old.places[uid]?.table);
+     old.targetIndex=old.tables.findIndex(t=>t.id===target?.table);
+    }
+    transfer(old,uid,target);return old;
+   },(automatic||selected)?'選位成功':'已取消選位');
   }
   if(action==='remove'&&confirm('確定刪除此桌？')){
    const id=b.closest('form').dataset.id;
@@ -163,7 +174,7 @@ root.onclick=async e=>{
  }catch(err){fail(err,b.closest('form'));}
 };
 root.onsubmit=async e=>{
- e.preventDefault();if(!authorized())return;
+ e.preventDefault();if(!authorized()||seatOnly)return;
  const f=e.target,d=Object.fromEntries(new FormData(f)),m=meeting();
  try{
  const file=f.elements.namedItem('picture')?.files[0];
@@ -177,7 +188,8 @@ root.onsubmit=async e=>{
   if(f.dataset.kind==='settings'){
    const opens=parsed(d.opens),closes=parsed(d.closes),when=parsed(d.when);
    if(!(opens<closes)||!Number.isFinite(when))throw Error('請填寫有效的例會時間，並將截止選位設在開放選位之後。');
-   Object.assign(old,{name:d.name,location:d.location,opens,closes,when,status:d.status,cancel:!!d.cancel,swap:!!d.swap});
+   if(d.pilotSeats)Object.assign(old.roster,seatTesters);
+   Object.assign(old,{pilotSeats:!!d.pilotSeats,name:d.name,location:d.location,opens,closes,when,status:d.status,cancel:!!d.cancel,swap:!!d.swap});
   }else if(f.dataset.kind==='member'){old.roster[crypto.randomUUID()]=d.name.trim();}
   else if(f.dataset.kind==='adjust'){
    const [table,seat]=d.target.split('/');transfer(old,d.uid,table?{table,seat}:null,{admin:true});
@@ -196,12 +208,16 @@ root.onsubmit=async e=>{
  }catch(err){fail(err,f);}
 };
 firebase.auth().onAuthStateChanged(async user=>{
- const epoch=++generation;admin=null;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
+ const epoch=++generation;admin=null;seatOnly=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
  if(!user||user.isAnonymous)return;
  try{
   const token=await user.getIdTokenResult();
-  if(epoch!==generation||!window.BGCMemberLabPolicy?.isAllowed(user,token)||firebase.auth().currentUser?.uid!==user.uid)return;
-  admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore()):localStore(admin);
+  if(epoch!==generation||firebase.auth().currentUser?.uid!==user.uid)return;
+  if(!window.BGCMemberLabPolicy?.isAllowed(user,token)){
+   if(!Object.hasOwn(seatTesters,user.uid)||page!=='seat'||!CLOUD_PILOT)return;
+   seatOnly=true;
+  }
+  admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly):localStore(admin);
   if(CLOUD_PILOT){
    store.listen(rows=>{
     if(epoch!==generation||!authorized())return;

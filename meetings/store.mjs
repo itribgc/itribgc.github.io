@@ -22,10 +22,11 @@ export function localStore(uid){
  };
 }
 // Keep a single live subscription. The transaction reads the server version on every retry.
-export function firestoreStore(db){
+export function firestoreStore(db,seatOnly=false){
  const collection=db.collection('meetingAdminPilot');
+ const visible=seatOnly?collection.where('status','==','開放選位').where('pilotSeats','==',true):collection;
  return {
-  async all(){return (await collection.get()).docs.map(d=>d.data());},
+  async all(){return (await visible.get()).docs.map(d=>d.data());},
   update(id,change){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
@@ -33,7 +34,7 @@ export function firestoreStore(db){
     if(next===null)tx.delete(ref);else tx.set(ref,next);
    });
   },
-  listen(fn,onError){this.stop=collection.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
+  listen(fn,onError){this.stop=visible.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
  };
 }
 // A null result removes the selected document in the same transaction as the checks.

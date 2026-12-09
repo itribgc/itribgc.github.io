@@ -1,9 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  // Standalone emulator ruleset, never replace the production rules with this file.
   match /meetingAdminPilot/{meeting} {
    allow read, write: if request.auth != null && request.auth.uid == 'oZ47YsZDQSdXPgu5igBFk7L3Rrf2';
+   function tester() {
+    return request.auth != null && request.auth.uid in ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'];
+   }
+   function visible() {
+    return tester() && resource.data.status == '開放選位' && resource.data.pilotSeats == true;
+   }
+   function movable(m,n,u) {
+    return !(u in m.places) || (n.sourceIndex >= 0 && n.sourceIndex < m.tables.size()
+      && m.tables[n.sourceIndex].id == m.places[u].table && m.tables[n.sourceIndex].host != u);
+   }
+   function available(m,n,u) {
+    let p=n.places[u];
+    let t=m.tables[n.targetIndex];
+    return p is map && p.keys().hasOnly(['table','seat']) && p.table == t.id
+      && p.seat is string && p.seat.matches('^[1-9][0-9]?$') && int(p.seat) <= t.capacity && int(p.seat) <= t.chairs
+      && !t.closed && !(p.seat in t.locked) && t.holds.get(p.seat,u) == u
+      && !(t.host != '' && p.seat == '1') && !(p in m.places.values());
+   }
+   function ownMove() {
+    let m=resource.data;
+    let n=request.resource.data;
+    let u=request.auth.uid;
+    return u in m.roster && request.time >= timestamp.value(m.opens) && request.time < timestamp.value(m.closes)
+      && n.diff(m).affectedKeys().hasOnly(['places','rev','sourceIndex','targetIndex'])
+      && n.rev == m.rev+1 && n.sourceIndex is int && n.targetIndex is int
+      && n.places.diff(m.places).affectedKeys().hasOnly([u]) && movable(m,n,u)
+      && ((!(u in n.places) && u in m.places && m.cancel && n.targetIndex == -1)
+       || (u in n.places && (!(u in m.places) || m.swap) && n.targetIndex >= 0
+       && n.targetIndex < m.tables.size() && available(m,n,u)));
+   }
+   allow read: if visible();
+   allow update: if visible() && ownMove();
   }
  }
 }

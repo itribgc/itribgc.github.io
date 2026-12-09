@@ -57,3 +57,19 @@ test('table host, holds, close, cutoff, cancel and administrative adjustments',(
  saveTable(m,{...m.tables[0],closed:true});assert.throws(()=>transfer(m,'a',at('one','2')));
  assert.throws(()=>transfer(m,'c',at('two','1'),{now:m.closes}));
 });
+test('table selection fills gaps in seat order and preserves an existing seat on failure',async()=>{
+ const {firstOpenSeat}=await import('../meetings/model.mjs');
+ const m=fixture(),t=m.tables[0];
+ t.capacity=t.chairs=6;
+ for(const n of ['1','3','4','6']){
+  m.roster['user'+n]='社員'+n;
+  transfer(m,'user'+n,at(t.id,n));
+ }
+ assert.equal(firstOpenSeat(m,'a',t.id).seat,'2');
+ transfer(m,'a',firstOpenSeat(m,'a',t.id));
+ assert.equal(firstOpenSeat(m,'b',t.id).seat,'5');
+ transfer(m,'b',firstOpenSeat(m,'b',t.id));
+ transfer(m,'c',at('two','1'));
+ assert.throws(()=>firstOpenSeat(m,'c',t.id));
+ assert.deepEqual(m.places.c,at('two','1'));
+});

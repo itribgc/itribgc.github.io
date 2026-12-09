@@ -54,3 +54,10 @@ export function removeTable(m,id){
  if(m.status==='已結束'||Object.values(m.places).some(p=>p.table===id)||Object.keys(m.tables.find(t=>t.id===id).holds).length)throw Error('請先處理占用與保留席');
  m.tables=m.tables.filter(t=>t.id!==id);
 }
+export function firstOpenSeat(meeting,uid,tableId){
+ const table=meeting.tables.find(t=>t.id===tableId);
+ if(position(meeting,uid)?.table===tableId)throw Error('你已經坐在這一桌。');
+ const seat=table && seats(table).find(n=>!availability(meeting,table,n,uid));
+ if(!seat)throw Error('此桌目前沒有可選空位。');
+ return {table:tableId,seat};
+}

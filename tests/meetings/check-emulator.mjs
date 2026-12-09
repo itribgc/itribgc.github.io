@@ -24,3 +24,25 @@ const versions=await Promise.all([readSeat(),readSeat()]);
 const results=await Promise.all(versions.map((updateTime,i)=>call(admin,':commit','POST',{writes:[{currentDocument:{updateTime},update:{name:dbname,fields:{occupied:{booleanValue:true},winner:{integerValue:String(i)}}}}]})));
 assert.equal(results.filter(r=>r.ok).length,1,results.map(r=>r.status).join(','));
 console.log('Emulator: admin allowed, ordinary account denied, exactly one competing versioned commit succeeded.',results.map(r=>r.status));
+const [a,b]=Object.keys((await import('../../meetings/config.mjs')).seatTesters);
+function value(v){
+ if(typeof v==='string')return {stringValue:v};
+ if(typeof v==='number')return {integerValue:String(v)};
+ if(typeof v==='boolean')return {booleanValue:v};
+ if(Array.isArray(v))return {arrayValue:{values:v.map(value)}};
+ return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,value(x)]))}};
+}
+const room={status:'開放選位',pilotSeats:true,roster:{[a]:'A',[b]:'B'},opens:1,closes:Date.now()+3600000,rev:1,
+ places:{},swap:true,cancel:true,tables:[{id:'t',host:'',capacity:4,chairs:4,holds:{},locked:[],closed:false}]};
+const write=(uid,m)=>call(uid,path,'PATCH',value(m).mapValue);
+assert.equal((await write(admin,room)).status,200);
+assert.equal((await call(a,path,'GET')).status,200);
+const picked={...room,rev:2,sourceIndex:-1,targetIndex:0,places:{[a]:{table:'t',seat:'2'}}};
+const pick=await write(a,picked);assert.equal(pick.status,200,await pick.text());
+assert.equal((await write(b,{...picked,rev:3,places:{...picked.places,[b]:{table:'t',seat:'2'}}})).status,403);
+assert.equal((await write(b,{...picked,rev:3,places:{}})).status,403);
+assert.equal((await write(b,{...picked,rev:3,status:'已結束'})).status,403);
+assert.equal((await write(a,{...picked,rev:3,sourceIndex:0,targetIndex:-1,places:{}})).status,200);
+assert.equal((await write(admin,{...room,status:'已結束'})).status,200);
+assert.equal((await call(a,path,'GET')).status,403);
+console.log('Verified tester selection, occupied seat, own-seat scope, protected settings, cancellation and hidden history.');

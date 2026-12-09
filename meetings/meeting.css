@@ -3,7 +3,7 @@
 #meeting-app nav a,#meeting-app button{border:1px solid var(--line);border-radius:7px;padding:.45rem .7rem;cursor:pointer;font:inherit}
 #meeting-app nav{margin-block-end:1.55em}
 #meeting-app nav a,#meeting-app .my-seat button{font-size:.92em;padding:.3em .65em}
-#meeting-app .my-seat{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.8rem}
+#meeting-app .my-seat{margin-block-start:1.55em;display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.8rem}
 #meeting-app [data-action="delete-meeting"]{color:#86182a;background:#fff0f1;border-color:#a41f35}
 #meeting-app button:disabled{cursor:default;opacity:.75}
 #meeting-app article,#meeting-app fieldset{border:1px solid var(--line);padding:1rem;border-radius:12px;margin:1rem 0;min-width:0}
@@ -46,3 +46,14 @@
  #meeting-app .toolbar,#meeting-app form:not(:has(fieldset)),#meeting-app fieldset{grid-template-columns:minmax(0,1fr)}
  #meeting-app .panel,#meeting-app fieldset{padding:.8rem}
 }
+#meeting-app .seat-table{position:relative}
+#meeting-app .table-pick{display:block;margin:.35rem auto 0;color:inherit;background:transparent;font-size:.85em}
+#meeting-app .table-pick::after{content:"";position:absolute;inset:0;border-radius:12px}
+#meeting-app .table-pick:focus-visible::after{outline:3px solid #67afea}
+#meeting-app .chair,#meeting-app .chair:disabled{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.25rem;border:0;background:transparent;color:inherit;opacity:1;padding:.25rem;min-width:54px}
+#meeting-app .upper .chair{flex-direction:column-reverse}
+#meeting-app .seat-icon{width:54px;height:54px;box-sizing:border-box;padding-top:3px;border-radius:8px;background:white url('./chair.png') center/contain no-repeat;color:#101519;text-align:center;font:700 16px/1.4 sans-serif}
+#meeting-app .chair:disabled .seat-icon{background-color:#bcc5ca;background-blend-mode:multiply}
+#meeting-app .chair.mine .seat-icon{background-color:#84c5ff;outline:2px solid #358cdb}
+#meeting-app .seat-caption{line-height:1.25;text-align:center}
+#meeting-app .seat-table .table-pick{position:static}
