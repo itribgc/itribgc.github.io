@@ -1,0 +1,6 @@
+.pwa-page {margin:0;background:#10282d;color:#f8f2df;font:1rem/1.6 system-ui;min-height:100vh;display:grid;place-items:center}
+.pwa-page main {padding:2rem;max-width:32rem}.pwa-page a{color:#e8cf91}
+#pwa-invite {box-sizing:border-box;width:min(92vw,26rem);padding:1.6rem;color:#f8f2df;background:#17373b;border:1px solid #ae9966;border-radius:14px;font:1rem/1.6 system-ui}
+#pwa-invite::backdrop{background:#091719bb}#pwa-invite img{border-radius:15px}#pwa-invite h2{font-size:1.35rem;color:inherit}
+.bgc-install-button{font:600 1rem/1.4 system-ui;border-radius:7px;padding:.65rem 1rem;margin:.3rem .4rem .3rem 0;background:#f0d79e;color:#172f33;border:1px solid #af9d76;cursor:pointer}
+#pwa-later{background:transparent;color:#f8f2df}#pwa-entry:empty{display:none}
