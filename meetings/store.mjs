@@ -11,7 +11,10 @@ export function localStore(uid){
    return new Promise((ok,no)=>{
     const tx=db.transaction('meetings','readwrite'),store=tx.objectStore('meetings'),read=store.get(id);
     let error;
-    read.onsuccess=()=>{try{store.put(change(read.result));}catch(e){error=e;tx.abort();}};
+    read.onsuccess=()=>{try{
+     const next=change(read.result);
+     if(next===null)store.delete(id);else store.put(next);
+    }catch(e){error=e;tx.abort();}};
     tx.oncomplete=()=>{channel.postMessage(id);ok();};tx.onabort=()=>no(error||tx.error);
    });
   },
@@ -23,7 +26,21 @@ export function firestoreStore(db){
  const collection=db.collection('meetingAdminPilot');
  return {
   async all(){return (await collection.get()).docs.map(d=>d.data());},
-  update(id,change){const ref=collection.doc(id);return db.runTransaction(async tx=>{const snap=await tx.get(ref);tx.set(ref,change(snap.data()));});},
+  update(id,change){
+   const ref=collection.doc(id);
+   return db.runTransaction(async tx=>{
+    const snap=await tx.get(ref),next=change(snap.data());
+    if(next===null)tx.delete(ref);else tx.set(ref,next);
+   });
+  },
   listen(fn,onError){this.stop=collection.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
  };
+}
+// A null result removes the selected document in the same transaction as the checks.
+export function deleteArchivedMeeting(store,meeting){
+ return store.update(meeting.id,old=>{
+  if(!old)throw Error('這場例會已被刪除。');
+  if(old.status!=='已結束'||old.rev!==meeting.rev)throw Error('例會狀態或內容已變更，請重新確認後再刪除。');
+  return null;
+ });
 }

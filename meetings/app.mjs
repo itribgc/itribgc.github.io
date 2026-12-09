@@ -1,5 +1,5 @@
 import {states,seats,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs';
-import {localStore,firestoreStore} from './store.mjs';
+import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs';
 import {CLOUD_PILOT} from './config.mjs';
 import {gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
@@ -32,7 +32,7 @@ function board(m){
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
  return `<details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map(t=>`<section><h3>${esc(t.name)}</h3><strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p></section>`).join('')||'尚未新增桌次'}</details>
  <label>測試選位身分<select id="actor">${options(memberOptions(m),actor)}</select></label>
- <p>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'} ${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map(t=>{
+ <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map(t=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  return `<article><div class="chairs">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
@@ -85,6 +85,7 @@ function render(){
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>選位截止　${stamp(m.closes)}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
+ ${page==='history'&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
 }
@@ -129,6 +130,12 @@ root.onclick=async e=>{
  const m=meeting(),action=b.dataset.action;
  try{
   if(action==='csv'){csv(m);return;}
+  if(action==='delete-meeting'&&page==='history'&&m?.status==='已結束'){
+   if(!confirm(`確定從資料庫永久刪除「${m.name}」（${stamp(m.when)}）？本屆桌次、圖片、測試名單與選位紀錄都會一併刪除，無法復原。`))return;
+   await deleteArchivedMeeting(store,m);
+   if(authorized()){msg='已刪除例會「'+m.name+'」';await refresh();}
+   return;
+  }
   if(action==='clear-images'){
    const count=m.tables.filter(t=>t.image).length;
    if(!confirm(`確定永久刪除「${m.name}」的 ${count} 張桌圖？清理後無法復原，桌遊簡介與選位名單會保留。`))return;

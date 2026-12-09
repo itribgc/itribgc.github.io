@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {deleteArchivedMeeting,firestoreStore} from '../meetings/store.mjs';
 import {clearArchivedImages} from '../meetings/table-info.mjs';
 import {saveTable,transfer,removeTable} from '../meetings/model.mjs';
 export function fixture(){
@@ -8,6 +9,22 @@ export function fixture(){
  return m;
 }
 const at=(table,seat)=>({table,seat});
+test('history deletion checks the current revision and deletes only the selected document',async()=>{
+ const selected={id:'one',rev:2,status:'已結束'};
+ const docs=new Map([['one',selected],['two',{...selected,id:'two'}]]);
+ const store=firestoreStore({
+  collection:()=>({doc:id=>id}),
+  runTransaction:fn=>fn({get:async id=>({data:()=>docs.get(id)}),delete:id=>docs.delete(id)})
+ });
+ await assert.rejects(deleteArchivedMeeting(store,{...selected,rev:1}));
+ docs.set('one',{...selected,status:'開放選位'});
+ await assert.rejects(deleteArchivedMeeting(store,selected));
+ assert.equal(docs.size,2);
+ docs.set('one',selected);
+ await deleteArchivedMeeting(store,selected);
+ assert.deepEqual([...docs.keys()],['two']);
+ await assert.rejects(deleteArchivedMeeting(store,selected));
+});
 test('archived image cleanup keeps seat assignments, descriptions and other meetings',()=>{
  const m=fixture();
  transfer(m,'a',at('one','1'));
