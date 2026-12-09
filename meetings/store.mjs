@@ -18,12 +18,12 @@ export function localStore(uid){
   listen(fn){channel.onmessage=fn;},close(){channel.close();ready.then(db=>db.close());}
  };
 }
-// For admin-only emulator integration. Production is not configured by the pilot.
+// Keep a single live subscription. The transaction reads the server version on every retry.
 export function firestoreStore(db){
  const collection=db.collection('meetingAdminPilot');
  return {
   async all(){return (await collection.get()).docs.map(d=>d.data());},
   update(id,change){const ref=collection.doc(id);return db.runTransaction(async tx=>{const snap=await tx.get(ref);tx.set(ref,change(snap.data()));});},
-  listen(fn){this.stop=collection.onSnapshot(fn);},close(){this.stop?.();}
+  listen(fn,onError){this.stop=collection.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
  };
 }

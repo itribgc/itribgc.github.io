@@ -151,6 +151,11 @@ firebase.auth().onAuthStateChanged(async user=>{
   const token=await user.getIdTokenResult();
   if(epoch!==generation||!window.BGCMemberLabPolicy?.isAllowed(user,token)||firebase.auth().currentUser?.uid!==user.uid)return;
   admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore()):localStore(admin);
-  store.listen(()=>refresh().catch(fail));await refresh();
+  if(CLOUD_PILOT){
+   store.listen(rows=>{
+    if(epoch!==generation||!authorized())return;
+    ++readVersion;items=rows.sort((a,b)=>b.when-a.when);render();
+   },()=>{if(epoch===generation)root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';});
+  }else{store.listen(()=>refresh().catch(fail));await refresh();}
  }catch{if(epoch===generation)root.textContent='無法開啟例會測試，請確認登入狀態及瀏覽器儲存權限。';}
 });
