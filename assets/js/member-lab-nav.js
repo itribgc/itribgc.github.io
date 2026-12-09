@@ -1,3 +1,5 @@
+import { seatTesters } from "../../meetings/config.mjs";
+
 /* Homepage entry only. No Firestore access or changes to existing admin navigation. */
 (function () {
   "use strict";
@@ -10,7 +12,16 @@
   auth.onAuthStateChanged(async function (user) {
     const check = ++epoch;
     hide();
-    if (!user || user.isAnonymous || user.uid !== policy.ADMIN_UID) return;
+    if (!user || user.isAnonymous || auth.currentUser?.uid !== user.uid) return;
+    if (Object.hasOwn(seatTesters, user.uid)) {
+      const link = document.createElement("a");
+      link.href = "/meetings/";
+      link.textContent = "例會選位";
+      mount.append(link);
+      mount.hidden = false;
+      return;
+    }
+    if (user.uid !== policy.ADMIN_UID) return;
     try {
       const token = await user.getIdTokenResult();
       if (check !== epoch || !auth.currentUser || auth.currentUser.uid !== user.uid || !policy.isAllowed(user, token)) return;

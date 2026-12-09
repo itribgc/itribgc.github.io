@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { seatTesters } = require('../meetings/config.mjs');
 const policy = require('../admin/member-lab/access-policy.js');
 function harness() {
   const mount = { hidden: true, children: [], replaceChildren() { this.children = []; }, append(...elements) { this.children.push(...elements); } };
@@ -10,7 +11,7 @@ function harness() {
   const auth = { currentUser: null, onAuthStateChanged(handler) { callback = handler; } };
   const firebase = { apps: [{}], auth: () => auth };
   const document = { getElementById: () => mount, createElement: tag => ({ tag }) };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/member-lab-nav.js'), 'utf8'), { window: { firebase, BGCMemberLabPolicy: policy }, firebase, document });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/member-lab-nav.js'), 'utf8').replace(/^import .*?;$/m, ''), { seatTesters, window: { firebase, BGCMemberLabPolicy: policy }, firebase, document });
   return { mount, auth, change: user => callback(user) };
 }
 function admin(overrides = {}) {
@@ -18,7 +19,7 @@ function admin(overrides = {}) {
 }
 test('anonymous and ordinary members never see the homepage test entry', async () => {
   const h = harness(); await h.change(null);
-  await h.change({ uid: 'ordinary-member', email: 'itribgc@gmail.com' });
+  h.auth.currentUser = { uid: 'ordinary-member', email: 'itribgc@gmail.com' }; await h.change(h.auth.currentUser);
   assert.equal(h.mount.hidden, true); assert.equal(h.mount.children.length, 0);
 });
 test('verified administrator sees the two protected test entries', async () => {
@@ -48,4 +49,17 @@ test('token failure or wrong project leaves the entry hidden', async () => {
     const user = admin({ getIdTokenResult }); h.auth.currentUser = user; await h.change(user);
     assert.equal(h.mount.hidden, true); assert.equal(h.mount.children.length, 0);
   }
+});
+
+test('each seat tester sees only the seat link, and switching accounts clears it', async () => {
+  const h = harness();
+  for (const uid of Object.keys(seatTesters)) {
+    h.auth.currentUser = { uid };
+    await h.change(h.auth.currentUser);
+    assert.equal(h.mount.hidden, false);
+    assert.deepEqual(h.mount.children.map(el => [el.textContent, el.href]), [['例會選位', '/meetings/']]);
+  }
+  h.auth.currentUser = { uid: 'ordinary-member' };
+  await h.change(h.auth.currentUser);
+  assert.equal(h.mount.hidden, true);
 });
