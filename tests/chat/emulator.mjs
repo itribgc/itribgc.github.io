@@ -1,0 +1,21 @@
+import {randomBytes} from 'node:crypto';
+export const project='demo-club-chat',base='projects/'+project+'/databases/(default)/documents';
+export const id=()=>randomBytes(10).toString('hex');
+export function token(uid){
+ const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url'),now=Math.floor(Date.now()/1000);
+ return enc({alg:'none',typ:'JWT'})+'.'+enc({sub:uid,user_id:uid,aud:project,iss:'https://securetoken.google.com/'+project,iat:now,exp:now+3600,firebase:{sign_in_provider:'password'}})+'.';
+}
+export function call(uid,path,method='GET',data){
+ return fetch('http://127.0.0.1:8197/v1/'+base+path,{method,headers:{...(uid?{Authorization:'Bearer '+(uid==='owner'?'owner':token(uid))}:{}),'Content-Type':'application/json'},body:data&&JSON.stringify(data)});
+}
+export const str=stringValue=>({stringValue});
+export async function seedMember(uid,name){
+ const r=await call('owner','/users/'+uid,'PATCH',{fields:{displayName:str(name)}});if(!r.ok)throw Error(await r.text());
+}
+export function pair(uid,mid,text,mode='member'){
+ const name=base+'/officialChats/'+uid;
+ const write=(name,fields,time)=>({update:{name,fields},updateTransforms:[{fieldPath:time,setToServerValue:'REQUEST_TIME'}]});
+ return [write(name,{lastId:str(mid),lastMode:str(mode),lastText:str(text)},'lastAt'),
+  write(name+'/messages/'+mid,{senderMode:str(mode),senderUid:str(mode==='member'?uid:'demo-official'),text:str(text),read:{booleanValue:false}},'sentAt')];
+}
+export const commit=(actor,writes)=>call(actor,':commit','POST',{writes});

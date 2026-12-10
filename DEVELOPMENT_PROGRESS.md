@@ -36,3 +36,25 @@ Firestore Emulator 已實測一般社員、訪客無法列出角色，社員與�
 模擬器操作不耗正式專案配額。以 50 筆社員、10 筆角色文件估算，管理員首次開頁約 60 筆文件讀取；曾卸任者的角色文件亦須計入。搜尋及篩選在本機完成。每次任免為 2 筆文件寫入，另有交易讀取、規則相依文件讀取、監聽更新與可能的重試。按目前文件，免費配額每日讀取 50,000、寫入 20,000，和既有網站共用。50 人廣播、聊天室即時監聽及簽到批次需在各自階段另做估算。[Firestore 配額](https://firebase.google.com/docs/firestore/quotas)
 
 下一階段為個人官方聊天室；第一階段獲得明確確認後才開始。
+
+## 第二階段 · 個人官方聊天室（正式站測試）
+
+分支 `codex/official-chat`。首頁新增登入社員入口，聊天室沿用 Firebase Auth、users 文件與既有 SDK。進入聊天室才監聽本人的最新 25 則；按「載入更早的 25 則」才往前查詢。幹部在此以個人社員身分使用。訊息及送達摘要同筆交易送出，保留原文重試沿用同一訊息 ID。離開或換帳號時結束舊監聽。
+
+- 新增 `official-chat/index.html`、`app.mjs`、`chat.css`、`entry.mjs`，修改 `index.html`。模擬器設定與工具在 `tests/chat/firestore.rules`、`emulator.mjs`、`check.mjs`、`preview.mjs`。
+- `officialChats/{memberUid}` 記錄 lastId、lastText、lastMode、lastAt；messages/{messageId} 保存 text、senderUid、senderMode、sentAt、read。read 是收件方是否已讀。社員發出的訊息由未來服務中心讀取；社員在前景聊天室看到官方來訊時自動標記已讀。正式官方回覆及幹部操作者稽核留待第三階段。
+- Rules 要求非匿名登入、有 users 文件、路徑 UID 等於本人；不提供全站對話查詢。訊息和摘要須一致、使用伺服器時間；禁止社員以官方身分發言或改寫既有文字。原規則已備份，正式環境已增補 officialChats 規則。
+- 目前文字上限 2,000 字、每頁 25 則。調整時須同步更新頁面與規則。以 50 名社員每人首次載入一個完整頁估算，約 1,250 筆訊息讀取，另有資格檢查、重連、歷史翻頁與後續新訊息。每次發訊息寫入兩份文件；標記一則已讀寫一份。此階段無排程或付費後端。
+- 電腦開啟 http://127.0.0.1:8198/ ，社員甲有超過 25 則歷史測試資料，可測翻頁；滑至官方來訊時應自動已讀，背景分頁或畫面外的來訊應保留未讀。用兩分頁選同一身分，其中一頁送出，另一頁應即時更新；再切換社員乙只看自己的訊息，訪客看到登入提示。Android USB 轉送本機 8197、8198 兩埠，可用相同網址測手機；亦可先用瀏覽器手機尺寸模式。實機與正式 Firebase 特定帳號的端對端流程待驗收。
+- 模擬器已驗證不同 UID 與訪客拒絕讀取他人資料、不能代人發文、不能以官方身分發文、不能刪除訊息、缺少配對摘要或訊息失敗、重送既有 ID 無法重複建立、同時發兩則都保留、已讀更新及 25 則查詢限制。瀏覽器實測送出、跨身分隔離與歷史分頁。個別已載入的歷史頁是單次讀取快照；最新 25 則即時監聽。測試資料不代表正式聊天室內容。
+
+重啟本機服務時，在專案根目錄執行：
+
+```powershell
+java -jar "$env:USERPROFILE/AppData/Local/Temp/cloud-firestore-emulator-v1.19.8.jar" --host 127.0.0.1 --port 8197 --rules tests/chat/firestore.rules --project_id demo-club-chat
+# 另一個終端
+node tests/chat/check.mjs
+node tests/chat/preview.mjs
+```
+
+本階段已授權部署供網頁測試。下一階段規劃為幹部服務中心、官方回覆及案件狀態。

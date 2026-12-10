@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {id,call,seedMember,pair,commit} from './emulator.mjs';
+const a='test-'+id(),b='test-'+id(),m=id(),path='/officialChats/'+a;
+async function expect(op,status){const r=await op;assert.equal(r.status,status,await r.text());}
+await seedMember(a,'甲');await seedMember(b,'乙');
+await expect(commit(a,pair(a,m,'第一則')),200);
+await expect(call(a,path+'/messages/'+m),200);
+await expect(call(b,path+'/messages/'+m),403);
+await expect(call(null,path),403);
+await expect(commit(b,pair(a,id(),'別人的對話')),403);
+await expect(commit(a,pair(a,id(),'官方身分','official')),403);
+await expect(commit(a,pair(a,id(),'單邊').slice(0,1)),403);
+await expect(commit(a,pair(a,id(),'單邊').slice(1)),403);
+await expect(commit(a,pair(a,m,'重送')),403);
+await expect(commit(a,pair(a,id(),'   ')),403);
+await expect(commit(a,pair(a,id(),'字'.repeat(2001))),403);
+await expect(call(a,path+'/messages/'+m,'DELETE'),403);
+const parallel=[id(),id()];await Promise.all(parallel.map(k=>expect(commit(a,pair(a,k,'同時發送')),200)));
+for(const k of parallel)await expect(call(a,path+'/messages/'+k),200);
+const incoming=id();await expect(commit('owner',pair(a,incoming,'測試公告','official')),200);
+const mark=(uid,mid)=>call(uid,path+'/messages/'+mid+'?updateMask.fieldPaths=read','PATCH',{fields:{read:{booleanValue:true}}});
+await expect(mark(b,incoming),403);await expect(mark(a,m),403);await expect(mark(a,incoming),200);
+const query=limit=>call(a,path+':runQuery','POST',{structuredQuery:{from:[{collectionId:'messages'}],limit}});
+await expect(query(25),200);await expect(query(26),403);
+console.log('通過：私人讀寫、訪客、官方身分限制、訊息不可修改刪除、摘要原子性、長度、並行寫入、讀取回條及分頁上限。');

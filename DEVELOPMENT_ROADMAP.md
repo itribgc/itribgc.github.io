@@ -22,3 +22,5 @@ PWA、例會選位原盤點標記為「使用者表示已初步完成，待程�
 - 登入由 Firebase Auth 提供，社員資料在 `users/{uid}`。網站為 Jekyll/Hydejack，前端沿用 compat SDK。論壇、審核、留言及 XP 可見於 `guides/` 和 `assets/js/`。
 - 個人小屋、紙娃娃、成就、特殊稱號、守夜幣、線上桌遊對決暫緩。保留現有原型。Excel 雙向同步取消；行政點數、出席與 XP 分開。
 - Git checkout 未附三份舊交接文件，已閱讀相鄰下載副本 `itribgc.github.io-main/` 內的 AGENTS、PROJECT_CONTEXT、NEXT_TASKS。實際行為以 checkout 為準。
+
+第二階段已於本機完成社員端及規則測試，已授權部署供正式網站驗收。操作與復現步驟見 DEVELOPMENT_PROGRESS.md「第二階段」。

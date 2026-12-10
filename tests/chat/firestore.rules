@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /officialChats/{uid} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid
+     && request.auth.token.firebase.sign_in_provider != 'anonymous'
+     && exists(/databases/$(database)/documents/users/$(uid));
+   }
+   function summary(data) {
+    let path=/databases/$(database)/documents/officialChats/$(uid)/messages/$(data.lastId);
+    return data.lastId is string && data.lastId.matches('^[a-zA-Z0-9]{20}$')
+     && data.lastAt == request.time && data.lastMode == 'member'
+     && !exists(path) && getAfter(path).data.text == data.lastText;
+   }
+   allow get: if owner();
+   allow create: if owner() && request.resource.data.keys().hasOnly(['lastId','lastText','lastAt','lastMode'])
+    && summary(request.resource.data);
+   allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastId','lastText','lastAt','lastMode'])
+    && summary(request.resource.data);
+   match /messages/{mid} {
+    function validMessage(d) {
+     return d.keys().hasOnly(['text','senderUid','senderMode','sentAt','read'])
+      && d.senderUid == uid && d.senderMode == 'member' && d.sentAt == request.time && d.read == false
+      && d.text is string && d.text.size() <= 2000 && d.text.matches('(?s).*[^[:space:]].*')
+      && getAfter(/databases/$(database)/documents/officialChats/$(uid)).data.lastId == mid;
+    }
+    allow get: if owner();
+    allow list: if owner() && request.query.limit != null && request.query.limit <= 25;
+    allow create: if owner() && validMessage(request.resource.data);
+    allow update: if owner() && resource.data.senderMode == 'official' && resource.data.read == false
+     && request.resource.data.read == true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+   }
+  }
+ }
+}
