@@ -1,13 +1,13 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {project,port,seedMember,call,commit,pair,str} from '../chat/emulator.mjs';
-if(![8202,8218].includes(port))throw Error('請指定服務中心的本機模擬器連接埠');
-const previewPort=port===8218?8219:8203;
+if(![8202,8218,8222].includes(port))throw Error('請指定服務中心的本機模擬器連接埠');
+const previewPort=port===8222?8225:port===8218?8219:8203;
 const people={a:'preview-officer',b:'preview-member',admin:'oZ47YsZDQSdXPgu5igBFk7L3Rrf2'};
 for(const [key,uid] of Object.entries(people)){
  const name={a:'社員甲',b:'社員乙',admin:'網站管理員'}[key];
  await seedMember(uid,name);
- if((await call('owner','/officialChats/'+uid)).status===404){
+ if(port!==8222 && (await call('owner','/officialChats/'+uid)).status===404){
   const r=await commit(uid,pair(uid,'preview'.padStart(20,'0'),name+'的測試留言'));
   if(!r.ok)throw Error(await r.text());
  }

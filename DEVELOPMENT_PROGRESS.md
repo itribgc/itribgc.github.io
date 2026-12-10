@@ -101,3 +101,9 @@ node tests/center/preview.mjs
 ```
 
 開啟 http://127.0.0.1:8219/ ，用幹部甲預覽、確認、查看送達總數；切換「社員乙個人對話」核對訊息與署名，再從原紀錄補送，應只看到既有送達數。Android 可用 USB 將手機的 8218、8219 轉送至電腦同號埠。瀏覽器已實測 11 個測試帳號投遞，模擬器已驗證尚無聊天室、收件人隔離、無權發送、部分投遞、雙幹部競爭、卸任拒絕。正式會員、實體手機與鎖定畫面推播留待後續驗收。
+
+### 第四階段幹部限定測試版
+
+正式站測試使用 pilotOfficialBroadcasts 與 pilotOfficialChats。收件範圍為現任幹部和網站管理員。廣播可選全體測試帳號或勾選個別帳號，確認後固定收件 UID。發送紀錄可展開原名單，姓名按目前社員資料顯示。相同廣播補送時僅處理原名單中仍有權限且缺少送達紀錄的帳號。例會報名者等對象留待報名系統完成後整合。
+
+此版本機驗收使用 Firestore Emulator 8222 埠、demo-club-chat 專案及 tests/center/firestore.rules。設定 CHAT_EMULATOR_PORT=8222 後執行 tests/center/broadcast-check.mjs 與 tests/center/preview.mjs，管理員預覽位於 http://127.0.0.1:8225/officer-center/?as=admin 。本版與原幹部限定版共用 Firestore 規則。查閱原名單只在展開時讀取每位收件者的社員資料。手機背景推播與排程屬第五階段。

@@ -33,3 +33,7 @@ body.dark-mode #officer-inbox .inbox-panel {border-color:#fff}
 #officer-inbox .broadcasts textarea {width:100%;box-sizing:border-box;font:inherit}
 #officer-inbox .broadcasts .copy {white-space:pre-wrap;overflow-wrap:anywhere}
 #officer-inbox .broadcasts .history article {border-top:1px solid currentColor;padding:1rem 0}
+
+#officer-inbox .recipient-picker div {display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+#officer-inbox .recipient-picker label {display:inline-flex;align-items:center;gap:.5rem;min-height:44px}
+#officer-inbox .recipient-picker input {min-height:0}

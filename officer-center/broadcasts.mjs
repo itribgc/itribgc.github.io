@@ -23,11 +23,11 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
 
 export function broadcastCenter(root, db, user) {
   root.innerHTML = `<details><summary>訊息與通知中心</summary><h3>官方廣播</h3>
-    <form><label>接收對象 <select><option value="staffPilot">現任幹部與管理員</option></select></label>
+    <form><label>接收對象 <select name="group"><option value="all">全部現任幹部與管理員</option><option value="selected">指定幹部或管理員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
     <label>訊息內容 <textarea name="body" rows="4" required maxlength="1899"></textarea></label>
     <button type="submit">預覽廣播</button></form>
-    <section class="broadcast-preview" hidden><h4>發送前確認</h4><p class="audience"></p><p class="copy"></p>
+    <section class="broadcast-preview" hidden><h4>發送前確認</h4><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="copy"></p>
     <button type="button" class="confirm">確認發送至幹部與管理員聊天室</button> <button type="button" class="back">返回編輯</button></section>
     <p role="status"></p><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
   const find = s => root.querySelector(s);
@@ -35,9 +35,13 @@ export function broadcastCenter(root, db, user) {
   const history = find('.history'), more = find('.more'), jobs = db.collection('pilotOfficialBroadcasts');
   let live = true, busy = false, draft = null, cursor = null, started = false;
   const say = text => { if (live) status.textContent = text; };
+  const confirmButton = find('.confirm');
+  const picker = find('.recipient-picker');
   const setBusy = value => {
     busy = value;
     for (const button of root.querySelectorAll('button')) button.disabled = value;
+    picker.disabled = value;
+    confirmButton.disabled = value || !draft?.data.recipients.length;
   };
   function addRecord(job, prepend = false) {
     const data = job.data(), row = document.createElement('article');
@@ -53,7 +57,26 @@ export function broadcastCenter(root, db, user) {
     const copy = document.createElement('p'), author = document.createElement('small');
     copy.className = 'copy'; copy.textContent = data.body;
     author.textContent = '建立廣播的幹部 UID：' + data.senderUid;
-    audit.append(summary, copy, author);
+    const addresses = document.createElement('details'), recipientsTitle = document.createElement('summary');
+    recipientsTitle.textContent = '查看原始收件名單（'+data.recipients.length+' 人）';
+    const names = document.createElement('ul');
+    addresses.append(recipientsTitle, names);
+    let loadingNames = false;
+    addresses.ontoggle = async () => {
+      if (!addresses.open || loadingNames || names.childElementCount) return;
+      loadingNames = true;
+      try {
+        const profiles = await Promise.all(data.recipients.map(uid => db.collection('users').doc(uid).get()));
+        if (!live) return;
+        for (const profile of profiles) {
+          const item = document.createElement('li');
+          item.textContent = profile.data()?.displayName || profile.id;
+          names.append(item);
+        }
+      } catch { say('收件名單讀取失敗，請收合後再展開。'); }
+      finally { loadingNames = false; }
+    };
+    audit.append(summary, copy, author, addresses);
     row.append(title, detail, audit, retry);
     if (!history.querySelector('[data-job="'+job.id+'"]')) prepend ? history.prepend(row) : history.append(row);
   }
@@ -115,8 +138,31 @@ export function broadcastCenter(root, db, user) {
       const recipients = [...new Set([window.BGCMemberLabPolicy.ADMIN_UID, ...roles.docs.map(doc => doc.id)])];
       const profiles = await Promise.all(recipients.map(uid => db.collection('users').doc(uid).get({source:'server'})));
       if (!live) return;
-      draft = {ref:jobs.doc(), data:{title,body,audience:'staffPilot',recipients,senderUid:user.uid}};
-      find('.audience').textContent = '現任幹部與管理員，共 '+recipients.length+' 人：'+profiles.map(d=>d.data()?.displayName || d.id).join('、');
+      const selectedMode = form.elements.group.value === 'selected';
+      draft = {ref:jobs.doc(), data:{title,body,audience:'staffPilot',recipients:[],senderUid:user.uid}};
+      const choices = picker.querySelector('div');
+      choices.replaceChildren();
+      picker.hidden = !selectedMode;
+      if (selectedMode) {
+        for (const profile of profiles) {
+          const label = document.createElement('label'), check = document.createElement('input');
+          check.type = 'checkbox';
+          check.value = profile.id;
+          label.append(check, profile.data()?.displayName || profile.id);
+          choices.append(label);
+        }
+      }
+      function updateRecipients() {
+        const checked = new Set(Array.from(choices.querySelectorAll('input:checked'), input => input.value));
+        const targets = profiles.filter(profile => !selectedMode || checked.has(profile.id));
+        draft.data.recipients = targets.map(profile => profile.id);
+        find('.audience').textContent = targets.length
+          ? '本次收件人（'+targets.length+' 人）：'+targets.map(profile => profile.data()?.displayName || profile.id).join('、')
+          : '請至少勾選一位收件人。';
+        confirmButton.disabled = busy || !targets.length;
+      }
+      picker.onchange = updateRecipients;
+      updateRecipients();
       find('.copy').textContent = broadcastText(draft.data);
       form.hidden = true; preview.hidden = false; say('');
     } catch { say('讀取社員名單失敗，請重新預覽。'); }
@@ -124,18 +170,34 @@ export function broadcastCenter(root, db, user) {
   };
   find('.back').onclick = () => { draft=null; form.hidden=false; preview.hidden=true; };
   find('.confirm').onclick = async () => {
-    if (!draft || busy || !live) return;
+    if (!draft?.data.recipients.length || busy || !live) return;
     setBusy(true);
     try {
       const {ref,data} = draft;
       await db.runTransaction(async tx => {
-        if (!(await tx.get(ref)).exists) tx.set(ref,{...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        const previous = await tx.get(ref);
+        if (previous.exists) {
+          const saved = previous.data();
+          if (saved.title !== data.title || saved.body !== data.body ||
+              saved.recipients.length !== data.recipients.length ||
+              !data.recipients.every(uid => saved.recipients.includes(uid))) {
+            throw new Error('broadcast-preview-changed');
+          }
+        } else {
+          tx.set(ref,{...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        }
       });
       const job = await ref.get({source:'server'});
       if (!live) return;
       addRecord(job,true); draft=null; preview.hidden=true; form.reset(); form.hidden=false;
       await sendMissing(job,false);
-    } catch { say('發送尚未確認，可重新確認或從發送紀錄查看進度。'); }
+    } catch (error) {
+      if (error.message === 'broadcast-preview-changed') {
+        say('這筆廣播已按原名單建立。請重新整理，在發送紀錄查看原名單及補送進度。');
+      } else {
+        say('發送尚未確認，可重新確認或從發送紀錄查看進度。');
+      }
+    }
     finally { if (live) setBusy(false); }
   };
   return () => { live=false; draft=null; root.replaceChildren(); };
