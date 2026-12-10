@@ -24,3 +24,4 @@ PWA、例會選位原盤點標記為「使用者表示已初步完成，待程�
 - Git checkout 未附三份舊交接文件，已閱讀相鄰下載副本 `itribgc.github.io-main/` 內的 AGENTS、PROJECT_CONTEXT、NEXT_TASKS。實際行為以 checkout 為準。
 
 第二階段已於本機完成社員端及規則測試，已授權部署供正式網站驗收。操作與復現步驟見 DEVELOPMENT_PROGRESS.md「第二階段」。
+第三階段已完成本機服務中心及第二、三階段整合驗證，等待統一驗收。

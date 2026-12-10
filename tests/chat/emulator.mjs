@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+export const port=Number(process.env.CHAT_EMULATOR_PORT || 8197);
 export const project='demo-club-chat',base='projects/'+project+'/databases/(default)/documents';
 export const id=()=>randomBytes(10).toString('hex');
 export function token(uid){
@@ -6,7 +7,7 @@ export function token(uid){
  return enc({alg:'none',typ:'JWT'})+'.'+enc({sub:uid,user_id:uid,aud:project,iss:'https://securetoken.google.com/'+project,iat:now,exp:now+3600,firebase:{sign_in_provider:'password'}})+'.';
 }
 export function call(uid,path,method='GET',data){
- return fetch('http://127.0.0.1:8197/v1/'+base+path,{method,headers:{...(uid?{Authorization:'Bearer '+(uid==='owner'?'owner':token(uid))}:{}),'Content-Type':'application/json'},body:data&&JSON.stringify(data)});
+ return fetch('http://127.0.0.1:'+port+'/v1/'+base+path,{method,headers:{...(uid?{Authorization:'Bearer '+(uid==='owner'?'owner':token(uid))}:{}),'Content-Type':'application/json'},body:data&&JSON.stringify(data)});
 }
 export const str=stringValue=>({stringValue});
 export async function seedMember(uid,name){

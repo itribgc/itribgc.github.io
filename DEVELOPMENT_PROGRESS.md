@@ -58,3 +58,26 @@ node tests/chat/preview.mjs
 ```
 
 本階段已授權部署供網頁測試。下一階段規劃為幹部服務中心、官方回覆及案件狀態。
+
+## 第三階段 · 幹部服務中心（本機統一驗收）
+
+分支為 codex/officer-inbox。首頁加入幹部服務中心入口，使用 officer-center/ 的 index.html、inbox.css、role.mjs、inbox.mjs。official-chat/ 的 conversation.mjs 供社員與幹部共用，app.mjs 與 entry.mjs 分別負責個人對話與首頁入口。tests/center/ 內含規則、驗證腳本和預覽服務，tests/chat/ 的模擬器工具及預覽支援兩版測試。
+
+收件匣依最後發訊時間排序。點開對話才監聽最新 25 則，需查閱更早訊息時可往前載入並搜尋。訊息可見且視窗在前景時寫入已讀回條。服務中心的已讀代表已有一位幹部看過，社員端已讀代表該社員看過官方回覆。未讀數自新版社員發訊開始累計，舊對話僅能由最後社員來訊及個別訊息回條判斷。
+
+預覽使用本機測試身分。開啟 http://127.0.0.1:8203/ ，分兩個分頁選「社員乙個人對話」和「幹部甲服務中心」。由乙發問，甲選擇乙、閱讀、切換處理狀態並回覆。由乙閱讀回覆，再切回甲核對已讀。另可透過「社員甲個人對話」測幹部本人提出問題，「社員乙測試權限」測一般社員直接開啟服務中心。電腦可先縮窄視窗驗收排版。Android USB 可用 Chrome 遠端偵錯將手機的 8202、8203 連接埠轉送至電腦同號連接埠；手機直接輸入 localhost 只會連回手機。iPhone、iPad 實機與正式登入仍待測試。
+
+重啟服務時，從本專案目錄在兩個 PowerShell 視窗依序執行下列指令。
+
+```powershell
+java -jar "$env:USERPROFILE/AppData/Local/Temp/cloud-firestore-emulator-v1.19.8.jar" --host 127.0.0.1 --port 8202 --rules tests/center/firestore.rules --project_id demo-club-chat
+# 第二個視窗
+$env:CHAT_EMULATOR_PORT='8202'
+node tests/chat/check.mjs
+node tests/center/check.mjs
+node tests/center/preview.mjs
+```
+
+以 50 份社員資料、50 個既有對話估算，一位幹部初開收件匣約讀 100 份文件，再加上角色驗證；進入一個對話最多再讀 25 則。10 位幹部各開一次約 1,000 份清單文件。重連、規則讀取、即時更新、交易重試與往前翻頁另計。每個官方回覆原子寫入摘要、訊息及稽核各一份。社員來訊更新已讀時最多寫兩份文件。測試完全使用模擬器。文字長度及每頁上限須同步調整前端及規則，案件狀態選項亦同。
+
+正式發布前需比對當下已發布的完整規則，合併 officialChats、增加本人角色文件的單筆讀取及執行整站回歸。tests/center/firestore.rules 是局部模擬器配置，直接覆蓋正式規則會影響其他功能。第四階段為官方廣播，待本階段驗收後再進行。

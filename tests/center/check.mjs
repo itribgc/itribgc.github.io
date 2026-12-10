@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {id,base,port,call,commit,pair,seedMember,str} from '../chat/emulator.mjs';
+assert.equal(port,8202);
+const member='member-'+id(),officer='officer-'+id(),admin='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';
+const path='/officialChats/'+member,first=id();
+const flag=booleanValue=>({booleanValue});
+async function expect(req,code){const r=await req;assert.equal(r.status,code,await r.text());}
+async function active(value){await expect(call('owner','/clubRoles/'+officer,'PATCH',{fields:{active:flag(value)}}),200);}
+function reply(uid,mid,previous,author=officer){
+ const writes=pair(uid,mid,'服務中心回覆','official');
+ delete writes[1].update.fields.senderUid;
+ writes[0].update.fields.lastMemberId=str(previous);
+ writes[0].updateMask={fieldPaths:Object.keys(writes[0].update.fields)};
+ writes.push({update:{name:base+'/officialChats/'+uid+'/replyAudit/'+mid,fields:{senderUid:str(author)}},updateTransforms:[{fieldPath:'sentAt',setToServerValue:'REQUEST_TIME'}]});
+ return writes;
+}
+await seedMember(member,'測試社員');await seedMember(officer,'測試幹部');await active(true);
+const incoming=pair(member,first,'服務請求');
+incoming[0].update.fields.unreadMembers={integerValue:'1'};incoming[1].update.fields.counted=flag(true);
+await expect(commit(member,incoming),200);
+for(const actor of [officer,admin])await expect(call(actor,path),200);
+await expect(call(member,'/clubRoles/'+officer),403);
+await expect(call(officer,'/clubRoles/'+officer),200);
+const ack=[{update:{name:base+path+'/messages/'+first,fields:{read:flag(true)}},updateMask:{fieldPaths:['read']}},
+ {update:{name:base+path,fields:{receiptId:str(first),lastReadMemberId:str(first),unreadMembers:{integerValue:'0'}}},updateMask:{fieldPaths:['receiptId','unreadMembers','lastReadMemberId']}}];
+await expect(commit(officer,ack.slice(0,1)),403);
+await expect(commit(officer,ack.slice(1)),403);
+await expect(commit(officer,ack),200);
+const mid=id();await expect(commit(officer,reply(member,mid,first).slice(0,2)),403);
+await expect(commit(officer,reply(member,mid,first,admin)),403);
+await expect(commit(officer,reply(member,mid,first)),200);
+await expect(call(member,path+'/replyAudit/'+mid),403);
+await expect(call(admin,path+'/replyAudit/'+mid),200);
+const publicMessage=await (await call(member,path+'/messages/'+mid)).json();
+assert.equal(publicMessage.fields.senderUid,undefined);
+const state=(actor,value)=>call(actor,path+'?updateMask.fieldPaths=caseState','PATCH',{fields:{caseState:str(value)}});
+await expect(state(member,'已結案'),403);await expect(state(officer,'錯誤'),403);await expect(state(officer,'處理中'),200);
+const own=id();await expect(commit(officer,pair(officer,own,'我自己的問題')),200);
+await expect(commit(officer,reply(officer,id(),own)),200);
+const concurrent=[id(),id()];
+await Promise.all(concurrent.map(key=>expect(commit(officer,reply(member,key,first)),200)));
+for(const key of concurrent){
+ await expect(call(member,path+'/messages/'+key),200);
+ await expect(call(admin,path+'/replyAudit/'+key),200);
+}
+const latest=await (await call(member,path)).json();
+assert.ok(concurrent.includes(latest.fields.lastId.stringValue));
+await active(false);await expect(call(officer,path),403);await expect(state(officer,'已結案'),403);
+await expect(commit(officer,reply(member,id(),first)),403);await expect(call(officer,'/officialChats/'+officer),200);
+console.log('通過：案件權限、雙向已讀交易、新舊格式、實際發送人稽核、雙重身分與卸任。');

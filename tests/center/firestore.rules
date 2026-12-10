@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed() {return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';}
+  function staff() {return signed() && (request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' ||
+   get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true);}
+  match /clubRoles/{uid} {allow get: if signed() && request.auth.uid==uid;}
+  match /users/{uid} {allow read: if staff();}
+  match /officialChats/{uid} {
+   function owner() {return signed() && request.auth.uid==uid && exists(/databases/$(database)/documents/users/$(uid));}
+   function msg(mid) {return /databases/$(database)/documents/officialChats/$(uid)/messages/$(mid);}
+   function latest(d) {return d.get('lastMode','')=='member'?d.lastId:d.get('lastMemberId',null);}
+   function send(n,old) {
+    let p=msg(n.lastId);
+    let m=getAfter(p).data;
+    return n.lastId.matches('^[a-zA-Z0-9]{20}$') && !exists(p) && n.lastAt==request.time &&
+     n.lastText==m.text && n.lastMode==m.senderMode &&
+     (n.lastMode=='member' && owner() &&
+       n.diff(old).affectedKeys().hasOnly(['lastId','lastText','lastAt','lastMode','unreadMembers']) &&
+       n.get('unreadMembers',0)==old.get('unreadMembers',0)+(m.get('counted',false)?1:0)
+      || n.lastMode=='official' && staff() && n.lastMemberId==latest(old) &&
+       n.diff(old).affectedKeys().hasOnly(['lastId','lastText','lastAt','lastMode','lastMemberId']));
+   }
+   function receipt(n,o) {
+    let p=msg(n.receiptId);
+    let before=get(p).data;
+    return n.diff(o).affectedKeys().hasOnly(['receiptId','lastReadMemberId','unreadMembers']) &&
+     before.senderMode=='member' && before.read==false && getAfter(p).data.read==true &&
+     n.get('unreadMembers',0)==o.get('unreadMembers',0)-(before.get('counted',false)?1:0) &&
+     n.get('unreadMembers',0)>=0 && n.get('lastReadMemberId',null)==(latest(o)==n.receiptId?n.receiptId:o.get('lastReadMemberId',null));
+   }
+   allow get: if owner() || staff();
+   allow list: if staff();
+   allow create: if owner() && request.resource.data.lastMode=='member' && send(request.resource.data,{});
+   allow update: if (request.resource.data.lastId!=resource.data.lastId && send(request.resource.data,resource.data)) ||
+    staff() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caseState']) &&
+      request.resource.data.caseState in ['待處理','處理中','已結案'] || receipt(request.resource.data,resource.data));
+   match /messages/{mid} {
+    function parent() {return /databases/$(database)/documents/officialChats/$(uid);}
+    function author(d) {
+     return d.senderMode=='member' && owner() && d.senderUid==uid && d.get('counted',true)==true &&
+      d.keys().hasOnly(['senderMode','senderUid','counted','sentAt','read','text']) ||
+      d.senderMode=='official' && staff() && d.keys().hasOnly(['senderMode','sentAt','read','text']) &&
+      getAfter(/databases/$(database)/documents/officialChats/$(uid)/replyAudit/$(mid)).data.senderUid==request.auth.uid;
+    }
+    function staffRead() {
+     let s=get(parent()).data;
+     return staff() && resource.data.senderMode=='member' &&
+       (!resource.data.get('counted',false) && latest(s)!=mid || getAfter(parent()).data.receiptId==mid);
+    }
+    allow get: if owner() || staff();
+    allow list: if (owner() || staff()) && request.query.limit<=25;
+    allow create: if request.resource.data.read==false && request.resource.data.sentAt==request.time &&
+     request.resource.data.text is string && request.resource.data.text.size()<=2000 &&
+     request.resource.data.text.matches('(?s).*[^[:space:]].*') &&
+     getAfter(parent()).data.lastId==mid && getAfter(parent()).data.lastAt==request.time && author(request.resource.data);
+    allow update: if resource.data.read==false && request.resource.data.read==true &&
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+      (owner() && resource.data.senderMode=='official' || staffRead());
+   }
+   match /replyAudit/{mid} {
+    allow read: if staff();
+    allow create: if staff() && request.resource.data.keys().hasOnly(['senderUid','sentAt']) &&
+      request.resource.data.senderUid==request.auth.uid && request.resource.data.sentAt==request.time &&
+      !exists(msg(mid)) && getAfter(msg(mid)).data.senderMode=='official';
+   }
+  }
+ }
+}

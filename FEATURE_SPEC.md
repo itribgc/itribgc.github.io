@@ -23,3 +23,7 @@
 - 報名。每場一個 meetingId，每人一筆 registrations/{uid}。報名意願為主動開桌、不開桌、需要時可協助；主動開桌另填遊戲、分鐘、正整數人數範圍及備註。草稿、尚未開放、開放、截止、進行中、結束、取消須有清楚轉移。可信時間限制本人建立、修改、取消，幹部例外須稽核；提案須核准，再形成選位桌次。名單比對、CSV 匯出與通知均依同一場次。
 - 銜接。既有選位資料內嵌於 meetingAdminPilot/{id}，正式新版候選 meetings/{meetingId}。先以相同 ID 建立隔離測試樣本、核對桌長、保留位與所有占用，於選位交易及規則檢查有效報名。通過舊例會唯讀、滿桌競爭及取消報名後座位處理驗收，再決定遷移及回退。人數是否含桌長、取消報名如何釋位，須在第七階段確認。
 - 簽到。以 meetingId＋memberUid 唯一識別簽到與領獎。可信時間、有效報名、尚未領取為交易前提；同時建立簽到、出席次數、獎勵帳本及餘額，補簽另記原因。截止、遲到及獎勵變更是否追溯待決。先以 Emulator 驗證 getAfter 跨文件一致性、限制及失敗重試，無法完整驗證時評估可信後端。
+
+## 第三階段資料與授權
+
+沿用 officialChats/{memberUid}，摘要增加 caseState、unreadMembers、lastMemberId、lastReadMemberId、receiptId。新社員來訊含 counted 標記，由服務中心開啟可見訊息時以交易同步摘要與已讀。官方訊息的 senderMode 為 official，實際 senderUid、伺服器時間存於同一聊天室的 replyAudit/{messageId}。Security Rules 要求三份文件配對，限制改寫已送出的訊息，僅管理員與現任幹部能讀取稽核。一般社員可查自己的角色文件以決定入口，角色任免仍沿用第一階段管理流程。

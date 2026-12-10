@@ -13,7 +13,7 @@ if(seed.status===404){
 const dir=new URL('../../official-chat/',import.meta.url),page=(await readFile(new URL('index.html',dir),'utf8')).split('---')[2];
 http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
- if(['/official-chat/app.mjs','/official-chat/chat.css'].includes(url.pathname)){
+ if(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs'].includes(url.pathname)){
   res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');
   return res.end(await readFile(new URL(url.pathname.split('/').at(-1),dir)));
  }
@@ -24,5 +24,5 @@ http.createServer(async(req,res)=>{
  <main><nav>本機測試 · <a href="/">社員甲</a> · <a href="/?as=b">社員乙</a> · <a href="/?as=visitor">訪客</a></nav><h1>個人官方聊天室</h1>
  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
  <script>firebase.initializeApp({projectId:'${project}',apiKey:'demo-key',appId:'demo-app'});const db=firebase.firestore();
- db.useEmulator('127.0.0.1',8197,{mockUserToken:{sub:'${uid}'}});window.chatPreview={db,user:${uid==='visitor'?'null':JSON.stringify({uid})}};</script>${page}</main></html>`);
+ db.useEmulator('127.0.0.1',8197,{mockUserToken:{sub:'${uid}'}});window.chatPreview={db,legacy:true,user:${uid==='visitor'?'null':JSON.stringify({uid})}};</script>${page}</main></html>`);
 }).listen(8198,'127.0.0.1',()=>console.log('聊天室預覽 http://127.0.0.1:8198/'));

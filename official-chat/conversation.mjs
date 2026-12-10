@@ -1,0 +1,123 @@
+const limit=25;
+const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
+export function conversation(root,db,user,memberUid,{staff=false,memberName='社員',countIncoming=true}={}){
+ let active=true;
+ root.innerHTML='<p>這是你與官方幹部群的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form><label>訊息<textarea required maxlength="2000" rows="3"></textarea></label><button>送出訊息</button></form><p role="alert"></p>';
+ if(staff)root.firstElementChild.textContent='以官方幹部群身分回覆 '+memberName;
+ const find=s=>root.querySelector(s),list=find('ol'),older=find('#older'),status=find('[role=status]'),error=find('[role=alert]'),form=find('form'),input=find('textarea'),send=find('form button');
+ const chat=db.collection('officialChats').doc(memberUid),messages=chat.collection('messages'),query=messages.orderBy('sentAt','desc');
+ let docs=[],more=false,loading=false,pending=null,windowIds=new Set(),version=0;
+ const current=()=>active;
+ const unread=new Map(),writing=new Set(),confirmed=new Set();
+ const foreground=()=>current()&&document.visibilityState==='visible'&&document.hasFocus();
+ async function acknowledge(snap){
+  if(!foreground()||writing.has(snap.id)||confirmed.has(snap.id))return;
+  writing.add(snap.id);
+  try{
+   const marked=await db.runTransaction(async tx=>{
+    const doc=await tx.get(snap.ref);
+    if(!foreground()||!doc.exists)return false;
+    if(doc.data().senderMode===(staff?'member':'official')&&!doc.data().read){
+     const summary=staff?(await tx.get(chat)).data():null;
+     if(!foreground())return false;
+     tx.update(snap.ref,{read:true});
+     if(staff){
+      const updates={};
+      if(doc.data().counted)updates.unreadMembers=firebase.firestore.FieldValue.increment(-1);
+      if((summary?.lastMode==='member'?summary.lastId:summary?.lastMemberId)===snap.id)updates.lastReadMemberId=snap.id;
+      if(Object.keys(updates).length)tx.update(chat,{...updates,receiptId:snap.id});
+     }
+    }
+    return true;
+   });
+   if(marked&&current()){confirmed.add(snap.id);render();}
+  }catch{if(current())error.textContent='已讀狀態尚未同步，恢復連線或返回聊天室後會再試。';}
+  finally{writing.delete(snap.id);}
+ }
+ const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   const snap=unread.get(entry.target);
+   if(snap&&entry.isIntersecting&&entry.intersectionRect.height>0&&entry.intersectionRect.width>0)acknowledge(snap);
+  }
+ });
+ function observeAgain(){
+  observer.disconnect();
+  if(foreground())for(const row of unread.keys())observer.observe(row);
+ }
+ document.addEventListener('visibilitychange',observeAgain);
+ window.addEventListener('focus',observeAgain);
+ window.addEventListener('online',observeAgain);
+ function render(){
+  observer.disconnect();unread.clear();list.replaceChildren();
+  for(const snap of [...docs].reverse()){
+   const m=snap.data(),mine=m.senderMode===(staff?'official':'member'),li=document.createElement('li');
+   if(mine)li.className='mine';
+   const who=document.createElement('strong'),p=document.createElement('p'),meta=document.createElement('small');
+   who.textContent=m.senderMode==='official'?'官方幹部群':staff?memberName:'我';p.textContent=m.text;
+   meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間） · '+(m.read||confirmed.has(snap.id)?'已讀':'未讀');
+   li.append(who,p,meta);
+   if(!mine&&!m.read&&!confirmed.has(snap.id)){
+    unread.set(li,snap);observer.observe(li);
+   }
+   list.append(li);
+  }
+  older.hidden=!more;older.disabled=loading;
+  status.textContent=docs.length?'已顯示 '+docs.length+' 則訊息':'尚無訊息，可以開始對話。';
+ }
+ if(staff){
+  const search=document.createElement('input');search.type='search';search.placeholder='搜尋已載入的歷史訊息';
+  search.setAttribute('aria-label',search.placeholder);root.insertBefore(search,older);
+  const applyFilter=()=>{for(const row of list.children)row.hidden=!row.querySelector('p').textContent.includes(search.value.trim());};
+  search.oninput=applyFilter;
+  const changes=new MutationObserver(applyFilter);changes.observe(list,{childList:true});
+  root._stopSearch=()=>changes.disconnect();
+ }
+ const unsubscribe=query.limit(limit).onSnapshot(s=>{
+  if(!current()||s.metadata.hasPendingWrites)return;
+  const live=s.docs,newIds=new Set(live.map(d=>d.id));
+  // A disconnected window may miss more than one page. Restart the cursor at the known window.
+  if(!docs.length||!live.some(d=>windowIds.has(d.id))){docs=live;more=live.length===limit;version++;}
+  else docs=[...live,...docs.filter(d=>!newIds.has(d.id))];
+  windowIds=newIds;render();
+ },()=>{if(current()){active=false;docs=[];root.textContent='無法讀取個人對話，請確認社員資格與網路後重新整理。';}});
+ older.onclick=async()=>{
+  if(loading||!more)return;
+  const cursor=docs.at(-1),start=version;loading=true;older.disabled=true;
+  try{const s=await query.startAfter(cursor).limit(limit).get({source:'server'});
+   if(current()&&start===version){const ids=new Set(docs.map(d=>d.id));docs.push(...s.docs.filter(d=>!ids.has(d.id)));more=s.size===limit;}
+  }catch{if(current())error.textContent='無法載入歷史訊息，請再試一次。';}
+  finally{loading=false;if(current())render();}
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;
+  if(!pending||pending.text!==text)pending={text,ref:messages.doc()};
+  const ref=pending.ref;send.disabled=true;input.readOnly=true;error.textContent='';
+  try{
+   await db.runTransaction(async tx=>{
+    if((await tx.get(ref)).exists)return;
+    const previous=staff?(await tx.get(chat)).data():null;
+    const now=firebase.firestore.FieldValue.serverTimestamp();
+    const mode=staff?'official':'member';
+    const message={text,senderMode:mode,sentAt:now,read:false};
+    const summary={lastId:ref.id,lastText:text,lastMode:mode,lastAt:now};
+    if(staff){
+     summary.lastMemberId=previous?.lastMode==='member'?previous.lastId:previous?.lastMemberId??null;
+     tx.set(chat.collection('replyAudit').doc(ref.id),{senderUid:user.uid,sentAt:now});
+    }else{
+     message.senderUid=user.uid;
+     if(countIncoming){message.counted=true;summary.unreadMembers=firebase.firestore.FieldValue.increment(1);}
+    }
+    tx.set(ref,message);tx.set(chat,summary,{merge:true});
+   });
+   if(current()){input.value='';pending=null;}
+  }catch{if(current())error.textContent='訊息未確認送達。保留原文再按送出即可重試。';}
+  finally{if(current()){send.disabled=false;input.readOnly=false;}}
+ };
+ return ()=>{
+  active=false;root._stopSearch?.();
+  unsubscribe();observer.disconnect();unread.clear();
+  document.removeEventListener('visibilitychange',observeAgain);
+  window.removeEventListener('focus',observeAgain);
+  window.removeEventListener('online',observeAgain);
+ };
+}
