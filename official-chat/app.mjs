@@ -1,4 +1,5 @@
 import {conversation} from './conversation.mjs';
+import {watchStaff} from '../officer-center/role.mjs';
 const root=document.querySelector('#official-chat');
 let stop=()=>{};
 function openChat(db,user,countIncoming=true){
@@ -6,7 +7,14 @@ function openChat(db,user,countIncoming=true){
  if(!user||user.isAnonymous){
   root.innerHTML='<p>請先登入社員帳號。</p><a href="/login/">社員登入</a>';stop=()=>{};return;
  }
- stop=conversation(root,db,user,user.uid,{countIncoming});
+ root.textContent='正在確認幹部權限…';
+ let close=()=>{};
+ const release=watchStaff(db,user,allowed=>{
+  close(); close=()=>{};
+  root.textContent='測試期間僅開放現任幹部及網站管理員使用。';
+  if(allowed)close=conversation(root,db,user,user.uid,{countIncoming});
+ });
+ stop=()=>{release();close();root.replaceChildren();};
 }
 const preview=window.chatPreview;
 if(location.hostname==='127.0.0.1'&&preview?.db.app.options.projectId==='demo-club-chat')openChat(preview.db,preview.user,preview.legacy!==true);

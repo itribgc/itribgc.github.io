@@ -2,16 +2,21 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function signed() {return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';}
-  function staff() {return signed() && (request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' ||
-   get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true);}
-  match /clubRoles/{uid} {allow get: if signed() && request.auth.uid==uid;}
+  function pilotRecipient(uid) {return uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' ||
+   (exists(/databases/$(database)/documents/clubRoles/$(uid)) &&
+    get(/databases/$(database)/documents/clubRoles/$(uid)).data.active==true);}
+  function staff() {return signed() && pilotRecipient(request.auth.uid);}
+  match /clubRoles/{uid} {
+   allow get: if signed() && request.auth.uid==uid;
+   allow list: if staff() && resource.data.active==true;
+  }
   match /users/{uid} {allow read: if staff();}
-  match /officialBroadcasts/{bid} {
+  match /pilotOfficialBroadcasts/{bid} {
    allow read: if staff();
    allow create: if staff() && bid.matches('^[a-zA-Z0-9]{20}$') &&
     request.resource.data.keys().hasOnly(['title','body','audience','recipients','senderUid','createdAt']) &&
     request.resource.data.senderUid==request.auth.uid && request.resource.data.createdAt==request.time &&
-    request.resource.data.audience=='all' && request.resource.data.recipients is list &&
+    request.resource.data.audience=='staffPilot' && request.resource.data.recipients is list &&
     request.resource.data.recipients.size()>0 &&
     request.resource.data.recipients.toSet().size()==request.resource.data.recipients.size() &&
     request.resource.data.title is string && request.resource.data.title.size()>0 &&
@@ -19,10 +24,10 @@ service cloud.firestore {
     request.resource.data.body.size()>0 && request.resource.data.body.size()<=1899;
    match /deliveries/{uid} {
     function delivered() {
-     let job=get(/databases/$(database)/documents/officialBroadcasts/$(bid)).data;
-     let path=/databases/$(database)/documents/officialChats/$(uid)/messages/$(bid);
+     let job=get(/databases/$(database)/documents/pilotOfficialBroadcasts/$(bid)).data;
+     let path=/databases/$(database)/documents/pilotOfficialChats/$(uid)/messages/$(bid);
      let message=getAfter(path).data;
-     return uid in job.recipients && !exists(path) && message.senderMode=='official' &&
+     return pilotRecipient(uid) && job.audience=='staffPilot' && uid in job.recipients && !exists(path) && message.senderMode=='official' &&
       message.sentAt==request.time && message.text==job.title+'\n'+job.body;
     }
     allow read: if staff();
@@ -30,14 +35,14 @@ service cloud.firestore {
      request.resource.data.by==request.auth.uid && request.resource.data.at==request.time && delivered();
    }
   }
-  match /officialChats/{uid} {
-   function owner() {return signed() && request.auth.uid==uid && exists(/databases/$(database)/documents/users/$(uid));}
-   function msg(mid) {return /databases/$(database)/documents/officialChats/$(uid)/messages/$(mid);}
+  match /pilotOfficialChats/{uid} {
+   function owner() {return staff() && request.auth.uid==uid && exists(/databases/$(database)/documents/users/$(uid));}
+   function msg(mid) {return /databases/$(database)/documents/pilotOfficialChats/$(uid)/messages/$(mid);}
    function latest(d) {return d.get('lastMode','')=='member'?d.lastId:d.get('lastMemberId',null);}
    function send(n,old) {
     let p=msg(n.lastId);
     let m=getAfter(p).data;
-    return n.lastId.matches('^[a-zA-Z0-9]{20}$') && !exists(p) && n.lastAt==request.time &&
+    return pilotRecipient(uid) && n.lastId.matches('^[a-zA-Z0-9]{20}$') && !exists(p) && n.lastAt==request.time &&
      n.lastText==m.text && n.lastMode==m.senderMode &&
      (n.lastMode=='member' && owner() &&
        n.diff(old).affectedKeys().hasOnly(['lastId','lastText','lastAt','lastMode','unreadMembers']) &&
@@ -62,12 +67,12 @@ service cloud.firestore {
     staff() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caseState']) &&
       request.resource.data.caseState in ['待處理','處理中','已結案'] || receipt(request.resource.data,resource.data));
    match /messages/{mid} {
-    function parent() {return /databases/$(database)/documents/officialChats/$(uid);}
+    function parent() {return /databases/$(database)/documents/pilotOfficialChats/$(uid);}
     function author(d) {
      return d.senderMode=='member' && owner() && d.senderUid==uid && d.get('counted',true)==true &&
       d.keys().hasOnly(['senderMode','senderUid','counted','sentAt','read','text']) ||
       d.senderMode=='official' && staff() && d.keys().hasOnly(['senderMode','sentAt','read','text']) &&
-      getAfter(/databases/$(database)/documents/officialChats/$(uid)/replyAudit/$(mid)).data.senderUid==request.auth.uid;
+      getAfter(/databases/$(database)/documents/pilotOfficialChats/$(uid)/replyAudit/$(mid)).data.senderUid==request.auth.uid;
     }
     function staffRead() {
      let s=get(parent()).data;

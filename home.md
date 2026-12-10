@@ -131,7 +131,6 @@ permalink: /home/
   <button class="logout-btn" onclick="logoutMember()">登出</button>
 </div>
 
-{% include home-service-links.html %}
 
 <div class="home-carousel" id="carousel">
   <div class="carousel-track">

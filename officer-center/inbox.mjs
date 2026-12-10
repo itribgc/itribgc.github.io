@@ -37,7 +37,7 @@ function inbox(db,user){
  }
  function denied(){if(active){cleanup();root.textContent='無法讀取收件匣，請確認現任幹部權限及網路。';}}
  const stopNames=db.collection('users').onSnapshot(s=>{if(!active)return;names=new Map(s.docs.map(d=>[d.id,d.data().displayName||d.id]));draw();},denied);
- const stopInbox=db.collection('officialChats').orderBy('lastAt','desc').onSnapshot(s=>{if(!active||s.metadata.hasPendingWrites)return;rows=s.docs;draw();},denied);
+ const stopInbox=db.collection('pilotOfficialChats').orderBy('lastAt','desc').onSnapshot(s=>{if(!active||s.metadata.hasPendingWrites)return;rows=s.docs;draw();},denied);
  function cleanup(){active=false;stopBroadcasts();stopNames();stopInbox();closeChat();rows=[];names.clear();detail.replaceChildren();tickets.replaceChildren();}
  search.oninput=draw;return cleanup;
 }

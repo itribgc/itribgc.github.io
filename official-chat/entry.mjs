@@ -34,7 +34,7 @@ function watchCounts(db, uid) {
     counts.set(path, count);
     renderBadges();
   }
-  const chats = db.collection('officialChats');
+  const chats = db.collection('pilotOfficialChats');
   const stopGroup = chats.where('unreadMembers', '>', 0).onSnapshot({includeMetadataChanges:true}, snapshot => {
     if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
       set('/officer-center/', snapshot.docs.reduce((sum, doc) => sum + doc.data().unreadMembers, 0));
