@@ -1,11 +1,12 @@
 <style>
   #_navbar staff-service-links { display:none }
   html[data-service-role="staff"] #_navbar staff-service-links { display:inline-flex; align-items:center; gap:.2rem }
-  #_navbar staff-service-links a { display:inline-grid; place-items:center; width:44px; height:44px; padding:0; border:0 }
+  #_navbar staff-service-links a { position:relative; display:inline-grid; place-items:center; width:44px; height:44px; padding:0; border:0 }
   #_navbar staff-service-links img { display:block; width:34px; height:34px; margin:0 }
+  #_navbar .nav-unread {position:absolute;top:0;right:-2px;min-width:1.25rem;height:1.25rem;box-sizing:border-box;padding:0 .22rem;display:grid;place-items:center;border-radius:999px;background:#b91c32;color:white;font:700 .75rem/1 system-ui,sans-serif;pointer-events:none}
   #_navbar staff-service-links [hidden] { display:none !important }
 </style>
 <template id="service-links-template"><staff-service-links>
-  <a href="/officer-center/" aria-label="幹部服務中心" title="幹部服務中心"><img src="/official-chat/gm-icon.png" alt=""></a>
-  <a href="/official-chat/" aria-label="個人官方聊天室" title="個人官方聊天室"><img src="/official-chat/chat-icon.png" alt=""></a>
+  <a href="/officer-center/" aria-label="幹部服務中心" title="幹部服務中心"><img src="/official-chat/gm-icon.png" alt=""><span class="nav-unread" hidden aria-hidden="true"></span></a>
+  <a href="/official-chat/" aria-label="個人官方聊天室" title="個人官方聊天室"><img src="/official-chat/chat-icon.png" alt=""><span class="nav-unread" hidden aria-hidden="true"></span></a>
 </staff-service-links></template>
