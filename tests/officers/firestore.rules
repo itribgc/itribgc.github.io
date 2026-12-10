@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function roleAdmin() {
+   return request.auth != null && request.auth.uid == 'oZ47YsZDQSdXPgu5igBFk7L3Rrf2';
+  }
+  function currentOfficer() {
+   return request.auth != null && exists(/databases/$(database)/documents/clubRoles/$(request.auth.uid))
+    && get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active == true;
+  }
+  // Emulator fixtures only. Retain production users rules during any future merge.
+  match /users/{uid} { allow read: if roleAdmin(); }
+  match /officerTestData/{id} { allow get: if roleAdmin() || currentOfficer(); }
+  match /clubRoles/{uid} {
+   function valid(data) {
+    let eventPath=/databases/$(database)/documents/clubRoles/$(uid)/events/$(data.lastEvent);
+    return roleAdmin() && uid != request.auth.uid && exists(/databases/$(database)/documents/users/$(uid))
+     && data.keys().hasOnly(['active','year','by','at','revision','lastEvent'])
+     && data.active is bool && data.year is int && data.year >= 2000 && data.year <= 9999
+     && data.by == request.auth.uid && data.at == request.time && data.revision is int
+     && data.lastEvent is string && data.lastEvent.matches('^[a-zA-Z0-9]{20}$')
+     && !exists(eventPath) && getAfter(eventPath).data == data;
+   }
+   allow read: if roleAdmin();
+   allow create: if valid(request.resource.data) && request.resource.data.active && request.resource.data.revision == 1;
+   allow update: if valid(request.resource.data) && request.resource.data.revision == resource.data.revision+1
+    && ((resource.data.active && !request.resource.data.active && request.resource.data.year == resource.data.year)
+     || (request.resource.data.active && ((!resource.data.active && request.resource.data.year >= resource.data.year)
+      || (resource.data.active && request.resource.data.year > resource.data.year))));
+   match /events/{event} {
+    allow read: if roleAdmin();
+    allow create: if roleAdmin() && event == request.resource.data.lastEvent
+     && getAfter(/databases/$(database)/documents/clubRoles/$(uid)).data == request.resource.data;
+   }
+  }
+ }
+}

@@ -36,7 +36,10 @@ import { seatTesters } from "../../meetings/config.mjs";
       meetings.href = "/meetings/admin/";
       meetings.textContent = "例會管理";
       title.textContent = "管理員限定測試";
-      mount.append(title, description, link, meetings);
+      const officers = document.createElement("a");
+      officers.href = "/admin/officers/";
+      officers.textContent = "幹部權限管理";
+      mount.append(title, description, link, meetings, officers);
       mount.hidden = false;
     } catch (_) { hide(); }
   });

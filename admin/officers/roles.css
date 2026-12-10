@@ -1,0 +1,11 @@
+#officers {max-width:55rem}
+#officers .filters,#officers .person {display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+#officers .filters label {display:grid;gap:.25rem}
+#officers input,#officers select,#officers button {font:inherit;min-height:44px;padding:.35em .65em;max-width:100%}
+#officers .person {border-top:1px solid #839695;padding:.7rem 0}
+#officers .identity {flex:1 1 13rem;overflow-wrap:anywhere}
+#officers small {display:block;font-family:monospace}
+#officers [role=switch] {border-radius:2rem;border:1px solid currentColor}
+#officers [aria-checked=true] {background:#165f54;color:white}
+#officers [role=alert] {color:#821d2e;background:#fff0f0;padding:.5rem}
+#officers [role=alert]:empty {display:none}
