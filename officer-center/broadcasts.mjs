@@ -23,12 +23,12 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
 
 export function broadcastCenter(root, db, user) {
   root.innerHTML = `<details><summary>訊息與通知中心</summary><h3>官方廣播</h3>
-    <form><label>接收對象 <select name="group"><option value="all">全部現任幹部與管理員</option><option value="selected">指定幹部或管理員</option></select></label>
+    <form><label>接收對象 <select name="group"><option value="all">全體社員</option><option value="selected">指定社員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
     <label>訊息內容 <textarea name="body" rows="4" required maxlength="1899"></textarea></label>
     <button type="submit">預覽廣播</button></form>
     <section class="broadcast-preview" hidden><h4>發送前確認</h4><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="copy"></p>
-    <button type="button" class="confirm">確認發送至幹部與管理員聊天室</button> <button type="button" class="back">返回編輯</button></section>
+    <button type="button" class="confirm">確認發送</button> <button type="button" class="back">返回編輯</button></section>
     <p role="status"></p><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
   const find = s => root.querySelector(s);
   const form = find('form'), preview = find('.broadcast-preview'), status = find('[role=status]');
