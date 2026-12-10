@@ -6,13 +6,18 @@
 html[data-service-role="staff"] body.light-mode #official-chat {
   --chat-mine-bg: #CD853F;
   --chat-mine-text: #21160e;
+  --chat-incoming-bg: #fff;
+  --chat-incoming-text: #21160e;
 }
 @media not all and (prefers-color-scheme: dark) {
   html[data-service-role="staff"] body:not(.dark-mode) #official-chat {
     --chat-mine-bg: #CD853F;
     --chat-mine-text: #21160e;
+    --chat-incoming-bg: #fff;
+    --chat-incoming-text: #21160e;
   }
 }
+#official-chat li:not(.mine) {background-color:var(--chat-incoming-bg,transparent);color:var(--chat-incoming-text,inherit)}
 #official-chat li.mine :is(strong,p,small) {color:inherit}
 #official-chat li p {margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #official-chat small {display:block}
