@@ -89,6 +89,23 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   }catch{if(current())error.textContent='無法載入歷史訊息，請再試一次。';}
   finally{loading=false;if(current())render();}
  };
+ const desktopKeyboard = window.matchMedia('(hover: hover) and (pointer: fine)');
+ let composing = false;
+ let compositionEndedAt = -Infinity;
+ input.oncompositionstart = () => { composing = true; };
+ input.oncompositionend = () => {
+  composing = false;
+  compositionEndedAt = performance.now();
+ };
+ input.onkeydown = event => {
+  if (!desktopKeyboard.matches || event.key !== 'Enter' || event.shiftKey ||
+      event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+  // Some IMEs finish composition just before delivering the same Enter keydown.
+  if (composing || event.isComposing || event.keyCode === 229 ||
+      performance.now() - compositionEndedAt < 40) return;
+  event.preventDefault();
+  if (current() && !event.repeat && !send.disabled && input.value.trim()) form.requestSubmit(send);
+ };
  form.onsubmit=async e=>{
   e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;
   if(!pending||pending.text!==text)pending={text,ref:messages.doc()};
