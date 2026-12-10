@@ -124,7 +124,7 @@ function setupDeviceTest() {
       if (!registration?.active) { status.textContent = '通知服務尚未就緒，請稍後再試。'; return; }
       if (generation !== check || firebase.auth().currentUser?.uid !== owner) return;
       await registration.showNotification('守夜人桌遊社', {body:'裝置測試成功，點此前往官方聊天室。',
-        icon:'/pwa-test/icon-192.png', tag:'bgc-device-test', data:{targetPath:'/official-chat/'}});
+        icon:'/pwa-test/icon-192.png', tag:'bgc-device-test'});
       if (generation === check) status.textContent = '已請系統顯示通知，請查看通知中心。';
     } catch { if (generation === check) status.textContent = '裝置無法顯示通知，請檢查系統設定。'; }
     finally { if (generation === check) action.disabled = false; }
@@ -171,5 +171,10 @@ async function start() {
   }).observe(document.body,{childList:true,subtree:true});
   display.addEventListener?.('change', render);
   window.addEventListener('appinstalled', () => { installed = true; render(); });
+}
+if (location.pathname.startsWith('/pwa-test/')) {
+  navigator.serviceWorker?.addEventListener('message', event => {
+    if (event.data === 'bgc-standalone-window') event.ports[0]?.postMessage(standalone());
+  });
 }
 start();

@@ -1,5 +1,5 @@
 // Targets are existing site pages. Each destination still checks its own permissions.
-const destinations = new Set(['/official-chat/', '/guides/', '/meetings/', '/officer-center/', '/']);
+const destinations = new Set(['/pwa-test/official-chat/', '/official-chat/', '/guides/', '/meetings/', '/officer-center/', '/']);
 
 export function notificationTarget(path) {
   return destinations.has(path) ? path : null;

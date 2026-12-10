@@ -10,7 +10,7 @@ if(seed.status===404){
   if(!r.ok)throw Error(await r.text());
  }
 }else if(!seed.ok)throw Error(await seed.text());
-const dir=new URL('../../official-chat/',import.meta.url),page=(await readFile(new URL('index.html',dir),'utf8')).split('---')[2];
+const dir=new URL('../../official-chat/',import.meta.url),page=await readFile(new URL('../_includes/official-chat-thread.html',dir),'utf8');
 http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
  if(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs'].includes(url.pathname)){

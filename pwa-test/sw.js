@@ -2,7 +2,7 @@ const CACHE = 'bgc-pwa-test-static-v1';
 const scope = self.registration.scope;
 const assets = ['offline.html', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(path => new URL(path, scope).href);
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -25,8 +25,30 @@ self.addEventListener('fetch', event => {
 self.addEventListener('notificationclick', event => {
   if (event.notification.tag !== 'bgc-device-test' && !event.notification.tag.startsWith('bgc-remote-test-')) return;
   event.notification.close();
-  event.waitUntil(self.clients.openWindow('/official-chat/?from=notification'));
+  event.waitUntil(openAppChat());
 });
+
+async function openAppChat() {
+  const target = new URL('official-chat/?from=notification', scope);
+  const windows = await self.clients.matchAll({type:'window'});
+  for (const client of windows) {
+    if (!client.url.startsWith(scope)) continue;
+    const standalone = await new Promise(resolve => {
+      const channel = new MessageChannel();
+      const finish = value => { clearTimeout(timer); channel.port1.close(); resolve(value); };
+      const timer = setTimeout(() => finish(false), 250);
+      channel.port1.onmessage = event => finish(event.data === true);
+      try { client.postMessage('bgc-standalone-window', [channel.port2]); }
+      catch { finish(false); }
+    });
+    if (!standalone) continue;
+    try {
+      const chat = new URL(client.url).pathname === target.pathname ? client : await client.navigate(target.href);
+      if (chat) return await chat.focus();
+    } catch { /* The app may have been closed while checking its window. */ }
+  }
+  return self.clients.openWindow(target.href);
+}
 
 self.addEventListener('push', event => {
   let payload;
