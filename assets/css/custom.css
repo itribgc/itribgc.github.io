@@ -343,3 +343,14 @@ body {
   );
   pointer-events: none;
 }
+
+/* Hydejack uses --body-bg for both the page and its navigation bar. */
+html[data-service-role="staff"] body.light-mode {
+  --body-bg: #f5efdf;
+}
+
+@media not all and (prefers-color-scheme: dark) {
+  html[data-service-role="staff"] body:not(.dark-mode) {
+    --body-bg: #f5efdf;
+  }
+}

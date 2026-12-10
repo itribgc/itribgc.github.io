@@ -3,3 +3,12 @@
 #officer-inbox .ticket[aria-pressed=true]{border:2px solid #238383}
 #officer-inbox .ticket small{display:block}
 #officer-inbox #official-chat{margin:1rem 0}
+
+#officer-inbox .inbox-panel {box-sizing:border-box;min-width:0;margin:0 0 1.5rem;padding:clamp(.85rem,3vw,1.5rem);border:1px solid currentColor;border-radius:.85rem}
+#officer-inbox .inbox-panel > h2 {margin:0 0 1rem}
+#officer-inbox .inbox-panel[hidden] {display:none}
+
+body.dark-mode #officer-inbox .inbox-panel {border-color:#fff}
+@media (prefers-color-scheme:dark) {
+  body:not(.light-mode) #officer-inbox .inbox-panel {border-color:#fff}
+}

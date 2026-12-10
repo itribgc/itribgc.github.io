@@ -1,25 +1,26 @@
 import {watchStaff} from '../officer-center/role.mjs';
 
-class HomeServiceLinks extends HTMLElement {
-  connectedCallback() {
-    const center = this.querySelector('a[href="/officer-center/"]');
-    const chat = this.querySelector('a[href="/official-chat/"]');
-    const auth = firebase.auth();
-    center.hidden = chat.hidden = true;
-    this.stopAuth = auth.onAuthStateChanged(user => {
-      this.stopRole?.();
-      center.hidden = true;
-      chat.hidden = !user || user.isAnonymous;
-      this.stopRole = watchStaff(firebase.firestore(), user, allowed => {
-        center.hidden = !allowed || auth.currentUser?.uid !== user?.uid;
-      });
-    });
-  }
-
-  disconnectedCallback() {
-    this.stopAuth?.();
-    this.stopRole?.();
+function mountServiceLinks() {
+  const bar = document.querySelector('#_navbar .nav-btn-bar');
+  const template = document.getElementById('service-links-template');
+  if (bar && template && !bar.querySelector('staff-service-links')) {
+    bar.append(template.content.cloneNode(true));
   }
 }
 
-customElements.define('home-service-links', HomeServiceLinks);
+mountServiceLinks();
+document.addEventListener('hy-push-state-load', mountServiceLinks);
+
+const auth = firebase.auth();
+let stopRole = () => {};
+auth.onAuthStateChanged(user => {
+  stopRole();
+  delete document.documentElement.dataset.serviceRole;
+  if (!user || user.isAnonymous) return;
+  document.documentElement.dataset.serviceRole = 'member';
+  stopRole = watchStaff(firebase.firestore(), user, allowed => {
+    if (auth.currentUser?.uid === user.uid) {
+      document.documentElement.dataset.serviceRole = allowed ? 'staff' : 'member';
+    }
+  });
+});

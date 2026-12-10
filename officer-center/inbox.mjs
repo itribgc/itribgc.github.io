@@ -3,12 +3,12 @@ import {watchStaff} from './role.mjs';
 const root=document.querySelector('#officer-inbox');
 const states=['待處理','處理中','已結案'];
 function inbox(db,user){
- root.innerHTML='<h2>服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div><p role="status"></p><section class="case"></section>';
+ root.innerHTML='<section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section><p role="status"></p>';
  const search=root.querySelector('input'),tickets=root.querySelector('.tickets'),detail=root.querySelector('.case'),status=root.querySelector('[role=status]');
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{},stateSelect;
  function select(row){
-  closeChat();selected=row.id;detail.replaceChildren();
-  const heading=document.createElement('h2');heading.textContent=names.get(row.id)||row.id;detail.append(heading);
+  closeChat();selected=row.id;detail.replaceChildren();detail.hidden=false;
+  const heading=document.createElement('h2');const memberName=names.get(row.id)||row.id;heading.textContent='社員對話 · '+memberName;detail.append(heading);
   const label=document.createElement('label');label.textContent='案件狀態 ';stateSelect=document.createElement('select');
   for(const s of states)stateSelect.add(new Option(s,s));label.append(stateSelect);detail.append(label);
   stateSelect.onchange=async e=>{
@@ -22,7 +22,7 @@ function inbox(db,user){
    finally{control.disabled=false;}
   };
   const thread=document.createElement('section');thread.id='official-chat';detail.append(thread);
-  closeChat=conversation(thread,db,user,row.id,{staff:true,memberName:heading.textContent});
+  closeChat=conversation(thread,db,user,row.id,{staff:true,memberName});
   draw();heading.scrollIntoView({block:'nearest'});
  }
  function draw(){
