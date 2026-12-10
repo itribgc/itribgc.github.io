@@ -45,6 +45,33 @@ for(const key of concurrent){
 }
 const latest=await (await call(member,path)).json();
 assert.ok(concurrent.includes(latest.fields.lastId.stringValue));
+// Two recipients opening the same incoming message share one read receipt.
+const thread='badge-'+id(),queue=[id(),id()];
+await seedMember(thread,'未讀測試');
+for(const [index,key] of queue.entries()){
+ const writes=pair(thread,key,'新訊息');
+ writes[0].update.fields.unreadMembers={integerValue:String(index+1)};
+ writes[1].update.fields.counted=flag(true);
+ await expect(commit(thread,writes),200);
+}
+const badgePath='/officialChats/'+thread;
+async function count(actor){
+ const res=await call(actor,badgePath);
+ assert.equal(res.status,200);
+ return Number((await res.json()).fields.unreadMembers.integerValue);
+}
+function mark(key,remaining,latest){
+ const fields={receiptId:str(key),unreadMembers:{integerValue:String(remaining)}};
+ if(latest)fields.lastReadMemberId=str(key);
+ return [{update:{name:base+badgePath+'/messages/'+key,fields:{read:flag(true)}},updateMask:{fieldPaths:['read']}},
+  {update:{name:base+badgePath,fields},updateMask:{fieldPaths:Object.keys(fields)}}];
+}
+assert.equal(await count(admin),2);
+const competing=await Promise.all([admin,officer].map(actor=>commit(actor,mark(queue[0],1,false))));
+assert.deepEqual(competing.map(r=>r.status).sort(),[200,403]);
+assert.equal(await count(officer),1);
+await expect(commit(officer,mark(queue[1],0,true)),200);
+assert.equal(await count(admin),0);
 await active(false);await expect(call(officer,path),403);await expect(state(officer,'已結案'),403);
 await expect(commit(officer,reply(member,id(),first)),403);await expect(call(officer,'/officialChats/'+officer),200);
 console.log('通過：案件權限、雙向已讀交易、新舊格式、實際發送人稽核、雙重身分與卸任。');

@@ -1,4 +1,4 @@
-#officer-inbox input,#officer-inbox button,#officer-inbox select{font:inherit;min-height:44px;max-width:100%}
+#officer-inbox input,#officer-inbox button{font:inherit;min-height:44px;max-width:100%}
 #officer-inbox .ticket{display:block;width:100%;text-align:left;margin:.45rem 0;padding:.55rem .75rem;border:1px solid #839695;border-radius:.45rem;overflow-wrap:anywhere}
 #officer-inbox .ticket[aria-pressed=true]{border:2px solid #238383}
 #officer-inbox .ticket small{display:block}
@@ -11,4 +11,19 @@
 body.dark-mode #officer-inbox .inbox-panel {border-color:#fff}
 @media (prefers-color-scheme:dark) {
   body:not(.light-mode) #officer-inbox .inbox-panel {border-color:#fff}
+}
+
+#officer-inbox .unread-badge {
+  display:inline-grid;
+  place-items:center;
+  box-sizing:border-box;
+  min-width:1.6rem;
+  height:1.6rem;
+  margin-inline-start:.5rem;
+  padding-inline:.3rem;
+  border-radius:999px;
+  background:#b91c32;
+  color:white;
+  font:700 .875rem/1 system-ui,sans-serif;
+  vertical-align:middle;
 }

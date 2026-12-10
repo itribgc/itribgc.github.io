@@ -54,7 +54,8 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    if(mine)li.className='mine';
    const who=document.createElement('strong'),p=document.createElement('p'),meta=document.createElement('small');
    who.textContent=m.senderMode==='official'?'官方幹部群':staff?memberName:'我';p.textContent=m.text;
-   meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間） · '+(m.read||confirmed.has(snap.id)?'已讀':'未讀');
+   meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間）';
+   if(mine)meta.textContent+=m.read?' · 已讀':' · 未讀';
    li.append(who,p,meta);
    if(!mine&&!m.read&&!confirmed.has(snap.id)){
     unread.set(li,snap);observer.observe(li);
