@@ -131,6 +131,8 @@ permalink: /home/
   <button class="logout-btn" onclick="logoutMember()">登出</button>
 </div>
 
+{% include home-service-links.html %}
+
 <div class="home-carousel" id="carousel">
   <div class="carousel-track">
 
@@ -224,28 +226,12 @@ if (slides.length > 0) {
 }
 </script>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8",
-  authDomain: "itribgc-0.firebaseapp.com",
-  projectId: "itribgc-0",
-  storageBucket: "itribgc-0.firebasestorage.app",
-  messagingSenderId: "535892877472",
-  appId: "1:535892877472:web:2270ac423ffd6f38b1e9c5"
-};
-
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-
 const auth = firebase.auth();
 
 auth.onAuthStateChanged(function(user) {
   if (!user) {
-    window.location.replace("/login.html");
+    window.location.replace("/login/");
     return;
   }
 
@@ -257,7 +243,7 @@ auth.onAuthStateChanged(function(user) {
 
 function logoutMember() {
   auth.signOut().then(function() {
-    window.location.replace("/login.html");
+    window.location.replace("/login/");
   });
 }
 </script>
