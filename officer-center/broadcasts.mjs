@@ -49,7 +49,7 @@ export function broadcastCenter(root, db, user) {
     const title = document.createElement('strong'), detail = document.createElement('p'), retry = document.createElement('button');
     title.textContent = data.title;
     detail.textContent = (data.createdAt?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}) || '') +
-      ' · 幹部與管理員 ' + data.recipients.length + ' 人';
+      ' · 社員 ' + data.recipients.length + ' 人';
     retry.textContent = '查看進度／補送';
     retry.onclick = () => process(job, true);
     const audit = document.createElement('details'), summary = document.createElement('summary');
