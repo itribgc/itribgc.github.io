@@ -27,3 +27,9 @@
 ## 第三階段資料與授權
 
 沿用 officialChats/{memberUid}，摘要增加 caseState、unreadMembers、lastMemberId、lastReadMemberId、receiptId。新社員來訊含 counted 標記，由服務中心開啟可見訊息時以交易同步摘要與已讀。官方訊息的 senderMode 為 official，實際 senderUid、伺服器時間存於同一聊天室的 replyAudit/{messageId}。Security Rules 要求三份文件配對，限制改寫已送出的訊息，僅管理員與現任幹部能讀取稽核。一般社員可查自己的角色文件以決定入口，角色任免仍沿用第一階段管理流程。
+
+## 第四階段廣播
+
+officialBroadcasts/{broadcastId} 固定保存標題、內文、建立者、伺服器時間、接收對象類型與 UID 清單。第一版 audience 為 all，未來可擴充對象解析。標題上限 100、內文 1,899，含換行後符合單則聊天室訊息 2,000 字上限。調整時需同步修改前端與規則。
+
+每位收件者使用該 broadcastId 作為其私人聊天室內的訊息 ID。每次投遞以一筆交易寫入摘要、訊息、實際投遞幹部的 replyAudit、officialBroadcasts/{broadcastId}/deliveries/{memberUid}。送達紀錄必須對應本次新建、文字與廣播相符的官方訊息。固定 UID 名單只限現任幹部與管理員讀取。追蹤送達與社員是否已讀是兩個獨立狀態。手機推播留到第五階段，預計由可信任服務發送，裝置允許後可顯示最新來訊摘要。

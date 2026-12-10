@@ -1,7 +1,8 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {project,port,seedMember,call,commit,pair,str} from '../chat/emulator.mjs';
-if(port!==8202)throw Error('請設定 CHAT_EMULATOR_PORT=8202');
+if(![8202,8218].includes(port))throw Error('請指定服務中心的本機模擬器連接埠');
+const previewPort=port===8218?8219:8203;
 const people={a:'preview-officer',b:'preview-member',admin:'oZ47YsZDQSdXPgu5igBFk7L3Rrf2'};
 for(const [key,uid] of Object.entries(people)){
  const name={a:'社員甲',b:'社員乙',admin:'網站管理員'}[key];
@@ -13,7 +14,7 @@ for(const [key,uid] of Object.entries(people)){
 }
 const role=await call('owner','/clubRoles/'+people.a,'PATCH',{fields:{active:{booleanValue:true}}});
 if(!role.ok)throw Error(await role.text());
-const files=new Set(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs','/officer-center/inbox.mjs','/officer-center/inbox.css','/officer-center/role.mjs','/admin/member-lab/access-policy.js']);
+const files=new Set(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs','/officer-center/inbox.mjs','/officer-center/broadcasts.mjs','/officer-center/inbox.css','/officer-center/role.mjs','/admin/member-lab/access-policy.js']);
 const base=new URL('../../',import.meta.url);
 http.createServer(async(req,res)=>{
  try{
@@ -34,4 +35,4 @@ http.createServer(async(req,res)=>{
    <script>firebase.initializeApp({projectId:'${project}',apiKey:'demo-key',appId:'demo-app'});const db=firebase.firestore();
    db.useEmulator('127.0.0.1',${port},{mockUserToken:{sub:${JSON.stringify(uid||'visitor')}}});window.chatPreview={db,user:${JSON.stringify(uid?{uid}:null)}};</script><h1>${center?'幹部服務中心':'個人官方聊天室'}</h1>${body}</html>`);
  }catch(err){res.writeHead(500);res.end('預覽失敗');console.error(err);}
-}).listen(8203,'127.0.0.1',()=>console.log('http://127.0.0.1:8203/'));
+}).listen(previewPort,'127.0.0.1',()=>console.log('http://127.0.0.1:'+previewPort+'/'));

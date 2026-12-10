@@ -1,9 +1,11 @@
 import {conversation} from '../official-chat/conversation.mjs';
 import {watchStaff} from './role.mjs';
+import {broadcastCenter} from './broadcasts.mjs';
 const root=document.querySelector('#officer-inbox');
 function inbox(db,user){
- root.innerHTML='<section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section>';
- const search=root.querySelector('input'),tickets=root.querySelector('.tickets'),detail=root.querySelector('.case');
+ root.innerHTML='<section class="broadcasts inbox-panel"></section><section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section>';
+ const stopBroadcasts=broadcastCenter(root.querySelector('.broadcasts'),db,user);
+ const search=root.querySelector('input[type="search"]'),tickets=root.querySelector('.tickets'),detail=root.querySelector('.case');
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{};
  function select(row){
   closeChat();selected=row.id;detail.replaceChildren();detail.hidden=false;
@@ -36,7 +38,7 @@ function inbox(db,user){
  function denied(){if(active){cleanup();root.textContent='無法讀取收件匣，請確認現任幹部權限及網路。';}}
  const stopNames=db.collection('users').onSnapshot(s=>{if(!active)return;names=new Map(s.docs.map(d=>[d.id,d.data().displayName||d.id]));draw();},denied);
  const stopInbox=db.collection('officialChats').orderBy('lastAt','desc').onSnapshot(s=>{if(!active||s.metadata.hasPendingWrites)return;rows=s.docs;draw();},denied);
- function cleanup(){active=false;stopNames();stopInbox();closeChat();rows=[];names.clear();detail.replaceChildren();tickets.replaceChildren();}
+ function cleanup(){active=false;stopBroadcasts();stopNames();stopInbox();closeChat();rows=[];names.clear();detail.replaceChildren();tickets.replaceChildren();}
  search.oninput=draw;return cleanup;
 }
 const preview=location.hostname==='127.0.0.1'&&window.chatPreview?.db.app.options.projectId==='demo-club-chat'?window.chatPreview:null;

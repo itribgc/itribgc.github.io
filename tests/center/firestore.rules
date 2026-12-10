@@ -6,6 +6,30 @@ service cloud.firestore {
    get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true);}
   match /clubRoles/{uid} {allow get: if signed() && request.auth.uid==uid;}
   match /users/{uid} {allow read: if staff();}
+  match /officialBroadcasts/{bid} {
+   allow read: if staff();
+   allow create: if staff() && bid.matches('^[a-zA-Z0-9]{20}$') &&
+    request.resource.data.keys().hasOnly(['title','body','audience','recipients','senderUid','createdAt']) &&
+    request.resource.data.senderUid==request.auth.uid && request.resource.data.createdAt==request.time &&
+    request.resource.data.audience=='all' && request.resource.data.recipients is list &&
+    request.resource.data.recipients.size()>0 &&
+    request.resource.data.recipients.toSet().size()==request.resource.data.recipients.size() &&
+    request.resource.data.title is string && request.resource.data.title.size()>0 &&
+    request.resource.data.title.size()<=100 && request.resource.data.body is string &&
+    request.resource.data.body.size()>0 && request.resource.data.body.size()<=1899;
+   match /deliveries/{uid} {
+    function delivered() {
+     let job=get(/databases/$(database)/documents/officialBroadcasts/$(bid)).data;
+     let path=/databases/$(database)/documents/officialChats/$(uid)/messages/$(bid);
+     let message=getAfter(path).data;
+     return uid in job.recipients && !exists(path) && message.senderMode=='official' &&
+      message.sentAt==request.time && message.text==job.title+'\n'+job.body;
+    }
+    allow read: if staff();
+    allow create: if staff() && request.resource.data.keys().hasOnly(['by','at']) &&
+     request.resource.data.by==request.auth.uid && request.resource.data.at==request.time && delivered();
+   }
+  }
   match /officialChats/{uid} {
    function owner() {return signed() && request.auth.uid==uid && exists(/databases/$(database)/documents/users/$(uid));}
    function msg(mid) {return /databases/$(database)/documents/officialChats/$(uid)/messages/$(mid);}
@@ -31,7 +55,9 @@ service cloud.firestore {
    }
    allow get: if owner() || staff();
    allow list: if staff();
-   allow create: if owner() && request.resource.data.lastMode=='member' && send(request.resource.data,{});
+   allow create: if (owner() && request.resource.data.lastMode=='member' ||
+    staff() && request.resource.data.lastMode=='official' &&
+    exists(/databases/$(database)/documents/users/$(uid))) && send(request.resource.data,{});
    allow update: if (request.resource.data.lastId!=resource.data.lastId && send(request.resource.data,resource.data)) ||
     staff() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caseState']) &&
       request.resource.data.caseState in ['待處理','處理中','已結案'] || receipt(request.resource.data,resource.data));
