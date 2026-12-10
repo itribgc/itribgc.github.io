@@ -21,3 +21,19 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(CACHE).then(async cache => await cache.match(request.url) || fetch(request)));
   }
 });
+
+self.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'bgc-device-test' && !event.notification.tag.startsWith('bgc-remote-test-')) return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/official-chat/?from=notification'));
+});
+
+self.addEventListener('push', event => {
+  let payload;
+  try { payload = event.data?.json()?.data; } catch { return; }
+  if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
+  event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
+    body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',
+    tag:'bgc-remote-test-'+payload.requestId, icon:'/pwa-test/icon-192.png'
+  }));
+});

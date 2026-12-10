@@ -11,6 +11,13 @@ service cloud.firestore {
    allow list: if staff() && resource.data.active==true;
   }
   match /users/{uid} {allow read: if staff();}
+  match /pilotPushDeviceTests/{id} {
+   allow create: if signed() && request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' &&
+    id.matches('^[a-zA-Z0-9]{20}$') && request.resource.data.keys().hasOnly(['uid','token','state','requestedAt']) &&
+    request.resource.data.uid==request.auth.uid && request.resource.data.state=='pending' &&
+    request.resource.data.requestedAt==request.time && request.resource.data.token is string &&
+    request.resource.data.token.size()>=20 && request.resource.data.token.size()<=4096;
+  }
   match /pilotOfficialBroadcasts/{bid} {
    allow read: if staff();
    allow create: if staff() && bid.matches('^[a-zA-Z0-9]{20}$') &&

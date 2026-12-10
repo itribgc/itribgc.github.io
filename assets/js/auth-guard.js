@@ -17,6 +17,17 @@ console.log("auth-guard.js 已載入");
   const auth = firebase.auth();
   const db = firebase.firestore();
 
+  function notificationRedirect(fallback) {
+    const query = new URLSearchParams(location.search);
+    if (!query.has('noticeTarget') && query.get('from') !== 'notification') {
+      window.location.replace(fallback);
+      return;
+    }
+    import('/pwa-test/notification-route.mjs')
+      .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
+      .catch(() => window.location.replace(fallback));
+  }
+
   function getPath() {
     return window.location.pathname;
   }
@@ -50,7 +61,7 @@ console.log("auth-guard.js 已載入");
         這裡保守處理：不讓進一般頁面，導回 login。
       */
       if (!isStandaloneAuthPage()) {
-        window.location.replace("/login/");
+        notificationRedirect("/login/");
       }
 
       return false;
@@ -59,19 +70,19 @@ console.log("auth-guard.js 已載入");
 
   function redirectToLogin() {
     if (!isLoginPage()) {
-      window.location.replace("/login/");
+      notificationRedirect("/login/");
     }
   }
 
   function redirectToChangePassword() {
     if (!isChangePasswordPage()) {
-      window.location.replace("/change-password/");
+      notificationRedirect("/change-password/");
     }
   }
 
   function redirectToHome() {
     if (isLoginPage() || isChangePasswordPage()) {
-      window.location.replace("/");
+      notificationRedirect("/");
     }
   }
 

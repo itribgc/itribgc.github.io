@@ -247,12 +247,23 @@
       }
     }
 
+    function notificationRedirect(fallback) {
+      const query = new URLSearchParams(location.search);
+      if (!query.has('noticeTarget') && query.get('from') !== 'notification') {
+        window.location.replace(fallback);
+        return;
+      }
+      import('/pwa-test/notification-route.mjs')
+        .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
+        .catch(() => window.location.replace(fallback));
+    }
+
     async function changePassword() {
       if (!currentUser) {
         showMessage("請先登入後再修改密碼。");
 
         setTimeout(function () {
-          window.location.replace("/login/");
+          notificationRedirect("/login/");
         }, 900);
 
         return;
@@ -279,7 +290,7 @@
 
         setTimeout(async function () {
           await auth.signOut();
-          window.location.replace("/login/?passwordChanged=1");
+          notificationRedirect("/login/?passwordChanged=1");
         }, 1300);
       } catch (error) {
         console.error("修改密碼失敗：", error);
@@ -289,7 +300,7 @@
 
           setTimeout(async function () {
             await auth.signOut();
-            window.location.replace("/login/?reauth=1");
+            notificationRedirect("/login/?reauth=1");
           }, 1200);
         } else if (error.code === "auth/weak-password") {
           showMessage("密碼強度不足，請使用更安全的密碼。");
@@ -325,7 +336,7 @@
           showMessage("請先登入後再修改密碼。");
 
           setTimeout(function () {
-            window.location.replace("/login/");
+            notificationRedirect("/login/");
           }, 900);
 
           return;
@@ -338,7 +349,7 @@
             showMessage("你已經完成密碼修改，即將返回首頁。", "success");
 
             setTimeout(function () {
-              window.location.replace("/");
+              notificationRedirect("/");
             }, 900);
 
             return;

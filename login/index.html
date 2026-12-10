@@ -299,12 +299,23 @@
       };
     }
 
+    function notificationRedirect(fallback) {
+      const query = new URLSearchParams(location.search);
+      if (!query.has('noticeTarget') && query.get('from') !== 'notification') {
+        window.location.replace(fallback);
+        return;
+      }
+      import('/pwa-test/notification-route.mjs')
+        .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
+        .catch(() => window.location.replace(fallback));
+    }
+
     function handleLoginRedirect(userState) {
       if (userState.mustChangePassword) {
         showMessage("第一次登入，請先修改初始密碼。", "success");
 
         setTimeout(function () {
-          window.location.replace("/change-password/");
+          notificationRedirect("/change-password/");
         }, 600);
 
         return;
@@ -313,7 +324,7 @@
       showMessage("登入成功，即將進入首頁。", "success");
 
       setTimeout(function () {
-        window.location.replace("/");
+        notificationRedirect("/");
       }, 600);
     }
 

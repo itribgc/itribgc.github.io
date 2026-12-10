@@ -82,14 +82,64 @@ function installMetadata() {
     if (uid) document.getElementById('pwa-status').textContent = '目前無法啟用離線功能。';
   });
 }
+function setupDeviceTest() {
+  const panel = document.getElementById('notification-test');
+  if (!panel) return;
+  panel.hidden = false;
+  const action = panel.querySelector('button'), status = panel.querySelector('[role=status]');
+  status.textContent = '';
+  action.disabled = !('Notification' in window && 'serviceWorker' in navigator) || (ios && !standalone());
+  const remote = panel.querySelector('#request-remote-test'), remoteStatus = panel.querySelector('#remote-status');
+  remoteStatus.textContent = '';
+  remote.disabled = action.disabled || !firebase.messaging?.isSupported();
+  remote.onclick = async () => {
+    const check = generation;
+    remote.disabled = true;
+    try {
+      if (await Notification.requestPermission() !== 'granted') throw Error('請先允許系統通知。');
+      const registration = await navigator.serviceWorker.getRegistration(location.href);
+      if (!registration?.active) throw Error('請重新整理後再試。');
+      const token = await firebase.messaging().getToken({
+        serviceWorkerRegistration:registration,
+        vapidKey:'BKdHnYpfj0kk2mPYbl3km9zodYj375HXFh1_BtbeI3kpHURQzvszqyvbECBMSrd6FL_c1wnZ02nfUrDW1Vc4bYw'
+      });
+      if (!token || check !== generation || firebase.auth().currentUser?.uid !== uid) return;
+      const request = firebase.firestore().collection('pilotPushDeviceTests').doc();
+      await request.set({uid, token, state:'pending', requestedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      if (check === generation) remoteStatus.textContent = '已登記。現在可將 App 切到背景，等候約一至兩分鐘。測試要求十分鐘後失效。';
+    } catch (error) {
+      if (check === generation) remoteStatus.textContent = '無法登記測試：'+(error.code || error.message);
+    } finally { if (check === generation) remote.disabled = false; }
+  };
+  if (action.disabled) status.textContent = ios ? '請先加入主畫面，再從主畫面開啟測試。' : '目前瀏覽器無法顯示系統通知。';
+  action.onclick = async () => {
+    const owner = uid, check = generation;
+    if (!owner) return;
+    action.disabled = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (generation !== check) return;
+      if (permission !== 'granted') { status.textContent = '尚未取得通知權限，可在瀏覽器或系統設定調整。'; return; }
+      const registration = await navigator.serviceWorker.getRegistration(location.href);
+      if (!registration?.active) { status.textContent = '通知服務尚未就緒，請稍後再試。'; return; }
+      if (generation !== check || firebase.auth().currentUser?.uid !== owner) return;
+      await registration.showNotification('守夜人桌遊社', {body:'裝置測試成功，點此前往官方聊天室。',
+        icon:'/pwa-test/icon-192.png', tag:'bgc-device-test', data:{targetPath:'/official-chat/'}});
+      if (generation === check) status.textContent = '已請系統顯示通知，請查看通知中心。';
+    } catch { if (generation === check) status.textContent = '裝置無法顯示通知，請檢查系統設定。'; }
+    finally { if (generation === check) action.disabled = false; }
+  };
+}
 function lock() {
+  const panel = document.getElementById('notification-test');
+  if (panel) panel.hidden = true;
   uid = null;
   document.querySelectorAll('[data-pwa-pilot]').forEach(link => link.remove());
   closeDialog(); render();
 }
 async function start() {
   const status = document.getElementById('pwa-status');
-  if (pilot && window.firebase && !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  if (pilot && window.firebase && !firebase.apps.length) firebase.initializeApp({...FIREBASE_CONFIG, messagingSenderId:FIREBASE_CONFIG.appId.split(':')[1]});
   if (!window.firebase?.apps.length || !window.BGCMemberLabPolicy) {
     if (status) status.textContent = '登入服務無法載入，請連線後重新整理。';
     return;
@@ -111,7 +161,7 @@ async function start() {
       uid = user.uid;
       if (previous !== uid) invited = false;
       if (status) status.textContent = '已登入，可從下方進入社團首頁。';
-      if (pilot) installMetadata();
+      if (pilot) { installMetadata(); setupDeviceTest(); }
       render();
     } catch { if (status && check === generation) status.textContent = '無法確認登入狀態，請重新整理。'; }
   });
