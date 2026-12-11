@@ -1,0 +1,21 @@
+#ranking[hidden]{display:none!important}
+#ranking{--ink:#302118;--felt:#204f47;--cream:#fff1cf}
+#ranking h2{margin:1.5rem 0 .65rem}
+.rank-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:.45rem;padding:1.3rem .65rem .65rem;background:radial-gradient(circle,#ffffff17 1px,transparent 2px) 0 0/14px 14px,var(--felt);border:4px solid #7e5738;border-radius:1rem;box-shadow:inset 0 0 0 2px #d7b476}
+.rank-card{color:var(--ink);text-align:center;border-radius:.65rem .65rem .25rem .25rem;padding:.8rem .3rem;box-shadow:inset 0 0 0 2px #0003;background:var(--tile);overflow-wrap:anywhere}
+.rank-card h3{color:inherit;font-size:.95rem;margin:.65rem 0 .25rem}
+.rank-card strong,.rank-card>span{display:block}
+.rank-card strong{font-size:1.1rem}
+.rank-card details{font-size:.85em;margin-top:.45rem}
+.rank-card summary{cursor:pointer}
+.place-1{order:2;min-height:12rem;--tile:#ffe6a2;--cup:#bb7c0a}
+.place-2{order:1;min-height:10.5rem;--tile:#e2e9eb;--cup:#73868f}
+.place-3{order:3;min-height:9rem;--tile:#f1c4a0;--cup:#aa6039}
+.rank-card .rank-trophy{position:relative;margin:.3rem auto .7rem;width:2.65rem;height:2.35rem;border-radius:12% 12% 48% 48%;background:linear-gradient(110deg,#fff8,var(--cup) 55%);border:2px solid #593c27;box-sizing:border-box;isolation:isolate}
+.rank-trophy:before{content:'';position:absolute;z-index:-1;top:.12rem;left:-.64rem;right:-.64rem;height:1.18rem;border:.23rem solid var(--cup);border-radius:25% 25% 75% 75%}
+.rank-trophy:after{content:'';position:absolute;top:100%;left:26%;width:48%;height:.55rem;background:linear-gradient(to right,transparent 28%,var(--cup) 28% 72%,transparent 72%);border-bottom:.22rem solid var(--cup)}
+.rank-mine{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:1rem 0;padding:.85rem 1rem;background:var(--felt);color:var(--cream);border-left:.4rem solid #dca847;border-radius:.35rem}
+.rank-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.6rem}.rank-tools input,.rank-tools button{font:inherit;max-width:100%;min-height:44px}.rank-tools input{display:block}.rank-tools button{cursor:pointer}
+.rank-note,#ranking [data-count]{font-size:.9em}
+#ranking table{width:100%;font-variant-numeric:tabular-nums}#ranking th,#ranking td{text-align:center;padding:.45rem .25rem}#ranking td:nth-child(2){overflow-wrap:anywhere}.is-mine{font-weight:bold;box-shadow:inset .2rem 0 #dca847}
+@media(max-width:440px){.rank-stage{gap:.2rem;padding:.75rem .25rem .3rem}.rank-card h3{font-size:.78rem}.rank-card strong{font-size:.93rem}.rank-tools input{width:100%}}
