@@ -10,7 +10,8 @@ const parsed=v=>Date.parse(v+'+08:00');
 const options=(pairs,selected)=>pairs.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`).join('');
 const field=(label,name,value,type='text')=>`<label>${label}<input required type="${type}" name="${name}" value="${esc(value)}"></label>`;
 const btn=(key,label)=>`<button type="button" data-action="${key}">${label}</button>`;
-let seatOnly=false;
+let seatOnly=false,officer=false;
+let requested=new URLSearchParams(location.search).get('id');
 let store,admin,actor,current,items=[],generation=0,msg='',readVersion=0;
 const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
@@ -74,10 +75,10 @@ function manage(m){
  ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}${field('例會開始','when',datetime(m.when),'datetime-local')}
  ${field('開放選位','opens',datetime(m.opens),'datetime-local')}${field('截止選位','closes',datetime(m.closes),'datetime-local')}
  <label>狀態<select name="status">${options(states.map(s=>[s,s]),m.status)}</select></label>
- <label class="check wide"><input type="checkbox" name="pilotSeats" ${m.pilotSeats?'checked':''}>開放三個真實測試帳號參加本屆例會</label>
+ <label class="check wide"><input type="checkbox" name="pilotSeats" ${m.pilotSeats?'checked':''}>${m.registrationId?'開放已報名的測試帳號選位':'開放三個真實測試帳號參加本屆例會'}</label>
  <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button></fieldset></form>
- <section class="panel"><h2>測試社員名單</h2><form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>
+ <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2><form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>
  <details><summary>本屆測試名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel"><h2>桌次設定</h2>${m.tables.map(t=>tableForm(m,t)).join('')}${tableForm(m,{id:'',order:m.tables.length+1,capacity:4,chairs:4,games:[],locked:[],holds:{}})}</section>
  <section class="panel"><h2>協助社員調位</h2><form data-kind="adjust"><label>社員<select name="uid">${options(memberOptions(m))}</select></label>
@@ -91,7 +92,8 @@ function render(){
  const guideOpen=root.querySelector('#table-guide')?.open;
  const list=items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
- const m=meeting();if(m&&!Object.hasOwn(m.roster,actor))actor=admin;
+ if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
+ const m=meeting();if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:(Object.keys(m.roster)[0]||admin);
  root.innerHTML=`<nav><a href="/meetings/">例會選位</a>${seatOnly?'':'<a href="/meetings/admin/">例會管理</a><a href="/meetings/history/">歷屆例會</a>'}</nav>
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
@@ -99,7 +101,7 @@ function render(){
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>選位截止　${stamp(m.closes)}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
- ${page==='history'&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
+ ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
 }
@@ -199,7 +201,7 @@ root.onsubmit=async e=>{
   if(f.dataset.kind==='settings'){
    const opens=parsed(d.opens),closes=parsed(d.closes),when=parsed(d.when);
    if(!(opens<closes)||!Number.isFinite(when))throw Error('請填寫有效的例會時間，並將截止選位設在開放選位之後。');
-   if(d.pilotSeats)Object.assign(old.roster,seatTesters);
+   if(d.pilotSeats&&!old.registrationId)Object.assign(old.roster,seatTesters);
    Object.assign(old,{pilotSeats:!!d.pilotSeats,name:d.name,location:d.location,opens,closes,when,status:d.status,cancel:!!d.cancel,swap:!!d.swap});
   }else if(f.dataset.kind==='member'){old.roster[crypto.randomUUID()]=d.name.trim();}
   else if(f.dataset.kind==='adjust'){
@@ -219,14 +221,20 @@ root.onsubmit=async e=>{
  }catch(err){fail(err,f);}
 };
 firebase.auth().onAuthStateChanged(async user=>{
- const epoch=++generation;admin=null;seatOnly=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
+ const epoch=++generation;admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
  if(!user||user.isAnonymous)return;
  try{
   const token=await user.getIdTokenResult();
   if(epoch!==generation||firebase.auth().currentUser?.uid!==user.uid)return;
   if(!window.BGCMemberLabPolicy?.isAllowed(user,token)){
-   if(!Object.hasOwn(seatTesters,user.uid)||page!=='seat'||!CLOUD_PILOT)return;
-   seatOnly=true;
+   if(!CLOUD_PILOT)return;
+   const role=await firebase.firestore().collection('clubRoles').doc(user.uid).get({source:'server'}).catch(()=>null);
+   if(epoch!==generation||firebase.auth().currentUser?.uid!==user.uid)return;
+   officer=role?.data()?.active===true;
+   if(!officer){
+    if(!Object.hasOwn(seatTesters,user.uid)||page!=='seat')return;
+    seatOnly=true;
+   }
   }
   admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly):localStore(admin);
   if(CLOUD_PILOT){

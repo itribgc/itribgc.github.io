@@ -69,9 +69,34 @@ function settleRound_(round){
   }
   commit_([change_(round,{state:textField_('archived'),archivedAt:stamp_(Date.now())})]);
 }
+// Freeze the registration roster and create its seating draft in one commit.
+function prepareSeating_(round){
+  const f=round.fields, state=f.state.stringValue;
+  if(f.seatingId || (state==='open' && Date.now()<Date.parse(f.deadline.timestampValue)))return;
+  const sid=round.name.split('/').pop(), id='round-'+sid;
+  const fields=Object.create(null);
+  for(const participant of roundDocs_('participants',null,'clubMeetingRounds/'+sid)){
+    const uid=participant.name.split('/').pop();
+    const book=getDoc_('pilotMemberPoints/'+uid),profile=getDoc_('users/'+uid);
+    fields[uid]=book?.fields.realName||profile?.fields.displayName||textField_('姓名待補');
+  }
+  const when=Date.parse(f.starts.timestampValue),opens=Date.now();
+  const draft={id:textField_(id),registrationId:textField_(sid),name:f.title,when:roundInt_(when),
+    opens:roundInt_(opens),closes:roundInt_(Math.max(when,opens+3600000)),location:textField_('待定'),
+    status:textField_('草稿'),pilotSeats:{booleanValue:false},cancel:{booleanValue:true},swap:{booleanValue:true},
+    tables:{arrayValue:{values:[]}},places:{mapValue:{fields:{}}},roster:{mapValue:{fields}},rev:roundInt_(1)};
+  const link={seatingId:textField_(id)};
+  if(state==='open')link.state=textField_('closed');
+  commit_([newDoc_('meetingAdminPilot/'+id,draft),change_(round,link)]);
+}
 function processMeetingForms_(){
+  const pending=roundDocs_('clubMeetingRounds',{field:{fieldPath:'state'},op:'IN',
+    value:{arrayValue:{values:['open','closed','settling'].map(textField_)}}});
+  for(const round of pending){
+    try{prepareSeating_(round);}catch(e){console.warn('開桌草稿待重試 '+e.message);}
+  }
   for(const round of roundDocs_('clubMeetingRounds',{field:{fieldPath:'state'},op:'EQUAL',value:textField_('settling')})){
-    try{settleRound_(round);}catch(e){console.warn('例會結算待重試 '+e.message);}
+    try{if(round.fields.seatingId)settleRound_(round);}catch(e){console.warn('例會結算待重試 '+e.message);}
   }
   for(const job of roundDocs_('clubMeetingJobs',{field:{fieldPath:'due'},op:'LESS_THAN_OR_EQUAL',value:stamp_(Date.now())})){
     try{roundJob_(job);}catch(e){console.warn('例會通知待重試 '+e.message);}

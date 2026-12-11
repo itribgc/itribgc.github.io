@@ -79,6 +79,11 @@ firebase.auth().onAuthStateChanged(user=>{
           stopRoster=()=>listeners.forEach(unsubscribe=>unsubscribe());
         }
         if(!admin)return;
+        if(r.seatingId){
+          const link=text('a','前往例會管理，編輯本場桌次');link.href='/meetings/admin/?id='+encodeURIComponent(r.seatingId);detail.append(link);
+        }else if(['closed','settling'].includes(r.state)||(r.state==='open'&&Date.now()>=r.deadline.toMillis())){
+          detail.append(text('p','報名已關閉，排程正在準備開桌草稿。稍後按「更新場次」即可查看。'));
+        }
         if(['scheduled','open'].includes(r.state)){
           detail.append(button('手動關閉報名',async()=>{if(confirm('關閉後停止接受報名與發送提醒，已報名者仍可簽到。')){await ref.update({state:'closed'});await list(r.id);}}));
           const mode=document.createElement('select');mode.setAttribute('aria-label','提醒時間');mode.append(...[['now','立即提醒'],['once','指定時間提醒'],['weekly','每週固定提醒']].map(([k,v])=>new Option(v,k)));

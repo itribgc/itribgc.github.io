@@ -1,0 +1,2 @@
+      // Active staff manage seating; permanent deletion remains with the site administrator.
+      allow read, create, update: if attUser() && attStaff();
