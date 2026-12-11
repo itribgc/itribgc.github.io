@@ -17,7 +17,7 @@ const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
 const memberOptions=m=>Object.entries(m.roster);
 function blank(name){
- const now=Date.now();return {id:crypto.randomUUID(),name,when:now+86400000,opens:now-60000,closes:now+86400000,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:'管理員'},places:{},rev:0};
+ const now=Date.now();return {id:crypto.randomUUID(),name,when:now+86400000,opens:now-60000,closes:now+86400000,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:officer?'幹部':'管理員'},places:{},rev:0};
 }
 function status(m){
  if(m.status==='開放選位' && Date.now()<m.opens)return '尚未開放';
@@ -44,7 +44,7 @@ function board(m){
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
  </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map(t=>`<section><h3>${esc(t.name)}</h3><strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p></section>`).join('')||'尚未新增桌次'}</details>
- ${seatOnly?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(memberOptions(m),actor)+'</select></label>'}
+ ${seatOnly?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
  <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map(t=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
@@ -93,13 +93,14 @@ function render(){
  const list=items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
- const m=meeting();if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:(Object.keys(m.roster)[0]||admin);
+ if(requested)current=null;
+ const m=meeting();if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:'';
  root.innerHTML=`<nav><a href="/meetings/">例會選位</a>${seatOnly?'':'<a href="/meetings/admin/">例會管理</a><a href="/meetings/history/">歷屆例會</a>'}</nav>
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
  ${list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有例會紀錄。</p>'}</div>
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>選位截止　${stamp(m.closes)}</p>`+
- (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):''}
+ (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested?'<p>尚未取得指定例會，請確認草稿已產生。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
@@ -111,10 +112,10 @@ async function refresh(){
 }
 async function update(id,change,text){
  await store.update(id,old=>{if(!authorized())throw Error('請重新登入');const next=change(old);next.rev=(old?.rev||0)+1;return next;});
- if(!authorized())return;current=id;msg=text;await refresh();
+ if(!authorized())return;requested=null;current=id;msg=text;await refresh();
 }
 root.onchange=e=>{
- if(e.target.id==='pick'){current=e.target.value;msg='';render();}
+ if(e.target.id==='pick'){requested=null;current=e.target.value;msg='';render();}
  if(!seatOnly&&e.target.id==='actor'){actor=e.target.value;msg='';render();}
 };
 function csv(m){
