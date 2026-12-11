@@ -25,11 +25,13 @@ export async function adjust(db,actor,batch,item){
     if(snap.exists && batch.source==='import')throw Error('此社員已有帳本，無法再次匯入。');
     const prev=snap.data()||{revision:0,balance:0,attendanceCount:0};
     if(prev.revision!==item.version||prev.balance!==item.before)throw Error('點數在預覽後已變動，請重新預覽。');
-    if(prev.enabled===false && batch.source!=='enable')throw Error('此社員點數已停用。');
-    const next=project(prev,item.delta,batch.source==='import'?item.attendance:prev.attendanceCount);
+    if(prev.enabled===false && !['enable','attendance','name'].includes(batch.source))throw Error('此社員點數已停用。');
+    const next=project(prev,item.delta,['import','attendance'].includes(batch.source)?item.attendance:prev.attendanceCount);
     const at=firebase.firestore.FieldValue.serverTimestamp();
     const common={...next,revision:prev.revision+1,actor,at};
-    tx.set(account,{...common,enabled:batch.source!=='disable',lastEvent:batch.id});
+    const realName=['import','name'].includes(batch.source)?item.realName:prev.realName;
+    const enabled=['attendance','name'].includes(batch.source)?prev.enabled!==false:batch.source!=='disable';
+    tx.set(account,{...common,...(realName?{realName}:{}),enabled,lastEvent:batch.id});
     tx.set(event,{...common,uid:item.uid,batchId:batch.id,source:batch.source,reason:batch.reason,
       before:prev.balance,delta:item.delta,previousAttendance:prev.attendanceCount});
   });

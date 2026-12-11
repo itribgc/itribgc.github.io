@@ -1,16 +1,12 @@
 <link rel="stylesheet" href="/points/style.css">
+<div id="points-status" role="status">正在確認登入身分…</div>
 <section id="club-points" hidden>
-  <div id="points-own"></div>
-  <label>搜尋社員姓名或 UID <input type="search" data-field="search"></label>
-  <button data-action="refresh">重新整理</button>
-  <div class="points-table"><table><thead><tr><th>社員</th><th>行政點數</th><th>出席次數</th><th>最後更新</th></tr></thead><tbody data-list="roster"></tbody></table></div>
-  <fieldset data-section="manage" hidden><legend>幹部點數管理</legend>
-    <p>勾選上表的社員，可統一調整或逐人填寫。負數代表扣點。</p>
-    <label>統一增減 <input type="number" step="1" data-field="uniform"></label>
-    <button data-action="uniform">套用至已選社員</button> <button data-action="clear">清除選取</button>
-    <div data-list="selected"></div>
-    <label>調整原因 <input maxlength="200" data-field="reason"></label>
-    <button data-action="preview">預覽調整</button>
+  <fieldset data-section="manage" hidden><legend>調整名單</legend>
+    <div class="point-tools"><button data-action="save">儲存</button><button data-action="refresh">重新整理</button>
+    <label>統一增減 <input type="number" step="1" value="1" data-field="uniform"></label>
+    <button data-action="uniform">套用至勾選社員</button><button data-action="clear">清除勾選</button></div>
+    <label>搜尋姓名或 Email <input type="search" data-field="search"></label><span data-list="pending"></span>
+    <div class="points-table"><table><thead><tr><th>社員姓名／Email</th><th data-list="metric"></th></tr></thead><tbody data-list="roster"></tbody></table></div>
     <details><summary>查閱社員異動紀錄</summary><label>社員 <select data-field="history"></select></label>
     <button data-action="history">查詢</button><div data-list="history"></div><button data-action="older" hidden>更早紀錄</button></details>
   </fieldset>
@@ -19,12 +15,11 @@
     <p>歸零會保留出席與異動紀錄。停用會保留餘額並暫停加扣點，重新啟用後可繼續使用。</p>
     <button data-action="reset">點數歸零</button> <button data-action="disable">停用點數</button> <button data-action="enable">重新啟用點數</button>
   </fieldset>
-  <fieldset data-section="import" hidden><legend>首次 Excel 匯入</legend>
+  <fieldset data-section="import" hidden><legend>匯入 Excel 名單與初始數值</legend>
     <label>選擇 Excel 檔案 <input data-field="file" type="file" accept=".xlsx"></label>
     <div data-list="mapping"></div>
   </fieldset>
   <section data-section="review" hidden><h2>確認本次操作</h2><div data-list="review"></div>
     <button data-action="commit">確認送出</button> <button data-action="cancel">返回編輯</button></section>
 </section>
-<div id="points-status" role="status">正在確認登入身分…</div>
 <script type="module" src="/points/app.mjs"></script>

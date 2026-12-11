@@ -3,7 +3,7 @@ import {watchStaff} from './role.mjs';
 import {broadcastCenter} from './broadcasts.mjs';
 const root=document.querySelector('#officer-inbox');
 function inbox(db,user){
- root.innerHTML='<p><a href="/points/">行政點數與出席</a></p><section class="broadcasts inbox-panel"></section><section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section>';
+ root.innerHTML='<section class="broadcasts inbox-panel"></section><section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section>';
  const stopBroadcasts=broadcastCenter(root.querySelector('.broadcasts'),db,user);
  const search=root.querySelector('input[type="search"]'),tickets=root.querySelector('.tickets'),detail=root.querySelector('.case');
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{};

@@ -85,17 +85,18 @@ export async function configureImport(file,root,people,review,say,alive){
           const cols=selectors.map(s=>s.value===''?-1:Number(s.value));
           if(cols.slice(0,3).includes(-1)||new Set(cols.filter(i=>i>=0)).size!==cols.filter(i=>i>=0).length)throw Error('請分別指定姓名、行政點數及出席次數欄位。');
           const matches=[];
+          const sourceNames=raw.slice(headerIndex+1).map(row=>String(row[cols[0]]??'').trim());
           for(const [i,row] of raw.slice(headerIndex+1).entries()){
             if(row.every(v=>v===null||v===''))continue;
             const name=String(row[cols[0]]??'').trim(),uid=String(row[cols[3]]??'').trim();
             const verified=directory?matchDirectory(name,uid,directory,people):null;
-            const candidates=verified?people.filter(p=>p.uid===verified.uid):people.filter(p=>uid?p.uid===uid && p.name===name:p.name===name);
-            const s=select([['','請核對後指定社員'],['-skip','本次略過'],...people.map(p=>[p.uid,p.name+' · '+p.uid])]);
-            if(candidates.length===1)s.value=candidates[0].uid;
+            const candidates=verified?people.filter(p=>p.uid===verified.uid):people.filter(p=>uid?p.uid===uid:(p.name===name||p.nickname===name));
+            const s=select([['','請核對後指定社員'],['-skip','本次略過'],...people.map(p=>[p.uid,p.name+' · '+(p.email||'無')])]);
+            s.value=candidates.length===1&&sourceNames.filter(n=>n===name).length===1?candidates[0].uid:'-skip';
             const label=document.createElement('label');
             label.append('第 '+(headerIndex+i+2)+' 列　'+name+'　點數 '+(row[cols[1]]??'空白')+'　出席 '+(row[cols[2]]??'空白')+(verified?'　'+(verified.email||'')+'　'+verified.reason:''),s);
             const div=document.createElement('div');div.append(label);pairs.append(div);
-            matches.push({s,points:row[cols[1]],attendance:row[cols[2]]});
+            matches.push({s,name,points:row[cols[1]],attendance:row[cols[2]]});
           }
           const summary=document.createElement('p');
           function totals(){
@@ -114,7 +115,8 @@ export async function configureImport(file,root,people,review,say,alive){
               const chosen=matches.filter(m=>m.s.value!=='-skip');
               if(!chosen.length||chosen.some(m=>!m.s.value))throw Error('請完成每列配對，或明確選擇略過。');
               if(new Set(chosen.map(m=>m.s.value)).size!==chosen.length)throw Error('多列對應相同 UID，請修正或略過重複列。');
-              const items=chosen.map(m=>({uid:m.s.value,delta:integer(m.points,'點數'),attendance:integer(m.attendance,'出席次數')}));
+              const items=chosen.map(m=>({uid:m.s.value,realName:m.name,delta:integer(m.points,'點數'),attendance:integer(m.attendance,'出席次數')}));
+              if(items.some(i=>!i.realName||i.realName.length>120))throw Error('配對的社員姓名須為 1 至 120 字。');
               if(items.some(i=>i.attendance<0))throw Error('出席次數不能為負數。');
               download(file,'匯入前備份-'+file.name);review(items,'首次 Excel 匯入','import');
             }catch(e){say(e.message);}

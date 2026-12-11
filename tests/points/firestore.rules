@@ -17,7 +17,10 @@ service cloud.firestore {
     let e=getAfter(path).data;
     return !exists(path) && e.before==b && safe(e.delta) && d.balance==b+e.delta &&
       e.previousAttendance==a && e.balance==d.balance && e.attendanceCount==d.attendanceCount &&
-      e.revision==d.revision && (
+      e.revision==d.revision &&
+      (e.source=='import' || e.source=='name' || d.get('realName','')==(r==0?'':resource.data.get('realName',''))) && (
+      e.source=='name' && admin() && e.delta==0 && d.attendanceCount==a && d.get('enabled',true)==previouslyEnabled() ||
+      e.source=='attendance' && e.delta==0 && d.attendanceCount!=a && d.get('enabled',true)==previouslyEnabled() ||
       previouslyEnabled() && d.get('enabled',true)==true && (e.source=='manual' && e.delta!=0 && d.attendanceCount==a || e.source=='import' && admin() && r==0) ||
       admin() && d.attendanceCount==a && (
         e.source=='reset' && previouslyEnabled() && d.balance==0 && d.enabled==true ||
@@ -26,7 +29,9 @@ service cloud.firestore {
    }
    function valid(b,a,r){
     let d=request.resource.data;
-    return manager() && exists(profile(uid)) && d.keys().hasOnly(['balance','attendanceCount','revision','actor','at','lastEvent','enabled']) &&
+    return manager() && exists(profile(uid)) && d.keys().hasOnly(['balance','attendanceCount','revision','actor','at','lastEvent','enabled','realName']) &&
+      (admin() && d.get('realName','') is string && d.get('realName','').size()<=120 ||
+       d.get('realName','')==(r==0?'':resource.data.get('realName',''))) &&
       safe(d.balance) && safe(d.attendanceCount) && d.attendanceCount>=0 && d.revision==r+1 &&
       d.actor==request.auth.uid && d.at==request.time && d.lastEvent.matches('^[a-zA-Z0-9]{20}$') && matchesEvent(d,b,a,r);
    }

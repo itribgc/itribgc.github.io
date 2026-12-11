@@ -8,3 +8,4 @@
 #club-points small{display:block;overflow-wrap:anywhere}
 #club-points details{margin:1em 0}
 #points-status{white-space:pre-line}
+.point-tools,.point-stepper{display:flex;align-items:center;gap:.35rem}.point-tools{flex-wrap:wrap;margin-bottom:1rem}.point-stepper button{min-width:44px;margin:0!important}.point-stepper input[type=number]{width:5rem;text-align:center}.points-table td{vertical-align:middle}.points-table small{overflow-wrap:anywhere}.points-table table{min-width:0}@media(max-width:520px){#club-points fieldset{padding:.5rem}.point-stepper{gap:0}.point-stepper input[type=number]{width:3.3rem}.points-table td{padding:.25rem}}

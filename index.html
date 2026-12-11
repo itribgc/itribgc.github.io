@@ -260,7 +260,11 @@ sitemap: true
       height: 170px;
     }
   }
+#staff-ledgers{display:none}
+html[data-service-role="staff"] #staff-ledgers{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0}
+#staff-ledgers a{border:1px solid currentColor;border-radius:.55rem;padding:.55rem 1rem}
 </style>
+<nav id="staff-ledgers" aria-label="社務管理"><a href="/points/">點數管理系統</a> <a href="/attendance/">出席管理系統</a></nav>
 
 <section id="memberLabHomeEntry" hidden aria-label="測試功能入口"></section>
 <div id="pwa-entry"></div>
