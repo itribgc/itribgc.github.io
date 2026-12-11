@@ -28,7 +28,7 @@ function button(label,click){const b=document.createElement('button');b.textCont
 let library;
 function reader(){
   if(!library)library=new Promise((ok,fail)=>{
-    const s=document.createElement('script');s.src='/points/vendor/read-excel-file-5.8.8.min.js';
+    const s=document.createElement('script');s.src='/points/xlsx/read-excel-file-5.8.8.min.js';
     s.onload=()=>ok(window.readXlsxFile);s.onerror=()=>{library=null;fail(Error('無法載入 Excel 讀取元件。'));};document.head.append(s);
   });
   return library;

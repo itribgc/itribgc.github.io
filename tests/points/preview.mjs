@@ -7,7 +7,7 @@ for(const [role,uid] of Object.entries(people))await seedMember(uid,{admin:'管�
 await seedMember('points-member-2','社員甲');
 await call('owner','/clubRoles/'+people.officer,'PATCH',{fields:{active:{booleanValue:true}}});
 const base=new URL('../../',import.meta.url);
-const assets=['/points/app.mjs','/points/import.mjs','/points/directory.mjs','/points/ledger.mjs','/points/style.css','/points/vendor/read-excel-file-5.8.8.min.js','/officer-center/role.mjs','/admin/member-lab/access-policy.js'];
+const assets=['/points/app.mjs','/points/import.mjs','/points/directory.mjs','/points/ledger.mjs','/points/style.css','/points/xlsx/read-excel-file-5.8.8.min.js','/officer-center/role.mjs','/admin/member-lab/access-policy.js'];
 http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://127.0.0.1');
