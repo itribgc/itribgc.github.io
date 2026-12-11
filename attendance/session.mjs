@@ -63,7 +63,7 @@ firebase.auth().onAuthStateChanged(user=>{
       }
       const signed=new Map(records.docs.map(d=>[d.id,d.data()]));
       const ids=[...new Set([...s.eligible,...signed.keys()])];
-      detail.append(button('編輯本場設定',()=>{edit(s);form.scrollIntoView({block:'start'});}),button('更新名單',()=>load(s.id)),
+      detail.append(button('編輯本場設定',()=>{edit(s);el('setup').hidden=false;form.scrollIntoView({block:'start'});}),button('更新名單',()=>load(s.id)),
         node('p','已簽到 '+signed.size+' 人 · 待簽到 '+ids.filter(id=>!signed.has(id)).length+' 人'));
       const search=document.createElement('input'),label=node('label','搜尋社員'),list=document.createElement('ul');search.type='search';label.append(search);
       function draw(){
@@ -119,7 +119,7 @@ firebase.auth().onAuthStateChanged(user=>{
         for(const [uid,label] of Object.entries(seatTesters)){
           if(!roster.has(uid))roster.set(uid,label+'（簽到前請先登入並設定社員 ID）');
         }
-        edit(null);el('setup').hidden=false;
+        edit(null);el('setup').hidden=true;el('new').hidden=true;
       }
       await load('');if(alive()){el('content').hidden=false;say('');}
     }

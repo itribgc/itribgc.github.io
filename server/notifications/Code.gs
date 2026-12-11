@@ -39,6 +39,7 @@ function processDeviceTests() {
   const lock=LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
+    try { processMeetingForms_(); } catch (error) { console.warn('例會任務待重試 '+error.message); }
     try { processSchedules_(); } catch (error) { console.warn('聊天室排程查詢失敗 '+error.message); }
     try { processChatNotices_(); } catch (error) { console.warn('聊天室通知待重試 '+error.message); }
     const query={structuredQuery:{from:[{collectionId:'pilotPushDeviceTests'}],where:{fieldFilter:{

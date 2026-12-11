@@ -2,14 +2,14 @@
 const destinations = new Set(['/pwa-test/official-chat/', '/official-chat/', '/guides/', '/meetings/', '/officer-center/', '/']);
 
 export function notificationTarget(path) {
-  return destinations.has(path) || (typeof path==='string' && /^\/pwa-test\/officer-center\/\?member=[a-zA-Z0-9_-]{1,128}$/.test(path)) ? path : null;
+  return (typeof path==='string' && /^\/pwa-test\/registrations\/\?id=[a-zA-Z0-9]{20}$/.test(path)) || destinations.has(path) || (typeof path==='string' && /^\/pwa-test\/officer-center\/\?member=[a-zA-Z0-9_-]{1,128}$/.test(path)) ? path : null;
 }
 
 export function redirectForNotification(fallback, current) {
   const query = new URLSearchParams(current.search);
   const target = notificationTarget(query.get('noticeTarget') ||
     (query.get('from') === 'notification' ? current.pathname+
-      (current.pathname==='/pwa-test/officer-center/'?'?member='+encodeURIComponent(query.get('member')||''):'') : null));
+      (current.pathname==='/pwa-test/registrations/'?'?id='+encodeURIComponent(query.get('id')||''):current.pathname==='/pwa-test/officer-center/'?'?member='+encodeURIComponent(query.get('member')||''):'') : null));
   if (!target) return fallback;
   if (fallback === '/') return target;
   const separator = fallback.includes('?') ? '&' : '?';

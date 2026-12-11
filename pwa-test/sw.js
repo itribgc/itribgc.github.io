@@ -27,6 +27,10 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('notificationclick', event => {
+  if(event.notification.tag.startsWith('bgc-meeting-')){
+    const sid=event.notification.data?.sid;if(!/^[a-zA-Z0-9]{20}$/.test(sid))return;
+    event.notification.close();event.waitUntil(openAppChat(null,sid));return;
+  }
   const staff=event.notification.tag.startsWith('bgc-inbox-');
   const member=staff?event.notification.data?.member:null;
   if(staff && !validMember(member))return;
@@ -36,8 +40,9 @@ self.addEventListener('notificationclick', event => {
 });
 
 function validMember(value){return typeof value==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);}
-async function openAppChat(member) {
-  const target = new URL(member?'officer-center/?from=notification':'official-chat/?from=notification', scope);
+async function openAppChat(member,sid) {
+  const target = new URL(sid?'registrations/?from=notification':member?'officer-center/?from=notification':'official-chat/?from=notification', scope);
+  if(sid)target.searchParams.set('id',sid);
   if(member)target.searchParams.set('member',member);
   const windows = await self.clients.matchAll({type:'window'});
   for (const client of windows) {
@@ -59,8 +64,8 @@ async function openAppChat(member) {
   return self.clients.openWindow(target.href);
 }
 
-async function officialNotice({uid,runId,device,format,kind,member}){
-  if(typeof uid!=='string'||uid.includes('/')||!uid||!/^\w{20}$/.test(runId)||typeof device!=='string')return;
+async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}){
+  if(typeof uid!=='string'||uid.includes('/')||!uid||!/^\w{20}$/.test(kind==='meeting-registration'?sid:runId)||typeof device!=='string')return;
   const auth=firebase.auth();
   const user=await new Promise(resolve=>{const stop=auth.onAuthStateChanged(u=>{stop();resolve(u);});});
   if(user?.uid!==uid)return;
@@ -73,6 +78,11 @@ async function officialNotice({uid,runId,device,format,kind,member}){
   const key=encodeURIComponent(uid);
   const phone=await read('pilotBroadcastPhones/'+key);
   if(phone?.device?.stringValue!==device)return;
+  if(kind==='meeting-registration'){
+    const round=await read('clubMeetingRounds/'+sid);
+    if(auth.currentUser?.uid!==uid || round?.state?.stringValue!=='open' || Date.now()>=Date.parse(round.deadline.timestampValue))return;
+    await self.registration.showNotification(reminder==='1'?'例會報名提醒':'例會開放報名',{body:round.title.stringValue,tag:'bgc-meeting-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
+  }
   const staff=kind==='staff-inbox';
   if(staff && !validMember(member))return;
   const thread=staff?encodeURIComponent(member):key;
@@ -96,7 +106,7 @@ async function officialNotice({uid,runId,device,format,kind,member}){
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
-  if(payload?.kind==='scheduled-broadcast'||payload?.kind==='staff-inbox'){event.waitUntil(officialNotice(payload));return;}
+  if(payload?.kind==='meeting-registration'||payload?.kind==='scheduled-broadcast'||payload?.kind==='staff-inbox'){event.waitUntil(officialNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

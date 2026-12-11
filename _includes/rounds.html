@@ -1,0 +1,17 @@
+<link rel="stylesheet" href="/attendance/session.css">
+<section id="club-rounds" data-view="{{ include.view }}">
+<p data-status role="status">正在確認例會權限…</p>
+<div data-body hidden>
+<fieldset data-editor hidden><legend>發布例會報名單</legend>
+<form data-publish><label>例會名稱<input name="title" required maxlength="100"></label>
+<label>發布方式<select name="mode"><option value="now">立即發布</option><option value="once">指定時間</option><option value="weekly">每週固定時間</option></select></label>
+<label>首次發布時間（臺灣）<input type="datetime-local" name="opens"></label>
+<label>報名截止（臺灣）<input type="datetime-local" required name="deadline"></label>
+<label>例會開始／開放簽到（臺灣）<input type="datetime-local" required name="starts"></label>
+<label>每人預計獎勵點數<input type="number" name="reward" min="0" max="1000000" value="0" required></label>
+<button>發布報名單</button></form>
+</fieldset>
+<label>例會場次 <select data-round></select></label><button type="button" data-refresh>更新場次</button>
+<div data-detail></div>
+</div></section>
+<script type="module" src="/registrations/app.mjs"></script>

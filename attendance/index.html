@@ -2,7 +2,11 @@
 layout: page
 title: 出席管理系統
 ---
-<h2>例會簽到管理</h2>
+<h2>本週簽到總覽</h2>
+<a href="/registrations/admin/">例會報名與封存管理</a>
+{% include rounds.html view="overview" %}
+<details><summary>舊版手動名單場次</summary>
 {% include attendance-session.html %}
+</details>
 <h2>累計出席次數</h2>
 {% include points-panel.html %}

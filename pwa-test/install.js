@@ -1,3 +1,4 @@
+import {seatTesters} from '../meetings/config.mjs';
 import {eligible} from './config.js';
 import {FIREBASE_CONFIG} from '../admin/member-space-next/config.mjs';
 
@@ -28,7 +29,7 @@ async function setupScheduled(user, check) {
     let device=localStorage.getItem('bgc-broadcast-phone');
     if (!device) {device=crypto.randomUUID();localStorage.setItem('bgc-broadcast-phone',device);}
     const show=on=>{enable.hidden=on; disable.hidden=!on; enable.disabled=false;disable.disabled=false;
-      status.textContent=on?'此手機已啟用官方聊天室通知。':'此手機尚未啟用官方聊天室通知。';};
+      status.textContent=on?'此手機已啟用社團通知。':'此手機尚未啟用社團通知。';};
     const saved=await ref.get({source:'server'});
     if (!current())return;
     const registered=saved.data()?.device===device;
@@ -211,7 +212,7 @@ async function start() {
       const token = await user.getIdTokenResult();
       if (check !== generation || auth.currentUser?.uid !== user.uid) return;
       const adminEligible=eligible(user, token, window.BGCMemberLabPolicy);
-      const staffPilot=pilot && !user.isAnonymous && (user.uid===window.BGCMemberLabPolicy.ADMIN_UID ||
+      const staffPilot=pilot && !user.isAnonymous && (Object.hasOwn(seatTesters,user.uid) || user.uid===window.BGCMemberLabPolicy.ADMIN_UID ||
         (await firebase.firestore().collection('clubRoles').doc(user.uid).get({source:'server'})).data()?.active===true);
       if(check!==generation)return;
       if (!adminEligible && !staffPilot) {
