@@ -91,18 +91,45 @@ function staffProof_(uid){
 }
 function newDoc_(path,fields){return {update:{name:DB_NAME_+path,fields},currentDocument:{exists:false}};}
 
-function notifyPhone_(receipt,when,runId,uid,kind) {
-  if(receipt.fields.push)return;
-  const phone=getDoc_('pilotBroadcastPhones/'+uid);
-  if(!phone)return;
-  if(Date.parse(phone.fields.since.timestampValue)>Date.parse(when))return;
+function sendPhone_(phone,data) {
   const result=googleRequest_(SEND,'post',{message:{token:phone.fields.token.stringValue,
-    data:{kind:'scheduled-broadcast',runId,uid,device:phone.fields.device.stringValue,
-      ...(kind==='scheduled-broadcast'?{}:{format:kind})},
+    data:{...data,device:phone.fields.device.stringValue},
     webpush:{headers:{TTL:'3600',Urgency:'high'}}}});
   const status=result.getResponseCode();
   if(status!==200 && status!==404 && status!==400)throw Error('手機通知 HTTP '+status);
-  commit_([change_(receipt,{push:textField_(status===200?'accepted':status===404?'expired':'rejected')})]);
+  return textField_(status===200?'accepted':status===404?'expired':'rejected');
+}
+function notifyPhone_(receipt,when,runId,uid,kind) {
+  if(receipt.fields.push)return;
+  const phone=getDoc_('pilotBroadcastPhones/'+uid);
+  if(!phone||Date.parse(phone.fields.since.timestampValue)>Date.parse(when))return;
+  const push=sendPhone_(phone,{kind:'scheduled-broadcast',runId,uid,...(kind==='scheduled-broadcast'?{}:{format:kind})});
+  commit_([change_(receipt,{push})]);
+}
+function notifyStaffPhones_(member,runId,when){
+  const msgPath='pilotOfficialChats/'+member+'/messages/'+runId;
+  const msg=getDoc_(msgPath);
+  if(!msg||msg.fields.read?.booleanValue!==false||msg.fields.senderUid?.stringValue!==member)return;
+  const query={from:[{collectionId:'pilotBroadcastPhones'}],orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:40};
+  let failed=false;
+  while(true){
+    const response=googleRequest_(DOCUMENTS+':runQuery','post',{structuredQuery:query});
+    if(response.getResponseCode()!==200)throw Error('無法讀取測試裝置');
+    const phones=JSON.parse(response.getContentText()).map(row=>row.document).filter(Boolean);
+    for(const phone of phones){
+      const uid=phone.name.split('/').pop();
+      try{
+        if(Date.parse(phone.fields.since.timestampValue)>Date.parse(when)||!staffProof_(uid))continue;
+        const receipt=msgPath+'/staffPushReceipts/'+uid;
+        if(getDoc_(receipt))continue;
+        const push=sendPhone_(phone,{kind:'staff-inbox',uid,member,runId});
+        commit_([newDoc_(receipt,{push})]);
+      }catch(error){failed=true;console.warn('幹部裝置待重試 '+error.message);}
+    }
+    if(phones.length<query.limit)break;
+    query.startAt={values:[{referenceValue:phones[phones.length-1].name}],before:false};
+  }
+  if(failed)throw Error('部分幹部裝置待重試');
 }
 function notifyScheduled_(receiptPath,runId,uid) {
   const receipt=getDoc_(receiptPath);
@@ -111,7 +138,9 @@ function notifyScheduled_(receiptPath,runId,uid) {
 
 function notifyLatestChat_(chat){
   const fields=chat.fields,uid=chat.name.split('/').pop(),mid=fields.lastId?.stringValue;
-  if(fields.lastMode?.stringValue!=='official'||!/^[a-zA-Z0-9]{20}$/.test(mid)||!staffProof_(uid))return;
+  if(!/^[a-zA-Z0-9]{20}$/.test(mid)||!staffProof_(uid))return;
+  if(fields.lastMode?.stringValue==='member')return notifyStaffPhones_(uid,mid,fields.lastAt.timestampValue);
+  if(fields.lastMode?.stringValue!=='official')return;
   const audit=getDoc_('pilotOfficialChats/'+uid+'/replyAudit/'+mid);
   if(!audit||audit.fields.scheduled||audit.fields.push||!staffProof_(audit.fields.senderUid.stringValue))return;
   const delivery=getDoc_('pilotOfficialBroadcasts/'+mid+'/deliveries/'+uid);

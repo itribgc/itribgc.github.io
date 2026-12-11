@@ -20,6 +20,7 @@ await good(commit(member,[{...registration,update:{...registration.update,name:b
 await good(commit(uid,[registration]),200);
 await good(call(member,phone),403);
 let attempts=0;
+const inboxReceivers=[];
 const formats=[],properties=new Map();
 await good(commit(member,[write]),403);
 await good(commit(admin,[write]),200);
@@ -32,6 +33,11 @@ const local='http://127.0.0.1:'+port;
 const ctx=vm.createContext({console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>properties.get(k),setProperty:(k,v)=>properties.set(k,v)})},Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},ScriptApp:{getOAuthToken:()=> 'owner'},UrlFetchApp:{fetch(url,opts){
   if(url.startsWith('https://fcm.googleapis.com/')){
     const message=JSON.parse(opts.payload).message;
+    if(message.data.kind==='staff-inbox'){
+      assert.equal(message.data.member,uid);
+      inboxReceivers.push(message.data.uid);
+      return {getResponseCode:()=>message.data.uid===admin && inboxReceivers.filter(u=>u===admin).length===1?503:200};
+    }
     assert.equal(message.data.uid,uid);assert.equal(message.data.device,device);
     if(message.data.format){formats.push(message.data.format);return {getResponseCode:()=>formats.length===1?503:200};}
     assert.deepEqual(Object.keys(message.data).sort(),['device','kind','runId','uid']);
@@ -61,9 +67,22 @@ assert.equal(Date.parse(data.dueAt.timestampValue)-Date.parse(past.timestampValu
 const run=data.lastRun.stringValue;
 const chat=base+'/pilotOfficialChats/'+uid;
 const dated=(name,fields,fieldPath)=>({update:{name,fields},updateTransforms:[{fieldPath,setToServerValue:'REQUEST_TIME'}]});
+await good(commit(admin,[{...registration,update:{...registration.update,name:base+'/pilotBroadcastPhones/'+admin}}]),200);
+await good(call('owner','/users/'+uid,'PATCH',{fields:{displayName:str('測試社員')}}),200);
+const memberMid=id();
+await good(commit(uid,[
+ { ...dated(chat,{lastId:str(memberMid),lastMode:str('member'),lastText:str('詢問例會'),unreadMembers:{integerValue:'1'}},'lastAt'),
+   updateMask:{fieldPaths:['lastId','lastMode','lastText','unreadMembers']}},
+ dated(chat+'/messages/'+memberMid,{text:str('詢問例會'),senderMode:str('member'),senderUid:str(uid),read:{booleanValue:false},counted:{booleanValue:true}},'sentAt')
+]),200);
+ctx.processChatNotices_();ctx.processChatNotices_();ctx.processChatNotices_();
+assert.equal(inboxReceivers.filter(u=>u===admin).length,2);
+assert.equal(inboxReceivers.filter(u=>u===uid).length,1);
+assert.ok(!inboxReceivers.includes(member));
+await good(call(admin,'/pilotBroadcastPhones/'+admin,'DELETE'),200);
 async function official(broadcast){
   const mid=id(),text=broadcast?'標題\n立即內容':'幹部回覆',job=base+'/pilotOfficialBroadcasts/'+mid;
-  const writes=[dated(chat,{lastMode:str('official'),lastId:str(mid),lastMemberId:{nullValue:null},lastText:str(text)},'lastAt'),
+  const writes=[{...dated(chat,{lastMode:str('official'),lastId:str(mid),lastMemberId:str(memberMid),lastText:str(text)},'lastAt'),updateMask:{fieldPaths:['lastMode','lastId','lastMemberId','lastText']}},
     dated(chat+'/messages/'+mid,{senderMode:str('official'),read:{booleanValue:false},text:str(text)},'sentAt'),
     dated(chat+'/replyAudit/'+mid,{senderUid:str(admin)},'sentAt')];
   if(broadcast){

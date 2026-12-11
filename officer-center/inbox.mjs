@@ -7,6 +7,12 @@ function inbox(db,user){
  const stopBroadcasts=broadcastCenter(root.querySelector('.broadcasts'),db,user);
  const search=root.querySelector('input[type="search"]'),tickets=root.querySelector('.tickets'),detail=root.querySelector('.case');
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{};
+ let target=new URLSearchParams(location.search).get('member'),namesLoaded=false;
+ function openTarget(){
+  if(!target||!namesLoaded)return;
+  const row=rows.find(item=>item.id===target);
+  if(row){target=null;select(row);}
+ }
  function select(row){
   closeChat();selected=row.id;detail.replaceChildren();detail.hidden=false;
   const heading=document.createElement('h2');const memberName=names.get(row.id)||row.id;heading.textContent='社員對話 · '+memberName;detail.append(heading);
@@ -31,13 +37,13 @@ function inbox(db,user){
     b.setAttribute('aria-label',name+'，'+d.unreadMembers+' 則未讀來訊，'+d.lastText);
    }
    const sub=document.createElement('small');sub.textContent=(d.lastAt?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})||'')+'　'+d.lastText;
-   b.append(sub);b.onclick=()=>select(row);tickets.append(b);
+   b.append(sub);b.onclick=()=>{target=null;select(row);};tickets.append(b);
   }
   if(!tickets.childElementCount)tickets.textContent='沒有符合的對話。';
  }
  function denied(){if(active){cleanup();root.textContent='無法讀取收件匣，請確認現任幹部權限及網路。';}}
- const stopNames=db.collection('users').onSnapshot(s=>{if(!active)return;names=new Map(s.docs.map(d=>[d.id,d.data().displayName||d.id]));draw();},denied);
- const stopInbox=db.collection('pilotOfficialChats').orderBy('lastAt','desc').onSnapshot(s=>{if(!active||s.metadata.hasPendingWrites)return;rows=s.docs;draw();},denied);
+ const stopNames=db.collection('users').onSnapshot(s=>{if(!active)return;names=new Map(s.docs.map(d=>[d.id,d.data().displayName||d.id]));namesLoaded=true;draw();openTarget();},denied);
+ const stopInbox=db.collection('pilotOfficialChats').orderBy('lastAt','desc').onSnapshot(s=>{if(!active||s.metadata.hasPendingWrites)return;rows=s.docs;draw();openTarget();},denied);
  function cleanup(){active=false;stopBroadcasts();stopNames();stopInbox();closeChat();rows=[];names.clear();detail.replaceChildren();tickets.replaceChildren();}
  search.oninput=draw;return cleanup;
 }

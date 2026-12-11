@@ -26,7 +26,7 @@ http.createServer(async(req,res)=>{
   }
   if(!['/','/officer-center/','/official-chat/'].includes(path)){res.writeHead(404);return res.end();}
   const uid=people[u.searchParams.get('as')||'a'],center=path!=='/official-chat/';
-  const body=center ? (await readFile(new URL('officer-center/index.html',base),'utf8')).split('---')[2] : await readFile(new URL('_includes/official-chat-thread.html',base),'utf8');
+  const body=await readFile(new URL(center?'_includes/officer-inbox.html':'_includes/official-chat-thread.html',base),'utf8');
   res.setHeader('Content-Type','text/html;charset=utf-8');
   res.end(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>服務中心本機驗收</title>
    <nav><a href="/officer-center/?as=a">幹部甲服務中心</a> · <a href="/official-chat/?as=a">社員甲個人對話</a> · <a href="/official-chat/?as=b">社員乙個人對話</a> · <a href="/officer-center/?as=b">社員乙測試權限</a> · <a href="/officer-center/?as=admin">管理員服務中心</a></nav>

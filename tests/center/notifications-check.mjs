@@ -4,6 +4,11 @@ import {nextOccurrence} from '../../server/notifications/schedule.mjs';
 import {redirectForNotification} from '../../pwa-test/notification-route.mjs';
 
 const site = 'https://itribgc.github.io';
+test('staff notification preserves the selected thread through login',()=>{
+  const start=new URL('/pwa-test/officer-center/?from=notification&member=abc_123',site);
+  const login=new URL(redirectForNotification('/login/',start),site);
+  assert.equal(redirectForNotification('/',login),'/pwa-test/officer-center/?member=abc_123');
+});
 test('notification survives login, mandatory password change and reauthentication', () => {
   let location = new URL('/official-chat/?from=notification',site);
   for (const route of ['/login/','/change-password/','/login/?passwordChanged=1']) {
