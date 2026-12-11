@@ -10,6 +10,11 @@
 <script type="module" src="./install.js"></script></head>
 <body class="pwa-page"><main><img src="./icon-192.png" width="80" height="80" alt=""><h1>守夜人桌遊社</h1>
 <p id="pwa-status" role="status">正在確認登入狀態…</p><p><a href="/">進入社團首頁</a> · <a href="/login/">社員登入</a></p><div id="pwa-entry"></div>
+<section id="scheduled-notices" hidden><h2>排程廣播通知</h2>
+<p>啟用後，廣播到點會在這支手機顯示訊息預覽，鎖定畫面也可能顯示。每個帳號可指定一支手機。</p>
+<button type="button" class="bgc-install-button" id="subscribe-scheduled">在這支手機啟用</button>
+<button type="button" class="bgc-install-button" id="unsubscribe-scheduled" hidden>停用這支手機的通知</button>
+<p role="status"></p></section>
 <section id="notification-test" hidden><h2>裝置通知測試</h2>
 <p>此按鈕會在目前裝置顯示一則範例通知。點選通知可前往個人官方聊天室。</p>
 <button type="button" class="bgc-install-button">顯示本機測試通知</button><p role="status"></p>

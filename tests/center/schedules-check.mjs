@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 import {port,id,call,base,commit,str} from '../chat/emulator.mjs';
 import {readSchedule} from '../../officer-center/schedules.mjs';
-assert.equal(port,8252);
+assert.ok([8252,8256].includes(port));
 const admin='oZ47YsZDQSdXPgu5igBFk7L3Rrf2',member='regular-'+id(),uid='officer-'+id();
 const good=async(response,code)=>{const r=await response;assert.equal(r.status,code,await r.text());};
 await good(call('owner','/clubRoles/'+uid,'PATCH',{fields:{active:{booleanValue:true}}}),200);
@@ -13,6 +13,13 @@ const clock=new Date(),due={timestampValue:new Date(+clock+60000).toISOString()}
 const path='/pilotBroadcastSchedules/'+id();
 const fields={title:str('本機排程'),body:str('週會'),recipients:{arrayValue:{values:[uid,member].map(str)}},senderUid:str(admin),audience:str('staffPilot'),firstAt:due,dueAt:due,repeat:{booleanValue:true},state:str('pending'),revision:{integerValue:'1'}};
 const write={update:{name:base+path,fields},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]};
+const device='12345678-1234-4234-8234-123456789abc',phone='/pilotBroadcastPhones/'+uid;
+const registration={update:{name:base+phone,fields:{device:str(device),token:str('emulator-only-registration-token')}},updateTransforms:[{fieldPath:'since',setToServerValue:'REQUEST_TIME'}]};
+await good(commit(admin,[registration]),403);
+await good(commit(member,[{...registration,update:{...registration.update,name:base+'/pilotBroadcastPhones/'+member}}]),403);
+await good(commit(uid,[registration]),200);
+await good(call(member,phone),403);
+let attempts=0;
 await good(commit(member,[write]),403);
 await good(commit(admin,[write]),200);
 await good(call(member,path),403);
@@ -22,6 +29,12 @@ await good(update(uid,{state:str('finished'),editedBy:str(uid),revision:{integer
 await good(update(uid,{title:str('覆蓋'),revision:{integerValue:'2'},editedBy:str(uid)}),403);
 const local='http://127.0.0.1:'+port;
 const ctx=vm.createContext({console,Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},ScriptApp:{getOAuthToken:()=> 'owner'},UrlFetchApp:{fetch(url,opts){
+  if(url.startsWith('https://fcm.googleapis.com/')){
+    const message=JSON.parse(opts.payload).message;
+    assert.equal(message.data.uid,uid);assert.equal(message.data.device,device);
+    assert.deepEqual(Object.keys(message.data).sort(),['device','kind','runId','uid']);
+    return {getResponseCode:()=>++attempts===1?503:200};
+  }
   const addr=url.replace('https://firestore.googleapis.com',local).replace('projects/itribgc-0','projects/demo-club-chat');
   assert.ok(addr.startsWith(local+'/v1/'));
   const args=['--silent','--show-error','--header','Authorization: Bearer owner','--header','Content-Type: application/json','-w','\n%{http_code}',addr];
@@ -33,7 +46,10 @@ const ctx=vm.createContext({console,Utilities:{DigestAlgorithm:{SHA_256:'sha256'
 vm.runInContext(readFileSync('server/notifications/Code.gs','utf8'),ctx);
 const past={timestampValue:new Date(+clock-120000).toISOString()};
 await good(update('owner',{dueAt:past}),200);
+ctx.processSchedules_();
+await good(update('owner',{dueAt:past}),200);
 ctx.processSchedules_();ctx.processSchedules_();
+assert.equal(attempts,2);
 let data=(await (await call(admin,path)).json()).fields;
 assert.equal(data.state.stringValue,'pending');
 assert.equal(data.lastSkipped.integerValue,'1');assert.equal(data.lastFailed.integerValue,'0');

@@ -13,6 +13,60 @@ let uid = null;
 let dialog;
 let installed = false;
 let invited = false;
+const vapidKey='BKdHnYpfj0kk2mPYbl3km9zodYj375HXFh1_BtbeI3kpHURQzvszqyvbECBMSrd6FL_c1wnZ02nfUrDW1Vc4bYw';
+
+async function setupScheduled(user, check) {
+  const panel=document.querySelector('#scheduled-notices'), status=panel.querySelector('[role=status]');
+  const enable=panel.querySelector('#subscribe-scheduled'), disable=panel.querySelector('#unsubscribe-scheduled');
+  const current=()=>check===generation && firebase.auth().currentUser?.uid===user.uid;
+  const db=firebase.firestore(), ref=db.collection('pilotBroadcastPhones').doc(user.uid);
+  panel.hidden=false; enable.disabled=true; disable.hidden=true;
+  try {
+    if (!('Notification' in window) || !navigator.serviceWorker || !(await firebase.messaging.isSupported()) || (ios && !standalone())) {
+      status.textContent='請從支援通知的瀏覽器安裝，再從主畫面開啟。';return;
+    }
+    let device=localStorage.getItem('bgc-broadcast-phone');
+    if (!device) {device=crypto.randomUUID();localStorage.setItem('bgc-broadcast-phone',device);}
+    const show=on=>{enable.hidden=on; disable.hidden=!on; enable.disabled=false;disable.disabled=false;
+      status.textContent=on?'此手機已啟用排程廣播通知。':'此手機尚未啟用排程廣播通知。';};
+    const saved=await ref.get({source:'server'});
+    if (!current())return;
+    const registered=saved.data()?.device===device;
+    if(registered && Notification.permission==='granted'){
+      const reg=await navigator.serviceWorker.ready;
+      const token=await firebase.messaging().getToken({serviceWorkerRegistration:reg,vapidKey});
+      if(!current())return;
+      if(token && token!==saved.data().token){
+        await db.runTransaction(async tx=>{
+          const record=(await tx.get(ref)).data();
+          if(record?.device===device && record.token===saved.data().token)
+            tx.update(ref,{token,since:firebase.firestore.FieldValue.serverTimestamp()});
+        });
+      }
+    }
+    if(!current())return;
+    show(registered && Notification.permission==='granted');
+    async function change(on){
+      enable.disabled=disable.disabled=true;
+      try{
+        if(on){
+          if(await Notification.requestPermission()!=='granted')throw Error('請在系統設定允許通知。');
+          const reg=await navigator.serviceWorker.ready;
+          const token=await firebase.messaging().getToken({serviceWorkerRegistration:reg,vapidKey});
+          if(!current()||!token)return;
+          await ref.set({device,token,since:firebase.firestore.FieldValue.serverTimestamp()});
+        }else{
+          await db.runTransaction(async tx=>{
+            if((await tx.get(ref)).data()?.device===device)tx.delete(ref);
+          });
+        }
+        if(current())show(on);
+      }catch(error){if(current())status.textContent='設定失敗，'+(error.code||error.message);}
+      finally{if(current())enable.disabled=disable.disabled=false;}
+    }
+    enable.onclick=()=>change(true); disable.onclick=()=>change(false);
+  }catch{if(current())status.textContent='通知設定載入失敗，請確認身分及網路後重新整理。';}
+}
 
 function guidance() {
   if (embedded) return ios ? '請從選單選擇「以 Safari 開啟」，或複製此頁網址到 Safari。' : '請從選單選擇以 Chrome 開啟此頁。';
@@ -101,7 +155,7 @@ function setupDeviceTest() {
       if (!registration?.active) throw Error('請重新整理後再試。');
       const token = await firebase.messaging().getToken({
         serviceWorkerRegistration:registration,
-        vapidKey:'BKdHnYpfj0kk2mPYbl3km9zodYj375HXFh1_BtbeI3kpHURQzvszqyvbECBMSrd6FL_c1wnZ02nfUrDW1Vc4bYw'
+        vapidKey
       });
       if (!token || check !== generation || firebase.auth().currentUser?.uid !== uid) return;
       const request = firebase.firestore().collection('pilotPushDeviceTests').doc();
@@ -131,6 +185,8 @@ function setupDeviceTest() {
   };
 }
 function lock() {
+  const notices=document.getElementById('scheduled-notices');
+  if(notices)notices.hidden=true;
   const panel = document.getElementById('notification-test');
   if (panel) panel.hidden = true;
   uid = null;
@@ -154,14 +210,18 @@ async function start() {
     try {
       const token = await user.getIdTokenResult();
       if (check !== generation || auth.currentUser?.uid !== user.uid) return;
-      if (!eligible(user, token, window.BGCMemberLabPolicy)) {
+      const adminEligible=eligible(user, token, window.BGCMemberLabPolicy);
+      const staffPilot=pilot && !user.isAnonymous && (user.uid===window.BGCMemberLabPolicy.ADMIN_UID ||
+        (await firebase.firestore().collection('clubRoles').doc(user.uid).get({source:'server'})).data()?.active===true);
+      if(check!==generation)return;
+      if (!adminEligible && !staffPilot) {
         if (status) status.textContent = '目前帳號無法使用此入口。';
         return;
       }
       uid = user.uid;
       if (previous !== uid) invited = false;
       if (status) status.textContent = '已登入，可從下方進入社團首頁。';
-      if (pilot) { installMetadata(); setupDeviceTest(); }
+      if (pilot) { installMetadata(); if(user.uid===window.BGCMemberLabPolicy.ADMIN_UID)setupDeviceTest(); if(staffPilot)setupScheduled(user,check); }
       render();
     } catch { if (status && check === generation) status.textContent = '無法確認登入狀態，請重新整理。'; }
   });

@@ -90,12 +90,26 @@ function staffProof_(uid){
 }
 function newDoc_(path,fields){return {update:{name:DB_NAME_+path,fields},currentDocument:{exists:false}};}
 
+function notifyScheduled_(receiptPath,runId,uid) {
+  const phone=getDoc_('pilotBroadcastPhones/'+uid);
+  if(!phone)return;
+  const receipt=getDoc_(receiptPath);
+  if(receipt.fields.push || Date.parse(phone.fields.since.timestampValue)>Date.parse(receipt.fields.at.timestampValue))return;
+  const result=googleRequest_(SEND,'post',{message:{token:phone.fields.token.stringValue,
+    data:{kind:'scheduled-broadcast',runId,uid,device:phone.fields.device.stringValue},
+    webpush:{headers:{TTL:'3600',Urgency:'high'}}}});
+  const status=result.getResponseCode();
+  if(status!==200 && status!==404)throw Error('排程通知 HTTP '+status);
+  commit_([change_(receipt,{push:textField_(status===200?'accepted':'expired')})]);
+}
+
 function sendScheduled_(job, runId, uid, actorProof) {
   if(typeof uid!=='string'||!uid||uid.length>128||uid.includes('/'))return false;
   const root='pilotOfficialBroadcasts/'+runId;
-  if(getDoc_(root+'/deliveries/'+uid))return true;
   const recipientProof=staffProof_(uid);
   if(!recipientProof)return false;
+  const receiptPath=root+'/deliveries/'+uid;
+  if(getDoc_(receiptPath)){notifyScheduled_(receiptPath,runId,uid);return true;}
   const chatPath='pilotOfficialChats/'+uid, chat=getDoc_(chatPath), f=job.fields;
   const text=textField_(f.title.stringValue+'\n'+f.body.stringValue);
   const summary={lastId:textField_(runId),lastMode:textField_('official'),lastText:text,
@@ -108,6 +122,7 @@ function sendScheduled_(job, runId, uid, actorProof) {
     write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
   const proofs=actorProof.concat(uid===f.senderUid.stringValue?[]:recipientProof);
   commit_(proofs.concat([head,message,audit,receipt]));
+  notifyScheduled_(receiptPath,runId,uid);
   return true;
 }
 

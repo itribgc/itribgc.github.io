@@ -24,6 +24,7 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
 
 export function broadcastCenter(root, db, user) {
   root.innerHTML = `<details><summary>訊息與通知中心</summary><h3>官方廣播</h3>
+    <p><a href="/pwa-test/#scheduled-notices">設定這支手機的排程廣播通知</a></p>
     <form><label>接收對象 <select name="group"><option value="all">全體社員</option><option value="selected">指定社員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
     <label>訊息內容 <textarea name="body" rows="4" required maxlength="1899"></textarea></label>

@@ -1,4 +1,8 @@
 const CACHE = 'bgc-pwa-test-static-v1';
+if(typeof importScripts==='function'){
+  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+  firebase.initializeApp({apiKey:'AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8',projectId:'itribgc-0',appId:'1:535892877472:web:2270ac423ffd6f38b1e9c5',authDomain:'itribgc-0.firebaseapp.com'});
+}
 const scope = self.registration.scope;
 const assets = ['offline.html', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(path => new URL(path, scope).href);
 self.addEventListener('install', event => {
@@ -23,7 +27,7 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('notificationclick', event => {
-  if (event.notification.tag !== 'bgc-device-test' && !event.notification.tag.startsWith('bgc-remote-test-')) return;
+  if (event.notification.tag !== 'bgc-device-test' && !event.notification.tag.startsWith('bgc-remote-test-') && !event.notification.tag.startsWith('bgc-broadcast-')) return;
   event.notification.close();
   event.waitUntil(openAppChat());
 });
@@ -50,9 +54,32 @@ async function openAppChat() {
   return self.clients.openWindow(target.href);
 }
 
+async function scheduledNotice({uid,runId,device}){
+  if(typeof uid!=='string'||uid.includes('/')||!uid||!/^\w{20}$/.test(runId)||typeof device!=='string')return;
+  const auth=firebase.auth();
+  const user=await new Promise(resolve=>{const stop=auth.onAuthStateChanged(u=>{stop();resolve(u);});});
+  if(user?.uid!==uid)return;
+  const token=await user.getIdToken();
+  const read=async path=>{
+    const response=await fetch('https://firestore.googleapis.com/v1/projects/itribgc-0/databases/(default)/documents/'+path,
+      {headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    return response.ok?(await response.json()).fields:null;
+  };
+  const key=encodeURIComponent(uid);
+  const phone=await read('pilotBroadcastPhones/'+key);
+  if(phone?.device?.stringValue!==device)return;
+  const chat=await read('pilotOfficialChats/'+key);
+  if(chat?.lastId?.stringValue!==runId || chat.lastMode?.stringValue!=='official' || auth.currentUser?.uid!==uid)return;
+  const lines=chat.lastText.stringValue.split('\n');
+  await self.registration.showNotification(lines.shift()||'守夜人桌遊社',{
+    body:lines.join('\n').trim().slice(0,240),tag:'bgc-broadcast-'+uid,icon:'/pwa-test/icon-192.png'
+  });
+}
+
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
+  if(payload?.kind==='scheduled-broadcast'){event.waitUntil(scheduledNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

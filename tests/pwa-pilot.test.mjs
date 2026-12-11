@@ -22,7 +22,7 @@ test('offline interception is confined to exact static URLs and clean launch nav
   const handlers = {};
   const assets = [];
   const cache = {async addAll(urls){assets.push(...urls)}, async match(){return 'cached'}};
-  vm.runInNewContext(await readFile(new URL('sw.js',dir),'utf8'),{URL,self:{registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn},caches:{open:async()=>cache},fetch:async()=>{throw Error('offline')}});
+  vm.runInNewContext(await readFile(new URL('sw.js',dir),'utf8'),{URL,self:{skipWaiting:async()=>{},registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn},caches:{open:async()=>cache},fetch:async()=>{throw Error('offline')}});
   let done;
   handlers.install({waitUntil:p=>done=p}); await done;
   assert.deepEqual(assets,['offline.html','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>scope+p));

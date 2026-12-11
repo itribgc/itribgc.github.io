@@ -29,6 +29,14 @@ service cloud.firestore {
      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','dueAt','revision','editedBy']) &&
       request.resource.data.state=='cancelled' && !('dueAt' in request.resource.data)));
   }
+  match /pilotBroadcastPhones/{uid} {
+   allow get, delete: if staff() && request.auth.uid==uid;
+   allow create, update: if staff() && request.auth.uid==uid &&
+    request.resource.data.keys().hasOnly(['device','token','since']) &&
+    request.resource.data.device.matches('^[a-f0-9-]{36}$') &&
+    request.resource.data.token is string && request.resource.data.token.size()>=20 &&
+    request.resource.data.token.size()<=4096 && request.resource.data.since==request.time;
+  }
   match /pilotPushDeviceTests/{id} {
    allow create: if signed() && request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' &&
     id.matches('^[a-zA-Z0-9]{20}$') && request.resource.data.keys().hasOnly(['uid','token','state','requestedAt']) &&
