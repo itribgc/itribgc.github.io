@@ -9,7 +9,7 @@ service cloud.firestore {
    function account(){return /databases/$(database)/documents/pilotMemberPoints/$(uid);}
    function member(){return request.auth!=null && request.auth.token.firebase.sign_in_provider!='anonymous' && exists(profile(request.auth.uid));}
    function admin(){return request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';}
-   function manager(){return member() && (admin() || get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true);}
+   function manager(){return member() && (admin() || (exists(/databases/$(database)/documents/clubRoles/$(request.auth.uid)) && get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true));}
    function safe(n){return n is int && n>=-9007199254740991 && n<=9007199254740991;}
    function previouslyEnabled(){return !exists(account()) || resource.data.get('enabled',true);}
    function matchesEvent(d,b,a,r){

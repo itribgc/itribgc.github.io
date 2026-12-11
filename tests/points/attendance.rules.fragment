@@ -1,0 +1,75 @@
+    function attStaff() {
+      return request.auth != null && (request.auth.uid == 'oZ47YsZDQSdXPgu5igBFk7L3Rrf2' ||
+        (exists(/databases/$(database)/documents/clubRoles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active == true));
+    }
+    function attPilot(uid) {
+      return uid in ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2','oZ47YsZDQSdXPgu5igBFk7L3Rrf2'] ||
+        (exists(/databases/$(database)/documents/clubRoles/$(uid)) &&
+        get(/databases/$(database)/documents/clubRoles/$(uid)).data.active == true);
+    }
+    function attUser() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        attPilot(request.auth.uid) && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function attBook(uid){return /databases/$(database)/documents/pilotMemberPoints/$(uid);}
+    function attEvent(uid,id){return /databases/$(database)/documents/pilotMemberPoints/$(uid)/transactions/$(id);}
+    function attReceipt(sid,uid){return /databases/$(database)/documents/attendanceSessions/$(sid)/checkins/$(uid);}
+    function attSession(sid){return /databases/$(database)/documents/attendanceSessions/$(sid);}
+    function attValidBook(uid,id,sid){
+      let book=attBook(uid);
+      let old=exists(book)?get(book).data:{};
+      let d=getAfter(book).data;
+      let e=getAfter(attEvent(uid,id)).data;
+      let s=get(attSession(sid)).data;
+      let delta=old.get('enabled',true)?s.reward:0;
+      return d.diff(old).affectedKeys().hasOnly(['balance','attendanceCount','revision','lastEvent','actor','at']) &&
+        d.revision==old.get('revision',0)+1 && d.lastEvent==id && d.at==request.time && d.actor==request.auth.uid &&
+        e.uid==uid && e.source=='checkin' && e.sessionId==sid && e.batchId==id && e.delta==delta &&
+        e.before==old.get('balance',0) && d.balance==e.before+delta && e.balance==d.balance && d.balance<=9007199254740991 &&
+        e.previousAttendance==old.get('attendanceCount',0) && d.attendanceCount==e.previousAttendance+1 &&
+        d.attendanceCount<=9007199254740991 && e.attendanceCount==d.attendanceCount && e.revision==d.revision &&
+        e.at==request.time && e.actor==d.actor;
+    }
+    match /attendanceSessions/{sid} {
+      function validSession(){
+        let d=request.resource.data;
+        return d.keys().hasOnly(['title','start','end','eligible','reward','updatedAt','updatedBy']) &&
+          d.title is string && d.title.size()>0 && d.title.size()<=100 && d.start is timestamp && d.end is timestamp && d.start<d.end &&
+          d.eligible is list && d.eligible.size()>0 && d.eligible.size()==d.eligible.toSet().size() &&
+          d.reward is int && d.reward>=0 && d.reward<=9007199254740991 &&
+          d.updatedAt==request.time && d.updatedBy==request.auth.uid;
+      }
+      allow read: if attUser() && (attStaff() || request.auth.uid in resource.data.eligible);
+      allow create: if attUser() && attStaff() && validSession();
+      allow update: if attUser() && attStaff() && validSession() && request.resource.data.reward==resource.data.reward;
+      match /checkins/{uid}{
+        allow get: if attUser() && (uid==request.auth.uid || attStaff());
+        allow list: if attUser() && attStaff();
+        allow create: if attUser() && attPilot(uid) && exists(/databases/$(database)/documents/users/$(uid)) &&
+          request.resource.data.keys().hasOnly(['eventId','at','actor','reason']) &&
+          request.resource.data.eventId.matches('^[a-zA-Z0-9]{20}$') && request.resource.data.at==request.time &&
+          request.resource.data.actor==request.auth.uid && request.resource.data.reason is string &&
+          request.resource.data.reason.matches('(?s).*[^[:space:]].*') && request.resource.data.reason.size()<=200 &&
+          uid in get(attSession(sid)).data.eligible && request.time>=get(attSession(sid)).data.start &&
+          ((uid==request.auth.uid && request.time<get(attSession(sid)).data.end && request.resource.data.reason=='例會簽到') ||
+            (attStaff() && request.resource.data.reason!='例會簽到')) &&
+          !exists(attEvent(uid,request.resource.data.eventId)) &&
+          getAfter(attEvent(uid,request.resource.data.eventId)).data.reason==request.resource.data.reason &&
+          attValidBook(uid,request.resource.data.eventId,sid);
+      }
+    }
+    match /pilotMemberPoints/{uid}{
+      function attLinked(id){
+        let e=getAfter(attEvent(uid,id)).data;
+        let path=attReceipt(e.get('sessionId','unused'),uid);
+        return e.source=='checkin' && !exists(path) && getAfter(path).data.eventId==id;
+      }
+      allow get: if attUser() && request.auth.uid==uid;
+      allow create,update: if attUser() && request.resource.data.actor==request.auth.uid && attLinked(request.resource.data.lastEvent);
+      match /transactions/{id}{
+        allow create: if attUser() && request.resource.data.source=='checkin' &&
+          request.resource.data.keys().hasOnly(['uid','batchId','source','reason','before','delta','balance','previousAttendance','attendanceCount','actor','at','revision','sessionId']) &&
+          attLinked(id);
+      }
+    }

@@ -262,9 +262,13 @@ sitemap: true
   }
 #staff-ledgers{display:none}
 html[data-service-role="staff"] #staff-ledgers{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0}
-#staff-ledgers a{border:1px solid currentColor;border-radius:.55rem;padding:.55rem 1rem}
+#home-checkin[hidden]{display:none!important}
+#home-checkin{margin:1rem 0 1.5rem}
+#home-checkin a,#staff-ledgers a{border:1px solid currentColor;border-radius:.55rem;padding:.55rem 1rem}
 </style>
 <nav id="staff-ledgers" aria-label="社務管理"><a href="/rankings/">點數排行榜</a> <a href="/points/">點數管理系統</a> <a href="/attendance/">出席管理系統</a></nav>
+<div id="home-checkin" hidden><a href="/attendance/check-in/">例會簽到</a></div>
+<script type="module" src="/attendance/entry.mjs"></script>
 
 <section id="memberLabHomeEntry" hidden aria-label="測試功能入口"></section>
 <div id="pwa-entry"></div>

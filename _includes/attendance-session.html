@@ -1,0 +1,19 @@
+<link rel="stylesheet" href="/attendance/session.css">
+<section id="attendance-session" data-mode="{% if page.url contains '/check-in/' %}member{% else %}staff{% endif %}">
+  <p data-status role="status">正在確認簽到權限…</p>
+  <div data-content hidden>
+    <fieldset data-setup hidden><legend>開放例會簽到</legend>
+      <form data-form><label>例會名稱 <input name="title" maxlength="100" required></label>
+      <label>開始時間（臺灣）<input name="start" type="datetime-local" required></label>
+      <label>截止時間（臺灣）<input name="end" type="datetime-local" required></label>
+      <label>每人簽到獎勵（0 為只計出席，建立後固定）<input name="reward" type="number" min="0" step="1" required value="0"></label>
+      <fieldset><legend>本場簽到名單</legend><div data-people></div></fieldset>
+      <button data-save>建立簽到場次</button><button type="button" data-new>填寫新場次</button></form>
+    </fieldset>
+    <fieldset><legend>例會簽到紀錄</legend>
+      <label>選擇例會 <select data-sessions></select></label>
+      <div data-detail></div>
+    </fieldset>
+  </div>
+</section>
+<script type="module" src="/attendance/session.mjs"></script>
