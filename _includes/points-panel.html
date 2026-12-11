@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="/points/style.css">
 <section id="club-points" hidden>
-  <p id="points-own"></p>
+  <div id="points-own"></div>
   <label>搜尋社員姓名或 UID <input type="search" data-field="search"></label>
   <button data-action="refresh">重新整理</button>
   <div class="points-table"><table><thead><tr><th>社員</th><th>行政點數</th><th>出席次數</th><th>最後更新</th></tr></thead><tbody data-list="roster"></tbody></table></div>
@@ -26,5 +26,5 @@
   <section data-section="review" hidden><h2>確認本次操作</h2><div data-list="review"></div>
     <button data-action="commit">確認送出</button> <button data-action="cancel">返回編輯</button></section>
 </section>
-<p id="points-status" role="status">正在確認登入身分…</p>
+<div id="points-status" role="status">正在確認登入身分…</div>
 <script type="module" src="/points/app.mjs"></script>
