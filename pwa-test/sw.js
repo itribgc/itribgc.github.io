@@ -52,7 +52,7 @@ async function openAppChat(member) {
     });
     if (!standalone) continue;
     try {
-      const chat = client.url === target.href ? client : await client.navigate(target.href);
+      const chat = !member && client.url === target.href ? client : await client.navigate(target.href);
       if (chat) return await chat.focus();
     } catch { /* The app may have been closed while checking its window. */ }
   }

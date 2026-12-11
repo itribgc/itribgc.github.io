@@ -51,6 +51,14 @@ test('prefer a running app over a regular tab',async()=>{
   assert.equal(navigated,target);
   assert.ok(focused);
 });
+test('reopen the requested inbox thread after an officer selected a different row in the same window',async()=>{
+  const url=scope+'officer-center/?from=notification&member=member_A';
+  let destination;
+  const client={url,postMessage:(_,ports)=>ports[0].postMessage(true),
+    navigate:async path=>{destination=path;return {focus(){}};}};
+  await click([client],'bgc-inbox-member_A',{member:'member_A'});
+  assert.equal(destination,url);
+});
 
 test('staff preview uses sender profile, latest unread message and registered staff phone',async()=>{
   const events={},notices=[],uid='officer',member='member_A',runId='b'.repeat(20),device='phone';
