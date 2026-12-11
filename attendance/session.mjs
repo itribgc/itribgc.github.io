@@ -9,7 +9,7 @@ const db=firebase.firestore(),sessions=db.collection('attendanceSessions');
 const localTime=ts=>new Date(ts.toMillis()+8*3600000).toISOString().slice(0,16);
 const stamp=ts=>ts.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
 const node=(tag,text)=>{const element=document.createElement(tag);element.textContent=text;return element;};
-const message=e=>e.code==='permission-denied'?'無法執行，請確認本場名單、簽到時段與測試帳號資格。':e.message;
+const message=e=>e.code==='permission-denied'?'無法執行，請確認已完成社員 ID 設定、在本場名單內且仍在簽到時段。':e.message;
 let stop=()=>{},generation=0;
 firebase.auth().onAuthStateChanged(user=>{
   stop();
@@ -116,6 +116,9 @@ firebase.auth().onAuthStateChanged(user=>{
         if(!alive())return;
         const names=new Map(points.docs.map(d=>[d.id,d.data().realName]));
         roster=new Map(users.docs.filter(d=>pilot.has(d.id)).map(d=>[d.id,[names.get(d.id)||d.data().displayName||'姓名待匯入',d.data().email].filter(Boolean).join(' · ')]).sort((a,b)=>a[1].localeCompare(b[1],'zh-Hant')));
+        for(const [uid,label] of Object.entries(seatTesters)){
+          if(!roster.has(uid))roster.set(uid,label+'（簽到前請先登入並設定社員 ID）');
+        }
         edit(null);el('setup').hidden=false;
       }
       await load('');if(alive()){el('content').hidden=false;say('');}
