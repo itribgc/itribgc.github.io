@@ -30,6 +30,7 @@ body.dark-mode #officer-inbox .inbox-panel {border-color:#fff}
 #officer-inbox .broadcasts summary {cursor:pointer;font-weight:bold}
 #officer-inbox .broadcasts form:not([hidden]) {display:grid;gap:.8rem}
 #officer-inbox .broadcasts label {display:grid;gap:.25rem}
+#officer-inbox .broadcasts [hidden] {display:none!important}
 #officer-inbox .broadcasts textarea {width:100%;box-sizing:border-box;font:inherit}
 #officer-inbox .broadcasts .copy {white-space:pre-wrap;overflow-wrap:anywhere}
 #officer-inbox .broadcasts .history article {border-top:1px solid currentColor;padding:1rem 0}

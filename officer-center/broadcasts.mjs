@@ -1,3 +1,4 @@
+import {scheduleCenter, readSchedule} from './schedules.mjs';
 export function broadcastText({title, body}) {
   return title + '\n' + body;
 }
@@ -26,10 +27,12 @@ export function broadcastCenter(root, db, user) {
     <form><label>接收對象 <select name="group"><option value="all">全體社員</option><option value="selected">指定社員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
     <label>訊息內容 <textarea name="body" rows="4" required maxlength="1899"></textarea></label>
+    <label>發送時間 <select name="period"><option value="now">立即發送</option><option value="once">指定日期時間</option><option value="weekly">每週重複</option></select></label>
+    <label class="when" hidden>首次發送（臺灣時間）<input name="when" type="datetime-local"></label>
     <button type="submit">預覽廣播</button></form>
-    <section class="broadcast-preview" hidden><h4>發送前確認</h4><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="copy"></p>
+    <section class="broadcast-preview" hidden><h4>發送前確認</h4><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p>
     <button type="button" class="confirm">確認發送</button> <button type="button" class="back">返回編輯</button></section>
-    <p role="status"></p><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
+    <p role="status"></p><section class="schedule-list"></section><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
   const find = s => root.querySelector(s);
   const form = find('form'), preview = find('.broadcast-preview'), status = find('[role=status]');
   const history = find('.history'), more = find('.more'), jobs = db.collection('pilotOfficialBroadcasts');
@@ -43,6 +46,8 @@ export function broadcastCenter(root, db, user) {
     picker.disabled = value;
     confirmButton.disabled = value || !draft?.data.recipients.length;
   };
+  const schedules = scheduleCenter(find('.schedule-list'),db,user,say);
+  form.elements.period.onchange = () => { find('.when').hidden = form.elements.period.value === 'now'; };
   function addRecord(job, prepend = false) {
     const data = job.data(), row = document.createElement('article');
     row.dataset.job = job.id;
@@ -132,6 +137,9 @@ export function broadcastCenter(root, db, user) {
     if (busy || !live) return;
     const title = form.elements.title.value.trim(), body = form.elements.body.value.trim();
     if (!title || !body) { say('請填寫標題及內容。'); return; }
+    let timing;
+    try { timing = readSchedule(form.elements.period.value,form.elements.when.value); }
+    catch (error) { say(error.message); return; }
     setBusy(true);
     try {
       const roles = await db.collection('clubRoles').where('active','==',true).get({source:'server'});
@@ -139,7 +147,7 @@ export function broadcastCenter(root, db, user) {
       const profiles = await Promise.all(recipients.map(uid => db.collection('users').doc(uid).get({source:'server'})));
       if (!live) return;
       const selectedMode = form.elements.group.value === 'selected';
-      draft = {ref:jobs.doc(), data:{title,body,audience:'staffPilot',recipients:[],senderUid:user.uid}};
+      draft = {timing,ref:timing ? schedules.jobs.doc() : jobs.doc(), data:{title,body,audience:'staffPilot',recipients:[],senderUid:user.uid}};
       const choices = picker.querySelector('div');
       choices.replaceChildren();
       picker.hidden = !selectedMode;
@@ -163,6 +171,8 @@ export function broadcastCenter(root, db, user) {
       }
       picker.onchange = updateRecipients;
       updateRecipients();
+      find('.timing').textContent = timing ? (timing.repeat ? '每週，首次 ' : '單次，') + form.elements.when.value.replace('T',' ')+'（臺灣時間）' : '立即發送';
+      confirmButton.textContent = timing ? '確認建立排程' : '確認發送';
       find('.copy').textContent = broadcastText(draft.data);
       form.hidden = true; preview.hidden = false; say('');
     } catch { say('讀取社員名單失敗，請重新預覽。'); }
@@ -173,7 +183,13 @@ export function broadcastCenter(root, db, user) {
     if (!draft?.data.recipients.length || busy || !live) return;
     setBusy(true);
     try {
-      const {ref,data} = draft;
+      const {ref,data,timing} = draft;
+      if (timing) {
+        await schedules.create(ref,data,timing);
+        if (!live) return;
+        draft=null; preview.hidden=true; form.reset(); form.hidden=false; form.elements.period.onchange();
+        say('排程已建立，可展開「管理廣播排程」查看。'); return;
+      }
       await db.runTransaction(async tx => {
         const previous = await tx.get(ref);
         if (previous.exists) {
@@ -200,5 +216,5 @@ export function broadcastCenter(root, db, user) {
     }
     finally { if (live) setBusy(false); }
   };
-  return () => { live=false; draft=null; root.replaceChildren(); };
+  return () => { live=false; schedules.stop(); draft=null; root.replaceChildren(); };
 }

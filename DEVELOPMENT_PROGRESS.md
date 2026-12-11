@@ -107,3 +107,6 @@ node tests/center/preview.mjs
 正式站測試使用 pilotOfficialBroadcasts 與 pilotOfficialChats。收件範圍為現任幹部和網站管理員。廣播可選全體測試帳號或勾選個別帳號，確認後固定收件 UID。發送紀錄可展開原名單，姓名按目前社員資料顯示。相同廣播補送時僅處理原名單中仍有權限且缺少送達紀錄的帳號。例會報名者等對象留待報名系統完成後整合。
 
 此版本機驗收使用 Firestore Emulator 8222 埠、demo-club-chat 專案及 tests/center/firestore.rules。設定 CHAT_EMULATOR_PORT=8222 後執行 tests/center/broadcast-check.mjs 與 tests/center/preview.mjs，管理員預覽位於 http://127.0.0.1:8225/officer-center/?as=admin 。本版與原幹部限定版共用 Firestore 規則。查閱原名單只在展開時讀取每位收件者的社員資料。手機背景推播與排程屬第五階段。
+### 第五階段的聊天室廣播排程
+
+幹部服務中心支援預約單次及每週廣播，以臺灣時間設定。建立時保存測試收件名單，每次執行重新確認幹部權限。社團 Google 帳號的既有分鐘觸發器同時查詢到期工作，空佇列每天仍約有 1,440 次查詢。每名收件人的訊息與投遞憑證一併寫入，重試會略過已送達的收件人。後續手機新訊息通知須另行啟用。

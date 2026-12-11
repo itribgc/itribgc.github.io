@@ -39,6 +39,7 @@ function processDeviceTests() {
   const lock=LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
+    try { processSchedules_(); } catch (error) { console.warn('聊天室排程查詢失敗 '+error.message); }
     const query={structuredQuery:{from:[{collectionId:'pilotPushDeviceTests'}],where:{fieldFilter:{
       field:{fieldPath:'state'},op:'EQUAL',value:{stringValue:'pending'}}},limit:10}};
     const response=googleRequest_(DOCUMENTS+':runQuery','post',query);
@@ -59,4 +60,93 @@ function processDeviceTests() {
       writeState_(claimed,result.getResponseCode()===200?'accepted':'failed',false);
     }
   } finally { lock.releaseLock(); }
+}
+const DB_NAME_ = 'projects/'+PROJECT+'/databases/(default)/documents/';
+const WEEK_MS_ = 7*86400000;
+function getDoc_(path) {
+  const res=UrlFetchApp.fetch(DOCUMENTS+'/'+path,{headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true});
+  if(res.getResponseCode()===404)return null;
+  if(res.getResponseCode()!==200)throw Error('資料讀取 HTTP '+res.getResponseCode());
+  return JSON.parse(res.getContentText());
+}
+function commit_(writes) {
+  const res=googleRequest_(DOCUMENTS+':commit','post',{writes});
+  if(res.getResponseCode()!==200)throw Error('資料交易 HTTP '+res.getResponseCode());
+}
+function change_(doc, fields, remove) {
+  return {update:{name:doc.name,fields},updateMask:{fieldPaths:Object.keys(fields).concat(remove||[])},
+    currentDocument:{updateTime:doc.updateTime}};
+}
+function textField_(s){return {stringValue:s};}
+function stamp_(t){return {timestampValue:new Date(t).toISOString()};}
+function identifier_(s){
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s).slice(0,10).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');
+}
+function staffProof_(uid){
+  if(uid===ADMIN)return [];
+  if(typeof uid!=='string'||!uid||uid.length>128||uid.includes('/'))return null;
+  const role=getDoc_('clubRoles/'+uid);
+  return role?.fields.active?.booleanValue===true?[{verify:role.name,currentDocument:{updateTime:role.updateTime}}]:null;
+}
+function newDoc_(path,fields){return {update:{name:DB_NAME_+path,fields},currentDocument:{exists:false}};}
+
+function sendScheduled_(job, runId, uid, actorProof) {
+  if(typeof uid!=='string'||!uid||uid.length>128||uid.includes('/'))return false;
+  const root='pilotOfficialBroadcasts/'+runId;
+  if(getDoc_(root+'/deliveries/'+uid))return true;
+  const recipientProof=staffProof_(uid);
+  if(!recipientProof)return false;
+  const chatPath='pilotOfficialChats/'+uid, chat=getDoc_(chatPath), f=job.fields;
+  const text=textField_(f.title.stringValue+'\n'+f.body.stringValue);
+  const summary={lastId:textField_(runId),lastMode:textField_('official'),lastText:text,
+    lastMemberId:chat?.fields.lastMode?.stringValue==='member'?chat.fields.lastId:chat?.fields.lastMemberId||{nullValue:null}};
+  const head=chat?change_(chat,summary):newDoc_(chatPath,summary);
+  const message=newDoc_(chatPath+'/messages/'+runId,{text,senderMode:textField_('official'),read:{booleanValue:false}});
+  const audit=newDoc_(chatPath+'/replyAudit/'+runId,{senderUid:f.senderUid});
+  const receipt=newDoc_(root+'/deliveries/'+uid,{by:f.senderUid});
+  for(const [write,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt'],[receipt,'at']])
+    write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
+  const proofs=actorProof.concat(uid===f.senderUid.stringValue?[]:recipientProof);
+  commit_(proofs.concat([head,message,audit,receipt]));
+  return true;
+}
+
+function executeSchedule_(job) {
+  let f=job.fields;
+  if(!['pending','running'].includes(f.state?.stringValue))return;
+  const actorProof=staffProof_(f.senderUid.stringValue);
+  if(!actorProof){commit_([change_(job,{state:textField_('blocked')},['dueAt'])]);return;}
+  const due=Date.parse((f.occurrenceAt||f.dueAt).timestampValue);
+  const runId=identifier_(job.name+'|'+due), root='pilotOfficialBroadcasts/'+runId;
+  if(f.state.stringValue==='pending'){
+    const record=newDoc_(root,{title:f.title,body:f.body,audience:f.audience,recipients:f.recipients,senderUid:f.senderUid});
+    record.updateTransforms=[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}];
+    commit_(actorProof.concat([record,change_(job,{state:textField_('running'),occurrenceAt:stamp_(due)})]));
+    job=getDoc_(job.name.slice(DB_NAME_.length));f=job.fields;
+  }
+  let failed=0, skipped=0;
+  for(const value of f.recipients.arrayValue.values){
+    try{if(!sendScheduled_(job,runId,value.stringValue,actorProof))skipped++;}
+    catch{failed++;}
+  }
+  const attempts=Number(f.attempts?.integerValue||0)+1;
+  if(failed && attempts<4){
+    commit_([change_(job,{attempts:{integerValue:String(attempts)},dueAt:stamp_(Date.now()+attempts*60000)})]);return;
+  }
+  const next={lastRun:textField_(runId),lastSkipped:{integerValue:String(skipped)},lastFailed:{integerValue:String(failed)},
+    revision:{integerValue:String(Number(f.revision.integerValue)+1)}};
+  const remove=['occurrenceAt','attempts'];
+  if(f.repeat.booleanValue){
+    next.state=textField_('pending');next.dueAt=stamp_(due+Math.max(1,Math.floor((Date.now()-due)/WEEK_MS_)+1)*WEEK_MS_);
+  }else{next.state=textField_(failed?'partial':'finished');remove.push('dueAt');}
+  commit_([change_(job,next,remove)]);
+}
+function processSchedules_(){
+  const query={structuredQuery:{from:[{collectionId:'pilotBroadcastSchedules'}],where:{fieldFilter:{
+    field:{fieldPath:'dueAt'},op:'LESS_THAN_OR_EQUAL',value:stamp_(Date.now())}},orderBy:[{field:{fieldPath:'dueAt'},direction:'ASCENDING'}],limit:5}};
+  const res=googleRequest_(DOCUMENTS+':runQuery','post',query);
+  if(res.getResponseCode()!==200)throw Error('排程查詢 HTTP '+res.getResponseCode());
+  for(const row of JSON.parse(res.getContentText())){
+    if(row.document){try{executeSchedule_(row.document);}catch(e){console.warn('排程待重試 '+e.message);}}
+  }
 }

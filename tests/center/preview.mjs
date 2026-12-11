@@ -14,7 +14,7 @@ for(const [key,uid] of Object.entries(people)){
 }
 const role=await call('owner','/clubRoles/'+people.a,'PATCH',{fields:{active:{booleanValue:true}}});
 if(!role.ok)throw Error(await role.text());
-const files=new Set(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs','/officer-center/inbox.mjs','/officer-center/broadcasts.mjs','/officer-center/inbox.css','/officer-center/role.mjs','/admin/member-lab/access-policy.js']);
+const files=new Set(['/official-chat/app.mjs','/official-chat/chat.css','/official-chat/conversation.mjs','/officer-center/inbox.mjs','/officer-center/broadcasts.mjs','/officer-center/schedules.mjs','/officer-center/inbox.css','/officer-center/role.mjs','/admin/member-lab/access-policy.js']);
 const base=new URL('../../',import.meta.url);
 http.createServer(async(req,res)=>{
  try{

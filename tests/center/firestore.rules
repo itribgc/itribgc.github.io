@@ -11,6 +11,24 @@ service cloud.firestore {
    allow list: if staff() && resource.data.active==true;
   }
   match /users/{uid} {allow read: if staff();}
+  match /pilotBroadcastSchedules/{id} {
+   function valid(s) {return s.title is string && s.title.size()>0 && s.title.size()<=100 &&
+    s.body is string && s.body.size()>0 && s.body.size()<=1899 && s.repeat is bool &&
+    s.dueAt is timestamp && s.dueAt>request.time;}
+   allow read: if staff();
+   allow create: if staff() && id.matches('^[a-zA-Z0-9]{20}$') &&
+    request.resource.data.keys().hasOnly(['title','body','senderUid','createdAt','audience','recipients','dueAt','firstAt','repeat','state','revision']) &&
+    request.resource.data.senderUid==request.auth.uid && request.resource.data.createdAt==request.time &&
+    request.resource.data.state=='pending' && request.resource.data.revision==1 &&
+    request.resource.data.audience=='staffPilot' && request.resource.data.firstAt==request.resource.data.dueAt &&
+    request.resource.data.recipients is list && request.resource.data.recipients.size()>0 && request.resource.data.recipients.size()<=60 &&
+    request.resource.data.recipients.toSet().size()==request.resource.data.recipients.size() && valid(request.resource.data);
+   allow update: if staff() && resource.data.state=='pending' && request.resource.data.editedBy==request.auth.uid &&
+    request.resource.data.revision==resource.data.revision+1 &&
+    ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','body','dueAt','revision','repeat','editedBy']) && valid(request.resource.data)) ||
+     (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','dueAt','revision','editedBy']) &&
+      request.resource.data.state=='cancelled' && !('dueAt' in request.resource.data)));
+  }
   match /pilotPushDeviceTests/{id} {
    allow create: if signed() && request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' &&
     id.matches('^[a-zA-Z0-9]{20}$') && request.resource.data.keys().hasOnly(['uid','token','state','requestedAt']) &&
