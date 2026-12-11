@@ -20,6 +20,7 @@ await good(commit(member,[{...registration,update:{...registration.update,name:b
 await good(commit(uid,[registration]),200);
 await good(call(member,phone),403);
 let attempts=0;
+const formats=[],properties=new Map();
 await good(commit(member,[write]),403);
 await good(commit(admin,[write]),200);
 await good(call(member,path),403);
@@ -28,10 +29,11 @@ await good(update(uid,{title:str('修改'),revision:{integerValue:'2'},editedBy:
 await good(update(uid,{state:str('finished'),editedBy:str(uid),revision:{integerValue:'3'}}),403);
 await good(update(uid,{title:str('覆蓋'),revision:{integerValue:'2'},editedBy:str(uid)}),403);
 const local='http://127.0.0.1:'+port;
-const ctx=vm.createContext({console,Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},ScriptApp:{getOAuthToken:()=> 'owner'},UrlFetchApp:{fetch(url,opts){
+const ctx=vm.createContext({console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>properties.get(k),setProperty:(k,v)=>properties.set(k,v)})},Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},ScriptApp:{getOAuthToken:()=> 'owner'},UrlFetchApp:{fetch(url,opts){
   if(url.startsWith('https://fcm.googleapis.com/')){
     const message=JSON.parse(opts.payload).message;
     assert.equal(message.data.uid,uid);assert.equal(message.data.device,device);
+    if(message.data.format){formats.push(message.data.format);return {getResponseCode:()=>formats.length===1?503:200};}
     assert.deepEqual(Object.keys(message.data).sort(),['device','kind','runId','uid']);
     return {getResponseCode:()=>++attempts===1?503:200};
   }
@@ -44,17 +46,43 @@ const ctx=vm.createContext({console,Utilities:{DigestAlgorithm:{SHA_256:'sha256'
   const i=out.lastIndexOf('\n');return {getResponseCode:()=>Number(out.slice(i+1)),getContentText:()=>out.slice(0,i).replaceAll('demo-club-chat','itribgc-0')};
 }}});
 vm.runInContext(readFileSync('server/notifications/Code.gs','utf8'),ctx);
+ctx.processChatNotices_();
 const past={timestampValue:new Date(+clock-120000).toISOString()};
 await good(update('owner',{dueAt:past}),200);
 ctx.processSchedules_();
 await good(update('owner',{dueAt:past}),200);
 ctx.processSchedules_();ctx.processSchedules_();
 assert.equal(attempts,2);
+ctx.processChatNotices_();assert.deepEqual(formats,[]);
 let data=(await (await call(admin,path)).json()).fields;
 assert.equal(data.state.stringValue,'pending');
 assert.equal(data.lastSkipped.integerValue,'1');assert.equal(data.lastFailed.integerValue,'0');
 assert.equal(Date.parse(data.dueAt.timestampValue)-Date.parse(past.timestampValue),7*86400000);
 const run=data.lastRun.stringValue;
+const chat=base+'/pilotOfficialChats/'+uid;
+const dated=(name,fields,fieldPath)=>({update:{name,fields},updateTransforms:[{fieldPath,setToServerValue:'REQUEST_TIME'}]});
+async function official(broadcast){
+  const mid=id(),text=broadcast?'標題\n立即內容':'幹部回覆',job=base+'/pilotOfficialBroadcasts/'+mid;
+  const writes=[dated(chat,{lastMode:str('official'),lastId:str(mid),lastMemberId:{nullValue:null},lastText:str(text)},'lastAt'),
+    dated(chat+'/messages/'+mid,{senderMode:str('official'),read:{booleanValue:false},text:str(text)},'sentAt'),
+    dated(chat+'/replyAudit/'+mid,{senderUid:str(admin)},'sentAt')];
+  if(broadcast){
+    await good(commit(admin,[dated(job,{senderUid:str(admin),title:str('標題'),body:str('立即內容'),recipients:{arrayValue:{values:[str(uid)]}},audience:str('staffPilot')},'createdAt')]),200);
+    writes.push(dated(job+'/deliveries/'+uid,{by:str(admin)},'at'));
+  }
+  await good(commit(admin,writes),200);
+}
+await official(false);ctx.processChatNotices_();ctx.processChatNotices_();
+await official(true);ctx.processChatNotices_();ctx.processChatNotices_();
+assert.deepEqual(formats,['official-reply','official-reply','immediate-broadcast']);
+await official(false);await official(true);ctx.processChatNotices_();
+assert.equal(formats.at(-1),'immediate-broadcast');assert.equal(formats.length,4);
+await official(false);
+await good(call('owner','/clubRoles/'+uid,'PATCH',{fields:{active:{booleanValue:false}}}),200);
+ctx.processChatNotices_();assert.equal(formats.length,4);
+await good(call('owner','/clubRoles/'+uid,'PATCH',{fields:{active:{booleanValue:true}}}),200);
+await good(call(uid,phone,'DELETE'),200);
+await official(false);ctx.processChatNotices_();assert.equal(formats.length,4);
 await good(call(admin,'/pilotOfficialBroadcasts/'+run+'/deliveries/'+uid),200);
 await good(call(admin,'/pilotOfficialBroadcasts/'+run+'/deliveries/'+member),404);
 await good(call(uid,'/pilotOfficialChats/'+uid+'/messages/'+run),200);

@@ -54,7 +54,7 @@ async function openAppChat() {
   return self.clients.openWindow(target.href);
 }
 
-async function scheduledNotice({uid,runId,device}){
+async function officialNotice({uid,runId,device,format}){
   if(typeof uid!=='string'||uid.includes('/')||!uid||!/^\w{20}$/.test(runId)||typeof device!=='string')return;
   const auth=firebase.auth();
   const user=await new Promise(resolve=>{const stop=auth.onAuthStateChanged(u=>{stop();resolve(u);});});
@@ -71,7 +71,8 @@ async function scheduledNotice({uid,runId,device}){
   const chat=await read('pilotOfficialChats/'+key);
   if(chat?.lastId?.stringValue!==runId || chat.lastMode?.stringValue!=='official' || auth.currentUser?.uid!==uid)return;
   const lines=chat.lastText.stringValue.split('\n');
-  await self.registration.showNotification(lines.shift()||'守夜人桌遊社',{
+  const title=format==='official-reply'?'幹部回覆了你的訊息':lines.shift()||'守夜人桌遊社';
+  await self.registration.showNotification(title,{
     body:lines.join('\n').trim().slice(0,240),tag:'bgc-broadcast-'+uid,icon:'/pwa-test/icon-192.png'
   });
 }
@@ -79,7 +80,7 @@ async function scheduledNotice({uid,runId,device}){
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
-  if(payload?.kind==='scheduled-broadcast'){event.waitUntil(scheduledNotice(payload));return;}
+  if(payload?.kind==='scheduled-broadcast'){event.waitUntil(officialNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

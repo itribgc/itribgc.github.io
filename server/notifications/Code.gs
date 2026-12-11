@@ -40,6 +40,7 @@ function processDeviceTests() {
   if (!lock.tryLock(1000)) return;
   try {
     try { processSchedules_(); } catch (error) { console.warn('聊天室排程查詢失敗 '+error.message); }
+    try { processChatNotices_(); } catch (error) { console.warn('聊天室通知待重試 '+error.message); }
     const query={structuredQuery:{from:[{collectionId:'pilotPushDeviceTests'}],where:{fieldFilter:{
       field:{fieldPath:'state'},op:'EQUAL',value:{stringValue:'pending'}}},limit:10}};
     const response=googleRequest_(DOCUMENTS+':runQuery','post',query);
@@ -90,17 +91,59 @@ function staffProof_(uid){
 }
 function newDoc_(path,fields){return {update:{name:DB_NAME_+path,fields},currentDocument:{exists:false}};}
 
-function notifyScheduled_(receiptPath,runId,uid) {
+function notifyPhone_(receipt,when,runId,uid,kind) {
+  if(receipt.fields.push)return;
   const phone=getDoc_('pilotBroadcastPhones/'+uid);
   if(!phone)return;
-  const receipt=getDoc_(receiptPath);
-  if(receipt.fields.push || Date.parse(phone.fields.since.timestampValue)>Date.parse(receipt.fields.at.timestampValue))return;
+  if(Date.parse(phone.fields.since.timestampValue)>Date.parse(when))return;
   const result=googleRequest_(SEND,'post',{message:{token:phone.fields.token.stringValue,
-    data:{kind:'scheduled-broadcast',runId,uid,device:phone.fields.device.stringValue},
+    data:{kind:'scheduled-broadcast',runId,uid,device:phone.fields.device.stringValue,
+      ...(kind==='scheduled-broadcast'?{}:{format:kind})},
     webpush:{headers:{TTL:'3600',Urgency:'high'}}}});
   const status=result.getResponseCode();
-  if(status!==200 && status!==404)throw Error('排程通知 HTTP '+status);
-  commit_([change_(receipt,{push:textField_(status===200?'accepted':'expired')})]);
+  if(status!==200 && status!==404 && status!==400)throw Error('手機通知 HTTP '+status);
+  commit_([change_(receipt,{push:textField_(status===200?'accepted':status===404?'expired':'rejected')})]);
+}
+function notifyScheduled_(receiptPath,runId,uid) {
+  const receipt=getDoc_(receiptPath);
+  notifyPhone_(receipt,receipt.fields.at.timestampValue,runId,uid,'scheduled-broadcast');
+}
+
+function notifyLatestChat_(chat){
+  const fields=chat.fields,uid=chat.name.split('/').pop(),mid=fields.lastId?.stringValue;
+  if(fields.lastMode?.stringValue!=='official'||!/^[a-zA-Z0-9]{20}$/.test(mid)||!staffProof_(uid))return;
+  const audit=getDoc_('pilotOfficialChats/'+uid+'/replyAudit/'+mid);
+  if(!audit||audit.fields.scheduled||audit.fields.push||!staffProof_(audit.fields.senderUid.stringValue))return;
+  const delivery=getDoc_('pilotOfficialBroadcasts/'+mid+'/deliveries/'+uid);
+  if(delivery?.fields.push)return;
+  notifyPhone_(audit,fields.lastAt.timestampValue,mid,uid,delivery?'immediate-broadcast':'official-reply');
+}
+
+// Observe committed chat summaries, including writes from older clients. When several
+// messages arrive in a burst, the phone only needs the latest one in each conversation.
+function processChatNotices_(){
+  const properties=PropertiesService.getScriptProperties(),key='pilotLatestChatCursor';
+  const saved=properties.getProperty(key);
+  if(!saved){properties.setProperty(key,JSON.stringify({time:new Date().toISOString()}));return;}
+  const cursor=JSON.parse(saved),oldest=Date.now()-3600000;
+  if(Date.parse(cursor.time)<oldest){cursor.time=new Date(oldest).toISOString();delete cursor.name;}
+  const values=[{timestampValue:cursor.time}];
+  if(cursor.name)values.push({referenceValue:cursor.name});
+  const query={from:[{collectionId:'pilotOfficialChats'}],
+    select:{fields:['lastId','lastMode','lastAt'].map(fieldPath=>({fieldPath}))},
+    orderBy:['lastAt','__name__'].map(fieldPath=>({field:{fieldPath},direction:'ASCENDING'})),
+    startAt:{values,before:false},limit:40};
+  const response=googleRequest_(DOCUMENTS+':runQuery','post',{structuredQuery:query});
+  if(response.getResponseCode()!==200)throw Error('聊天室查詢 HTTP '+response.getResponseCode());
+  const rows=JSON.parse(response.getContentText());
+  let checkpoint=null,failed=false;
+  for(const {document} of rows){
+    if(!document)continue;
+    try{notifyLatestChat_(document);}
+    catch(error){failed=true;console.warn('手機通知待重試 '+error.message);}
+    if(!failed)checkpoint={time:document.fields.lastAt.timestampValue,name:document.name};
+  }
+  if(checkpoint)properties.setProperty(key,JSON.stringify(checkpoint));
 }
 
 function sendScheduled_(job, runId, uid, actorProof) {
@@ -116,7 +159,7 @@ function sendScheduled_(job, runId, uid, actorProof) {
     lastMemberId:chat?.fields.lastMode?.stringValue==='member'?chat.fields.lastId:chat?.fields.lastMemberId||{nullValue:null}};
   const head=chat?change_(chat,summary):newDoc_(chatPath,summary);
   const message=newDoc_(chatPath+'/messages/'+runId,{text,senderMode:textField_('official'),read:{booleanValue:false}});
-  const audit=newDoc_(chatPath+'/replyAudit/'+runId,{senderUid:f.senderUid});
+  const audit=newDoc_(chatPath+'/replyAudit/'+runId,{senderUid:f.senderUid,scheduled:{booleanValue:true}});
   const receipt=newDoc_(root+'/deliveries/'+uid,{by:f.senderUid});
   for(const [write,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt'],[receipt,'at']])
     write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];

@@ -28,7 +28,7 @@ async function setupScheduled(user, check) {
     let device=localStorage.getItem('bgc-broadcast-phone');
     if (!device) {device=crypto.randomUUID();localStorage.setItem('bgc-broadcast-phone',device);}
     const show=on=>{enable.hidden=on; disable.hidden=!on; enable.disabled=false;disable.disabled=false;
-      status.textContent=on?'此手機已啟用排程廣播通知。':'此手機尚未啟用排程廣播通知。';};
+      status.textContent=on?'此手機已啟用官方聊天室通知。':'此手機尚未啟用官方聊天室通知。';};
     const saved=await ref.get({source:'server'});
     if (!current())return;
     const registered=saved.data()?.device===device;

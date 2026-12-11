@@ -34,11 +34,13 @@ test('scheduled preview requires the signed-in recipient, enabled phone and late
     return {ok:allowed,json:async()=>({fields:url.includes('Phones')?{device:fields(device)}:
       {lastId:fields(latest),lastMode:fields('official'),lastText:fields('例會提醒\n今晚七點開桌')}})};
   }});
-  async function push(){let work;events.push({data:{json:()=>({data:{uid,device,runId,kind:'scheduled-broadcast'}})},waitUntil:p=>work=p});await work;}
+  async function push(format){let work;events.push({data:{json:()=>({data:{uid,device,runId,format,kind:'scheduled-broadcast'}})},waitUntil:p=>work=p});await work;}
   await push();assert.equal(notices[0][1].body,'今晚七點開桌');
+  await push('official-reply');assert.equal(notices[1][1].body,'例會提醒\n今晚七點開桌');
+  await push('immediate-broadcast');assert.equal(notices[2][0],'例會提醒');
   latest='other';await push();latest=runId;allowed=false;await push();
   allowed=true;auth.currentUser={uid:'different'};await push();
-  assert.equal(notices.length,1);
+  assert.equal(notices.length,3);
 });
 test('prefer a running app over a regular tab',async()=>{
   let navigated,focused=false;
