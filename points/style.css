@@ -1,0 +1,10 @@
+#club-points [hidden]{display:none!important}
+#club-points fieldset,#club-points [data-section="review"]{border:1px solid currentColor;border-radius:.6rem;padding:1rem;margin:1.25rem 0}
+#club-points label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin:.4rem .5rem .4rem 0}
+#club-points button,#club-points select,#club-points input{font:inherit;max-width:100%}
+#club-points input[type=number]{width:7rem}
+#club-points button{margin:.25rem;padding:.4rem .65rem;min-height:42px}
+.points-table{overflow-x:auto}.points-table table{width:100%}
+#club-points small{display:block;overflow-wrap:anywhere}
+#club-points details{margin:1em 0}
+#points-status{white-space:pre-line}

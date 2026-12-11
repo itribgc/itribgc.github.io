@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  // These two matches are fixtures for the local emulator.
+  match /users/{uid} { allow read: if request.auth!=null; }
+  match /clubRoles/{uid} { allow get: if request.auth!=null && request.auth.uid==uid; }
+  match /pilotMemberPoints/{uid} {
+   function profile(id){return /databases/$(database)/documents/users/$(id);}
+   function account(){return /databases/$(database)/documents/pilotMemberPoints/$(uid);}
+   function member(){return request.auth!=null && request.auth.token.firebase.sign_in_provider!='anonymous' && exists(profile(request.auth.uid));}
+   function admin(){return request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';}
+   function manager(){return member() && (admin() || get(/databases/$(database)/documents/clubRoles/$(request.auth.uid)).data.active==true);}
+   function safe(n){return n is int && n>=-9007199254740991 && n<=9007199254740991;}
+   function previouslyEnabled(){return !exists(account()) || resource.data.get('enabled',true);}
+   function matchesEvent(d,b,a,r){
+    let path=/databases/$(database)/documents/pilotMemberPoints/$(uid)/transactions/$(d.lastEvent);
+    let e=getAfter(path).data;
+    return !exists(path) && e.before==b && safe(e.delta) && d.balance==b+e.delta &&
+      e.previousAttendance==a && e.balance==d.balance && e.attendanceCount==d.attendanceCount &&
+      e.revision==d.revision && (
+      previouslyEnabled() && d.get('enabled',true)==true && (e.source=='manual' && e.delta!=0 && d.attendanceCount==a || e.source=='import' && admin() && r==0) ||
+      admin() && d.attendanceCount==a && (
+        e.source=='reset' && previouslyEnabled() && d.balance==0 && d.enabled==true ||
+        e.source=='disable' && previouslyEnabled() && e.delta==0 && d.enabled==false ||
+        e.source=='enable' && !previouslyEnabled() && e.delta==0 && d.enabled==true));
+   }
+   function valid(b,a,r){
+    let d=request.resource.data;
+    return manager() && exists(profile(uid)) && d.keys().hasOnly(['balance','attendanceCount','revision','actor','at','lastEvent','enabled']) &&
+      safe(d.balance) && safe(d.attendanceCount) && d.attendanceCount>=0 && d.revision==r+1 &&
+      d.actor==request.auth.uid && d.at==request.time && d.lastEvent.matches('^[a-zA-Z0-9]{20}$') && matchesEvent(d,b,a,r);
+   }
+   allow read: if manager();
+   allow create: if valid(0,0,0);
+   allow update: if valid(resource.data.balance,resource.data.attendanceCount,resource.data.revision);
+   match /transactions/{id}{
+    allow read: if manager();
+    allow create: if manager() && request.resource.data.keys().hasOnly(['uid','batchId','source','reason','before','delta','balance','previousAttendance','attendanceCount','actor','at','revision']) &&
+      request.resource.data.uid==uid && request.resource.data.batchId==id &&
+      request.resource.data.at==request.time && request.resource.data.actor==request.auth.uid &&
+      request.resource.data.reason is string && request.resource.data.reason.size()<=200 &&
+      request.resource.data.reason.matches('(?s).*[^[:space:]].*') &&
+      getAfter(account()).data.lastEvent==id && getAfter(account()).data.at==request.time &&
+      (!exists(account()) || get(account()).data.lastEvent!=id);
+   }
+  }
+ }
+}
