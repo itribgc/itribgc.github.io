@@ -20,4 +20,27 @@
 #club-rounds [data-people] input{min-height:auto}
 #club-rounds form fieldset{grid-column:1/-1}
 
-#club-rounds [data-detail] select,#club-rounds [data-detail] input{margin:.4rem}
+#club-rounds .round-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.75rem;
+}
+#club-rounds [data-detail] fieldset { overflow-wrap:anywhere; }
+:is(#club-rounds,#attendance-session) .attendance-person {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.45rem 2em;
+  padding-block:.45rem;
+}
+:is(#club-rounds,#attendance-session) .attendance-person span {
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+:is(#club-rounds,#attendance-session) [data-detail] .attendance-person button {
+  margin:0;
+  flex:none;
+}
+#club-rounds [data-detail] ul {padding-inline-start:0;list-style:none}
+#club-rounds [data-detail] .attendance-person + .attendance-person {border-top:1px solid currentColor}

@@ -48,11 +48,19 @@ firebase.auth().onAuthStateChanged(user=>{
       const ref=rounds.doc(r.id),parts=ref.collection('participants'),arrivals=ref.collection('arrivals');
       const [p,a]=await Promise.all([parts,arrivals].map(c=>(board?c:c.doc(user.uid)).get({source:'server'})));
       if(!alive()||seq!==current)return;
-      detail.append(text('h3',r.title),text('p',actionNote(r)+' · 報名截止 '+time(r.deadline)+' · 例會開始 '+time(r.starts)+' · 簽到獎勵 '+r.reward+' 點'));
+      function panel(title){
+        const box=document.createElement('fieldset');
+        box.append(text('legend',title));
+        detail.append(box);
+        return box;
+      }
+      const info=panel(r.title);
+      info.append(text('p',actionNote(r)+' · 報名截止 '+time(r.deadline)+' · 例會開始 '+time(r.starts)+' · 簽到獎勵 '+r.reward+' 點'));
       if(board){
         let signed=new Map(a.docs.map(d=>[d.id,d.data()])), people=p.docs.map(d=>({uid:d.id,...d.data()}));
         const counts=text('p','');
-        detail.append(text('h3','參與社員簽到狀況'),counts);
+        const roster=panel('參與社員簽到狀況');
+        roster.append(counts);
         const filter=document.createElement('select');filter.setAttribute('aria-label','篩選簽到狀況');
         filter.append(...['全部','未簽到','已簽到'].map(x=>new Option(x,x)));
         const search=document.createElement('input');search.type='search';search.placeholder='搜尋社員姓名';search.setAttribute('aria-label','搜尋社員姓名');
@@ -61,14 +69,16 @@ firebase.auth().onAuthStateChanged(user=>{
           ul.replaceChildren();for(const member of people){
             const uid=member.uid,n=names.get(uid)||'姓名待匯入',arr=signed.get(uid),state=arr?'已簽到':'未簽到';
             if(!n.includes(search.value.trim())||(filter.value!=='全部'&&filter.value!==state))continue;
-            const li=text('li',n+' · '+state+(arr?' · '+time(arr.at):'')+' · '+member.choice+(member.game?' · '+member.game+'（'+member.minimum+'–'+member.maximum+' 人，'+member.minutes+' 分）':'')+(member.notes?' · '+member.notes:''));
+            const li=document.createElement('li');li.className='attendance-person';
+            li.append(text('span',n+' · '+state+(arr?' · '+time(arr.at):'')+' · '+member.choice+(member.game?' · '+member.game+'（'+member.minimum+'–'+member.maximum+' 人，'+member.minutes+' 分）':'')+(member.notes?' · '+member.notes:'')));
             if(!arr && ['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis())li.append(button('補簽',async()=>{
               const reason=prompt('請填寫補簽原因')?.trim();if(!reason)return;
               await arrivals.doc(uid).set({actor:user.uid,at:stamp(),reason});await show();say('已補簽，封存時結算。');}));
             ul.append(li);
           }
           if(!ul.children.length)ul.append(text('li','沒有符合條件的社員。'));
-        }filter.onchange=search.oninput=draw;draw();detail.append(filter,search,ul);
+        }filter.onchange=search.oninput=draw;draw();const filters=document.createElement('div');filters.className='round-controls';
+        filters.append(filter,search);roster.append(filters,ul);
         if(view==='overview' && r.state!=='archived'){
           const listeners=[parts,arrivals].map((collection,i)=>collection.onSnapshot(snap=>{
             if(!alive()||seq!==current)return;
@@ -80,15 +90,17 @@ firebase.auth().onAuthStateChanged(user=>{
         }
         if(!admin)return;
         if(r.seatingId){
-          const link=text('a','前往例會管理，編輯本場桌次');link.href='/meetings/admin/?id='+encodeURIComponent(r.seatingId);detail.append(link);
+          const link=text('a','前往例會管理，編輯本場桌次');link.href='/meetings/admin/?id='+encodeURIComponent(r.seatingId);info.append(link);
         }else if(['closed','settling'].includes(r.state)||(r.state==='open'&&Date.now()>=r.deadline.toMillis())){
-          detail.append(text('p','報名已關閉，排程正在準備開桌草稿。稍後按「更新場次」即可查看。'));
+          info.append(text('p','報名已關閉，排程正在準備開桌草稿。稍後按「更新場次」即可查看。'));
         }
         if(['scheduled','open'].includes(r.state)){
-          detail.append(button('手動關閉報名',async()=>{if(confirm('關閉後停止接受報名與發送提醒，已報名者仍可簽到。')){await ref.update({state:'closed'});await list(r.id);}}));
+          info.append(button('手動關閉報名',async()=>{if(confirm('關閉後停止接受報名與發送提醒，已報名者仍可簽到。')){await ref.update({state:'closed'});await list(r.id);}}));
           const mode=document.createElement('select');mode.setAttribute('aria-label','提醒時間');mode.append(...[['now','立即提醒'],['once','指定時間提醒'],['weekly','每週固定提醒']].map(([k,v])=>new Option(v,k)));
           const at=document.createElement('input');at.type='datetime-local';at.setAttribute('aria-label','首次提醒時間（臺灣）');
-          detail.append(text('h4','提醒尚未報名的社員'),mode,at,button('新增報名提醒',async()=>{
+          const reminders=panel('提醒尚未報名的社員');
+          const controls=document.createElement('div');controls.className='round-controls';reminders.append(controls);
+          controls.append(mode,at,button('新增報名提醒',async()=>{
             const due=mode.value==='now'?ts(new Date()):local(at.value);
             if(due.toMillis()<r.opens.toMillis()||due.toMillis()>=r.deadline.toMillis()||r.deadline.toMillis()<=Date.now())throw Error('提醒須安排在報名期間內。');
             await jobs.add({sid:r.id,kind:'remind',weekly:mode.value==='weekly',due,by:user.uid});await show();say('提醒已排入發送。');}));
@@ -96,22 +108,23 @@ firebase.auth().onAuthStateChanged(user=>{
           if(seq!==current||!alive())return;
           for(const doc of schedules.docs){const j=doc.data();if(!j.due)continue;
             const line=text('div',(j.kind==='publish'?'發布通知':'報名提醒')+' · '+time(j.due)+(j.weekly?' · 每週':''));
-            if(j.kind==='remind')line.append(button('取消提醒',async()=>{await doc.ref.delete();await show();}));detail.append(line);}
+            if(j.kind==='remind')line.append(button('取消提醒',async()=>{await doc.ref.delete();await show();}));reminders.append(line);}
         }
         if(['open','closed'].includes(r.state)){
           const amount=document.createElement('input');amount.type='number';amount.min='0';amount.max='1000000';amount.value=r.reward;
           const label=text('label','封存時每位簽到社員獲得點數');label.append(amount);
-          detail.append(label,button('結束例會並封存',async()=>{
+          panel('例會封存與點數').append(label,button('結束例會並封存',async()=>{
             const reward=Number(amount.value);if(!amount.value||!Number.isSafeInteger(reward)||reward<0||reward>1000000)throw Error('請填寫有效獎勵點數。');
             if(!confirm('確定結束「'+r.title+'」？將立即停止簽到，依最終簽到紀錄逐人增加出席及 '+reward+' 點。'))return;
             await ref.update({state:'settling',reward,closedBy:user.uid,closedAt:stamp()});await list(r.id);say('已關閉簽到。結算成功後可在歷屆例會查看。');}));
         }
         return;
       }
-      detail.append(text('p',p.exists?'已報名 · '+p.data().choice:'尚未報名'));
-      if(a.exists)detail.append(text('strong','已簽到 · '+time(a.data().at)));
+      const personal=panel('我的報名與簽到');
+      personal.append(text('p',p.exists?'已報名 · '+p.data().choice:'尚未報名'));
+      if(a.exists)personal.append(text('strong','已簽到 · '+time(a.data().at)));
       if(p.exists&&!a.exists&&['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis()){
-        detail.append(button('本人簽到',async()=>{
+        personal.append(button('本人簽到',async()=>{
           await db.runTransaction(async tx=>{const receipt=arrivals.doc(user.uid);if(!(await tx.get(receipt)).exists)tx.set(receipt,{at:stamp(),actor:user.uid,reason:'本人簽到'});});
           await show();say('簽到成功，出席與點數會在封存後結算。');}));}
       if(r.state!=='open'||Date.now()>=r.deadline.toMillis()||view==='checkin')return;
@@ -122,8 +135,8 @@ firebase.auth().onAuthStateChanged(user=>{
         for(const k of ['minutes','minimum','maximum'])data[k]=Number(d[k]||0);
         if(data.choice==='主動開桌'&&(!data.game||data.minutes<1||data.minimum<1||data.maximum<data.minimum))throw Error('請填寫遊戲名稱、時間及有效人數範圍。');
         await parts.doc(user.uid).set(data);await show();say('已儲存報名，已列入本場參與名單。');}catch(err){say(error(err));}finally{busy=false;}};
-      detail.append(form);
-      if(p.exists)detail.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();await show();}}));
+      const registration=panel('填寫報名資料');registration.append(form);
+      if(p.exists)registration.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();await show();}}));
     }
     el('publish').onsubmit=async e=>{
       e.preventDefault();if(busy||!admin)return;busy=true;

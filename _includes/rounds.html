@@ -11,7 +11,9 @@
 <label>每人預計獎勵點數<input type="number" name="reward" min="0" max="1000000" value="0" required></label>
 <button>發布報名單</button></form>
 </fieldset>
-<label>例會場次 <select data-round></select></label><button type="button" data-refresh>更新場次</button>
+<fieldset><legend>選擇例會場次</legend>
+<div class="round-controls"><select data-round aria-label="例會場次"></select><button type="button" data-refresh>更新場次</button></div>
+</fieldset>
 <div data-detail></div>
 </div></section>
 <script type="module" src="/registrations/app.mjs"></script>

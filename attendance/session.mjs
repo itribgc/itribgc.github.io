@@ -71,7 +71,8 @@ firebase.auth().onAuthStateChanged(user=>{
         for(const uid of ids){
           const name=roster.get(uid)||'已離開社員',receipt=signed.get(uid);
           if(!name.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
-          const li=node('li',name+'　'+(receipt?'已簽到 · '+stamp(receipt.at)+' · '+receipt.reason:'未簽到'));
+          const li=document.createElement('li');li.className='attendance-person';
+          li.append(node('span',name+'　'+(receipt?'已簽到 · '+stamp(receipt.at)+' · '+receipt.reason:'未簽到')));
           if(!receipt)li.append(button('補簽',async()=>{
             const reason=prompt('請填寫 '+name+' 的補簽原因（最多 190 字）')?.trim();
             if(!reason)return;if(reason.length>190)throw Error('請將原因縮短到 190 字。');
