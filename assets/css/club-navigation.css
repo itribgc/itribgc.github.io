@@ -105,14 +105,14 @@
 @media(max-width:440px){
   #_navbar .nav-btn-bar:has(.club-weekly) .nav-btn,
   #_navbar .nav-btn-bar:has(.club-weekly) staff-service-links a {width:36px;min-width:0;padding-inline:0}
-  #_navbar .nav-btn-bar:has(.club-weekly) .nav-span {min-width:0}
 }
 #_navbar .nav-btn-bar:has(.club-weekly) {
   display:flex;
   flex-wrap:nowrap;
   align-items:center;
 }
-#_navbar .nav-btn-bar:has(.club-weekly) .nav-span {flex:1 1 0;min-width:0}
+#_navbar .nav-btn-bar:has(.club-weekly) .nav-span {display:none}
+#_navbar .nav-btn-bar > .club-weekly {margin-inline-end:auto}
 @media(max-width:370px){
   #_navbar .club-weekly a {padding-inline:1px;font-size:11px}
   #_navbar .nav-btn-bar:has(.club-weekly) .nav-btn {flex:0 0 32px}

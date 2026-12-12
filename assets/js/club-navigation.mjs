@@ -38,7 +38,10 @@ function renderWeekly(){
     const a=link(label,path), icon=document.createElement('i');
     icon.setAttribute('aria-hidden','true');a.prepend(icon);weekly.append(a);
   }
-  bar.insertBefore(weekly,bar.querySelector('.nav-span, staff-service-links'));
+  // Hydejack inserts the theme switch before this spacer, sometimes after sign-in.
+  const spacer=bar.querySelector('.nav-span');
+  if(spacer)spacer.after(weekly);
+  else bar.insertBefore(weekly,bar.querySelector('staff-service-links'));
 }
 function render(){
   renderWeekly();
