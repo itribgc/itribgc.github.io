@@ -117,7 +117,7 @@ function invite() {
 function render() {
   const mount = document.getElementById('pwa-entry');
   if (!mount) { closeDialog(); return; }
-  if (!uid || standalone() || installed) {
+  if ((!pilot && !mobile) || !uid || standalone() || installed) {
     mount.replaceChildren(); closeDialog(); return;
   }
   if (!mount.firstChild) mount.append(button('安裝 App', invite));
@@ -228,7 +228,7 @@ async function start() {
   });
   if (!pilot) new MutationObserver(() => {
     const mount = document.getElementById('pwa-entry');
-    if ((mount && !mount.firstChild && uid && !standalone() && !installed) || (!mount && dialog)) render();
+    if ((mobile && mount && !mount.firstChild && uid && !standalone() && !installed) || (!mount && dialog)) render();
   }).observe(document.body,{childList:true,subtree:true});
   display.addEventListener?.('change', render);
   window.addEventListener('appinstalled', () => { installed = true; render(); });

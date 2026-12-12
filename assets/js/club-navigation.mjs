@@ -1,12 +1,12 @@
 import {seatTesters} from '../../meetings/config.mjs';
 
 export function directoryGroups({staff,admin,tester}) {
-  const members=[], management=[];
-  if(staff||tester) members.push(['例會活動', [
+  const sidebar=[], management=[];
+  const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
-  ]]);
-  if(staff) members.push(['社員點數',[['點數排行榜','/rankings/']]]);
-  if(admin) members.push(['個人小屋',[['小屋測試專區','/admin/member-lab/']]]);
+  ] : [];
+  if(staff) sidebar.push(['點數排行榜','/rankings/']);
+  if(admin) sidebar.push(['小屋測試專區','/admin/member-lab/']);
   if(staff) {
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
@@ -17,7 +17,8 @@ export function directoryGroups({staff,admin,tester}) {
   if(admin) management.push(['網站管理',[
     ['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/'],['裝置通知測試','/pwa-test/#notification-test']
   ]]);
-  return {'member-services':members,'club-admin':management};
+  if(management.length) sidebar.push(['後端管理','/club-admin/']);
+  return {weekly,sidebar,'club-admin':management};
 }
 
 let version=0, groups=directoryGroups({}), status='正在確認登入身分…';
@@ -25,15 +26,29 @@ function link(label,href) {
   const a=document.createElement('a');a.textContent=label;a.href=href;
   return a;
 }
+function renderWeekly(){
+  const bar=document.querySelector('#_navbar .nav-btn-bar');
+  if(!bar)return;
+  let weekly=bar.querySelector('.club-weekly');
+  if(!groups.weekly.length){weekly?.remove();return;}
+  if(weekly)return;
+  weekly=document.createElement('nav');weekly.className='club-weekly';
+  weekly.setAttribute('aria-label','例會活動');
+  for(const [label,path] of groups.weekly){
+    const a=link(label,path), icon=document.createElement('i');
+    icon.setAttribute('aria-hidden','true');a.prepend(icon);weekly.append(a);
+  }
+  bar.insertBefore(weekly,bar.querySelector('.nav-span, staff-service-links'));
+}
 function render(){
+  renderWeekly();
   const nav=document.querySelector('.sidebar-nav, .sidebar-sticky nav, .sidebar nav');
   if(nav){
     let mount=nav.querySelector('.club-sidebar-links');
     if(!mount){mount=document.createElement('div');mount.className='club-sidebar-links';nav.append(mount);}
     mount.replaceChildren();
-    for(const [key,label] of [['member-services','社員專區'],['club-admin','後端管理']]){
-      if(!groups[key].length)continue;
-      const a=link(label,'/'+key+'/');
+    for(const [label,path] of groups.sidebar){
+      const a=link(label,path);
       if(location.pathname===a.pathname)a.setAttribute('aria-current','page');
       mount.append(a);
     }
