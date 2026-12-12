@@ -1,3 +1,4 @@
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs';
 import {watchStaff} from '../officer-center/role.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -53,12 +54,14 @@ auth.onAuthStateChanged(user => {
   clearCounts();
   stopRole();
   delete document.documentElement.dataset.serviceRole;
+  updateClubNavigation(user,false);
   if (!user || user.isAnonymous) return;
   document.documentElement.dataset.serviceRole = 'member';
   stopRole = watchStaff(firebase.firestore(), user, allowed => {
     if (auth.currentUser?.uid === user.uid) {
       clearCounts();
       document.documentElement.dataset.serviceRole = allowed ? 'staff' : 'member';
+      updateClubNavigation(user,allowed);
       if (allowed) stopCounts = watchCounts(firebase.firestore(), user.uid);
     }
   });

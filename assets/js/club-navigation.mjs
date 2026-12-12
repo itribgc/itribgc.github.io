@@ -1,0 +1,72 @@
+import {seatTesters} from '../../meetings/config.mjs';
+
+export function directoryGroups({staff,admin,tester}) {
+  const members=[], management=[];
+  if(staff||tester) members.push(['例會活動', [
+    ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
+  ]]);
+  if(staff) members.push(['社員點數',[['點數排行榜','/rankings/']]]);
+  if(admin) members.push(['個人小屋',[['小屋測試專區','/admin/member-lab/']]]);
+  if(staff) {
+    management.push(['例會作業',[
+      ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
+      ['出席管理系統','/attendance/'],['歷屆例會','/meetings/history/']
+    ]]);
+    management.push(['社員行政',[['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
+  }
+  if(admin) management.push(['網站管理',[
+    ['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/'],['裝置通知測試','/pwa-test/#notification-test']
+  ]]);
+  return {'member-services':members,'club-admin':management};
+}
+
+let version=0, groups=directoryGroups({}), status='正在確認登入身分…';
+function link(label,href) {
+  const a=document.createElement('a');a.textContent=label;a.href=href;
+  return a;
+}
+function render(){
+  const nav=document.querySelector('.sidebar-nav, .sidebar-sticky nav, .sidebar nav');
+  if(nav){
+    let mount=nav.querySelector('.club-sidebar-links');
+    if(!mount){mount=document.createElement('div');mount.className='club-sidebar-links';nav.append(mount);}
+    mount.replaceChildren();
+    for(const [key,label] of [['member-services','社員專區'],['club-admin','後端管理']]){
+      if(!groups[key].length)continue;
+      const a=link(label,'/'+key+'/');
+      if(location.pathname===a.pathname)a.setAttribute('aria-current','page');
+      mount.append(a);
+    }
+    mount.hidden=!mount.childElementCount;
+  }
+  const page=document.querySelector('[data-directory]');
+  if(!page)return;
+  page.replaceChildren();
+  const sections=groups[page.dataset.directory]||[];
+  if(!sections.length){
+    const p=document.createElement('p');p.setAttribute('role','status');p.textContent=status;page.append(p);
+  }
+  for(const [name,links] of sections){
+    const section=document.createElement('section'),heading=document.createElement('h2'),list=document.createElement('ul');
+    heading.textContent=name;section.append(heading,list);
+    for(const [label,path] of links){
+      const item=document.createElement('li');item.append(link(label,path));list.append(item);
+    }
+    page.append(section);
+  }
+}
+export async function updateClubNavigation(user,staff){
+  const current=++version, signedIn=user&&!user.isAnonymous;
+  const tester=Boolean(signedIn&&Object.hasOwn(seatTesters,user.uid));
+  groups=directoryGroups({staff:signedIn&&staff,tester});
+  status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
+  render();
+  const policy=window.BGCMemberLabPolicy;
+  if(!signedIn||!staff||user.uid!==policy?.ADMIN_UID)return;
+  try {
+    const token=await user.getIdTokenResult();
+    if(current!==version||firebase.auth().currentUser?.uid!==user.uid)return;
+    groups=directoryGroups({staff,tester,admin:policy.isAllowed(user,token)});render();
+  }catch{ /* Keep the confirmed staff entries. */ }
+}
+document.addEventListener('hy-push-state-load',render);

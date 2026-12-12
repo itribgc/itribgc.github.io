@@ -1,0 +1,45 @@
+.club-sidebar-links:not([hidden]) {
+  display:grid;
+  justify-items:inherit;
+  margin-block-start:.5rem;
+}
+.club-sidebar-links a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding-inline:.5rem;
+  font-weight:700;
+}
+.club-directory {
+  display:grid;
+  gap:1rem;
+}
+.club-directory section {
+  border:1px solid currentColor;
+  border-radius:.75rem;
+  padding:1rem;
+  min-width:0;
+}
+.club-directory section h2 {
+  margin:0 0 .7rem;
+  font-size:1.15rem;
+}
+.club-directory ul {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  gap:.5rem;
+  padding:0;
+  margin:0;
+  list-style:none;
+}
+.club-directory li {margin:0}
+.club-directory a {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  box-sizing:border-box;
+  padding:.45rem .75rem;
+  border-radius:.4rem;
+  background:rgba(79,177,186,.12);
+}

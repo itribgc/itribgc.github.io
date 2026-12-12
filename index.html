@@ -8,18 +8,6 @@ sitemap: true
 ---
 
 <style>
-  #memberLabHomeEntry[hidden] { display: none !important; }
-  #memberLabHomeEntry {
-    max-width: 1100px;
-    margin: 0 auto 1.5rem;
-    padding: 1.1rem 1.25rem;
-    border: 1px solid rgba(79,177,186,.55);
-    border-radius: 14px;
-    background: rgba(79,177,186,.08);
-  }
-  #memberLabHomeEntry strong { display: block; margin-bottom: .35rem; }
-  #memberLabHomeEntry p { margin: 0 0 .65rem; font-size: .9rem; }
-  #memberLabHomeEntry a { font-weight: 700; }
   .home-carousel {
     position: relative;
     width: 100%;
@@ -260,19 +248,8 @@ sitemap: true
       height: 170px;
     }
   }
-#staff-ledgers{display:none}
-html[data-service-role="staff"] #staff-ledgers{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0}
-#home-checkin[hidden]{display:none!important}
-#home-checkin{margin:1rem 0 1.5rem}
-#home-checkin a,#staff-ledgers a{border:1px solid currentColor;border-radius:.55rem;padding:.55rem 1rem}
 </style>
-<nav id="staff-ledgers" aria-label="社務管理"><a href="/registrations/admin/">例會報名管理</a> <a href="/rankings/">點數排行榜</a> <a href="/points/">點數管理系統</a> <a href="/attendance/">出席管理系統</a></nav>
-<div id="home-checkin" hidden><a href="/registrations/">例會報名</a> <a href="/attendance/check-in/">例會簽到</a></div>
-<script type="module" src="/attendance/entry.mjs"></script>
-
-<section id="memberLabHomeEntry" hidden aria-label="測試功能入口"></section>
 <div id="pwa-entry"></div>
-<script type="module" src="/assets/js/member-lab-nav.js?v=5"></script>
 
 {% assign carousel_count = 0 %}
 
