@@ -1,4 +1,4 @@
-import {seatTesters} from '../../meetings/config.mjs';
+import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
 
 export function directoryGroups({staff,admin,tester}) {
   const sidebar=[], management=[];
@@ -75,7 +75,7 @@ function render(){
 }
 export async function updateClubNavigation(user,staff){
   const current=++version, signedIn=user&&!user.isAnonymous;
-  const tester=Boolean(signedIn&&Object.hasOwn(seatTesters,user.uid));
+  const tester=Boolean(signedIn&&(MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid)));
   groups=directoryGroups({staff:signedIn&&staff,tester});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();

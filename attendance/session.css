@@ -44,3 +44,12 @@
 }
 #club-rounds [data-detail] ul {padding-inline-start:0;list-style:none}
 #club-rounds [data-detail] .attendance-person + .attendance-person {border-top:1px solid currentColor}
+
+#club-rounds .round-controls {margin-block:.75rem}
+#club-rounds .round-controls :is(input,select){min-width:0;flex:1 1 10rem}
+#club-rounds [data-detail] .round-controls button{margin:0}
+#club-rounds .round-record {display:grid;gap:.25rem;flex:1 1 18rem;min-width:0}
+#club-rounds .round-record small {line-height:1.5}
+#club-rounds [data-detail] .attendance-person {padding-block:.85rem}
+#club-rounds [data-detail] .attendance-person strong {color:inherit}
+#club-rounds [data-detail] .attendance-person span {white-space:pre-wrap}

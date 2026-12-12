@@ -1,2 +1,46 @@
-      // Active staff manage seating; permanent deletion remains with the site administrator.
-      allow read, create, update: if attUser() && attStaff();
+    match /meetingAdminPilot/{meetingId} {
+      function seatStaff(){return attUser() && attStaff();}
+      function tester(){return siteAccess() && request.auth.uid in ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'];}
+      function linked(sid){
+        let r=get(/databases/$(database)/documents/clubMeetingRounds/$(sid)).data;
+        return r.state=='closed' && r.seatingId==meetingId && meetingId=='round-'+sid;
+      }
+      function enrolled(sid,uid){
+        return exists(/databases/$(database)/documents/clubMeetingRounds/$(sid)/participants/$(uid));
+      }
+      function canSeat(){
+        let m=resource.data;
+        return roundUser() && m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.roster &&
+          (('registrationId' in m && linked(m.registrationId) && enrolled(m.registrationId,request.auth.uid)) ||
+           (!('registrationId' in m) && tester()));
+      }
+      function validReaders(n){
+        let readers=n.get('seatReaders',[]);
+        return readers is list && (readers.size()==0 ||
+          (n.status=='開放選位' && n.pilotSeats==true && readers.hasOnly(n.roster.keys()) &&
+            ('registrationId' in n || readers.hasOnly(['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2']))));
+      }
+      function validStaffChange(){
+        let m=resource.data;
+        let n=request.resource.data;
+        let changed=n.places.diff(m.places);
+        let uid=n.get('assignedUid','');
+        return linked(m.registrationId) && n.roster==m.roster && n.registrationId==m.registrationId &&
+          n.id==meetingId && n.places.keys().hasOnly(m.roster.keys()) &&
+          (changed.addedKeys().union(changed.changedKeys()).size()==0 ||
+            (changed.addedKeys().union(changed.changedKeys()).hasOnly([uid]) && activeRoundMember(uid) && enrolled(m.registrationId,uid)));
+      }
+      allow read: if seatStaff();
+      allow create: if seatStaff() && !meetingId.matches('^round-.*') && !('registrationId' in request.resource.data) && validReaders(request.resource.data);
+      allow update: if seatStaff() && validReaders(request.resource.data) && (
+        (!('registrationId' in resource.data) && !('registrationId' in request.resource.data)) ||
+        ('registrationId' in resource.data && validStaffChange()));
+      allow delete: if siteAccess() && request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' && resource.data.status=='已結束';
+      function movable(m,n,u) { return !(u in m.places) || (n.sourceIndex >= 0 && n.sourceIndex < m.tables.size() && m.tables[n.sourceIndex].id == m.places[u].table && m.tables[n.sourceIndex].host != u); }
+      function available(m,n,u) { let p=n.places[u]; let t=m.tables[n.targetIndex]; return p is map && p.keys().hasOnly(['table','seat']) && p.table == t.id && p.seat is string && p.seat.matches('^[1-9][0-9]?$') && int(p.seat) <= t.capacity && int(p.seat) <= t.chairs && !t.closed && !(p.seat in t.locked) && t.holds.get(p.seat,u) == u && !(t.host != '' && p.seat == '1') && !(p in m.places.values()); }
+      function ownMove() { let m=resource.data; let n=request.resource.data; let u=request.auth.uid; return u in m.roster && request.time >= timestamp.value(m.opens) && request.time < timestamp.value(m.closes) && n.diff(m).affectedKeys().hasOnly(['places','rev','sourceIndex','targetIndex']) && n.rev == m.rev+1 && n.sourceIndex is int && n.targetIndex is int && n.places.diff(m.places).affectedKeys().hasOnly([u]) && movable(m,n,u) && ((!(u in n.places) && u in m.places && m.cancel && n.targetIndex == -1) || (u in n.places && (!(u in m.places) || m.swap) && n.targetIndex >= 0 && n.targetIndex < m.tables.size() && available(m,n,u))); }
+      // Single array-contains listener, so an unregistered member never downloads other rosters.
+      allow list: if roundUser() && request.auth.uid in resource.data.seatReaders;
+      allow get: if canSeat();
+      allow update: if canSeat() && ownMove();
+    }

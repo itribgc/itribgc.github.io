@@ -69,7 +69,16 @@ function settleRound_(round){
         sessionId:textField_(sid),before:roundInt_(before),previousAttendance:roundInt_(att),delta:roundInt_(delta),reason:textField_('例會封存：'+round.fields.title.stringValue)},common)),
       change_(arrival,{settledAt:now,awarded:roundInt_(delta)})]);
   }
-  commit_([change_(round,{state:textField_('archived'),archivedAt:stamp_(Date.now())})]);
+  // Publish both history records together. Concurrent edits retry the close without repeating awards.
+  const finish=[change_(round,{state:textField_('archived'),archivedAt:stamp_(Date.now())})];
+  const seating=getDoc_('meetingAdminPilot/'+round.fields.seatingId.stringValue);
+  if(seating && seating.fields.registrationId?.stringValue===sid){
+    const tables=seating.fields.tables;
+    for(const table of tables.arrayValue.values||[])delete table.mapValue.fields.image;
+    finish.push(change_(seating,{status:textField_('已結束'),pilotSeats:{booleanValue:false},seatReaders:{arrayValue:{values:[]}},
+      rev:roundInt_(Number(seating.fields.rev.integerValue)+1),tables}));
+  }
+  commit_(finish);
 }
 // Freeze the registration roster and create its seating draft in one commit.
 function prepareSeating_(round){
@@ -80,7 +89,8 @@ function prepareSeating_(round){
   for(const participant of roundDocs_('participants',null,'clubMeetingRounds/'+sid)){
     const uid=participant.name.split('/').pop();
     const book=getDoc_('pilotMemberPoints/'+uid),profile=getDoc_('users/'+uid);
-    fields[uid]=book?.fields.realName||profile?.fields.displayName||textField_('姓名待補');
+    if(!profile||getDoc_('clubAccess/'+uid)?.fields.enabled.booleanValue===false)continue;
+    fields[uid]=book?.fields.realName||profile.fields.displayName||textField_('姓名待補');
   }
   const when=Date.parse(f.starts.timestampValue),opens=Date.now();
   const draft={id:textField_(id),registrationId:textField_(sid),name:f.title,when:roundInt_(when),

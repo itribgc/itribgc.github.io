@@ -1,10 +1,11 @@
+import {time,registrations,directory,report,download} from './reports.mjs';
 import {watchAttendance} from '../attendance/access.mjs';
 const root=document.querySelector('#club-rounds'),view=root.dataset.view;
 const el=key=>root.querySelector('[data-'+key+']'),db=firebase.firestore();
 const rounds=db.collection('clubMeetingRounds'),jobs=db.collection('clubMeetingJobs');
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp(),ts=d=>firebase.firestore.Timestamp.fromDate(d);
 const local=s=>ts(new Date(s+':00+08:00'));
-const time=t=>t?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})||'';
+
 const text=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e;};
 const weekStart=()=>{const d=new Date(Date.now()+28800000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7))-28800000;};
 const labels={scheduled:'待發布',open:'報名中',closed:'報名已關閉',settling:'結算中',archived:'已封存'};
@@ -19,7 +20,8 @@ firebase.auth().onAuthStateChanged(user=>{
     el('body').hidden=true;el('editor').hidden=true;el('detail').replaceChildren();el('round').replaceChildren();
     if(!allowed||(['admin','history','overview'].includes(view)&&!staff)){el('status').textContent=user?'此功能目前僅供具資格的測試帳號。':'請先登入社員帳號。';return;}
     const admin=view==='admin',board=admin||view==='overview'||view==='history',detail=el('detail');
-    let items=[],names=new Map(),current=0,listVersion=0,busy=false;
+    const readMembers=()=>directory(db,window.BGCMemberLabPolicy.ADMIN_UID);
+    let items=[],members=new Map(),current=0,listVersion=0,busy=false;
     const say=s=>{if(alive())el('status').textContent=s;};
     const error=e=>e.code==='permission-denied'?'操作未完成，請確認名單、時段與權限後更新場次。':e.message;
     function button(title,work){
@@ -46,7 +48,10 @@ firebase.auth().onAuthStateChanged(user=>{
       const seq=++current,r=items.find(r=>r.id===el('round').value);detail.replaceChildren();
       if(!r){detail.textContent=view==='overview'?'本週沒有已發布的例會。':'目前沒有可顯示的例會。';return;}
       const ref=rounds.doc(r.id),parts=ref.collection('participants'),arrivals=ref.collection('arrivals');
-      const [p,a]=await Promise.all([parts,arrivals].map(c=>(board?c:c.doc(user.uid)).get({source:'server'})));
+      const active=()=>alive()&&seq===current&&firebase.auth().currentUser?.uid===user.uid;
+      const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,board);
+      const readArrivals=()=> (board?arrivals:arrivals.doc(user.uid)).get({source:'server'});
+      const [entries,a]=await Promise.all([readPeople(),readArrivals()]);
       if(!alive()||seq!==current)return;
       function panel(title){
         const box=document.createElement('fieldset');
@@ -57,35 +62,97 @@ firebase.auth().onAuthStateChanged(user=>{
       const info=panel(r.title);
       info.append(text('p',actionNote(r)+' · 報名截止 '+time(r.deadline)+' · 例會開始 '+time(r.starts)+' · 簽到獎勵 '+r.reward+' 點'));
       if(board){
-        let signed=new Map(a.docs.map(d=>[d.id,d.data()])), people=p.docs.map(d=>({uid:d.id,...d.data()}));
-        const counts=text('p','');
-        const roster=panel('參與社員簽到狀況');
-        roster.append(counts);
-        const filter=document.createElement('select');filter.setAttribute('aria-label','篩選簽到狀況');
-        filter.append(...['全部','未簽到','已簽到'].map(x=>new Option(x,x)));
-        const search=document.createElement('input');search.type='search';search.placeholder='搜尋社員姓名';search.setAttribute('aria-label','搜尋社員姓名');
-        const ul=document.createElement('ul');function draw(){
-          counts.textContent='已報名 '+people.length+' 人 · 已簽到 '+signed.size+' 人 · 未簽到 '+people.filter(d=>!signed.has(d.uid)).length+' 人';
-          ul.replaceChildren();for(const member of people){
-            const uid=member.uid,n=names.get(uid)||'姓名待匯入',arr=signed.get(uid),state=arr?'已簽到':'未簽到';
-            if(!n.includes(search.value.trim())||(filter.value!=='全部'&&filter.value!==state))continue;
-            const li=document.createElement('li');li.className='attendance-person';
-            li.append(text('span',n+' · '+state+(arr?' · '+time(arr.at):'')+' · '+member.choice+(member.game?' · '+member.game+'（'+member.minimum+'–'+member.maximum+' 人，'+member.minutes+' 分）':'')+(member.notes?' · '+member.notes:'')));
-            if(!arr && ['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis())li.append(button('補簽',async()=>{
-              const reason=prompt('請填寫補簽原因')?.trim();if(!reason)return;
-              await arrivals.doc(uid).set({actor:user.uid,at:stamp(),reason});await show();say('已補簽，封存時結算。');}));
+        const receipts=snap=>new Map(snap.docs.map(d=>[d.id,d.data()]));
+        let signed=receipts(a),people=entries;
+        const roster=panel('報名結果與簽到狀況'),counts=text('p','');
+        const controls=text('div','');controls.className='round-controls';
+        const select=(label,choices)=>{
+          const field=document.createElement('select');field.setAttribute('aria-label',label);
+          field.append(...choices.map(x=>new Option(x,x)));return field;
+        };
+        function searchBox(label){
+          const field=document.createElement('input');field.type='search';field.placeholder=label;
+          field.setAttribute('aria-label',label);return field;
+        }
+        const filter=select('篩選簽到狀況',['全部狀態','未簽到','已簽到','幹部補簽']);
+        const choice=select('篩選開桌意願',['全部意願','主動開桌','需要時可協助','不開桌']);
+        const search=searchBox('搜尋報名社員姓名'),ul=document.createElement('ul');
+        controls.append(search,choice,filter);
+        const exports=text('div','');exports.className='round-controls';
+        roster.append(counts,controls,exports,ul);
+        const unregistered=panel('未報名社員');
+        const missingCount=text('p',''),missingList=document.createElement('ul');
+        const scope=select('未報名範圍',['本場範圍','尚未開放','全部有效社員']);
+        const findMissing=searchBox('搜尋未報名社員姓名');
+        const missingTools=text('div','');missingTools.className='round-controls';
+        missingTools.append(scope,findMissing);
+        unregistered.append(missingCount,text('small','依目前啟用的社員名單比對，已停用帳號不列入。歷屆場次也使用目前名單。'),missingTools,missingList);
+        function exportButton(kind){
+          return button('匯出'+kind+' CSV',async()=>{
+            const [profiles,participants,receiptsSnap,latest]=await Promise.all([readMembers(),readPeople(),readArrivals(),ref.get({source:'server'})]);
+            if(!active())return;
+            const data=report(profiles,participants,receipts(receiptsSnap));
+            if(kind==='未報名社員')data.missing=byScope(data.missing);
+            download(latest.data(),data,kind);
+            say('已匯出'+kind+'，共 '+(kind==='未報名社員'?data.missing:data.registered).length+' 人。');
+          });
+        }
+        exports.append(exportButton('報名結果'),exportButton('簽到名單'));
+        exports.append(text('small','匯出本場全部報名者，不受搜尋與篩選影響。時間採臺灣時間。'));
+        missingTools.append(exportButton('未報名社員'));
+        unregistered.append(text('small','依上方範圍匯出，不受姓名搜尋影響。'));
+        const byScope=rows=>rows.filter(m=>scope.value==='全部有效社員'||m.eligible===(scope.value==='本場範圍'));
+        function draw(){
+          const {registered,missing}=report(members,people,signed);
+          const checked=registered.filter(m=>m.arrival).length,pending=missing.filter(m=>m.eligible).length;
+          counts.textContent='已報名 '+registered.length+' 人 · 已簽到 '+checked+' 人 · 未簽到 '+(registered.length-checked)+' 人';
+          missingCount.textContent='本場範圍未報名 '+pending+' 人 · 尚未開放 '+(missing.length-pending)+' 人';
+          missingList.replaceChildren();
+          for(const m of byScope(missing)){
+            if(m.name.includes(findMissing.value.trim()))missingList.append(text('li',m.name+(m.eligible?'':' · 尚未開放')));
+          }
+          if(!missingList.children.length)missingList.append(text('li','沒有符合條件的未報名社員。'));
+          ul.replaceChildren();
+          for(const m of registered){
+            const state=m.arrival?'已簽到':'未簽到';
+            if(!m.name.includes(search.value.trim())||!['全部狀態',state,m.method].includes(filter.value)||
+              !['全部意願',m.choice].includes(choice.value))continue;
+            const li=text('li','');li.className='attendance-person';
+            const body=text('div','');body.className='round-record';
+            body.append(text('strong',m.name+' · '+(m.arrival?'已簽到（'+m.method+'）':state)+(m.access==='本場範圍'?'':' · '+m.access)));
+            body.append(text('span',m.choice+(m.game?' · '+m.game+'（'+m.minimum+'–'+m.maximum+' 人，'+m.minutes+' 分）':'')+(m.notes?' · '+m.notes:'')));
+            body.append(text('small','報名時間 '+time(m.created)),text('small','最後修改時間 '+time(m.modified)));
+            if(m.arrival)body.append(text('small','簽到時間 '+time(m.arrival.at)+(m.method==='幹部補簽'?' · '+m.actor+' · '+m.arrival.reason:'')));
+            li.append(body);
+            if(!m.arrival&&m.access==='本場範圍'&&['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis()){
+              li.append(button('補簽',async()=>{
+                const reason=prompt('請填寫「'+m.name+'」補簽原因')?.trim();if(!reason)return;
+                if(reason.length>200)throw Error('補簽原因請控制在 200 字以內。');
+                await arrivals.doc(m.uid).set({actor:user.uid,at:stamp(),reason});
+                if(active()){await show();say('已補簽，封存時結算。');}
+              }));
+            }
             ul.append(li);
           }
-          if(!ul.children.length)ul.append(text('li','沒有符合條件的社員。'));
-        }filter.onchange=search.oninput=draw;draw();const filters=document.createElement('div');filters.className='round-controls';
-        filters.append(filter,search);roster.append(filters,ul);
+          if(!ul.children.length)ul.append(text('li','沒有符合條件的報名社員。'));
+        }
+        scope.onchange=filter.onchange=choice.onchange=search.oninput=findMissing.oninput=draw;
+        draw();
         if(view==='overview' && r.state!=='archived'){
-          const listeners=[parts,arrivals].map((collection,i)=>collection.onSnapshot(snap=>{
-            if(!alive()||seq!==current)return;
-            if(i===0)people=snap.docs.map(d=>({uid:d.id,...d.data()}));
-            else signed=new Map(snap.docs.map(d=>[d.id,d.data()]));
-            draw();
-          },e=>{if(alive()&&seq===current)say(error(e));}));
+          const onError=e=>{if(active())say(error(e));};
+          const listeners=[arrivals.onSnapshot(snap=>{
+            if(active()&&!snap.metadata.fromCache){signed=receipts(snap);draw();}
+          },onError)];
+          if(r.state==='open'){
+            let revision=0;
+            listeners.push(parts.onSnapshot(async snap=>{
+              if(!active()||snap.metadata.fromCache)return;
+              const token=++revision;
+              const stored=new Map(people.map(p=>[p.uid,Date.parse(p.modified)]));
+              if(stored.size===snap.size&&snap.docs.every(d=>stored.get(d.id)===d.data().at?.toMillis()))return;
+              try{const rows=await readPeople();if(active()&&token===revision){people=rows;draw();}}catch(e){onError(e);}
+            },onError));
+          }
           stopRoster=()=>listeners.forEach(unsubscribe=>unsubscribe());
         }
         if(!admin)return;
@@ -120,23 +187,29 @@ firebase.auth().onAuthStateChanged(user=>{
         }
         return;
       }
-      const personal=panel('我的報名與簽到');
-      personal.append(text('p',p.exists?'已報名 · '+p.data().choice:'尚未報名'));
+      const personal=panel('我的報名與簽到'),p=entries[0];
+      personal.append(text('p',p?'已報名 · '+p.choice:'尚未報名'));
+      if(p){
+        personal.append(text('div','報名時間 '+time(p.created)),text('div','最後修改時間 '+time(p.modified)+'（臺灣時間）'));
+        if(r.state==='closed'&&r.seatingId){
+          const link=text('a','前往本場例會選位');link.href='/meetings/?id='+encodeURIComponent(r.seatingId);personal.append(link);
+        }
+      }
       if(a.exists)personal.append(text('strong','已簽到 · '+time(a.data().at)));
-      if(p.exists&&!a.exists&&['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis()){
+      if(p&&!a.exists&&['open','closed'].includes(r.state)&&Date.now()>=r.starts.toMillis()){
         personal.append(button('本人簽到',async()=>{
           await db.runTransaction(async tx=>{const receipt=arrivals.doc(user.uid);if(!(await tx.get(receipt)).exists)tx.set(receipt,{at:stamp(),actor:user.uid,reason:'本人簽到'});});
           await show();say('簽到成功，出席與點數會在封存後結算。');}));}
       if(r.state!=='open'||Date.now()>=r.deadline.toMillis()||view==='checkin')return;
       const form=document.createElement('form');form.innerHTML='<label>參與意願<select name="choice"><option>不開桌</option><option>主動開桌</option><option>需要時可協助</option></select></label><fieldset data-game><legend>開桌資訊</legend><label>遊戲名稱<input name="game" maxlength="100"></label><label>遊玩分鐘<input name="minutes" type="number" min="1"></label><label>最少人數<input name="minimum" type="number" min="1"></label><label>最多人數<input name="maximum" type="number" min="1"></label></fieldset><label>備註<input name="notes" maxlength="500"></label><button>儲存報名</button>';
-      if(p.exists)for(const [k,v] of Object.entries(p.data())){if(form.elements[k])form.elements[k].value=v;}
+      if(p)for(const [k,v] of Object.entries(p)){if(form.elements[k])form.elements[k].value=v;}
       const toggle=()=>{form.querySelector('fieldset').hidden=form.querySelector('fieldset').disabled=form.elements.choice.value!=='主動開桌';};form.elements.choice.onchange=toggle;toggle();
       form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{const d=Object.fromEntries(new FormData(form));const data={choice:d.choice,notes:d.notes.trim(),game:(d.game||'').trim(),at:stamp()};
         for(const k of ['minutes','minimum','maximum'])data[k]=Number(d[k]||0);
         if(data.choice==='主動開桌'&&(!data.game||data.minutes<1||data.minimum<1||data.maximum<data.minimum))throw Error('請填寫遊戲名稱、時間及有效人數範圍。');
         await parts.doc(user.uid).set(data);await show();say('已儲存報名，已列入本場參與名單。');}catch(err){say(error(err));}finally{busy=false;}};
       const registration=panel('填寫報名資料');registration.append(form);
-      if(p.exists)registration.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();await show();}}));
+      if(p)registration.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();await show();}}));
     }
     el('publish').onsubmit=async e=>{
       e.preventDefault();if(busy||!admin)return;busy=true;
@@ -146,11 +219,13 @@ firebase.auth().onAuthStateChanged(user=>{
         batch.set(jobs.doc(ref.id),{sid:ref.id,by:user.uid,kind:'publish',weekly:d.mode==='weekly',due:opens});await batch.commit();f.reset();await list(ref.id);say('已排入發布，排程服務會在指定時間處理。');
       }catch(err){say(error(err));}finally{busy=false;}};
     el('round').onchange=()=>show().catch(e=>say(error(e)));
-    el('refresh').onclick=()=>list().catch(e=>say(error(e)));
-    (async()=>{if(board){const [u,b]=await Promise.all(['users','pilotMemberPoints'].map(c=>db.collection(c).get({source:'server'})));
-      const real=new Map(b.docs.map(d=>[d.id,d.data().realName]));names=new Map(u.docs.map(d=>[d.id,real.get(d.id)||d.data().displayName||'姓名待匯入']));}
-      if(!alive())return;
-      await list(new URLSearchParams(location.search).get('id')||'');if(!alive())return;
+    async function refresh(wanted){
+      if(board)members=await readMembers();
+      if(alive())await list(wanted);
+    }
+    el('refresh').onclick=()=>refresh().catch(e=>say(error(e)));
+    (async()=>{
+      await refresh(new URLSearchParams(location.search).get('id')||'');if(!alive())return;
       el('editor').hidden=!admin;el('body').hidden=false;say('');
     })().catch(e=>say(error(e)));
   });

@@ -1,8 +1,18 @@
+    // Keep this switch paired with MEETINGS_PUBLIC_ENABLED. Do not broaden phone or staff access.
+    function meetingsPublic(){return false;}
+    function activeRoundMember(uid){
+      return (meetingsPublic() || attPilot(uid)) && exists(/databases/$(database)/documents/users/$(uid))
+        && (!exists(membershipPath(uid)) || get(membershipPath(uid)).data.enabled == true);
+    }
+    function roundUser(){
+      return siteAccess() && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        (meetingsPublic() || attPilot(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
     match /clubMeetingRounds/{sid} {
       function staffRound(){return attUser() && attStaff();}
       function round(){return get(/databases/$(database)/documents/clubMeetingRounds/$(sid)).data;}
       function writable(){let r=round();return r.state=='open' && request.time>=r.opens && request.time<r.deadline;}
-      allow read: if attUser() && (attStaff() || resource.data.state in ['open','closed','settling','archived']);
+      allow read: if roundUser() && (attStaff() || resource.data.state in ['open','closed','settling','archived']);
       allow create: if staffRound() && request.resource.data.keys().hasOnly(['title','opens','deadline','starts','reward','state','by','at']) &&
         request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=100 &&
         request.resource.data.opens is timestamp && request.resource.data.deadline is timestamp && request.resource.data.starts is timestamp &&
@@ -18,9 +28,9 @@
         request.resource.data.closedBy==request.auth.uid && request.resource.data.closedAt==request.time &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reward','closedBy','closedAt']));
       match /participants/{uid} {
-        allow get: if attUser() && (uid==request.auth.uid || attStaff());
+        allow get: if roundUser() && (uid==request.auth.uid || attStaff());
         allow list: if staffRound();
-        allow create,update: if attUser() && uid==request.auth.uid && writable() &&
+        allow create,update: if roundUser() && uid==request.auth.uid && writable() &&
           request.resource.data.keys().hasOnly(['choice','game','minutes','minimum','maximum','notes','at']) &&
           request.resource.data.at==request.time && request.resource.data.choice in ['主動開桌','不開桌','需要時可協助'] &&
           request.resource.data.notes is string && request.resource.data.notes.size()<=500 &&
@@ -28,12 +38,12 @@
           request.resource.data.minutes is int && request.resource.data.minimum is int && request.resource.data.maximum is int &&
           (request.resource.data.choice!='主動開桌' || request.resource.data.game.size()>0 && request.resource.data.minutes>0 &&
            request.resource.data.minimum>0 && request.resource.data.maximum>=request.resource.data.minimum);
-        allow delete: if attUser() && uid==request.auth.uid && writable();
+        allow delete: if roundUser() && uid==request.auth.uid && writable();
       }
       match /arrivals/{uid}{
-        allow get: if attUser() && (uid==request.auth.uid || attStaff());
+        allow get: if roundUser() && (uid==request.auth.uid || attStaff());
         allow list: if staffRound();
-        allow create: if attUser() && attPilot(uid) && round().state in ['open','closed'] && request.time>=round().starts &&
+        allow create: if roundUser() && activeRoundMember(uid) && round().state in ['open','closed'] && request.time>=round().starts &&
           exists(/databases/$(database)/documents/clubMeetingRounds/$(sid)/participants/$(uid)) &&
           request.resource.data.keys().hasOnly(['at','actor','reason']) && request.resource.data.at==request.time &&
           request.resource.data.actor==request.auth.uid && request.resource.data.reason is string && request.resource.data.reason.size()<=200 &&

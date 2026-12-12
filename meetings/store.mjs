@@ -22,15 +22,22 @@ export function localStore(uid){
  };
 }
 // Keep a single live subscription. The transaction reads the server version on every retry.
-export function firestoreStore(db,seatOnly=false){
+export function firestoreStore(db,seatOnly=false,uid){
  const collection=db.collection('meetingAdminPilot');
- const visible=seatOnly?collection.where('status','==','開放選位').where('pilotSeats','==',true):collection;
+ const visible=seatOnly?collection.where('seatReaders','array-contains',uid):collection;
  return {
   async all(){return (await visible.get()).docs.map(d=>d.data());},
-  update(id,change){
+  update(id,change,player){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
-    const snap=await tx.get(ref),next=change(snap.data());
+    const snap=await tx.get(ref),m=snap.data();
+    if(m?.registrationId && player){
+     const round=db.collection('clubMeetingRounds').doc(m.registrationId);
+     const [link,entry]=await Promise.all([tx.get(round),tx.get(round.collection('participants').doc(player))]);
+     if(!entry.exists || !Object.hasOwn(m.roster,player))throw Error('請先完成本場例會報名。');
+     if(link.data()?.state!=='closed'||link.data()?.seatingId!==id||!m.pilotSeats)throw Error('本場尚未開放選位或已結束。');
+    }
+    const next=change(m);
     if(next===null)tx.delete(ref);else tx.set(ref,next);
    });
   },

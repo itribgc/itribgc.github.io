@@ -3,17 +3,21 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
+import {csv,registrations,report} from '../../registrations/reports.mjs';
+import {token} from '../chat/emulator.mjs';
 import {base,call,commit,id,port,seedMember,str} from '../chat/emulator.mjs';
 import {seatTesters} from '../../meetings/config.mjs';
 assert.ok([8260,8262,8265].includes(port));
-const [pilot,absent]=Object.keys(seatTesters),officer='staff'+id(),normal='normal'+id(),sid=id();
+const publicTest=port===8262&&process.argv.includes('--public');
+const [tester,absent,third]=Object.keys(seatTesters);
+const pilot=publicTest?'realMember'+id():tester,officer='staff'+id(),normal='normal'+id(),sid=id();
 const path='/clubMeetingRounds/'+sid, job='/clubMeetingJobs/'+sid;
 const now=Date.now(), ts=n=>({timestampValue:new Date(n).toISOString()}),num=n=>({integerValue:String(n)});
 const write=(path,fields,clock)=>({update:{name:base+path,fields},...(clock?{updateTransforms:[{fieldPath:clock,setToServerValue:'REQUEST_TIME'}]}:{})});
 async function expect(response,status){const r=await response;assert.equal(r.status,status,await r.text());}
 async function get(path){return (await (await call('owner',path)).json()).fields;}
 const ownerPatch=(path,fields)=>call('owner',path,'PATCH',{fields});
-for(const uid of [pilot,absent,officer,normal])await seedMember(uid,'測試社員');
+for(const uid of [pilot,absent,third,officer,normal])await seedMember(uid,'測試社員');
 await expect(ownerPatch('/clubRoles/'+officer,{active:{booleanValue:true}}),200);
 const push=[],warnings=[],ctx=vm.createContext({console:{warn:m=>warnings.push(m)},ScriptApp:{getOAuthToken:()=> 'owner'},
  Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},
@@ -34,14 +38,33 @@ const first={sid:str(sid),kind:str('publish'),by:str(officer),due:round.opens,we
 const create=[write(path,round,'at'),write(job,first)];
 await expect(commit(normal,create),403);await expect(commit(officer,create),200);
 await expect(call(pilot,path),403);
-const process=()=>{vm.runInContext('processMeetingForms_()',ctx);assert.deepEqual(warnings,[]);};
-process();assert.equal((await get(path)).state.stringValue,'open');
-assert.ok(push.some(d=>d.uid===pilot&&d.sid===sid));assert.ok(!push.some(d=>d.uid===normal));
+const runWorker=()=>{vm.runInContext('processMeetingForms_()',ctx);assert.deepEqual(warnings,[]);};
+runWorker();assert.equal((await get(path)).state.stringValue,'open');
+assert.equal(push.some(d=>d.uid===pilot&&d.sid===sid),!publicTest);assert.ok(!push.some(d=>d.uid===normal));
 assert.ok(Date.parse((await get(job)).due.timestampValue)>now);
-await expect(call(normal,path),403);
+await expect(call(normal,path),publicTest?200:403);
 const part=uid=>write(path+'/participants/'+uid,{choice:str('不開桌'),game:str(''),notes:str(''),minutes:num(0),minimum:num(0),maximum:num(0)},'at');
 await expect(commit(pilot,[part(absent)]),403);
 for(const uid of [pilot,absent])await expect(commit(uid,[part(uid)]),200);
+const api=globalThis.fetch;
+async function readForms(uid,staff){
+ globalThis.fetch=(url,opts)=>api(url.replace('https://firestore.googleapis.com','http://127.0.0.1:'+port).replace('pageSize=250','pageSize=1'),opts);
+ try{return await registrations('demo-club-chat',{uid,getIdToken:()=>token(uid)},sid,staff);}
+ finally{globalThis.fetch=api;}
+}
+const original=(await readForms(pilot,false))[0];
+const edited=part(pilot);
+Object.assign(edited.update.fields,{choice:str('主動開桌'),minutes:num(45),minimum:num(2),maximum:num(5),game:str('山城,市集'),notes:str('=1+1')});
+await expect(commit(pilot,[edited]),200);
+const revised=(await readForms(pilot,false))[0];
+assert.equal(revised.created,original.created);
+assert.ok(Date.parse(revised.modified)>Date.parse(original.modified));
+await expect(commit(third,[part(third)]),200);
+await expect(call(third,path+'/participants/'+third,'DELETE'),200);
+assert.deepEqual(await readForms(third,false),[]);
+await assert.rejects(readForms(pilot,true));
+assert.equal((await readForms(officer,true)).length,2);
+await expect(commit(officer,[part(officer)]),200);
 const checkin=uid=>write(path+'/arrivals/'+uid,{reason:str('本人簽到'),actor:str(uid)},'at');
 await expect(commit(pilot,[checkin(pilot)]),403);
 await expect(call(officer,path+'/participants'),200);await expect(call(pilot,path+'/participants'),403);
@@ -52,24 +75,85 @@ await expect(commit(officer,[write(manual,{name:str('手動例會'),status:str('
 const earlyId=id(),early='/clubMeetingRounds/'+earlyId;
 await expect(ownerPatch(early,{...await get(path),state:str('closed')}),200);
 await expect(ownerPatch(path,{...await get(path),deadline:ts(now-2000),starts:ts(now-1000)}),200);
-process();
+runWorker();
 assert.equal((await get(early)).seatingId.stringValue,'round-'+earlyId);
 assert.equal((await get(path)).state.stringValue,'closed');
 const draft=await get(seatPath);
 assert.equal(draft.name.stringValue,'模擬例會');assert.equal(draft.status.stringValue,'草稿');
-assert.deepEqual(Object.keys(draft.roster.mapValue.fields).sort(),[pilot,absent].sort());
+assert.deepEqual(Object.keys(draft.roster.mapValue.fields).sort(),[pilot,absent,officer].sort());
 await expect(call(pilot,seatPath),403);await expect(call(normal,seatPath),403);
 await expect(commit(officer,[write(seatPath,{...draft,location:str('編輯過的地點')})]),200);
-process();
+runWorker();
 assert.equal((await get(seatPath)).location.stringValue,'編輯過的地點');
 assert.equal((await get(manual)).name.stringValue,'手動例會');
 await expect(commit(pilot,[part(pilot)]),403);await expect(commit(pilot,[checkin(pilot)]),200);await expect(commit(pilot,[checkin(pilot)]),403);
+const bool=booleanValue=>({booleanValue}),map=fields=>({mapValue:{fields}}),arr=(...values)=>({arrayValue:{values}});
+const table=key=>map({id:str(key),chairs:num(2),capacity:num(2),closed:bool(false),locked:arr(),holds:map({}),host:str(''),image:str('dummy')});
+const open={...draft,pilotSeats:bool(true),status:str('開放選位'),seatReaders:arr(str(pilot),str(absent),str(officer)),
+ tables:arr(table('one'),table('two')),opens:num(now-5000),closes:num(now+3600000)};
+await expect(commit(officer,[write(seatPath,{...open,roster:map({...draft.roster.mapValue.fields,[third]:str('新增')})})]),403);
+await expect(commit(officer,[write(seatPath,{...open,registrationId:str(earlyId)})]),403);
+await expect(commit(officer,[write(seatPath,open)]),200);
+await expect(call(third,seatPath),403);await expect(call(normal,seatPath),403);
+await expect(call(pilot,seatPath),200);
+const visible=async uid=>{
+ const res=await call(uid,':runQuery','POST',{structuredQuery:{from:[{collectionId:'meetingAdminPilot'}],
+  where:{fieldFilter:{field:{fieldPath:'seatReaders'},op:'ARRAY_CONTAINS',value:str(uid)}}}});
+ const result=await res.json();assert.equal(res.status,200,JSON.stringify(result));
+ return result.some(d=>d.document?.name===base+seatPath);
+};
+assert.ok(await visible(pilot));assert.ok(!(await visible(third)));
+await expect(call(pilot,'/meetingAdminPilot'),403);
+const move=(m,uid,seat,table=0)=>{
+ const places={...m.places.mapValue.fields},prior=places[uid];
+ if(seat)places[uid]=map({table:str(table?'two':'one'),seat:str(seat)});else delete places[uid];
+ const source=prior?(prior.mapValue.fields.table.stringValue==='one'?0:1):-1;
+ return write(seatPath,{...m,places:map(places),rev:num(Number(m.rev.integerValue)+1),sourceIndex:num(source),targetIndex:num(seat?table:-1)});
+};
+await expect(commit(third,[move(open,third,'1')]),403);
+await expect(commit(pilot,[move(open,absent,'1')]),403);
+const access='/clubAccess/'+absent;
+await expect(ownerPatch(access,{enabled:bool(false)}),200);
+await expect(commit(absent,[move(open,absent,'1')]),403);
+const assist=move(open,absent,'2');assist.update.fields.assignedUid=str(absent);
+await expect(commit(officer,[assist]),403);
+await expect(commit(officer,[write(path+'/arrivals/'+absent,{reason:str('測試'),actor:str(officer)},'at')]),403);
+await expect(ownerPatch(access,{enabled:bool(true)}),200);
+const race=await Promise.all([pilot,absent].map(uid=>commit(uid,[move(open,uid,'1')])));
+assert.deepEqual(race.map(r=>r.status).sort(),[200,403]);
+const won=race[0].ok?pilot:absent,lost=won===pilot?absent:pilot;
+const play=async (uid,seat,index,code=200)=>expect(commit(uid,[move(await get(seatPath),uid,seat,index)]),code);
+await play(lost,'2',0);await play(won,'2',0,403);
+assert.equal((await get(seatPath)).places.mapValue.fields[won].mapValue.fields.seat.stringValue,'1');
+await play(won,'1',1);await play(lost,'1',0);await play(lost,null);
+const adjusted=move(await get(seatPath),lost,'2',1);adjusted.update.fields.assignedUid=str(lost);
+await expect(commit(officer,[adjusted]),200);
+const supplement=write(path+'/arrivals/'+officer,{reason:str('幹部核對'),actor:str(officer)},'at');
+await expect(commit(officer,[supplement]),200);
+await expect(commit(officer,[supplement]),403);
 const account='/pilotMemberPoints/'+pilot;
 await expect(ownerPatch(account,{balance:num(4),attendanceCount:num(2),revision:num(1)}),200);
 const end=write(path,{state:str('settling'),reward:num(7),closedBy:str(officer)},'closedAt');end.updateMask={fieldPaths:['state','reward','closedBy']};
 await expect(commit(officer,[end]),200);await expect(commit(absent,[checkin(absent)]),403);
+await play(won,'2',0,403);
 const absentAccount=await get('/pilotMemberPoints/'+absent);
-process();process();assert.equal((await get(path)).state.stringValue,'archived');
+runWorker();runWorker();assert.equal((await get(path)).state.stringValue,'archived');
 assert.deepEqual(await get('/pilotMemberPoints/'+absent),absentAccount);
 assert.equal((await get(account)).balance.integerValue,'11');assert.equal((await get(account)).attendanceCount.integerValue,'3');
+assert.equal((await get(seatPath)).status.stringValue,'已結束');
+assert.ok(!(await visible(pilot)));
+assert.equal((await get(seatPath)).tables.arrayValue.values[0].mapValue.fields.image,undefined);
+const roster=await readForms(officer,true);
+const signups=await (await call(officer,path+'/arrivals')).json();
+const signed=new Map(signups.documents.map(({fields:f,name})=>[name.split('/').pop(),{at:f.at.timestampValue,
+ actor:f.actor.stringValue,reason:f.reason.stringValue,awarded:Number(f.awarded.integerValue),settledAt:f.settledAt.timestampValue}]));
+const members=new Map([pilot,absent,officer,third,normal,'disabled'].map((uid,i)=>[uid,{name:'社員'+i,active:uid!=='disabled',eligible:uid!==normal}]));
+const data=report(members,roster,signed),event={title:'例會',starts:round.starts.timestampValue};
+assert.deepEqual(data.missing.map(m=>m.uid),[third,normal]);
+const results=csv(event,data,'報名結果'),attendance=csv(event,data,'簽到名單');
+assert.ok(results.includes('山城,市集')&&results.includes("'=1+1")&&!results.includes(pilot));
+for(const label of ['本人簽到','幹部補簽','未簽到','幹部核對','"7"'])assert.ok(attendance.includes(label));
+assert.equal(attendance.split('\r\n').length,4);
+assert.equal(csv(event,data,'未報名社員').split('\r\n').length,3);
+console.log('通過修改與取消、時間、分頁、搶位、跨桌、幹部調位、補簽、封存關桌、三份 CSV。');
 console.log('通過發布、試用身分、通知範圍、每週排程、報名、名單讀取、簽到、重複結算及缺席者測試。');
