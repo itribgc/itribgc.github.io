@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 import {base,call,commit,id,port,seedMember,str} from '../chat/emulator.mjs';
 import {seatTesters} from '../../meetings/config.mjs';
-assert.ok([8260,8262].includes(port));
+assert.ok([8260,8262,8265].includes(port));
 const [pilot,absent]=Object.keys(seatTesters),officer='staff'+id(),normal='normal'+id(),sid=id();
 const path='/clubMeetingRounds/'+sid, job='/clubMeetingJobs/'+sid;
 const now=Date.now(), ts=n=>({timestampValue:new Date(n).toISOString()}),num=n=>({integerValue:String(n)});

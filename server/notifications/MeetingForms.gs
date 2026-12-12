@@ -15,7 +15,9 @@ function roundDocs_(collection,filter,parent){
   }
 }
 function roundInt_(n){if(!Number.isSafeInteger(n))throw Error('整數超出範圍');return {integerValue:String(n)};}
-function roundPilot_(uid){return ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'].includes(uid)?[]:staffProof_(uid);}
+function roundPilot_(uid){
+  if(getDoc_('clubAccess/'+uid)?.fields.enabled.booleanValue===false)return null;
+  return ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'].includes(uid)?[]:staffProof_(uid);}
 function roundVerify_(d){return {verify:d.name,currentDocument:{updateTime:d.updateTime}};}
 function roundJob_(job){
   const f=job.fields,sid=f.sid.stringValue,root='clubMeetingRounds/'+sid;

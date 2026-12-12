@@ -201,6 +201,7 @@ async function start() {
     if (status) status.textContent = '登入服務無法載入，請連線後重新整理。';
     return;
   }
+  if(pilot)await import("/assets/js/membership-guard.js");
   const auth = firebase.auth();
   auth.onIdTokenChanged(async user => {
     const check = ++generation;

@@ -363,12 +363,20 @@
 
         console.log("登入成功，開始檢查使用者狀態");
 
+        const access = await db.collection('clubAccess').doc(user.uid).get({source:'server'});
+        if (access.data()?.enabled === false) {
+          await auth.signOut();
+          showMessage('網站訪問權已停用，請聯絡社團幹部辦理復社。');
+          setLoginLoading(false);
+          return;
+        }
         const userState = await ensureUserDocForLogin(user, password);
 
         console.log("使用者狀態：", userState);
 
         handleLoginRedirect(userState);
       } catch (error) {
+        if (auth.currentUser) await auth.signOut();
         showMessage(getFirebaseErrorMessage(error));
         setLoginLoading(false);
       }
@@ -424,6 +432,8 @@
 
     const params = new URLSearchParams(window.location.search);
 
+    if (params.get('access') === 'disabled') showMessage('網站訪問權已停用，請聯絡社團幹部辦理復社。');
+    if (params.get('access') === 'unavailable') showMessage('無法確認網站訪問權，請稍後再登入。');
     if (params.get("passwordChanged") === "1") {
       showMessage("密碼已修改完成，請使用新密碼重新登入。", "success");
     }

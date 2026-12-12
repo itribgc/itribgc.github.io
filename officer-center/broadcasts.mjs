@@ -1,3 +1,11 @@
+async function activeRecipients(db){
+  const [roles,disabled]=await Promise.all([
+    db.collection('clubRoles').where('active','==',true).get({source:'server'}),
+    db.collection('clubAccess').where('enabled','==',false).get({source:'server'})
+  ]);
+  const blocked=new Set(disabled.docs.map(doc=>doc.id));
+  return {docs:roles.docs.filter(doc=>!blocked.has(doc.id))};
+}
 import {scheduleCenter, readSchedule} from './schedules.mjs';
 export function broadcastText({title, body}) {
   return title + '\n' + body;
@@ -108,7 +116,7 @@ export function broadcastCenter(root, db, user) {
     const receipts = await job.ref.collection('deliveries').get({source:'server'});
     if (!live) return;
     const sent = new Set(receipts.docs.map(doc => doc.id));
-    const roles = await db.collection('clubRoles').where('active','==',true).get({source:'server'});
+    const roles = await activeRecipients(db);
     if (!live) return;
     const eligible = new Set([window.BGCMemberLabPolicy.ADMIN_UID,...roles.docs.map(d=>d.id)]);
     const missing = recipients.filter(uid => !sent.has(uid) && eligible.has(uid));
@@ -143,7 +151,7 @@ export function broadcastCenter(root, db, user) {
     catch (error) { say(error.message); return; }
     setBusy(true);
     try {
-      const roles = await db.collection('clubRoles').where('active','==',true).get({source:'server'});
+      const roles = await activeRecipients(db);
       const recipients = [...new Set([window.BGCMemberLabPolicy.ADMIN_UID, ...roles.docs.map(doc => doc.id)])];
       const profiles = await Promise.all(recipients.map(uid => db.collection('users').doc(uid).get({source:'server'})));
       if (!live) return;

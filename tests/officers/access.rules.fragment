@@ -1,0 +1,30 @@
+    function membershipPath(uid) {
+      return /databases/$(database)/documents/clubAccess/$(uid);
+    }
+    function siteAccess() {
+      return request.auth != null && (request.auth.uid == 'oZ47YsZDQSdXPgu5igBFk7L3Rrf2'
+        || !exists(membershipPath(request.auth.uid)) || get(membershipPath(request.auth.uid)).data.enabled == true);
+    }
+    match /clubAccess/{uid} {
+      function managesAccess() { return attUser() && attStaff(); }
+      function validChange() {
+        let d = request.resource.data;
+        return managesAccess() && uid != 'oZ47YsZDQSdXPgu5igBFk7L3Rrf2'
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && d.keys().hasOnly(['enabled','year','actor','at','event'])
+          && d.enabled is bool && d.year is int && d.year >= 2000 && d.year <= 9999
+          && d.actor == request.auth.uid && d.at == request.time
+          && d.event.matches('^[a-zA-Z0-9]{20}$')
+          && !exists(/databases/$(database)/documents/clubAccess/$(uid)/events/$(d.event))
+          && getAfter(/databases/$(database)/documents/clubAccess/$(uid)/events/$(d.event)).data == d;
+      }
+      allow get: if (request.auth != null && request.auth.uid == uid) || managesAccess();
+      allow list: if managesAccess();
+      allow create: if validChange() && request.resource.data.enabled == false;
+      allow update: if validChange() && resource.data.enabled != request.resource.data.enabled;
+      match /events/{event} {
+        allow read: if managesAccess();
+        allow create: if managesAccess() && request.resource.data.event == event
+          && getAfter(membershipPath(uid)).data == request.resource.data && request.resource.data.at == request.time;
+      }
+    }

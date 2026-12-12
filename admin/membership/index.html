@@ -1,0 +1,34 @@
+---
+layout: page
+title: 社員訪問管理
+sitemap: false
+---
+<section id="membership">
+  <p role="status">正在確認幹部權限…</p>
+  <div hidden data-panel>
+    <fieldset><legend>年度社員異動</legend>
+      <p>開關立即生效，跨年後仍維持原狀。年度用於記錄異動。復社後沿用原資料及當時仍有效的幹部資格。</p>
+      <div class="tools">
+        <label>異動年度<input type="number" min="2000" max="9999" required data-year></label>
+        <label>搜尋姓名、暱稱或 Email<input type="search" data-search></label>
+        <label>訪問狀態<select data-filter><option value="">全部</option><option>啟用</option><option>停用</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>社員名單</legend><p data-count></p><div data-list></div></fieldset>
+  </div>
+</section>
+<style>
+#membership [hidden]{display:none!important}
+#membership fieldset{border:1px solid currentColor;border-radius:.7rem;padding:1rem;margin:1rem 0;min-width:0}
+#membership .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}
+#membership label{display:grid;gap:.35rem;min-width:0}
+#membership :is(input,select,button){min-height:44px;min-width:0;font:inherit}
+#membership article{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.5rem;padding:.9rem 0;overflow-wrap:anywhere}
+#membership article+article{border-top:1px solid #8887}
+#membership article>div{flex:1 1 14rem;min-width:0}
+#membership small{display:block}
+#membership button{padding:.4rem .8rem;border:1px solid currentColor;border-radius:.45rem}
+#membership .off{background:#8d2833;color:white}
+#membership .on{background:#17645a;color:white}
+</style>
+<script type="module" src="/admin/membership/app.mjs"></script>

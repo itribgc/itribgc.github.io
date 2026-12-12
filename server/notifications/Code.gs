@@ -87,6 +87,7 @@ function identifier_(s){
 function staffProof_(uid){
   if(uid===ADMIN)return [];
   if(typeof uid!=='string'||!uid||uid.length>128||uid.includes('/'))return null;
+  if(getDoc_('clubAccess/'+uid)?.fields.enabled.booleanValue===false)return null;
   const role=getDoc_('clubRoles/'+uid);
   return role?.fields.active?.booleanValue===true?[{verify:role.name,currentDocument:{updateTime:role.updateTime}}]:null;
 }
