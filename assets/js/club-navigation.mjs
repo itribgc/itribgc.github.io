@@ -5,14 +5,14 @@ export function directoryGroups({staff,admin,tester}) {
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
-  if(staff) sidebar.push(['點數排行榜','/rankings/']);
-  if(admin) sidebar.push(['小屋測試專區','/admin/member-lab/']);
+  if(staff) sidebar.push(['個人小屋','/cabin/'],['點數排行榜','/rankings/']);
   if(staff) {
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
       ['出席管理系統','/attendance/'],['歷屆例會','/meetings/history/']
     ]]);
     management.push(['社員行政',[['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
+    management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
   if(admin) management.push(['網站管理',[
     ['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/'],['裝置通知測試','/pwa-test/#notification-test']

@@ -161,7 +161,7 @@ console.log("guide-list.js 已載入");
 
             <div class="guide-card-meta">
               <span>主題：${escapeHtml(gameName)}</span>
-              <span>・${escapeHtml(authorName)}</span>
+              <span>・<night-author data-uid="${escapeHtml(guide.authorUid || "")}"></night-author>${escapeHtml(authorName)}</span>
               ${createdAt ? `<span>・${escapeHtml(createdAt)}</span>` : ""}
               <span class="guide-card-category">${escapeHtml(category)}</span>
               <span class="guide-card-stat">👁 ${viewCount}</span>

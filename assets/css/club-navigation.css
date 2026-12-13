@@ -1,3 +1,7 @@
+night-author {display:inline-block;vertical-align:middle}
+night-author a {display:inline-flex;align-items:center;gap:.35rem;margin-right:.4rem;border:0;vertical-align:middle}
+night-author a .nw-art {display:block;border-radius:50%;width:36px;height:36px;margin:0;object-fit:cover;box-shadow:0 0 0 2px #bd9854}
+night-author .nw-medal {background:#fce9bd;color:#603b14;font-size:.8rem;line-height:1.5;padding:2px .45rem;border-radius:.5rem;overflow-wrap:anywhere}
 .club-sidebar-links:not([hidden]) {
   display:grid;
   justify-items:inherit;

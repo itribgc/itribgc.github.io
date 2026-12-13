@@ -904,7 +904,7 @@ console.log("comment-section.js 已載入");
       html += `
         <div class="firebase-comment-item">
           <div class="firebase-comment-meta">
-            <span class="firebase-comment-name">${escapeHtml(data.displayName || "未命名社員")}</span>
+            <span class="firebase-comment-name"><night-author data-uid="${escapeHtml(data.uid || "")}"></night-author>${escapeHtml(data.displayName || "未命名社員")}</span>
             <span class="${levelBadgeClass}" title="目前等級">${escapeHtml(levelText)}</span>
             <span>・</span>
             <span>${escapeHtml(formatTime(data.createdAt))}</span>

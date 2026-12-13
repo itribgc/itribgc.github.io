@@ -785,7 +785,7 @@ console.log("guide-detail.js 已載入");
 
           <div class="guide-detail-meta">
             主題：${escapeHtml(data.gameName || "未分類主題")}
-            ・${escapeHtml(data.authorName || "未命名社員")}
+            ・<night-author data-uid="${escapeHtml(data.authorUid || "")}"></night-author>${escapeHtml(data.authorName || "未命名社員")}
             ・${escapeHtml(formatTime(data.createdAt))}
           </div>
         </div>

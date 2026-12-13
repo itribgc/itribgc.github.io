@@ -1,0 +1,115 @@
+    // Private pilot. Staff operate the shop, but only the site administrator sets issuance.
+    function cabinStaff(){
+      return attStaff() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function cabinAdmin(){return request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';}
+    function coinAmount(n){return n is int && n>=0 && n<=99999;}
+    match /nightSettings/awards {
+      allow get: if cabinStaff();
+      allow create,update: if cabinStaff() && cabinAdmin() &&
+        request.resource.data.keys().hasOnly(['welcome','post','comment','by','at']) &&
+        coinAmount(request.resource.data.welcome) && coinAmount(request.resource.data.post) &&
+        coinAmount(request.resource.data.comment) && request.resource.data.at==request.time &&
+        request.resource.data.by==request.auth.uid;
+    }
+    function customStyle(id,slot){
+      return slot in ['avatar','banner','title'] && id.matches('^'+slot+'-[a-zA-Z0-9]{20}$');
+    }
+    match /nightItems/{item}{
+      function validProduct(){
+        let d=request.resource.data;
+        return d.keys().hasOnly(['slot','name','price','active','by','at']) && customStyle(item,d.slot) &&
+          d.name is string && d.name.size()<=32 && d.name.matches('.*[^[:space:]].*') &&
+          coinAmount(d.price) && d.active is bool && d.at==request.time && d.by==request.auth.uid;
+      }
+      allow read: if cabinStaff();
+      allow create: if cabinStaff() && validProduct() &&
+        (request.resource.data.slot=='title' || existsAfter(/databases/$(database)/documents/nightItems/$(item)/art/main));
+      allow update: if cabinStaff() && validProduct() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','active','by','at']);
+      match /art/main {
+        allow get: if cabinStaff();
+        allow create: if cabinStaff() && !exists(/databases/$(database)/documents/nightItems/$(item)) &&
+          getAfter(/databases/$(database)/documents/nightItems/$(item)).data.slot in ['avatar','banner'] &&
+          request.resource.data.keys().hasOnly(['jpeg']) && request.resource.data.jpeg is string &&
+          request.resource.data.jpeg.size()<=180000 &&
+          request.resource.data.jpeg.matches('^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*$');
+      }
+    }
+    function stockPrice(id){
+      return {
+        'p-avatar-1':1250,'p-avatar-2':1300,'p-avatar-3':1350,'p-avatar-4':1400,'p-avatar-5':1450,
+        'p-avatar-6':1500,'p-avatar-7':1550,'p-avatar-8':1600,'p-avatar-9':1650,'p-avatar-10':1700,'p-avatar-11':1750,
+        'p-banner-1':925,'p-banner-2':950,'p-banner-3':975,'p-banner-4':1000,'p-banner-5':1025,
+        'p-banner-6':1050,'p-banner-7':1075,'p-banner-8':1100,'p-banner-9':1125,'p-banner-10':1150,'p-banner-11':1175,
+        'p-title-1':520,'p-title-2':540,'p-title-3':560,'p-title-4':580,'p-title-5':600,
+        'p-title-6':620,'p-title-7':640,'p-title-8':660,'p-title-9':680,'p-title-10':700,'p-title-11':720
+      }.get(id,-1);
+    }
+    function listedPrice(id){
+      let d=get(/databases/$(database)/documents/nightItems/$(id)).data;
+      return d.active ? d.price : -1;
+    }
+    function correctPrice(id,delta){
+      return id.matches('^[a-zA-Z0-9-]{1,40}$') && delta<=0 &&
+        -delta==(id.matches('^p-.*') ? stockPrice(id) : listedPrice(id));
+    }
+    function approvedPost(id,uid){
+      let d=get(/databases/$(database)/documents/guides/$(id)).data;
+      return d.authorUid==uid && d.status=='published' && d.reviewStatus=='approved';
+    }
+    function achievement(uid,e){
+      return e.kind in ['welcome','post','comment'] && e.delta>0 &&
+        e.delta==get(/databases/$(database)/documents/nightSettings/awards).data[e.kind] &&
+        ((e.kind=='welcome' && e.source=='') ||
+          (e.source.matches('^[a-zA-Z0-9_-]{1,128}$') &&
+            (e.kind=='post' && approvedPost(e.source,uid) ||
+             e.kind=='comment' && get(/databases/$(database)/documents/comments/$(e.source)).data.uid==uid)));
+    }
+    match /nightWallets/{uid}{
+      function owner(){return cabinStaff() && request.auth.uid==uid;}
+      function validEntry(key,prior,seq){
+        let d=request.resource.data;
+        let path=/databases/$(database)/documents/nightWallets/$(uid)/entries/$(key);
+        let e=getAfter(path).data;
+        return !exists(path) && e.keys().hasOnly(['kind','source','delta','balance','seq','at']) &&
+          e.at==request.time && e.seq==seq+1 && e.seq is int && e.source is string &&
+          e.delta is int && e.balance is int && e.balance==prior+e.delta && e.balance==d.balance &&
+          (e.kind=='buy' && key=='buy-'+e.source && correctPrice(e.source,e.delta) ||
+           key==e.kind && (achievement(uid,e) ||
+             e.kind=='opening' && cabinAdmin() && e.source=='' && e.delta>0 && e.balance==99999));
+      }
+      function advance(prior,seq){
+        let d=request.resource.data;
+        return d.keys().hasOnly(['last','seq','balance','at']) && d.at==request.time &&
+          d.last.matches('^[a-zA-Z0-9-]{1,48}$') && d.seq is int && d.seq==seq+1 &&
+          d.balance is int && d.balance>=0 && d.balance<=9007199254740991 && validEntry(d.last,prior,seq);
+      }
+      allow get: if owner();
+      allow create: if owner() && advance(0,0);
+      allow update: if owner() && advance(resource.data.balance,resource.data.seq);
+      match /entries/{key}{
+        function paired(){
+          let w=getAfter(/databases/$(database)/documents/nightWallets/$(uid)).data;
+          return w.last==key && w.at==request.time && w.seq==request.resource.data.seq;
+        }
+        allow read: if owner();
+        allow create: if owner() && paired();
+      }
+    }
+    match /nightLooks/{uid}{
+      function wearable(slot,id){
+        let key='buy-'+id;
+        return id=='p-'+slot+'-0' || ((id.matches('^p-'+slot+'-([1-9]|10|11)$') || customStyle(id,slot))
+          && exists(/databases/$(database)/documents/nightWallets/$(uid)/entries/$(key)));
+      }
+      function validLook(){
+        let d=request.resource.data;
+        return d.keys().hasOnly(['avatar','banner','title','bio','at']) && d.at==request.time &&
+          d.bio is string && d.bio.size()<=160 &&
+          wearable('avatar',d.avatar) && wearable('banner',d.banner) && wearable('title',d.title);
+      }
+      allow get: if cabinStaff();
+      allow create,update: if cabinStaff() && request.auth.uid==uid && validLook();
+    }
