@@ -1,12 +1,14 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
 import {cabinRole} from '../../cabin/access.mjs';
+import {isGamePilot} from '../../pwa-test/games/access.mjs';
 
-export function directoryGroups({staff,admin,tester,cabin}) {
+export function directoryGroups({staff,admin,tester,cabin,games}) {
   const sidebar=[], management=[];
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
   if(cabin) sidebar.push(['個人小屋','/cabin/']);
+  if(games) sidebar.push(['遊戲大廳','/pwa-test/games/']);
   if(staff) {
     sidebar.push(['點數排行榜','/rankings/']);
     management.push(['例會作業',[
@@ -79,7 +81,8 @@ export async function updateClubNavigation(user,staff){
   const current=++version, signedIn=user&&!user.isAnonymous;
   const tester=Boolean(signedIn&&(MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid)));
   const cabin=cabinRole(user,staff);
-  groups=directoryGroups({staff:signedIn&&staff,tester,cabin});
+  const games=isGamePilot(user,staff);
+  groups=directoryGroups({staff:signedIn&&staff,tester,cabin,games});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();
   const policy=window.BGCMemberLabPolicy;
@@ -87,7 +90,7 @@ export async function updateClubNavigation(user,staff){
   try {
     const token=await user.getIdTokenResult();
     if(current!==version||firebase.auth().currentUser?.uid!==user.uid)return;
-    groups=directoryGroups({staff,tester,cabin,admin:policy.isAllowed(user,token)});render();
+    groups=directoryGroups({staff,tester,cabin,games,admin:policy.isAllowed(user,token)});render();
   }catch{ /* Keep the confirmed staff entries. */ }
 }
 document.addEventListener('hy-push-state-load',render);

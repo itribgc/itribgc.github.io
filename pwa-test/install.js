@@ -14,6 +14,7 @@ let uid = null;
 let dialog;
 let installed = false;
 let invited = false;
+let stopGameLink = () => {};
 const vapidKey='BKdHnYpfj0kk2mPYbl3km9zodYj375HXFh1_BtbeI3kpHURQzvszqyvbECBMSrd6FL_c1wnZ02nfUrDW1Vc4bYw';
 
 async function setupScheduled(user, check) {
@@ -186,6 +187,10 @@ function setupDeviceTest() {
   };
 }
 function lock() {
+  stopGameLink();
+  stopGameLink = () => {};
+  const games = document.getElementById('game-launch');
+  if (games) games.hidden = true;
   const notices=document.getElementById('scheduled-notices');
   if(notices)notices.hidden=true;
   const panel = document.getElementById('notification-test');
@@ -224,6 +229,15 @@ async function start() {
       if (previous !== uid) invited = false;
       if (status) status.textContent = '已登入，可從下方進入社團首頁。';
       if (pilot) { installMetadata(); if(user.uid===window.BGCMemberLabPolicy.ADMIN_UID)setupDeviceTest(); if(staffPilot)setupScheduled(user,check); }
+      const games = document.getElementById('game-launch');
+      if (pilot && staffPilot && games) {
+        import('./games/access.mjs').then(({watchGameAccess}) => {
+          if (check !== generation || auth.currentUser?.uid !== user.uid) return;
+          stopGameLink = watchGameAccess(auth, firebase.firestore(), window.BGCMemberLabPolicy.ADMIN_UID, state => {
+            if (check === generation && auth.currentUser?.uid === user.uid) games.hidden = state !== 'ready';
+          });
+        }).catch(() => { if (check === generation) games.hidden = true; });
+      }
       render();
     } catch { if (status && check === generation) status.textContent = '無法確認登入狀態，請重新整理。'; }
   });

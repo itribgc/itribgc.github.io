@@ -1,4 +1,4 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=3';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=4';
 import {setCabinAccess} from '../cabin/entry.mjs?v=2';
 import {watchStaff} from '../officer-center/role.mjs';
 

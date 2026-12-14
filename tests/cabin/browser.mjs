@@ -44,7 +44,7 @@ const server=createServer(async(req,res)=>{
           window.ready=true;
         </script></html>`);
     }
-    if(!/^\/(cabin|admin\/member-space-next|assets\/css|assets\/js|official-chat|officer-center|meetings)\/[a-z0-9/-]+\.(css|mjs|png)$/.test(path))throw Error();
+    if(path!=='/pwa-test/games/access.mjs'&&!/^\/(cabin|admin\/member-space-next|assets\/css|assets\/js|official-chat|officer-center|meetings)\/[a-z0-9/-]+\.(css|mjs|png)$/.test(path))throw Error();
     res.setHeader('Content-Type',path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':'text/javascript');
     res.end(await readFile(new URL('.'+path,root)));
   }catch{res.writeHead(404);res.end();}
@@ -104,7 +104,8 @@ try{
     await page.setViewportSize({width:[390,980,320][i],height:850});
     await page.goto(origin+'/cabin/'+query+'#shop');
     await wait('守夜幣已入帳');
-    assert.deepEqual(await page.locator('.club-sidebar-links a').allTextContents(),['個人小屋']);
+    assert.deepEqual(await page.locator('.club-sidebar-links a').allTextContents(),['個人小屋','遊戲大廳']);
+    assert.equal(await page.locator('.club-sidebar-links a').last().getAttribute('href'),'/pwa-test/games/');
     assert.equal(await page.locator('.club-weekly a').count(),3);
     assert.equal(await page.locator('a[href="/cabin/admin/"],a[href="/club-admin/"]').count(),0);
     assert.match(await page.innerText('.nw-coins'),/2,400/);

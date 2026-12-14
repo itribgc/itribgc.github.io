@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a1e">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="same-origin">
+  <title>遊戲大廳 · 守夜人桌遊社</title>
+  <link rel="icon" href="../icon-192.png">
+  <link rel="stylesheet" href="./hall.css">
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script type="module" src="./hall.mjs"></script>
+</head>
+<body>
+  <header>
+    <a id="back" href="/"><span aria-hidden="true">‹</span> 社團首頁</a>
+    <span class="series">遊戲大廳</span>
+    <button type="button" id="guide" aria-haspopup="dialog" hidden>試玩說明</button>
+  </header>
+  <main>
+    <canvas id="play" tabindex="0" aria-label="守夜人桌遊社，夜間桌遊室" inert></canvas>
+    <section id="veil" aria-labelledby="headline">
+      <div class="content">
+        <svg class="sigil" viewBox="0 0 108 108" aria-hidden="true" fill="none" stroke="currentColor">
+          <path stroke-width="1.6" d="M54 4 97 29V79L54 104 11 79V29Z"/>
+          <path opacity=".55" d="M54 12 90 33V75L54 96 18 75V33Z"/>
+          <path d="M54 23 62 46 83 54 62 62 54 85 46 62 25 54 46 46Z" stroke-width="2.4"/>
+          <path fill="currentColor" d="m54 44 5 10-5 10-5-10Z"/>
+          <g fill="currentColor"><circle cx="33" cy="35" r="1.6"/><circle cx="75" cy="35" r="1.6"/><circle cx="33" cy="73" r="1.6"/><circle cx="75" cy="73" r="1.6"/></g>
+        </svg>
+        <p class="eyebrow">NIGHT TABLE</p>
+        <h1 id="headline">守夜人桌遊社</h1>
+        <progress value="0" max="100" aria-label="載入進度" hidden></progress>
+        <p role="status" id="status">正在確認試玩資格…</p>
+        <small id="note"></small>
+        <a class="action" id="login" href="/login/?noticeTarget=%2Fpwa-test%2Fgames%2F" hidden>社員登入</a>
+        <a class="action" id="password" href="/change-password/?noticeTarget=%2Fpwa-test%2Fgames%2F" hidden>修改初始密碼</a>
+        <button class="action" id="retry" type="button" hidden>重新載入</button>
+        <noscript>請開啟 JavaScript，再重新整理此頁。</noscript>
+      </div>
+    </section>
+    <dialog aria-labelledby="how">
+      <h2 id="how">今晚，開哪一桌？</h2>
+      <p>點選一款遊戲，選難度與人數，再按「開始遊戲」。也能先看示範，不會蓋掉進度。</p>
+      <dl>
+        <dt>雨夜十三館 · 1–4 人</dt><dd>在燈油耗盡前探索房間，拼出返程的線索。</dd>
+        <dt>雲海造城局 · 1–4 人</dt><dd>讓相鄰的工坊連鎖生產，在八季內打造高分城市。</dd>
+        <dt>深淵快遞 · 1–2 人</dt><dd>挑選航道，改造牌組，護送飛船穿越八座港口。</dd>
+      </dl>
+      <p>多人模式在同一台裝置上輪流操作。每款保留一局，進度只存在此裝置的目前瀏覽器或 App，依帳號區分。清除網站資料會一併清除進度。</p>
+      <form method="dialog"><button class="action">回到遊戲</button></form>
+    </dialog>
+  </main>
+</body>
+</html>
