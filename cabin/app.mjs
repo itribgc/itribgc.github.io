@@ -1,5 +1,5 @@
 import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs';
-import {cabinStore} from './store.mjs';
+import {cabinStore} from './store.mjs?v=2';
 
 const tabs={closet:'我的收藏',shop:'造型商店',ledger:'守夜幣紀錄'};
 const when=date=>date?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})||'';
@@ -8,10 +8,11 @@ const errorText=e=>e.code==='permission-denied'?'權限不足，請確認帳號�
 function selectButtons(kind,options,current){
   return Object.entries(options).map(([value,label])=>`<button type="button" data-${kind}="${value}" aria-pressed="${current===value}">${label}</button>`).join('');
 }
-export function mount(root,user){
+export function mount(root,user,role){
   const area=root.querySelector('[data-room]'),message=root.querySelector('[role=status]');
   const db=firebase.firestore(),store=cabinStore(db,user.uid),images=artLoader(db);
-  const adminPage=root.dataset.cabin==='admin',admin=user.uid===window.BGCMemberLabPolicy.ADMIN_UID;
+  const manager=role==='staff';
+  const adminPage=manager&&root.dataset.cabin==='admin',admin=manager&&user.uid===window.BGCMemberLabPolicy.ADMIN_UID;
   const target=(!adminPage&&new URLSearchParams(location.search).get('uid'))||user.uid;
   const mine=target===user.uid;
   const abort=new AbortController(),{signal}=abort;
@@ -68,7 +69,7 @@ export function mount(root,user){
     if(!mine)return profile()+'<a href="/cabin/">返回我的小屋</a>';
     const unowned=Object.keys(slots).some(s=>!own(draft[s]));
     const changed=['bio',...Object.keys(slots)].some(k=>state.look[k]!==draft[k]);
-    return `<div class="nw-top"><a href="/cabin/admin/">造型管理</a><strong class="nw-coins">◈ 守夜幣　${money(state.balance)}</strong></div>
+    return `<div class="nw-top">${manager?'<a href="/cabin/admin/">造型管理</a>':'<span>我的錢包</span>'}<strong class="nw-coins">◈ 守夜幣　${money(state.balance)}</strong></div>
       ${profile()}
       <div class="nw-line nw-tabs">${selectButtons('tab',tabs,tab)}</div>
       ${tab==='ledger'?ledger():`<div class="nw-card nw-edit">

@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=2';
-import {setCabinAccess} from '../cabin/entry.mjs';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=3';
+import {setCabinAccess} from '../cabin/entry.mjs?v=2';
 import {watchStaff} from '../officer-center/role.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -64,7 +64,7 @@ auth.onAuthStateChanged(user => {
       clearCounts();
       document.documentElement.dataset.serviceRole = allowed ? 'staff' : 'member';
       updateClubNavigation(user,allowed);
-      setCabinAccess(allowed?user:null);
+      setCabinAccess(user,allowed);
       if (allowed) stopCounts = watchCounts(firebase.firestore(), user.uid);
     }
   });

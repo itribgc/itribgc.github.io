@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {base,call,commit,id,port,seedMember,str} from '../chat/emulator.mjs';
 import {CATALOG} from '../../admin/member-space-next/catalog.mjs';
+import {seatTesters} from '../../meetings/config.mjs';
 import {readFileSync} from 'node:fs';
 assert.equal(port,8265);
 const admin='oZ47YsZDQSdXPgu5igBFk7L3Rrf2', a=id(),b=id(),regular=id();
@@ -81,3 +82,57 @@ await seed('/clubAccess/'+a,{enabled:bool(false)});
 for(const p of [path,art,purse(a),'/nightLooks/'+b,policy])await check(call(a,p),403);
 await check(commit(a,[product(1)]),403);
 console.log('PASS roles, restricted art, policy, receipts, concurrency, ownership, valid rewards, no transfers and disabled accounts');
+
+// These fixtures only exist in the local demo project. Clean up fixed receipt
+// IDs after each test so it can be rerun on the same emulator.
+const pilots=Object.keys(seatTesters);
+assert.equal(pilots.length,3);
+for(const [i,uid] of pilots.entries()){
+  const book=purse(uid),profile='/nightLooks/'+uid,access='/clubAccess/'+uid,role='/clubRoles/'+uid;
+  const other=pilots[(i+1)%pilots.length];
+  const custom='title-'+id(),customPath='/nightItems/'+custom;
+  const asPilot=(price,enabled=true)=>write(customPath,{by:str(uid),price:num(price),name:str('測試'),slot:str('title'),active:bool(enabled)});
+  const hidden=fields=>seed(access,{enabled:bool(fields)});
+  const initial=trade(uid,1,1600,'welcome','',1600);
+  const receipt=trade(uid,2,712,'buy',item,-888);
+  await seedMember(uid,'測試社員 '+(i+1));
+  await seed(role,{active:bool(false)});
+  await hidden(true);
+  try{
+    for(const p of [policy,path,art,'/nightLooks/'+a])await check(call(uid,p));
+    // Authorised first visit, no wallet or saved look until the first write.
+    for(const p of [book,profile])await check(call(uid,p),404);
+    for(const p of ['/nightItems','/nightLooks',purse(other),purse(other)+'/entries','/clubAccess','/clubRoles','/pilotOfficialChats','/pilotBroadcastSchedules'])
+      await check(call(uid,p),403);
+    await check(commit(uid,[program(uid)]),403);
+    await check(commit(uid,[asPilot(0)]),403);
+    await check(commit(uid,[{...product(1),update:{name:base+path,fields:{...product(1).update.fields,by:str(uid)}}}]),403);
+    await check(commit(uid,trade(uid,1,99999,'opening','',99999)),403);
+    await check(commit(uid,trade(other,1,1600,'welcome','',1600)),403);
+    await check(commit(uid,[look(other)]),403);
+    await check(commit(uid,[look(uid,item)]),403);
+    await check(commit(uid,initial));
+    await check(commit(uid,initial),403);
+    await check(commit(uid,trade(uid,2,1599,'buy',item,-1)),403);
+    assert.deepEqual((await Promise.all([commit(uid,receipt),commit(uid,receipt)])).map(r=>r.status).sort(),[200,403]);
+    await check(commit(uid,[look(uid,item)]));
+    await check(call(uid,book+'/entries'));
+    const balance=async()=>Number((await (await call(uid,book)).json()).fields.balance.integerValue);
+    assert.equal(await balance(),712);
+    await check(commit(uid,trade(uid,3,-538,'buy','p-avatar-1',-1250)),403);
+    await hidden(false);
+    for(const p of [book,profile,path,policy,art])await check(call(uid,p),403);
+    await check(commit(uid,[look(uid)]),403);
+    await hidden(true);
+    assert.equal(await balance(),712);
+    await seed(role,{active:bool(true)});
+    await check(commit(uid,[asPilot(100)]),403);
+    await check(commit(uid,[program(uid)]),403);
+    await check(call(uid,'/nightItems'),403);
+    await check(call(uid,book));
+  }finally{
+    await seed(role,{active:bool(false)});
+    for(const p of [book+'/entries/buy-'+item,book+'/entries/welcome',book,profile])await check(call('owner',p,'DELETE'));
+  }
+}
+console.log('PASS all 3 member pilots, private wallets, denied admin access, concurrent checkout, suspension, reactivation and role overlap');

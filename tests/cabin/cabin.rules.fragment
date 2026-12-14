@@ -1,12 +1,16 @@
-    // Private pilot. Staff operate the shop, but only the site administrator sets issuance.
-    function cabinStaff(){
-      return attStaff() && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    // Member pilot only. Keep in sync with seatTesters, independent of meetingsPublic().
+    function cabinTester(){
+      return request.auth.uid in ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'];
     }
+    function cabinMember(){
+      return siteAccess() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && (cabinTester() || attStaff()) && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function cabinStaff(){return cabinMember() && !cabinTester();}
     function cabinAdmin(){return request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';}
     function coinAmount(n){return n is int && n>=0 && n<=99999;}
     match /nightSettings/awards {
-      allow get: if cabinStaff();
+      allow get: if cabinMember();
       allow create,update: if cabinStaff() && cabinAdmin() &&
         request.resource.data.keys().hasOnly(['welcome','post','comment','by','at']) &&
         coinAmount(request.resource.data.welcome) && coinAmount(request.resource.data.post) &&
@@ -23,13 +27,15 @@
           d.name is string && d.name.size()<=32 && d.name.matches('.*[^[:space:]].*') &&
           coinAmount(d.price) && d.active is bool && d.at==request.time && d.by==request.auth.uid;
       }
-      allow read: if cabinStaff();
+      // A retired item may still be worn. Only staff can list the full catalog.
+      allow get: if cabinMember();
+      allow list: if cabinMember() && (!cabinTester() || resource.data.active==true);
       allow create: if cabinStaff() && validProduct() &&
         (request.resource.data.slot=='title' || existsAfter(/databases/$(database)/documents/nightItems/$(item)/art/main));
       allow update: if cabinStaff() && validProduct() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','active','by','at']);
       match /art/main {
-        allow get: if cabinStaff();
+        allow get: if cabinMember();
         allow create: if cabinStaff() && !exists(/databases/$(database)/documents/nightItems/$(item)) &&
           getAfter(/databases/$(database)/documents/nightItems/$(item)).data.slot in ['avatar','banner'] &&
           request.resource.data.keys().hasOnly(['jpeg']) && request.resource.data.jpeg is string &&
@@ -68,7 +74,7 @@
              e.kind=='comment' && get(/databases/$(database)/documents/comments/$(e.source)).data.uid==uid)));
     }
     match /nightWallets/{uid}{
-      function owner(){return cabinStaff() && request.auth.uid==uid;}
+      function owner(){return cabinMember() && request.auth.uid==uid;}
       function validEntry(key,prior,seq){
         let d=request.resource.data;
         let path=/databases/$(database)/documents/nightWallets/$(uid)/entries/$(key);
@@ -110,6 +116,6 @@
           d.bio is string && d.bio.size()<=160 &&
           wearable('avatar',d.avatar) && wearable('banner',d.banner) && wearable('title',d.title);
       }
-      allow get: if cabinStaff();
-      allow create,update: if cabinStaff() && request.auth.uid==uid && validLook();
+      allow get: if cabinMember();
+      allow create,update: if cabinMember() && request.auth.uid==uid && validLook();
     }

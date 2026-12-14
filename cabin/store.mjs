@@ -66,16 +66,25 @@ export function cabinStore(db,uid){
   }
   async function load(target,adminPage){
     const privateView=target===uid&&!adminPage;
+    // The store lists active products only. A retired purchase can still be
+    // worn, and a visitor only needs the three items in the saved look.
+    const listing=adminPage?products:privateView?products.where('active','==',true):null;
     const [custom,profile,identity,program,book,receipts]=await Promise.all([
-      products.get(server),looks.doc(target).get(server),db.collection('users').doc(target).get(server),
+      listing?.get(server),looks.doc(target).get(server),db.collection('users').doc(target).get(server),
       adminPage||privateView?settings.get(server):null,privateView?wallet.get(server):null,privateView?entries.orderBy('seq','desc').get(server):null
     ]);
     current();
     if(!privateView&&!adminPage&&!profile.exists)throw Error('這位社員還沒有公開小屋。');
-    const items=[...stock,...custom.docs.map(d=>({...d.data(),id:d.id}))];
+    const items=[...stock,...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
     const history=receipts?.docs.map(d=>d.data())||[];
     const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
-    return {items,name:identity.data()?.displayName||'守夜人',look:profile.data()||{...defaults},owned,history,
+    const look=profile.data()||{...defaults};
+    const needed=new Set([...owned,...Object.keys(slots).map(slot=>look[slot])]);
+    for(const item of items)needed.delete(item.id);
+    const extra=await Promise.all([...needed].map(id=>products.doc(id).get(server)));
+    current();
+    for(const doc of extra)if(doc.exists)items.push({...doc.data(),id:doc.id});
+    return {items,name:identity.data()?.displayName||'守夜人',look,owned,history,
       balance:book?.data()?.balance||0,policy:program?.data()||{}};
   }
   return {load,syncAwards,record,

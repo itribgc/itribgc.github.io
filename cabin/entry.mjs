@@ -1,4 +1,5 @@
-let viewer, closeRoom, watchers, generation=0;
+import {cabinRole} from './access.mjs';
+let viewer, role, closeRoom, watchers, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
 function updateRoom(){
   const root=room(), version=++generation;
@@ -6,22 +7,27 @@ function updateRoom(){
   if(!root)return;
   const message=root.querySelector('[role="status"]');
   root.querySelector('[data-room]').replaceChildren();
+  if(root.dataset.cabin==='admin'&&role!=='staff'){
+    message.textContent='造型管理僅限有管理權限的幹部與管理員使用。';
+    return;
+  }
   if(!viewer){
-    message.textContent='個人小屋目前僅開放現任幹部與管理員，請確認登入帳號。';
+    message.textContent='個人小屋目前僅開放指定測試帳號、現任幹部與管理員。';
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs').then(module=>{
-    if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer);
+  import('./app.mjs?v=2').then(module=>{
+    if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }
-export function setCabinAccess(user){
-  viewer=user;
+export function setCabinAccess(user,staff=false){
+  role=cabinRole(user,staff);
+  viewer=role?user:null;
   watchers?.clear();
   watchers=null;
   document.querySelectorAll('night-author').forEach(node=>{
     node.replaceChildren();
-    if(user)node.connect?.();
+    if(viewer)node.connect?.();
   });
   updateRoom();
 }

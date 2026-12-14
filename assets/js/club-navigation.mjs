@@ -1,18 +1,20 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
+import {cabinRole} from '../../cabin/access.mjs';
 
-export function directoryGroups({staff,admin,tester}) {
+export function directoryGroups({staff,admin,tester,cabin}) {
   const sidebar=[], management=[];
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
-  if(staff) sidebar.push(['個人小屋','/cabin/'],['點數排行榜','/rankings/']);
+  if(cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) {
+    sidebar.push(['點數排行榜','/rankings/']);
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
       ['出席管理系統','/attendance/'],['歷屆例會','/meetings/history/']
     ]]);
     management.push(['社員行政',[['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
-    management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
+    if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
   if(admin) management.push(['網站管理',[
     ['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/'],['裝置通知測試','/pwa-test/#notification-test']
@@ -76,7 +78,8 @@ function render(){
 export async function updateClubNavigation(user,staff){
   const current=++version, signedIn=user&&!user.isAnonymous;
   const tester=Boolean(signedIn&&(MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid)));
-  groups=directoryGroups({staff:signedIn&&staff,tester});
+  const cabin=cabinRole(user,staff);
+  groups=directoryGroups({staff:signedIn&&staff,tester,cabin});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();
   const policy=window.BGCMemberLabPolicy;
@@ -84,7 +87,7 @@ export async function updateClubNavigation(user,staff){
   try {
     const token=await user.getIdTokenResult();
     if(current!==version||firebase.auth().currentUser?.uid!==user.uid)return;
-    groups=directoryGroups({staff,tester,admin:policy.isAllowed(user,token)});render();
+    groups=directoryGroups({staff,tester,cabin,admin:policy.isAllowed(user,token)});render();
   }catch{ /* Keep the confirmed staff entries. */ }
 }
 document.addEventListener('hy-push-state-load',render);
