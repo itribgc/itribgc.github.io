@@ -1,4 +1,5 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../meetings/config.mjs';
+import {sources,planNames,choiceLabel,range} from './survey.mjs';
 
 // Taiwan does not observe DST. Use a fixed sortable format in both the UI and Excel.
 export function time(value){
@@ -11,10 +12,18 @@ export function time(value){
 // also recovers the original registration time of previously edited forms.
 export function participant(doc){
   const f=doc.fields;
-  const row={uid:doc.name.split('/').pop(),created:doc.createTime,modified:doc.updateTime};
-  for(const key of ['choice','game','notes'])row[key]=f[key]?.stringValue||'';
-  for(const key of ['minimum','maximum','minutes'])row[key]=Number(f[key]?.integerValue||0);
-  return row;
+  const numbers=fields=>Object.fromEntries(['minimum','maximum','minutes','minutesMax'].map(key=>[key,Number(fields[key]?.integerValue||0)]));
+  const plans=(f.plans?.arrayValue?.values||[]).map(item=>{
+    const fields=item.mapValue.fields;
+    const plan=numbers(fields);
+    for(const key of Object.keys(sources))plan[key]=fields[key]?.stringValue||'';
+    return plan;
+  });
+  // Old registrations did not distinguish ownership. Never attribute a loan
+  // to the club or a member when displaying or exporting an old response.
+  if(!f.plans&&f.game?.stringValue)plans.push({...numbers(f),legacyGame:f.game.stringValue});
+  return {uid:doc.name.split('/').pop(),created:doc.createTime,modified:doc.updateTime,
+    choice:f.choice?.stringValue||'',notes:f.notes?.stringValue||'',guest:f.guest?.booleanValue===true,plans};
 }
 
 export async function registrations(project,user,sid,staff){
@@ -72,8 +81,14 @@ export function csv(round,data,kind){
     columns.push('依目前啟用名單比對');
     rows=missing.map(m=>[m.name,m.eligible?'本場範圍':'尚未開放']);
   }else if(kind==='報名結果'){
-    columns.push('報名時間（臺灣時間）','最後修改時間（臺灣時間）','參與意願','遊戲名稱','最少人數','最多人數','遊玩分鐘','備註','目前帳號範圍');
-    rows=registered.map(p=>[p.name,time(p.created),time(p.modified),p.choice,p.game,p.minimum||'',p.maximum||'',p.minutes||'',p.notes,p.access]);
+    columns.push('報名時間（臺灣時間）','最後修改時間（臺灣時間）','開桌意願','希望帶一位朋友',
+      ...planNames.flatMap(title=>[...Object.values(sources),'最少人數','最多人數','遊玩分鐘'].map(label=>title+'－'+label)),
+      '舊報名桌遊（來源未註明）','意見回饋','目前帳號範圍');
+    rows=registered.map(p=>[p.name,time(p.created),time(p.modified),choiceLabel(p.choice),p.guest?'是':'',
+      ...planNames.flatMap((_,i)=>{
+        const plan=p.plans[i]||{};
+        return [...Object.keys(sources).map(key=>plan[key]),plan.minimum||'',plan.maximum||'',range(plan.minutes,plan.minutesMax)];
+      }),p.plans[0]?.legacyGame,p.notes,p.access]);
   }else if(kind==='簽到名單'){
     columns.push('簽到狀態','簽到時間（臺灣時間）','登記人','補簽原因','結算時間（臺灣時間）','實發點數');
     rows=registered.map(p=>[p.name,p.method,time(p.arrival?.at),p.actor,p.method==='幹部補簽'?p.arrival.reason:'',

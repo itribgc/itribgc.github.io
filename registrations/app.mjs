@@ -1,4 +1,6 @@
-import {time,registrations,directory,report,download} from './reports.mjs';
+import {time,registrations,directory,report,download} from './reports.mjs?v=survey1';
+import {choiceLabel,choices,sources} from './survey.mjs';
+import {showResponse,surveyForm} from './survey-form.mjs';
 import {watchAttendance} from '../attendance/access.mjs';
 const root=document.querySelector('#club-rounds'),view=root.dataset.view;
 const el=key=>root.querySelector('[data-'+key+']'),db=firebase.firestore();
@@ -75,11 +77,12 @@ firebase.auth().onAuthStateChanged(user=>{
           field.setAttribute('aria-label',label);return field;
         }
         const filter=select('篩選簽到狀況',['全部狀態','未簽到','已簽到','幹部補簽']);
-        const choice=select('篩選開桌意願',['全部意願','主動開桌','需要時可協助','不開桌']);
-        const search=searchBox('搜尋報名社員姓名'),ul=document.createElement('ul');
+        const choice=select('篩選開桌意願',['全部意願',...Object.values(choices)]);
+        const search=searchBox('搜尋姓名或桌遊'),ul=document.createElement('ul');
         controls.append(search,choice,filter);
+        const totals=text('div','');totals.className='survey-totals';
         const exports=text('div','');exports.className='round-controls';
-        roster.append(counts,controls,exports,ul);
+        roster.append(counts,totals,controls,exports,ul);
         const unregistered=panel('未報名社員');
         const missingCount=text('p',''),missingList=document.createElement('ul');
         const scope=select('未報名範圍',['本場範圍','尚未開放','全部有效社員']);
@@ -106,6 +109,10 @@ firebase.auth().onAuthStateChanged(user=>{
           const {registered,missing}=report(members,people,signed);
           const checked=registered.filter(m=>m.arrival).length,pending=missing.filter(m=>m.eligible).length;
           counts.textContent='已報名 '+registered.length+' 人 · 已簽到 '+checked+' 人 · 未簽到 '+(registered.length-checked)+' 人';
+          totals.replaceChildren(...Object.entries(choices).map(([value,title])=>
+            text('span',title+' '+registered.filter(m=>m.choice===value).length+' 人')));
+          const guests=registered.filter(m=>m.guest).length;
+          if(guests)totals.append(text('span','希望帶朋友 '+guests+' 人（待確認）'));
           missingCount.textContent='本場範圍未報名 '+pending+' 人 · 尚未開放 '+(missing.length-pending)+' 人';
           missingList.replaceChildren();
           for(const m of byScope(missing)){
@@ -113,14 +120,17 @@ firebase.auth().onAuthStateChanged(user=>{
           }
           if(!missingList.children.length)missingList.append(text('li','沒有符合條件的未報名社員。'));
           ul.replaceChildren();
+          const term=search.value.trim().toLowerCase();
           for(const m of registered){
             const state=m.arrival?'已簽到':'未簽到';
-            if(!m.name.includes(search.value.trim())||!['全部狀態',state,m.method].includes(filter.value)||
-              !['全部意願',m.choice].includes(choice.value))continue;
+            const matched=m.name.toLowerCase().includes(term)||m.plans.some(plan=>
+              [...Object.keys(sources),'legacyGame'].some(k=>plan[k]?.toLowerCase().includes(term)));
+            if(!matched||!['全部狀態',state,m.method].includes(filter.value)||
+              !['全部意願',choiceLabel(m.choice)].includes(choice.value))continue;
             const li=text('li','');li.className='attendance-person';
             const body=text('div','');body.className='round-record';
             body.append(text('strong',m.name+' · '+(m.arrival?'已簽到（'+m.method+'）':state)+(m.access==='本場範圍'?'':' · '+m.access)));
-            body.append(text('span',m.choice+(m.game?' · '+m.game+'（'+m.minimum+'–'+m.maximum+' 人，'+m.minutes+' 分）':'')+(m.notes?' · '+m.notes:'')));
+            showResponse(body,m);
             body.append(text('small','報名時間 '+time(m.created)),text('small','最後修改時間 '+time(m.modified)));
             if(m.arrival)body.append(text('small','簽到時間 '+time(m.arrival.at)+(m.method==='幹部補簽'?' · '+m.actor+' · '+m.arrival.reason:'')));
             li.append(body);
@@ -187,9 +197,11 @@ firebase.auth().onAuthStateChanged(user=>{
         }
         return;
       }
-      const personal=panel('我的報名與簽到'),p=entries[0];
-      personal.append(text('p',p?'已報名 · '+p.choice:'尚未報名'));
+      const p=entries[0];
+      const personal=p||a.exists||view==='checkin'?panel('我的報名與簽到'):info;
+      personal.append(text('p',p?'已報名':'尚未報名'));
       if(p){
+        if(view!=='checkin')showResponse(personal,p);
         personal.append(text('div','報名時間 '+time(p.created)),text('div','最後修改時間 '+time(p.modified)+'（臺灣時間）'));
         if(r.state==='closed'&&r.seatingId){
           const link=text('a','前往本場例會選位');link.href='/meetings/?id='+encodeURIComponent(r.seatingId);personal.append(link);
@@ -201,15 +213,28 @@ firebase.auth().onAuthStateChanged(user=>{
           await db.runTransaction(async tx=>{const receipt=arrivals.doc(user.uid);if(!(await tx.get(receipt)).exists)tx.set(receipt,{at:stamp(),actor:user.uid,reason:'本人簽到'});});
           await show();say('簽到成功，出席與點數會在封存後結算。');}));}
       if(r.state!=='open'||Date.now()>=r.deadline.toMillis()||view==='checkin')return;
-      const form=document.createElement('form');form.innerHTML='<label>參與意願<select name="choice"><option>不開桌</option><option>主動開桌</option><option>需要時可協助</option></select></label><fieldset data-game><legend>開桌資訊</legend><label>遊戲名稱<input name="game" maxlength="100"></label><label>遊玩分鐘<input name="minutes" type="number" min="1"></label><label>最少人數<input name="minimum" type="number" min="1"></label><label>最多人數<input name="maximum" type="number" min="1"></label></fieldset><label>備註<input name="notes" maxlength="500"></label><button>儲存報名</button>';
-      if(p)for(const [k,v] of Object.entries(p)){if(form.elements[k])form.elements[k].value=v;}
-      const toggle=()=>{form.querySelector('fieldset').hidden=form.querySelector('fieldset').disabled=form.elements.choice.value!=='主動開桌';};form.elements.choice.onchange=toggle;toggle();
-      form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{const d=Object.fromEntries(new FormData(form));const data={choice:d.choice,notes:d.notes.trim(),game:(d.game||'').trim(),at:stamp()};
-        for(const k of ['minutes','minimum','maximum'])data[k]=Number(d[k]||0);
-        if(data.choice==='主動開桌'&&(!data.game||data.minutes<1||data.minimum<1||data.maximum<data.minimum))throw Error('請填寫遊戲名稱、時間及有效人數範圍。');
-        await parts.doc(user.uid).set(data);await show();say('已儲存報名，已列入本場參與名單。');}catch(err){say(error(err));}finally{busy=false;}};
-      const registration=panel('填寫報名資料');registration.append(form);
-      if(p)registration.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();await show();}}));
+      const form=surveyForm(p,async data=>{
+        if(busy||!active())throw Error('場次正在更新，請稍後再試。');
+        if(Date.now()>=r.deadline.toMillis())throw Error('本場報名已截止，無法再修改。');
+        busy=true;
+        try{
+          try{await parts.doc(user.uid).set({...data,at:stamp()});}
+          catch(err){throw Error(error(err));}
+          if(!active())return;
+          const result=p?'已更新報名資料。':'報名成功，已列入本場參與名單。';
+          say(result);
+          try{await show();}
+          catch(err){say(result+' 目前無法重新讀取，請按「更新場次」。');return;}
+          if(alive()&&el('round').value===r.id)el('status').scrollIntoView({block:'nearest'});
+        }finally{busy=false;}
+      });
+      const registration=panel(p?'管理本場報名':'填寫報名資料');
+      if(p){
+        const details=document.createElement('details');
+        details.append(text('summary','修改報名與開桌意願'),form);
+        registration.append(details);
+        registration.append(button('取消本場報名',async()=>{if(confirm('確定取消本場報名？')){await parts.doc(user.uid).delete();if(active()){await show();say('已取消本場報名。');}}}));
+      }else registration.append(form);
     }
     el('publish').onsubmit=async e=>{
       e.preventDefault();if(busy||!admin)return;busy=true;

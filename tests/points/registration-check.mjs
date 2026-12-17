@@ -43,8 +43,28 @@ runWorker();assert.equal((await get(path)).state.stringValue,'open');
 assert.equal(push.some(d=>d.uid===pilot&&d.sid===sid),!publicTest);assert.ok(!push.some(d=>d.uid===normal));
 assert.ok(Date.parse((await get(job)).due.timestampValue)>now);
 await expect(call(normal,path),publicTest?200:403);
-const part=uid=>write(path+'/participants/'+uid,{choice:str('不開桌'),game:str(''),notes:str(''),minutes:num(0),minimum:num(0),maximum:num(0)},'at');
+const bool=booleanValue=>({booleanValue}),map=fields=>({mapValue:{fields}}),arr=(...values)=>({arrayValue:{values}});
+const part=(uid,fields={})=>write(path+'/participants/'+uid,{choice:str('不開桌'),plans:arr(),guest:bool(false),notes:str(''),...fields},'at');
+const plan=(fields={})=>map({own:str('山城,市集'),club:str(''),borrowed:str(''),minimum:num(2),maximum:num(5),minutes:num(45),minutesMax:num(60),...fields});
+const other=plan({own:str(''),club:str('花磚物語；風聲'),borrowed:str('阿瓦隆'),minimum:num(5),minutes:num(60)});
+const passive={choice:str('需要時可協助'),plans:arr(other)};
 await expect(commit(pilot,[part(absent)]),403);
+await expect(commit(normal,[part(normal)]),publicTest?200:403);
+if(publicTest)await expect(call(normal,path+'/participants/'+normal,'DELETE'),200);
+await expect(ownerPatch('/clubAccess/'+third,{enabled:bool(false)}),200);
+await expect(commit(third,[part(third,passive)]),403);
+await expect(ownerPatch('/clubAccess/'+third,{enabled:bool(true)}),200);
+for(const invalid of [
+  {choice:str('主動開桌')},{choice:passive.choice},{choice:str('路人')},{plans:arr(other)},
+  {guest:str('是')},{notes:str('字'.repeat(501))},{reward:num(10)},{...passive,plans:arr(other,other,other)},
+  {...passive,plans:arr(str('invalid'))},{...passive,plans:arr(plan({own:str(' ；　')}))},
+  {...passive,plans:arr(plan({own:str('')}))},{...passive,plans:arr(other,plan({own:str('長'.repeat(251))}))},
+  {...passive,plans:arr(plan({minimum:num(0)}))},{...passive,plans:arr(other,plan({minimum:num(6)}))},
+  {...passive,plans:arr(plan({maximum:num(41)}))},{...passive,plans:arr(plan({maximum:str('5')}))},
+  {...passive,plans:arr(plan({minutes:num(0)}))},{...passive,plans:arr(other,plan({minutesMax:num(44)}))},
+  {...passive,plans:arr(plan({minutesMax:num(1441)}))},{...passive,plans:arr(plan({extra:bool(true)}))},
+  {...passive,plans:arr(plan({club:num(1)}))},{...passive,plans:arr(map({own:str('無人數')}))}
+])await expect(commit(pilot,[part(pilot,invalid)]),403);
 for(const uid of [pilot,absent])await expect(commit(uid,[part(uid)]),200);
 const api=globalThis.fetch;
 async function readForms(uid,staff){
@@ -53,13 +73,30 @@ async function readForms(uid,staff){
  finally{globalThis.fetch=api;}
 }
 const original=(await readForms(pilot,false))[0];
-const edited=part(pilot);
-Object.assign(edited.update.fields,{choice:str('主動開桌'),minutes:num(45),minimum:num(2),maximum:num(5),game:str('山城,市集'),notes:str('=1+1')});
+assert.deepEqual(original.plans,[]);
+await expect(commit(pilot,[part(pilot,passive)]),200);
+assert.equal((await readForms(pilot,false))[0].plans[0].club,'花磚物語；風聲');
+const edited=part(pilot,{choice:str('主動開桌'),plans:arr(plan(),other),guest:bool(true),notes:str('=1+1')});
 await expect(commit(pilot,[edited]),200);
 const revised=(await readForms(pilot,false))[0];
+assert.equal(revised.guest,true);
+assert.equal(revised.plans[0].minutesMax,60);
+assert.equal(revised.plans[1].borrowed,'阿瓦隆');
+await expect(call(absent,path+'/participants/'+pilot),403);
+await expect(call(absent,path+'/participants/'+pilot,'DELETE'),403);
+await expect(commit(officer,[part(pilot)]),403);
 assert.equal(revised.created,original.created);
 assert.ok(Date.parse(revised.modified)>Date.parse(original.modified));
+await expect(ownerPatch(path+'/participants/'+third,{choice:str('主動開桌'),game:str('舊遊戲'),minimum:num(2),maximum:num(4),minutes:num(50),notes:str('舊備註'),at:ts(now)}),200);
+const legacy=(await readForms(third,false))[0];
+assert.equal(legacy.plans[0].legacyGame,'舊遊戲');
+assert.equal(legacy.notes,'舊備註');
+await expect(commit(third,[part(third,{...passive,plans:arr(plan(),other)})]),200);
+assert.equal((await readForms(third,false))[0].plans.length,2);
 await expect(commit(third,[part(third)]),200);
+assert.deepEqual((await readForms(third,false))[0].plans,[]);
+assert.equal((await readForms(third,false))[0].created,legacy.created);
+await expect(commit(third,[part(third,{...passive,plans:arr(plan({own:str(''),borrowed:str('借來的'),minimum:num(40),maximum:num(40)}))})]),200);
 await expect(call(third,path+'/participants/'+third,'DELETE'),200);
 assert.deepEqual(await readForms(third,false),[]);
 await assert.rejects(readForms(pilot,true));
@@ -87,7 +124,6 @@ runWorker();
 assert.equal((await get(seatPath)).location.stringValue,'編輯過的地點');
 assert.equal((await get(manual)).name.stringValue,'手動例會');
 await expect(commit(pilot,[part(pilot)]),403);await expect(commit(pilot,[checkin(pilot)]),200);await expect(commit(pilot,[checkin(pilot)]),403);
-const bool=booleanValue=>({booleanValue}),map=fields=>({mapValue:{fields}}),arr=(...values)=>({arrayValue:{values}});
 const table=key=>map({id:str(key),chairs:num(2),capacity:num(2),closed:bool(false),locked:arr(),holds:map({}),host:str(''),image:str('dummy')});
 const open={...draft,pilotSeats:bool(true),status:str('開放選位'),seatReaders:arr(str(pilot),str(absent),str(officer)),
  tables:arr(table('one'),table('two')),opens:num(now-5000),closes:num(now+3600000)};
@@ -152,6 +188,9 @@ const data=report(members,roster,signed),event={title:'例會',starts:round.star
 assert.deepEqual(data.missing.map(m=>m.uid),[third,normal]);
 const results=csv(event,data,'報名結果'),attendance=csv(event,data,'簽到名單');
 assert.ok(results.includes('山城,市集')&&results.includes("'=1+1")&&!results.includes(pilot));
+assert.ok(results.includes('花磚物語；風聲')&&results.includes('阿瓦隆')&&results.includes('45～60'));
+assert.ok(!attendance.includes('阿瓦隆')&&!attendance.includes('=1+1'));
+console.log('通過兩套劇本、被動開桌、來源與時間、舊報名、跨帳號隔離及不合法欄位拒絕。');
 for(const label of ['本人簽到','幹部補簽','未簽到','幹部核對','"7"'])assert.ok(attendance.includes(label));
 assert.equal(attendance.split('\r\n').length,4);
 assert.equal(csv(event,data,'未報名社員').split('\r\n').length,3);

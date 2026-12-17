@@ -28,16 +28,27 @@
         request.resource.data.closedBy==request.auth.uid && request.resource.data.closedAt==request.time &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reward','closedBy','closedAt']));
       match /participants/{uid} {
+        function gameList(value){
+          return value is string && value.size()<=250 &&
+            (value=='' || value.matches('(?s).*[^[:space:]　；;、,，|｜+＋/／].*'));
+        }
+        function validPlan(p){
+          return p is map && p.keys().hasOnly(['own','club','borrowed','minimum','maximum','minutes','minutesMax']) &&
+            gameList(p.own) && gameList(p.club) && gameList(p.borrowed) &&
+            (p.own!='' || p.club!='' || p.borrowed!='') &&
+            p.minimum is int && p.maximum is int && p.minimum>=1 && p.minimum<=p.maximum && p.maximum<=40 &&
+            p.minutes is int && p.minutesMax is int && p.minutes>=1 && p.minutes<=p.minutesMax && p.minutesMax<=1440;
+        }
+        function validSurvey(d){
+          return d.keys().hasOnly(['choice','plans','guest','notes','at']) && d.at==request.time &&
+            d.guest is bool && d.notes is string && d.notes.size()<=500 && d.plans is list &&
+            (d.choice=='不開桌' && d.plans.size()==0 ||
+             d.choice in ['主動開桌','需要時可協助'] && d.plans.size() in [1,2] &&
+             validPlan(d.plans[0]) && (d.plans.size()==1 || validPlan(d.plans[1])));
+        }
         allow get: if roundUser() && (uid==request.auth.uid || attStaff());
         allow list: if staffRound();
-        allow create,update: if roundUser() && uid==request.auth.uid && writable() &&
-          request.resource.data.keys().hasOnly(['choice','game','minutes','minimum','maximum','notes','at']) &&
-          request.resource.data.at==request.time && request.resource.data.choice in ['主動開桌','不開桌','需要時可協助'] &&
-          request.resource.data.notes is string && request.resource.data.notes.size()<=500 &&
-          request.resource.data.game is string && request.resource.data.game.size()<=100 &&
-          request.resource.data.minutes is int && request.resource.data.minimum is int && request.resource.data.maximum is int &&
-          (request.resource.data.choice!='主動開桌' || request.resource.data.game.size()>0 && request.resource.data.minutes>0 &&
-           request.resource.data.minimum>0 && request.resource.data.maximum>=request.resource.data.minimum);
+        allow create,update: if roundUser() && uid==request.auth.uid && writable() && validSurvey(request.resource.data);
         allow delete: if roundUser() && uid==request.auth.uid && writable();
       }
       match /arrivals/{uid}{
