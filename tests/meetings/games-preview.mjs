@@ -21,7 +21,7 @@ async function fixture({admin,member,write,ts},live,games){
  const table={id:'a',name:'第 1 桌',games:games||['機密代號','花磚物語','阿瓦隆'],description:'新手友善，先由桌長教學。',chairs:6,capacity:6,host:admin,holds:{},locked:[],order:1,closed:false};
  await write(mpath,encode({id:key,registrationId:sid,rev:1,name:'週三例會・春日聚會',when:now+3600000,location:'會議一室',opens:now-5000,closes:now+3500000,
   status:live?'開放選位':'草稿',pilotSeats:live,roster,cancel:true,swap:true,seatReaders:live?Object.keys(roster):[],places:live?{[admin]:{seat:'1',table:'a'}}:{},tables:live?[table]:[]}).mapValue.fields);
- await write(mpath+'/guides/offers',encode({titles:games?[...games,'風聲']:gamesList}).mapValue.fields);
+ await write(mpath+'/guides/offers',encode({titles:games?[...games,'風聲','未收錄的測試桌遊']:gamesList}).mapValue.fields);
  testId.add(key);
  return key;
 }

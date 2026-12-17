@@ -61,8 +61,8 @@ async function gamesTest(){
  me.q('#table-guide').open=true;
  await until(()=>me.q('#table-guide')?.textContent.includes('隨時確認有沒有指向刺客。'),'自訂攻略');
  check(me.qa('#table-guide .game-guide').length===3&&me.qa('#table-guide img').length===3,'簡介逐款提供圖片、玩法與攻略');
- await until(()=>me.qa('.tabletop img').some(el=>el.src.endsWith('?slow')&&!el.complete),'刻意延後封面載入');
- check(me.qa('.tabletop img').every(el=>el.src.endsWith('?slow')&&!el.complete),'三張圖均延後四秒載入');
+ await until(()=>me.qa('.tabletop img').some(el=>new URL(el.src).searchParams.has('slow')&&!el.complete),'刻意延後封面載入');
+ check(me.qa('.tabletop img').every(el=>new URL(el.src).searchParams.has('slow')&&!el.complete),'三張圖均延後四秒載入');
  const pending=a.q(pick+'[name=name]');
  pending.value='幹部輸入中';
  me.q('.table-pick').click();
@@ -114,6 +114,8 @@ async function coverTest(next){
  check(!me.q('#game-covers')&&!me.q('[data-manage-cover]'),'選位頁無上傳工具');
  check(!src(me)&&!tile(me).querySelector('.game-back')&&!tile(me).querySelector('.game-art').textContent.trim()&&tile(me).textContent.includes(game),'無圖只保留遊戲名，圖片區留白');
  check(!me.q('.game-guide').querySelector('img'),'簡介無代用圖片');
+ const untouched=src(me,2);
+ check(untouched.includes('/bohnanza.webp?')&&me.qa('.game-guide')[2].querySelector('img')?.getAttribute('src')===untouched,'種豆得豆的桌面與簡介使用同一張官方外盒圖');
  box(staff);box(other);
  await until(()=>ready(staff)&&ready(other),'管理員連線讀取');
  check(staff.q('#game-covers').open&&staff.q('[data-cover-title]').textContent===game,'從桌次直接開啟正確的桌遊');
@@ -137,13 +139,23 @@ async function coverTest(next){
  await until(()=>src(second)===preview,'下一場套用');
  check(tile(second).textContent.includes('BGG:3.1')&&src(second)===preview,'不同場次相同遊戲、額外的 BGG 難度均共用封面');
  box(staff,1);await until(()=>ready(staff),'內建圖已有資料');
- await upload(staff,'codenames');
+ // The shared upload from a previous run intentionally survives across meetings.
+ const previous=staff.q('[data-preview] img').src;
+ await until(()=>tile(me,1).querySelector('img')?.src===previous&&tile(second,1).querySelector('img')?.src===previous,'讀取管理員與社員共同看到的版本');
+ check(previous.startsWith('data:image/')?staff.q('[data-preview-caption]').textContent==='共用封面':previous.includes('/mars.webp?'),'殖民火星使用官方圖或上次測試儲存的共用封面');
+ let replacement='codenames';
+ await upload(staff,replacement);
+ if(staff.q('[data-preview] img').src===previous){
+  replacement='codenames-duet';
+  await upload(staff,replacement);
+ }
  const mars=staff.q('[data-preview] img').src;
+ check(previous!==mars&&mars.startsWith('data:image/'),'本次確實更換不同的圖片');
  staff.q(submit).click();
  await until(()=>src(second,1)===mars&&src(me,1)===mars&&staff.q(message).textContent.includes('已儲存'),'套用手動圖');
- check(src(me)===preview&&!src(me,2)&&tile(second,1).textContent.includes('Terraforming Mars'),'上傳圖優先於現有圖片，中英文共用，不影響同桌其他款');
+ check(src(me)===preview&&src(me,2)===untouched&&tile(second,1).textContent.includes('Terraforming Mars'),'上傳圖優先於現有圖片，中英文共用，不影響同桌其他款');
  box(staff);await until(()=>ready(staff),'更換前讀取');
- await upload(staff,'codenames');staff.q(submit).click();
+ await upload(staff,replacement);staff.q(submit).click();
  await until(()=>src(me)===mars&&src(second)===mars&&staff.q(message).textContent.includes('已儲存'),'更換既有圖');
  me.q('[data-action=refresh]').click();
  await until(()=>me.q('#meeting-msg')?.textContent.includes('座位已更新')&&src(me)===mars,'重整後保留新圖');
@@ -160,6 +172,14 @@ async function coverTest(next){
  await bright.sizes('亮色封面管理');
  await upload(bright,'azul');
  bright.set('[data-cover-choice]','game:風聲');
+ await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src.includes('/spy.webp?'),'切換至風聲外盒');
+ check(bright.q(submit).disabled&&!bright.q(input).files.length&&bright.q('[data-preview-caption]').textContent.includes('黑名單'),'風聲顯示黑名單版、清除未儲存選圖');
+ await upload(bright,'azul');
+ bright.set('[data-cover-choice]','game:大搜查！');
+ await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src.includes('/unlock.webp?'),'切換至大搜查第一輯');
+ check(bright.q('[data-preview-caption]').textContent.includes('第一輯'),'大搜查使用第一輯外盒');
+ await upload(bright,'azul');
+ bright.set('[data-cover-choice]','game:未收錄的測試桌遊');
  await until(()=>ready(bright),'切換至缺圖桌遊');
  check(bright.q(submit).disabled&&!bright.q('[data-preview] img')&&!bright.q(input).files.length,'切換桌遊清空未儲存選圖，缺圖維持空白');
  bright.frame.remove();

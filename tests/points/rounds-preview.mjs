@@ -101,7 +101,9 @@ http.createServer(async(req,res)=>{
     if(location.search.includes('slow')){
       const observe=new MutationObserver(()=>{
         for(const img of document.querySelectorAll('.game-art img:not([data-delayed])')){
-          img.dataset.delayed='1';img.src+='?slow';
+          img.dataset.delayed='1';
+          const u=new URL(img.src);
+          if(u.pathname.startsWith('/meetings/covers/')){u.searchParams.set('slow','1');img.src=u.href;}
         }
       });
       observe.observe(document.documentElement,{subtree:true,childList:true});

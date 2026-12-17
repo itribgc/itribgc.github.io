@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {identify,choices,card,licenseUrl} from '../../meetings/library.mjs';
-import {safeQuery,matchGame,gamePhoto} from '../../meetings/lookup.mjs';
-import {photos} from '../../meetings/photos.mjs';
+import {createHash} from 'node:crypto';
+import {identify,choices,card,guideFields} from '../../meetings/library.mjs';
+import {safeQuery,matchGame,discover} from '../../meetings/lookup.mjs';
+import {boxes} from '../../meetings/photos.mjs';
 import {renderGames} from '../../meetings/game-view.mjs';
 import {coverId,isCover,createCoverStore} from '../../meetings/cover-store.mjs';
 import {saveTable} from '../../meetings/model.mjs';
@@ -11,22 +12,29 @@ const base=new URL('../../meetings/',import.meta.url);
 const rows=readFileSync(new URL('library.mjs',base),'utf8').split('\n')
  .map(line=>line.match(/^ \['([^']+)','([^']+)'/)).filter(Boolean);
 const files=new Set(readdirSync(new URL('covers/',base)));
-const total=files.size;
-assert.ok(rows.length>=54);
+const total=files.size,hashes=new Set();
+assert.equal(Object.keys(boxes).length,rows.length);
+assert.equal(total,rows.length);
+assert.ok(rows.length>=57);
 for(const [,id,titles] of rows){
  const names=titles.split('|'),record=identify(names[0]);
  assert.equal(record.id,id);
  assert.ok(record.how&&record.tip);
  assert.deepEqual(choices(names),[names[0]]);
- if(!record.cover)continue;
- assert.ok(record.credit.author);
- if(photos[id])assert.ok(licenseUrl(photos[id][2]));
+ assert.equal(record.cover,'/meetings/covers/'+id+'.webp?v=front1');
+ assert.ok(record.credit.author&&record.kind.startsWith('官方盒圖'));
+ assert.ok(record.credit.url.startsWith('https://')&&!/wikimedia|boardgamegeek/.test(record.credit.url));
+ const guide=renderGames({games:[names[0]]},[],true);
+ assert.ok(guide.includes(record.cover)&&guide.includes(record.credit.url));
+ for(const alias of names)assert.equal(identify(alias).cover,record.cover);
  assert.ok(files.delete(id+'.webp'));
  const picture=readFileSync(new URL('covers/'+id+'.webp',base));
  assert.equal(picture.toString('ascii',8,12),'WEBP');
  assert.ok(picture.length<=30000);
+ hashes.add(createHash("sha256").update(picture).digest("hex"));
 }
 assert.deepEqual([...files],[]);
+assert.equal(hashes.size,total);
 assert.equal(identify('《花磚物語》').id,'azul');
 assert.equal(identify('Terraforming Mars BGG:3.2').id,'mars');
 assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').baseOnly,true);
@@ -37,8 +45,25 @@ assert.notEqual(await coverId('瘋狂詭宅＋擴充長蛇之路'),await coverId
 assert.match(await coverId('A / B'),/^[0-9a-f]{64}$/);
 await assert.rejects(coverId(' '));
 assert.equal(isCover('data:image/svg+xml;base64,'+'A'.repeat(200)),false);
-const blank=renderGames({games:['風聲']},[]);
-assert.ok(blank.includes('風聲')&&blank.includes('class="game-art"></span>')&&!blank.includes('<img'));
+const blank=renderGames({games:['無對應盒圖的測試桌遊']},[]);
+assert.ok(blank.includes('無對應盒圖的測試桌遊')&&blank.includes('class="game-art"></span>')&&!blank.includes('<img'));
+assert.equal(identify('《風聲》 BGG:3.1').cover,identify('風聲－黑名單').cover);
+assert.equal(identify('風聲').credit.url,'https://www.phantasia.tw/bg/home/2838');
+assert.equal(identify('風聲：決密行動').cover,undefined);
+assert.notEqual(identify('星杯傳說：破曉').cover,identify('星杯傳說').cover);
+assert.notEqual(identify('波多黎各1897').cover,identify('波多黎各').cover);
+assert.equal(identify('大搜查').cover,identify('Unlock!').cover);
+assert.equal(identify('大搜查！神秘冒險').cover,undefined);
+const image='data:image/webp;base64,'+readFileSync(new URL('covers/azul.webp',base)).toString('base64');
+const old={name:'風聲',kind:'公開參考圖',how:'本次玩法',tip:'本次攻略',credit:{url:'https://commons.wikimedia.org/wiki/File:old.jpg'},cover:image};
+assert.deepEqual(guideFields(old),{name:'風聲',how:'本次玩法',tip:'本次攻略'});
+const migrated=renderGames({games:['風聲']},[old],true);
+assert.ok(migrated.includes('本次玩法')&&migrated.includes('本次攻略')&&migrated.includes(identify('風聲').cover));
+assert.ok(!migrated.includes('commons.wikimedia')&&!migrated.includes('base64'));
+const unknown=renderGames({games:['未收錄']},[{...old,name:'未收錄'}],true);
+assert.ok(unknown.includes('本次玩法')&&!unknown.includes('<img'));
+const supplied=renderGames({games:['風聲']},[{...old,kind:'幹部提供封面'}],true);
+assert.ok(supplied.includes(image)&&!supplied.includes('官方盒圖')&&!supplied.includes('commons.wikimedia'));
 const listen=[],stop=[];
 const covers=createCoverStore({collection:()=>({doc:id=>({onSnapshot(){
  listen.push(id);return ()=>stop.push(id);
@@ -60,9 +85,20 @@ const game={labels:{en:{value:'Just One'}},claims:{P2339:[claim('254640')],P18:[
 assert.equal(matchGame({a:game},'Just One'),game);
 assert.equal(matchGame({a:game,b:game},'Just One'),null);
 assert.equal(matchGame({a:game},'Just'),null);
-assert.equal(gamePhoto(game),undefined);
-game.claims.P18.push(claim('Just One - designer.jpg'),claim('Just One board game.jpg'));
-assert.equal(gamePhoto(game),'Just One board game.jpg');
+// Even a matching board-game photograph must not be used as a cover.
+game.claims.P18.push(claim('Just One board game.jpg'));
+const requests=[],originalFetch=globalThis.fetch;
+try{
+ globalThis.fetch=async href=>{
+  const url=new URL(href);requests.push(url.hostname);
+  const data=url.searchParams.get('action')==='wbsearchentities'?{search:[{id:'Q1'}]}:{entities:{Q1:game}};
+  return {ok:true,json:async()=>data};
+ };
+ assert.deepEqual(await discover('風聲'),{});
+ game.labels.en.value='Test mock title';
+ assert.deepEqual(await discover('Test mock title'),{});
+ assert.deepEqual(requests,['www.wikidata.org','www.wikidata.org']);
+}finally{globalThis.fetch=originalFetch;}
 for(const s of ['a@example.com','http://example.com','要借用 社員','12345678','<script>'])assert.equal(safeQuery(s),false);
 const t={id:'one',chairs:4,capacity:4,games:['花磚物語','機密代號','阿瓦隆'],holds:{},locked:[],host:''};
 const m={registrationId:'one',tables:[],places:{},roster:{}};

@@ -1,12 +1,12 @@
-import {choices,identify,card} from './library.mjs?v=covers1';
-import {withCover} from './cover-store.mjs';
+import {choices,identify,card,guideFields} from './library.mjs?v=front1';
+import {withCover} from './cover-store.mjs?v=front1';
 import {titles} from './table-info.mjs?v=games1';
-import {esc,visual,reference} from './game-view.mjs?v=covers1';
-import {discover} from './lookup.mjs?v=covers1';
+import {esc,visual,reference} from './game-view.mjs?v=front1';
+import {discover} from './lookup.mjs?v=front1';
 
 const pending=new Map();
 function search(name){
-  if(!pending.has(name))pending.set(name,discover(name,{textOnly:true}).catch(()=>({})).finally(()=>pending.delete(name)));
+  if(!pending.has(name))pending.set(name,discover(name).catch(()=>({})).finally(()=>pending.delete(name)));
   return pending.get(name);
 }
 const rowValue=el=>el.querySelector('select').value;
@@ -26,7 +26,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
   const area=form.querySelector('[data-game-editor]');
   const table=m.tables.find(t=>t.id===form.dataset.id);
   const list=table?titles(table):[''];
-  area.innerHTML='<p class="game-hint">依遊玩順序選擇，一桌可排多款。未收錄的遊戲會以名稱查詢 Wikimedia 的文字介紹。封面可另外上傳。</p><div data-options></div><button type="button" class="add-game">＋ 同桌再加一款</button>';
+  area.innerHTML='<p class="game-hint">依遊玩順序選擇，一桌可排多款。未收錄的遊戲會以名稱查詢 Wikimedia 的文字介紹。未收錄的外盒圖會留白，可在「桌遊封面管理」上傳。</p><div data-options></div><button type="button" class="add-game">＋ 同桌再加一款</button>';
   const add=area.querySelector('.add-game');
   const save=form.querySelector('button:not([type])');
   save.disabled=!offers.length;
@@ -55,7 +55,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
    let revision=0;
    async function show(lookup=false){
     const key=++revision,selected=select.value,base=identify(selected);
-    row.saved=cards.find(c=>c.name===selected);
+    row.saved=guideFields(cards.find(c=>c.name===selected));
     row.pending=false;
     row.paintCover=null;
     if(!selected){
@@ -95,7 +95,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
     retry.hidden=!!base.how;
     const valid=()=>row.isConnected&&revision===key&&select.value===selected;
     reset.onclick=()=>{
-      row.saved=row.saved?.cover?{name:selected,cover:row.saved.cover,kind:row.saved.kind||'本場圖片',...(row.saved.credit?{credit:row.saved.credit}:{})}:undefined;
+      row.saved=row.saved?.cover?{name:selected,cover:row.saved.cover,kind:row.saved.kind}:undefined;
       update(card(selected,row.saved?[row.saved]:[]),true);
     };
     const find=async()=>{
@@ -108,7 +108,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
         if(!valid())return;
         if(!how.value&&result.how)row.saved={...row.saved,how:result.how,article:result.article};
         if(!tip.value&&result.tip)row.saved={...row.saved,tip:result.tip};
-        update({...details,...row.saved});
+        update(card(selected,[{...row.saved,name:selected}]));
         if(!result.how)status.textContent+=' · 未找到其他可確認的資料';
       }finally{
         if(valid()){row.pending=false;retry.disabled=reset.disabled=false;}

@@ -1,4 +1,4 @@
-import {identify} from './library.mjs?v=covers1';
+import {identify} from './library.mjs?v=front1';
 
 // Stable across meetings and the known aliases of one game. No raw input,
 // filename, user ID or meeting name is stored in the document or its path.

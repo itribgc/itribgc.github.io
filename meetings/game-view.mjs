@@ -1,15 +1,14 @@
-import {card,identify,licenseUrl} from './library.mjs?v=covers1';
-import {withCover} from './cover-store.mjs';
+import {card,identify,licenseUrl} from './library.mjs?v=front1';
+import {isCover,withCover} from './cover-store.mjs?v=front1';
 import {titles,description} from './table-info.mjs?v=games1';
 
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const internet=(href,text)=>`<a rel="noopener noreferrer" target="_blank" href="${esc(href)}">${esc(text)}</a>`;
 
 export function reference(c){
- const links=[],credit=c.credit;
- if(credit&&/^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.czechgames\.com\/for-press-games\/)/.test(credit.url)){
-   const lic=licenseUrl(credit.license);
-   links.push('圖／'+internet(credit.url,credit.author)+(lic?' · '+internet(lic,credit.license):'')+'（縮圖）');
+ const links=[],official=identify(c.name);
+ if(official.credit&&c.cover===official.cover){
+   links.push('圖／'+internet(official.credit.url,official.credit.author)+'（官方外盒縮圖）');
  }
  if(/^https:\/\/zh\.wikipedia\.org\/\?curid=\d+$/.test(c.article)){
    links.push('文／'+internet(c.article,'中文維基百科貢獻者')+' · '+internet(licenseUrl('CC BY-SA 4.0'),'CC BY-SA 4.0')+'（摘錄或改寫）');
@@ -17,7 +16,7 @@ export function reference(c){
  return links.length?`<small class="game-credit">${links.join('　')}</small>`:'';
 }
 export function visual(c,showName=true){
- const valid=/^\/meetings\/covers\/[a-z0-9-]+\.webp$/.test(c.cover)||/^data:image\/(?:jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(c.cover);
+ const valid=!!c.cover&&(c.cover===identify(c.name).cover||isCover(c.cover));
  return `<figure class="game-tile"><span class="game-art">${valid?`<img src="${esc(c.cover)}" loading="lazy" decoding="async" fetchpriority="low" alt="${esc(c.name)} · ${esc(c.kind||'封面')}">`:''}</span>
  ${showName?`<figcaption>${esc(c.name)}</figcaption>`:''}</figure>`;
 }

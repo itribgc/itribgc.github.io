@@ -1,13 +1,13 @@
-import {identify,card,choices,gameNames} from './library.mjs?v=covers1';
+import {identify,card,choices,gameNames} from './library.mjs?v=front1';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {esc,visual,reference} from './game-view.mjs?v=covers1';
-import {withCover} from './cover-store.mjs';
+import {esc,visual,reference} from './game-view.mjs?v=front1';
+import {withCover} from './cover-store.mjs?v=front1';
 
 export function createCoverPanel(library,sync){
  const el=document.createElement('details');
  el.id='game-covers';
  el.innerHTML=`<summary>桌遊封面管理</summary>
- <p>同款桌遊只需上傳一次，往後例會自動沿用。儲存後會更新選位桌面和各桌簡介，例會結束後仍會保留。</p>
+ <p>預設顯示官方外盒圖，未收錄時留白。上傳後優先顯示你的圖片，同款桌遊在各場例會的選位桌面與簡介會一起更新。</p>
  <label>選擇桌遊<select data-cover-choice></select></label>
  <div data-custom-name hidden><label>桌遊名稱<input type="text" maxlength="200" autocomplete="off" placeholder="請與報名時的名稱一致"></label>
  <button type="button" data-find-cover>查看封面</button></div>
@@ -15,8 +15,8 @@ export function createCoverPanel(library,sync){
   <h3 data-cover-title></h3>
   <div class="cover-work">
    <div><div data-preview></div><small data-preview-caption></small><div data-credit></div></div>
-   <div><label>上傳圖片<input type="file" accept="image/jpeg,image/png,image/webp"></label>
-   <small>請使用可分享的 JPG、PNG 或 WebP，限 10 MB 以內。系統會自動壓縮並保留長寬比例。</small>
+   <div><label>上傳外盒正面圖<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+   <small>請選擇可分享、以外盒正面為主的官方商品圖，避免擺拍或配件照。支援 10 MB 以內的 JPG、PNG、WebP，會等比例壓縮。</small>
    <div class="cover-actions"><button type="button" data-save-cover>儲存共用封面</button>
     <button type="button" data-discard-cover>取消換圖</button></div>
    </div>
