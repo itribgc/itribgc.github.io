@@ -1,19 +1,28 @@
-<link rel="stylesheet" href="/attendance/session.css?v=survey1">
+<link rel="stylesheet" href="/attendance/session.css?v=roll1">
 <section id="club-rounds" data-view="{{ include.view }}">
-<p data-status role="status">正在確認例會權限…</p>
-<div data-body hidden>
-<fieldset data-editor hidden><legend>發布例會報名單</legend>
-<form data-publish><label>例會名稱<input name="title" required maxlength="100"></label>
-<label>發布方式<select name="mode"><option value="now">立即發布</option><option value="once">指定時間</option><option value="weekly">每週固定時間</option></select></label>
-<label>首次發布時間（臺灣）<input type="datetime-local" name="opens"></label>
-<label>報名截止（臺灣）<input type="datetime-local" required name="deadline"></label>
-<label>例會開始／開放簽到（臺灣）<input type="datetime-local" required name="starts"></label>
-<label>每人預計獎勵點數<input type="number" name="reward" min="0" max="1000000" value="0" required></label>
-<button>發布報名單</button></form>
-</fieldset>
-<fieldset><legend>選擇例會場次</legend>
-<div class="round-controls"><select data-round aria-label="例會場次"></select><button type="button" data-refresh>更新場次</button></div>
-</fieldset>
-<div data-detail></div>
-</div></section>
-<script type="module" src="/registrations/app.mjs?v=survey1"></script>
+  <p data-status role="status">正在確認例會權限…</p>
+  <div data-body hidden>
+    {% if include.view == "publish" %}
+    <form data-publish>
+      <label class="full-line">例會名稱<input name="title" required maxlength="100" placeholder="例如 12 月第 3 週例會"></label>
+      <label>發布方式<select name="mode"><option value="now">立即發布</option><option value="once">指定時間</option><option value="weekly">每週固定提醒</option></select></label>
+      <label data-start><span>首次發布時間</span><input type="datetime-local" name="opens"></label>
+      <p class="full-line" data-mode-help></p>
+      <label>報名截止<input type="datetime-local" required name="deadline"></label>
+      <label>例會開始／開放簽到<input type="datetime-local" required name="starts"></label>
+      <label>每人預計簽到點數<input type="number" name="reward" min="0" max="1000000" value="0" required></label>
+      <p class="full-line">時間採臺灣時間。新表單實際發布後，上一場停止本人簽到，幹部仍可補簽。</p>
+      <button type="submit" class="primary-action">發布報名單</button>
+    </form>
+    {% else %}
+    {% unless include.view == "checkin" %}
+    <div class="round-picker">
+      <label>例會場次<select data-round aria-label="例會場次"></select></label>
+      <button type="button" data-refresh>更新場次</button>
+    </div>
+    {% endunless %}
+    {% endif %}
+    <div data-detail></div>
+  </div>
+</section>
+<script type="module" src="/registrations/app.mjs?v=roll1"></script>

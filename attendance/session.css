@@ -1,62 +1,3 @@
-#attendance-session [hidden]{display:none!important}
-#attendance-session fieldset{border:1px solid currentColor;border-radius:.6rem;padding:1rem;margin:1rem 0;min-width:0}
-#attendance-session label{display:grid;gap:.3rem;min-width:0}
-#attendance-session form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:end;gap:.8rem}
-#attendance-session :is(input,select,button){font:inherit;min-height:44px;max-width:100%;box-sizing:border-box}
-#attendance-session [data-detail] button{margin:.4rem .5rem .4rem 0}
-
-#attendance-session [data-people] label{display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere}
-#attendance-session [data-people] input{min-height:auto}
-#attendance-session form fieldset{grid-column:1/-1}
-
-#club-rounds [hidden]{display:none!important}
-#club-rounds fieldset{border:1px solid currentColor;border-radius:.6rem;padding:1rem;margin:1rem 0;min-width:0}
-#club-rounds label{display:grid;gap:.3rem;min-width:0}
-#club-rounds form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:end;gap:.8rem}
-#club-rounds :is(input,select,button){font:inherit;min-height:44px;max-width:100%;box-sizing:border-box}
-#club-rounds [data-detail] button{margin:.4rem .5rem .4rem 0}
-
-#club-rounds [data-people] label{display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere}
-#club-rounds [data-people] input{min-height:auto}
-#club-rounds form fieldset{grid-column:1/-1}
-
-#club-rounds .round-controls {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:.75rem;
-}
-#club-rounds [data-detail] fieldset { overflow-wrap:anywhere; }
-:is(#club-rounds,#attendance-session) .attendance-person {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:.45rem 2em;
-  padding-block:.45rem;
-}
-:is(#club-rounds,#attendance-session) .attendance-person span {
-  max-width:100%;
-  overflow-wrap:anywhere;
-}
-:is(#club-rounds,#attendance-session) [data-detail] .attendance-person button {
-  margin:0;
-  flex:none;
-}
-#club-rounds [data-detail] ul {padding-inline-start:0;list-style:none}
-#club-rounds [data-detail] .attendance-person + .attendance-person {border-top:1px solid currentColor}
-
-#club-rounds .round-controls {margin-block:.75rem}
-#club-rounds .round-controls :is(input,select){min-width:0;flex:1 1 10rem}
-#club-rounds [data-detail] .round-controls button{margin:0}
-#club-rounds .round-record {display:grid;gap:.25rem;flex:1 1 18rem;min-width:0}
-#club-rounds .round-record small {line-height:1.5}
-#club-rounds [data-detail] .attendance-person {padding-block:.85rem}
-#club-rounds [data-detail] .attendance-person strong {color:inherit}
-#club-rounds [data-detail] .attendance-person span {white-space:pre-wrap}
-#club-rounds form[data-publish] {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
-#club-rounds form[data-publish] label {grid-template-columns:minmax(0,1fr)}
-#club-rounds form[data-publish] :is(input,select) {width:100%;min-width:0}
-
 /* The same survey runs in the web and installed PWA registration pages. */
 #club-rounds {
   color-scheme:light;
@@ -82,8 +23,147 @@ body.dark-mode #club-rounds {
     --survey-error:#ffa9a9;
   }
 }
-#club-rounds [data-status] {scroll-margin-top:6rem}
-#club-rounds details > summary {padding:.5rem 0;cursor:pointer}
+#club-rounds [hidden],#attendance-totals[hidden] {display:none!important}
+#club-rounds {--rule:color-mix(in srgb,var(--survey-line),transparent 45%);--metal:#b68442;overflow-wrap:anywhere}
+#club-rounds :is(section,div,fieldset,label,form,ul,li,input,button,select,textarea,details,dl,dd,dt,nav) {box-sizing:border-box;min-width:0}
+#club-rounds [data-body] {
+  padding:clamp(.85rem,2.5vw,1.6rem);
+  border:1px solid var(--survey-line);
+  border-radius:.85rem;
+  background:linear-gradient(168deg,var(--survey-wash),transparent 18rem);
+}
+#club-rounds [data-status] {scroll-margin-top:6rem;color:var(--survey-ink);margin:.5rem 0}
+#club-rounds [data-status]:empty {display:none}
+#club-rounds [data-status].form-error,#club-rounds .form-error {color:var(--survey-error);font-weight:bold}
+#club-rounds :is(p,ul,form,dl) {margin:0;padding:0}
+#club-rounds :is(p,li,small,dt,dd,label) {line-height:1.55}
+#club-rounds label {display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;margin:0}
+#club-rounds :is(select,input,button,textarea) {
+  border-radius:.45rem;font:inherit;font-size:max(1rem,16px);max-width:100%;
+  margin:0;min-height:44px;line-height:1.4;padding:.55rem .7rem;
+}
+#club-rounds :is(select,input,textarea) {border:1px solid var(--survey-line);width:100%}
+#club-rounds button {
+  background:var(--survey-wash);color:var(--survey-ink);
+  border:1px solid var(--survey-line);font-weight:bold;white-space:normal;cursor:pointer;
+}
+#club-rounds button:disabled {cursor:default;opacity:.7}
+#club-rounds button:hover:not(:disabled) {border-color:var(--survey-accent)}
+#club-rounds button.primary-action {background:#18615c;border-color:#18615c;color:#fff;padding:.8rem 1.45rem}
+#club-rounds :is(input,select,textarea,button,a,summary):focus-visible {outline:3px solid var(--survey-accent);outline-offset:3px}
+#club-rounds :is(button,a,summary,input,textarea,select) {scroll-margin-block:6rem}
+#club-rounds :is(.round-tabs,.round-picker) {display:grid;align-items:end;gap:.65rem}
+#club-rounds .round-tabs {grid-template-columns:1fr 1fr;margin:0 0 1.25rem;border-bottom:1px solid var(--rule);gap:0}
+#club-rounds .round-tabs a {
+  display:grid;place-items:center;align-self:stretch;text-align:center;
+  padding:.7rem .15rem;font-size:clamp(.95rem,3vw,1.1rem);
+  min-height:48px;text-decoration:none;font-weight:bold;color:inherit;
+  border:0;border-bottom:3px solid transparent;position:relative;margin:0;
+}
+#club-rounds .round-tabs a[aria-current] {color:var(--survey-ink);border-color:var(--survey-accent)}
+#club-rounds .round-tabs a[aria-current]::after {
+  position:absolute;content:"";width:.5rem;height:.5rem;background:var(--metal);
+  left:calc(50% - .25rem);bottom:-.33rem;transform:rotate(45deg);
+}
+#club-rounds .round-tabs a:hover {background:var(--survey-wash)}
+#club-rounds .round-picker {grid-template-columns:minmax(0,1fr) auto}
+#club-rounds .round-controls {display:flex;align-items:center;gap:.65rem .85rem;flex-wrap:wrap;margin:.75rem 0}
+#club-rounds .round-controls :is(label,select,input) {flex:1 1 10rem}
+#club-rounds .round-controls small {flex-basis:100%}
+#club-rounds .round-controls a {display:inline-flex;align-items:center;min-height:40px;margin:0}
+#club-rounds .round-block {position:relative}
+#club-rounds :is(.round-block + .round-block,.round-picker + [data-detail]:not(:empty),.round-tools) {
+  border-top:1px solid var(--rule);margin-top:1.25rem;padding-top:1.15rem
+}
+#club-rounds .round-block h2 {
+  display:flex;align-items:center;gap:.6rem;border:0;margin:0 0 .7rem;padding:0;
+  line-height:1.4;font-size:1.22rem;color:var(--survey-ink)
+}
+#club-rounds .round-block h2::before {content:"";background:var(--metal);flex:none;width:.48rem;height:.48rem;transform:rotate(45deg)}
+#club-rounds details > summary,#attendance-totals > summary {padding:.65rem 0;cursor:pointer;font-weight:bold;line-height:1.5}
+#club-rounds .round-tools {padding-top:.3rem;margin-top:.7rem}
+#club-rounds .round-tools .round-controls {align-items:end}
+#club-rounds .round-admin .round-controls {margin:.25rem 0}
+#club-rounds .round-admin h2 {font-size:1.07rem;margin-bottom:.4rem}
+#club-rounds .round-facts dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.38rem 1.4rem;margin-bottom:.65rem;font-variant-numeric:tabular-nums}
+#club-rounds .round-facts :is(dt,dd) {padding:0;margin:0}
+#club-rounds .round-facts dt {color:var(--survey-ink);font-weight:bold}
+#club-rounds [data-publish] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem;align-items:end}
+#club-rounds [data-publish] .full-line {grid-column:1/-1}
+#club-rounds [data-publish] p {font-size:.94rem}
+#club-rounds [data-publish] [data-mode-help] {border-bottom:1px solid var(--rule);padding-bottom:.8rem}
+#club-rounds [data-publish] button {justify-self:start}
+#club-rounds [data-publish]+[data-detail]:not(:empty) {margin-top:1rem}
+#club-rounds [data-detail] ul {padding-inline-start:0;list-style:none}
+#club-rounds [data-detail] li {margin:0}
+#club-rounds .attendance-person {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 2rem;padding-block:1rem}
+#club-rounds .attendance-person + .attendance-person {border-top:1px solid var(--rule)}
+#club-rounds .round-record {display:grid;gap:.2rem;flex:1 1 18rem;min-width:0}
+#club-rounds .round-record strong {color:inherit}
+#club-rounds .round-record span {white-space:pre-wrap}
+#club-rounds .missing-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.4rem;margin-top:.7rem}
+#club-rounds .makeup-form {display:grid;gap:.5rem;border-block:1px solid var(--rule);padding:.8rem 0;margin:.8rem 0;scroll-margin-top:6rem}
+#club-rounds .makeup-form .round-controls {margin:.2rem 0}
+#club-rounds[data-view="checkin"] {max-width:34rem;margin-inline:auto}
+#club-rounds[data-view="checkin"] .round-facts dl {padding-block:.5rem .95rem;margin:0;gap:.7rem 1.2rem}
+#club-rounds[data-view="checkin"] .round-facts dd {text-align:right}
+#club-rounds .checkin-button {
+  display:flex;align-items:center;justify-content:center;gap:.75rem;width:100%;min-height:78px;
+  font-size:1.42rem;letter-spacing:.08em;color:#fff8e3;
+  border:2px solid #ce9d50;border-radius:1rem;
+  background:radial-gradient(ellipse at top,#227a6f,#0c514e);
+  box-shadow:inset 0 0 0 3px #104c4b,inset 0 0 0 4px #d8b678,0 4px #70421d;
+  text-shadow:0 2px 0 #17332a;transition:transform .12s;
+  margin:.8rem 0 1rem;
+}
+#club-rounds .checkin-button svg {width:2.25rem;height:2.25rem;flex:none}
+#club-rounds .checkin-button::after {content:'✦';font-size:1.25rem;color:#ffd694}
+#club-rounds .checkin-button:hover:not(:disabled) {border-color:#fbc86e;filter:brightness(1.08)}
+#club-rounds .checkin-button:active:not(:disabled) {transform:translateY(3px)}
+#club-rounds .checkin-button:disabled {background:#4c5b5e;border-color:#879391;box-shadow:none;opacity:1;font-size:1.12rem}
+#club-rounds .checkin-button.checked-in {background:#136346;border-color:#90b49b}
+#club-rounds .checkin-help {text-align:center;display:block;margin:.25rem 0}
+#club-rounds .roll-counts {display:flex;align-items:center;gap:.35rem 1.05rem;flex-wrap:wrap;font-weight:bold}
+#club-rounds .arrived-label {color:var(--survey-ink)}
+#club-rounds .waiting-label {color:var(--survey-error)}
+#club-rounds progress {display:block;width:100%;height:.6rem;border:none;margin:.6rem 0;background:var(--survey-wash);border-radius:.4rem;overflow:hidden;accent-color:#19734b}
+#club-rounds progress::-webkit-progress-bar {background:var(--survey-wash)}
+#club-rounds progress::-webkit-progress-value {background:#19734b}
+#club-rounds .sync-state {color:var(--survey-ink)}
+#club-rounds .roll-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.3rem),1fr));gap:.5rem;
+  margin:1rem 0;
+}
+#club-rounds .roll-grid :is(.roll-in,.roll-out) {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.28rem;
+  color:white;text-align:center;border-radius:.6rem;padding:.8rem .35rem;
+  min-height:7.3rem;box-shadow:inset 0 -4px #0002
+}
+#club-rounds .roll-grid .roll-in {background:#146846}
+#club-rounds .roll-grid .roll-out {background:#a7333e}
+#club-rounds .roll-grid :is(strong,span,small) {color:white;max-width:100%}
+#club-rounds .roll-grid strong {font-size:1.12rem;line-height:1.3}
+#club-rounds .roll-grid span {font-size:.92rem}
+#club-rounds .roll-grid button {color:white;border:1px solid #fffd;background:#72192580;padding:.25rem .6rem;min-width:80%;min-height:44px}
+#club-rounds .roll-grid button:is(:hover,:focus-visible):not(:disabled) {background:white;color:#922635;outline-color:white;border-color:white}
+#club-rounds .roll-empty {grid-column:1/-1}
+#attendance-totals {margin:1.5rem 0}
+@media(max-width:33rem){
+  #club-rounds .roll-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #club-rounds .round-picker {grid-template-columns:minmax(0,1fr)}
+  #club-rounds .round-picker button,#club-rounds [data-publish] button {width:100%}
+  #club-rounds .round-facts dl,#club-rounds[data-view="checkin"] .round-facts dl {column-gap:.5rem;font-size:.92rem}
+  #club-rounds input[type=datetime-local] {padding-inline:.28rem}
+  #club-rounds .round-tabs a {font-size:.88rem}
+}
+@media(max-width:22rem){
+  #club-rounds .round-facts dl {font-size:.85rem}
+  #club-rounds .round-facts dd {font-size:.84rem}
+  #club-rounds .checkin-button {gap:.3rem;letter-spacing:0}
+}
+@media (prefers-reduced-motion:reduce){
+  #club-rounds .checkin-button {transition:none}
+}
 #club-rounds form.survey-form {
   grid-template-columns:minmax(0,1fr);
   gap:1rem;
@@ -94,8 +174,8 @@ body.dark-mode #club-rounds {
   min-width:0;
   margin:0;
 }
-#club-rounds .survey-form fieldset {border-color:var(--survey-line);padding:.8rem}
-#club-rounds .survey-form legend {padding-inline:.4rem;font-weight:bold}
+#club-rounds .survey-form fieldset {border:0;padding:0;min-width:0}
+#club-rounds .survey-form legend {padding:0;font-weight:bold;color:var(--survey-ink)}
 #club-rounds .survey-form :is(label,p) {margin:0;line-height:1.55}
 #club-rounds .survey-form small {display:block;line-height:1.55}
 #club-rounds .survey-form :is(textarea,select,input[type="text"]) {
@@ -124,15 +204,14 @@ body.dark-mode #club-rounds {
 }
 #club-rounds .survey-options,#club-rounds .survey-extra {display:grid;gap:.7rem;grid-template-columns:minmax(0,1fr)}
 #club-rounds .survey-form .survey-choice {
-  border:1px solid var(--survey-line);
-  border-radius:.55rem;
-  padding:.7rem;
+  border-inline-start:3px solid transparent;
+  padding:.55rem;
+  border-radius:.2rem;
 }
 #club-rounds .survey-choice:has(:checked),#club-rounds .survey-choice:hover {
   background:var(--survey-wash);
   border-color:var(--survey-accent);
 }
-#club-rounds .survey-choice:has(:checked) {box-shadow:inset 0 0 0 1px var(--survey-accent)}
 #club-rounds .survey-choice strong {color:inherit}
 #club-rounds [data-detail] .survey-form button {
   margin:0;
@@ -150,7 +229,8 @@ body.dark-mode #club-rounds {
 #club-rounds [data-detail] .survey-form button:disabled {opacity:.6;cursor:wait}
 #club-rounds .survey-form .survey-host {padding:0;border:0}
 #club-rounds .survey-form .survey-host > legend {padding:0;margin-bottom:.5rem}
-#club-rounds .survey-form .survey-plan {margin:.8rem 0}
+#club-rounds .survey-form .survey-plan {margin:.8rem 0;padding-top:.2rem;border-top:1px solid var(--survey-line)}
+#club-rounds .survey-form .survey-plan legend {padding-right:.8rem}
 #club-rounds .survey-plan > label {margin-top:.6rem}
 #club-rounds .survey-limits,#club-rounds .survey-summary {
   display:grid;
@@ -185,7 +265,6 @@ body.dark-mode #club-rounds {
   #club-rounds .survey-limits label:last-child {grid-column:auto}
 }
 @media(max-width:30rem){
-  #club-rounds fieldset,#club-rounds .survey-form fieldset {padding:.65rem}
   #club-rounds .survey-form .survey-host {padding:0}
   #club-rounds .survey-form :is(select,input[type="text"]) {padding-inline:.35rem}
 }

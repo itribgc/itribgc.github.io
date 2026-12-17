@@ -2,6 +2,12 @@
 #meeting-app nav,#meeting-app .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 #meeting-app nav a,#meeting-app button{border:1px solid var(--line);border-radius:7px;padding:.45rem .7rem;cursor:pointer;font:inherit}
 #meeting-app nav{margin-block-end:1.55em}
+#meeting-app nav a,#meeting-app .panel a{color:inherit}
+#meeting-app nav a{text-decoration:none}
+#meeting-app nav a:hover{text-decoration:underline}
+.dark-mode #meeting-app{color-scheme:dark}
+#meeting-app>h2{margin:1.4rem 0 .6rem}
+#meeting-app>h2+p{margin-bottom:1rem}
 #meeting-app nav a,#meeting-app .my-seat button{font-size:.92em;padding:.3em .65em}
 #meeting-app .my-seat{margin-block-start:1.55em;display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.8rem}
 #meeting-app [data-action="delete-meeting"]{color:#86182a;background:#fff0f1;border-color:#a41f35}
@@ -58,3 +64,60 @@
 #meeting-app .chair.occupied .seat-icon{--seat-fill:#b32435}
 #meeting-app .seat-caption{line-height:1.25;text-align:center}
 #meeting-app .seat-table .table-pick{position:static}
+#meeting-app .seat-refresh,#meeting-app .add-game{color:#fff;background:#215d58;border-color:#568b7e;font-weight:bold;min-height:46px}
+#meeting-app .seat-refresh:enabled:hover,#meeting-app .add-game:enabled:hover{background:#12443f}
+#meeting-app .toolbar:has(.seat-refresh){grid-template-columns:minmax(0,1fr) auto}
+#meeting-app .toolbar .seat-refresh{grid-column:2;grid-row:1}
+#meeting-app .toolbar label,#meeting-app .toolbar p{grid-column:1;grid-row:1}
+#meeting-app .toolbar p{margin:0}
+#meeting-app .toolbar:not(:has(.seat-refresh)) label{grid-column:auto;grid-row:auto}
+#meeting-app .toolbar :only-child{grid-column:1/-1}
+#meeting-app :is(.toolbar,.option-line) select{max-width:100%;text-overflow:ellipsis}
+#meeting-app [data-load-warning]:empty{display:none}
+#meeting-app .tables-panel fieldset{border:0;padding:.5rem .25rem 1rem;margin:0}
+#meeting-app .tables-panel>details>summary{font-weight:700;padding:.75rem .2rem}
+#meeting-app .tables-panel [data-offers]{color:inherit}
+#meeting-app .tables-panel [data-offers] summary::after{content:'  ◆';color:#b78b43;font-size:.72em}
+#meeting-app .tables-panel details[open]>summary{margin-bottom:.35rem}
+#meeting-app .game-hint,#meeting-app [data-lookup]{margin:0 0 .45rem;font-size:.91em}
+#meeting-app .option-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:end;margin:.65rem 0}
+#meeting-app .game-option+.game-option{margin-top:1.1rem;padding-top:.3rem;border-top:1px dashed var(--line)}
+#meeting-app .game-preview,#meeting-app .game-guide{display:grid;grid-template-columns:clamp(6rem,22%,10rem) minmax(0,1fr);align-items:start;gap:1rem;margin:.9rem 0 1.2rem}
+#meeting-app .game-preview label{margin-bottom:.65rem}
+#meeting-app .game-preview summary{font-size:.92em;padding:.35rem 0;text-decoration:underline;text-underline-offset:.32em}
+#meeting-app .game-preview button{margin:.25rem 0}
+#meeting-app .game-preview [data-upload]{padding:.2rem 0;font-size:.9em}
+#meeting-app form .add-game{width:auto;max-width:100%;padding-inline:1rem}
+#meeting-app .game-guide+.game-guide{border-top:1px dashed var(--line);padding-top:1rem}
+#meeting-app .game-guide h4{font-size:1.1rem;margin:.1rem 0}
+#meeting-app .game-guide p{margin:.45rem 0;white-space:pre-line}
+#meeting-app .game-guide b{color:inherit;margin-right:.25em}
+#meeting-app .game-credit{display:block;font-size:.8em;line-height:1.55;overflow-wrap:anywhere}
+#meeting-app .game-credit a{color:inherit;text-decoration:underline;text-underline-offset:.18em}
+#meeting-app .tabletop{overflow-wrap:anywhere;background:radial-gradient(ellipse at top,#326963,#204e4e);box-shadow:inset 0 0 0 3px #265455,inset 0 0 0 4px #c8b5778c}
+#meeting-app .tabletop>strong{font-size:1.05em;margin-bottom:.4rem;color:#ffecbe}
+#meeting-app .seat-table .table-pick{font-size:.85rem;min-height:40px;padding:.35rem .8rem;border-color:#f4e2b8}
+#meeting-app .game-rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:.65rem;max-width:40rem;margin:.75rem auto;justify-content:center}
+#meeting-app .game-tile{display:block;align-self:start;min-width:0;width:100%;max-width:9rem;margin:0 auto;padding:0;color:inherit;background:none;border:0}
+#meeting-app .game-tile figcaption{font:inherit;font-size:.95em;line-height:1.4;color:inherit;margin:.35rem 0 .15rem;padding:0;text-align:center;overflow-wrap:anywhere}
+#meeting-app .game-art{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:.5rem;isolation:isolate;overflow:hidden;box-shadow:0 3px 6px #00191240}
+#meeting-app .game-art img,#meeting-app .game-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;object-fit:contain;padding:0;margin:0;border:none;max-width:none}
+#meeting-app .game-art img{background:#f6edcf}
+#meeting-app .game-back{font-weight:bold;font-size:1.2rem;line-height:1.5;color:#fff3d4;background:linear-gradient(145deg,hsl(var(--hue) 37% 32%),hsl(var(--hue) 50% 14%));box-shadow:inset 0 0 0 3px #161d28,inset 0 0 0 4px #d4b774}
+#meeting-app .game-back small{font-size:.62rem;font-weight:400}
+#meeting-app .game-back i{font-size:.8rem;color:#e7b563}
+#meeting-app .seat-table:has(.table-pick:enabled:hover){border-color:#d2a95f}
+#meeting-app .table-pick:disabled:after{pointer-events:none}
+#meeting-app .chair:focus-visible,#meeting-app .seat-refresh:focus-visible{outline:3px solid #c18c35;outline-offset:3px}
+@media(max-width:600px){
+ #meeting-app .game-guide,#meeting-app .game-preview{grid-template-columns:minmax(0,1fr);gap:.7rem}
+ #meeting-app .game-preview .game-tile{max-width:7.5rem}
+ #meeting-app .tabletop{padding:.75rem}
+ #meeting-app .game-rack{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(3.8rem,28%)),1fr));gap:.4rem}
+ #meeting-app .game-tile figcaption{font-size:.85em}
+ #meeting-app .seat-table{padding:.6rem}
+ #meeting-app .seat-refresh{font-size:.9rem;padding:.36rem .56rem}
+ #meeting-app .toolbar:has(.seat-refresh){gap:.5rem}
+ #meeting-app .toolbar:has(.seat-refresh):not(:has(select)){grid-template-columns:1fr}
+ #meeting-app .toolbar:not(:has(select)) .seat-refresh{grid-area:2/1}
+}

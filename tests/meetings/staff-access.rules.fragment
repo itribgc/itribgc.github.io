@@ -20,12 +20,50 @@
           (n.status=='開放選位' && n.pilotSeats==true && readers.hasOnly(n.roster.keys()) &&
             ('registrationId' in n || readers.hasOnly(['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2']))));
       }
+      // The trusted publisher freezes a private list at registration close.
+      // A table edit adds/replaces one whole row. Reordering and deleting rows
+      // need no extra lookup. Every game on a changed row must be on that list.
+      function offered(games){
+        return games is list && games.size()>0 && games.size()==games.toSet().size() &&
+          games.hasOnly(get(/databases/$(database)/documents/meetingAdminPilot/$(meetingId)/guides/offers).data.titles);
+      }
+      function validTables(previous, next){
+        let edited=next.removeAll(previous);
+        return edited.size()==0 || (edited.size()==1 && offered(edited[0].games));
+      }
+      function guidePath(){
+        return /databases/$(database)/documents/meetingAdminPilot/$(meetingId)/guides/weekly;
+      }
+      function validGuideChange(m,n){
+        return n.get('guideRev',0)==m.get('guideRev',0) ||
+          (n.guideRev==m.rev+1 && n.rev==n.guideRev && getAfter(guidePath()).data.rev==n.guideRev);
+      }
+      match /guides/offers {
+        allow get: if seatStaff();
+      }
+      match /guides/weekly {
+        function seat(){
+          return get(/databases/$(database)/documents/meetingAdminPilot/$(meetingId)).data;
+        }
+        function guideReader(m){
+          return m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.seatReaders &&
+            linked(m.registrationId) && enrolled(m.registrationId,request.auth.uid);
+        }
+        function pairedGuide(d,m){
+          let n=getAfter(/databases/$(database)/documents/meetingAdminPilot/$(meetingId)).data;
+          return linked(m.registrationId) && d.keys().hasOnly(['rev','cards']) &&
+            d.cards is list && d.rev==m.rev+1 && d.rev==n.guideRev && n.rev==d.rev;
+        }
+        allow get: if seatStaff() || (roundUser() && guideReader(seat()));
+        allow create,update: if seatStaff() && pairedGuide(request.resource.data,seat());
+      }
       function validStaffChange(){
         let m=resource.data;
         let n=request.resource.data;
         let changed=n.places.diff(m.places);
         let uid=n.get('assignedUid','');
         return linked(m.registrationId) && n.roster==m.roster && n.registrationId==m.registrationId &&
+          (n.tables==m.tables || validTables(m.tables,n.tables)) && validGuideChange(m,n) &&
           n.id==meetingId && n.places.keys().hasOnly(m.roster.keys()) &&
           (changed.addedKeys().union(changed.changedKeys()).size()==0 ||
             (changed.addedKeys().union(changed.changedKeys()).hasOnly([uid]) && activeRoundMember(uid) && enrolled(m.registrationId,uid)));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {base,call,commit,id,port,seedMember,str} from '../chat/emulator.mjs';
 import {seatTesters} from '../../meetings/config.mjs';
-assert.equal(port,8260);
+assert.ok([8260,8262,8265].includes(port));
 const [alice,bob,unlisted]=Object.keys(seatTesters), officer='officer'+id(),normal='member'+id();
 for(const uid of [alice,bob,unlisted,officer,normal]) await seedMember(uid,'測試');
 await call('owner','/clubRoles/'+officer,'PATCH',{fields:{active:{booleanValue:true}}});
@@ -19,28 +19,15 @@ function writes(uid,actor=uid,amount=5,reason='例會簽到'){
     reason:str(reason),before:num(0),delta:num(amount),previousAttendance:num(0),sessionId:str(sid)}),
     write(path+'/checkins/'+uid,{actor:str(actor),eventId:str(eid),reason:str(reason)})];
 }
-for(const uid of [alice,bob])await call('owner','/pilotMemberPoints/'+uid,'DELETE');
-await check(commit(officer,[session(now+3600000,now+7200000)]),200);
+// Historical rosters remain readable, but their old sign-in + points path is retired.
+const setup=session(now-30000,now+90000);
+await check(commit(officer,[setup]),403);
+await check(call('owner',path,'PATCH',{fields:setup.update.fields}),200);
+await check(commit(officer,[setup]),403);
+await check(call(alice,path),200);
+await check(call(normal,path),403);
 await check(commit(alice,writes(alice)),403);
-await check(commit(officer,[session(now-60000,now+7200000)]),200);
-await check(commit(officer,[session(now-60000,now+7200000,8)]),403);
-await check(call(normal,path),403);await check(call(unlisted,path),403);await check(call(alice,path),200);
-await check(call(alice,'/pilotMemberPoints/'+alice),404);
-await check(commit(unlisted,writes(unlisted)),403);
-await check(commit(normal,writes(normal)),403);
-await check(commit(alice,writes(bob,alice)),403);
-await check(commit(alice,writes(alice,alice,7)),403);
-const partial=writes(alice);
-for(const i of [0,1,2])await check(commit(alice,partial.filter((_,j)=>i!==j)),403);
-const race=await Promise.all([commit(alice,writes(alice)),commit(alice,writes(alice))]);
-assert.deepEqual(race.map(r=>r.status).sort(),[200,403],await Promise.all(race.map(r=>r.text())).then(v=>v.join(' ')));
-await check(commit(alice,writes(alice)),403);
-await check(commit(officer,[session(now-120000,now-60000)]),200);
-await check(commit(bob,writes(bob)),403);
-await check(commit(officer,writes(bob,officer,5,'幹部補簽：在場')),200);
 await check(commit(officer,writes(bob,officer,5,'幹部補簽：在場')),403);
-await check(call(alice,path+'/checkins/'+bob),403);
-await check(call(alice,path+'/checkins/'+alice),200);
-const saved=await (await call(officer,'/pilotMemberPoints/'+alice)).json();
-assert.equal(saved.fields.attendanceCount.integerValue,'1');assert.equal(saved.fields.balance.integerValue,'5');
-console.log('通過資格、名單、伺服器時間、三文件一致、跨裝置競爭、獎勵與補簽測試');
+await check(call('owner',path+'/checkins/'+bob),404);
+await check(call('owner',path+'/checkins/'+alice),404);
+console.log('通過舊名單唯讀、禁用手動場次及舊版簽到入帳途徑。');

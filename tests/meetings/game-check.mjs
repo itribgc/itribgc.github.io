@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {identify,choices,card,licenseUrl} from '../../meetings/library.mjs';
+import {safeQuery,matchGame,gamePhoto} from '../../meetings/lookup.mjs';
+import {photos} from '../../meetings/photos.mjs';
+import {renderGames} from '../../meetings/game-view.mjs';
+import {saveTable} from '../../meetings/model.mjs';
+
+const base=new URL('../../meetings/',import.meta.url);
+const rows=readFileSync(new URL('library.mjs',base),'utf8').split('\n')
+ .map(line=>line.match(/^ \['([^']+)','([^']+)'/)).filter(Boolean);
+const files=new Set(readdirSync(new URL('covers/',base)));
+const total=files.size;
+assert.ok(rows.length>=54);
+for(const [,id,titles] of rows){
+ const names=titles.split('|'),record=identify(names[0]);
+ assert.equal(record.id,id);
+ assert.ok(record.how&&record.tip);
+ assert.deepEqual(choices(names),[names[0]]);
+ if(!record.cover)continue;
+ assert.ok(record.credit.author);
+ if(photos[id])assert.ok(licenseUrl(photos[id][2]));
+ assert.ok(files.delete(id+'.webp'));
+ const picture=readFileSync(new URL('covers/'+id+'.webp',base));
+ assert.equal(picture.toString('ascii',8,12),'WEBP');
+ assert.ok(picture.length<=30000);
+}
+assert.deepEqual([...files],[]);
+assert.equal(identify('《花磚物語》').id,'azul');
+assert.equal(identify('Terraforming Mars BGG:3.2').id,'mars');
+assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').baseOnly,true);
+assert.equal(identify('星杯傳說與別款桌遊').cover,undefined);
+assert.deepEqual(choices(['花磚物語','Ａｚｕｌ','Azul']),['花磚物語']);
+assert.equal(card('花磚物語',[{name:'花磚物語',tip:'本場補充'}]).tip,'本場補充');
+const claim=value=>({mainsnak:{datavalue:{value}}});
+const game={labels:{en:{value:'Just One'}},claims:{P2339:[claim('254640')],P18:[claim('Bruno Sautter.jpg')]}};
+assert.equal(matchGame({a:game},'Just One'),game);
+assert.equal(matchGame({a:game,b:game},'Just One'),null);
+assert.equal(matchGame({a:game},'Just'),null);
+assert.equal(gamePhoto(game),undefined);
+game.claims.P18.push(claim('Just One - designer.jpg'),claim('Just One board game.jpg'));
+assert.equal(gamePhoto(game),'Just One board game.jpg');
+for(const s of ['a@example.com','http://example.com','要借用 社員','12345678','<script>'])assert.equal(safeQuery(s),false);
+const t={id:'one',chairs:4,capacity:4,games:['花磚物語','機密代號','阿瓦隆'],holds:{},locked:[],host:''};
+const m={registrationId:'one',tables:[],places:{},roster:{}};
+assert.throws(()=>saveTable(m,t,['阿瓦隆']));
+assert.throws(()=>saveTable(m,{...t,games:['阿瓦隆','阿瓦隆']},t.games));
+saveTable(m,t,t.games);
+const guide=renderGames(t,[],true);
+for(const pattern of [/<img /g,/入門攻略/g,/<b>玩法/g])assert.equal(guide.match(pattern).length,3);
+assert.ok(!renderGames({games:['<script>alert(1)</script>']},[],true).includes('<script>'));
+console.log('通過 '+rows.length+' 款桌遊、'+total+' 張縮圖與來源、同義名稱、誤配排除及開桌限制。');

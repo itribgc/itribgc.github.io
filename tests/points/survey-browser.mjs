@@ -19,7 +19,8 @@ async function page(view,width,dark=false,id=sid){
   frame.src='/'+view+'?id='+id+(dark?'&dark':'');
   document.body.append(frame);
   const query=sel=>frame.contentDocument?.querySelector(sel);
-  const ready=()=>query('[data-detail] fieldset')&&!query('[data-body]').hidden;
+  const ready=()=>query('[data-detail] .round-block')&&!query('[data-body]').hidden&&
+    (view!=='admin'||query('.round-people li'));
   await until(ready,'載入 '+view);
   const input=(name,value)=>{
     const e=query('[name="'+name+'"]');

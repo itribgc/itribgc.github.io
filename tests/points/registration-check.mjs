@@ -19,7 +19,9 @@ async function get(path){return (await (await call('owner',path)).json()).fields
 const ownerPatch=(path,fields)=>call('owner',path,'PATCH',{fields});
 for(const uid of [pilot,absent,third,officer,normal])await seedMember(uid,'測試社員');
 await expect(ownerPatch('/clubRoles/'+officer,{active:{booleanValue:true}}),200);
+const props=new Map();
 const push=[],warnings=[],ctx=vm.createContext({console:{warn:m=>warnings.push(m)},ScriptApp:{getOAuthToken:()=> 'owner'},
+ PropertiesService:{getScriptProperties:()=>({getProperty:key=>props.get(key),setProperty:(k,v)=>props.set(k,v)})},
  Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},
  UrlFetchApp:{fetch:(url,opts)=>{
    if(url.startsWith('https://fcm.googleapis.com/')){push.push(JSON.parse(opts.payload).message.data);return {getResponseCode:()=>200};}
@@ -35,11 +37,22 @@ await expect(ownerPatch('/pilotBroadcastPhones/'+pilot,phone),200);
 await expect(ownerPatch('/pilotBroadcastPhones/'+normal,phone),200);
 const round={title:str('模擬例會'),opens:ts(now-10000),deadline:ts(now+15*86400000),starts:ts(now+16*86400000),by:str(officer),reward:num(7),state:str('scheduled')};
 const first={sid:str(sid),kind:str('publish'),by:str(officer),due:round.opens,weekly:{booleanValue:true}};
+const head='/clubMeetingState/current';
+const oldId=id(),oldPath='/clubMeetingRounds/'+oldId;
+await expect(ownerPatch(oldPath,{...round,opens:ts(now-600000),deadline:ts(now-200000),starts:ts(now-60000),state:str('closed')}),200);
+await expect(call('owner',head,'DELETE'),200);
+vm.runInContext('initializeCheckin_()',ctx);
+assert.equal((await get(head)).sid.stringValue,oldId);
+await expect(call(pilot,head),200);await expect(call(normal,head),publicTest?200:403);
+await expect(commit(officer,[write(head,{sid:str(sid)})]),403);
+await expect(commit(pilot,[write(head,{sid:str(sid)})]),403);
 const create=[write(path,round,'at'),write(job,first)];
 await expect(commit(normal,create),403);await expect(commit(officer,create),200);
 await expect(call(pilot,path),403);
+assert.equal((await get(head)).sid.stringValue,oldId);
 const runWorker=()=>{vm.runInContext('processMeetingForms_()',ctx);assert.deepEqual(warnings,[]);};
 runWorker();assert.equal((await get(path)).state.stringValue,'open');
+assert.equal((await get(head)).sid.stringValue,sid);
 assert.equal(push.some(d=>d.uid===pilot&&d.sid===sid),!publicTest);assert.ok(!push.some(d=>d.uid===normal));
 assert.ok(Date.parse((await get(job)).due.timestampValue)>now);
 await expect(call(normal,path),publicTest?200:403);
@@ -104,6 +117,12 @@ assert.equal((await readForms(officer,true)).length,2);
 await expect(commit(officer,[part(officer)]),200);
 const checkin=uid=>write(path+'/arrivals/'+uid,{reason:str('本人簽到'),actor:str(uid)},'at');
 await expect(commit(pilot,[checkin(pilot)]),403);
+const oldArrival=reason=>write(oldPath+'/arrivals/'+pilot,{reason:str(reason),actor:str(officer)},'at');
+await expect(ownerPatch(oldPath+'/participants/'+pilot,part(pilot).update.fields),200);
+await expect(commit(pilot,[write(oldPath+'/arrivals/'+pilot,{reason:str('本人簽到'),actor:str(pilot)},'at')]),403);
+await expect(commit(pilot,[write(oldPath+'/arrivals/'+pilot,{reason:str('幹部補簽'),actor:str(pilot)},'at')]),403);
+await expect(commit(officer,[oldArrival('本人簽到')]),403);
+await expect(commit(officer,[oldArrival('核對到場者')]),200);
 await expect(call(officer,path+'/participants'),200);await expect(call(pilot,path+'/participants'),403);
 const seatPath='/meetingAdminPilot/round-'+sid;
 await expect(call('owner',seatPath),404);
@@ -111,11 +130,29 @@ const manual='/meetingAdminPilot/'+id();
 await expect(commit(officer,[write(manual,{name:str('手動例會'),status:str('草稿')})]),200);
 const earlyId=id(),early='/clubMeetingRounds/'+earlyId;
 await expect(ownerPatch(early,{...await get(path),state:str('closed')}),200);
+// A closed round already prepared by the old publisher may have table and
+// player assignments. Backfill just its own offers without touching the draft.
+const priorId=id(),priorPath='/clubMeetingRounds/'+priorId,priorSeat='/meetingAdminPilot/round-'+priorId;
+const preserved={id:str('round-'+priorId),registrationId:str(priorId),status:str('草稿'),rev:num(9),
+ roster:map({[officer]:str('桌長')}),tables:arr(map({games:arr(map({name:str('舊桌遊')}))})),
+ places:map({[officer]:map({table:str('a'),seat:str('1')})})};
+await expect(ownerPatch(priorPath,{...await get(early),seatingId:preserved.id}),200);
+await expect(ownerPatch(priorSeat,preserved),200);
+await expect(ownerPatch(priorPath+'/participants/'+officer,{choice:str('需要時可協助'),game:str('瘋狂詭宅+擴充長蛇之路；《A, B》、無')}),200);
+await expect(ownerPatch(priorPath+'/participants/'+pilot,edited.update.fields),200);
 await expect(ownerPatch(path,{...await get(path),deadline:ts(now-2000),starts:ts(now-1000)}),200);
 runWorker();
+assert.deepEqual(await get(priorSeat),preserved);
+assert.deepEqual((await get(priorSeat+'/guides/offers')).titles.arrayValue.values.map(x=>x.stringValue),['瘋狂詭宅+擴充長蛇之路','《A, B》']);
 assert.equal((await get(early)).seatingId.stringValue,'round-'+earlyId);
 assert.equal((await get(path)).state.stringValue,'closed');
 const draft=await get(seatPath);
+const poolPath=seatPath+'/guides/offers',guidePath=seatPath+'/guides/weekly';
+assert.deepEqual((await get(poolPath)).titles.arrayValue.values.map(t=>t.stringValue).sort(),['山城','市集','花磚物語','風聲','阿瓦隆'].sort());
+assert.equal((await get(path)).gamePoolReady.booleanValue,true);
+await expect(call(officer,poolPath),200);
+await expect(call(pilot,poolPath),403);
+await expect(commit(officer,[write(poolPath,{titles:arr(str('私加桌遊'))})]),403);
 assert.equal(draft.name.stringValue,'模擬例會');assert.equal(draft.status.stringValue,'草稿');
 assert.deepEqual(Object.keys(draft.roster.mapValue.fields).sort(),[pilot,absent,officer].sort());
 await expect(call(pilot,seatPath),403);await expect(call(normal,seatPath),403);
@@ -123,13 +160,32 @@ await expect(commit(officer,[write(seatPath,{...draft,location:str('編輯過的
 runWorker();
 assert.equal((await get(seatPath)).location.stringValue,'編輯過的地點');
 assert.equal((await get(manual)).name.stringValue,'手動例會');
-await expect(commit(pilot,[part(pilot)]),403);await expect(commit(pilot,[checkin(pilot)]),200);await expect(commit(pilot,[checkin(pilot)]),403);
-const table=key=>map({id:str(key),chairs:num(2),capacity:num(2),closed:bool(false),locked:arr(),holds:map({}),host:str(''),image:str('dummy')});
-const open={...draft,pilotSeats:bool(true),status:str('開放選位'),seatReaders:arr(str(pilot),str(absent),str(officer)),
- tables:arr(table('one'),table('two')),opens:num(now-5000),closes:num(now+3600000)};
+await expect(commit(pilot,[part(pilot)]),403);
+await expect(commit(third,[checkin(third)]),403);
+const races=await Promise.all([commit(pilot,[checkin(pilot)]),commit(pilot,[checkin(pilot)])]);
+assert.deepEqual(races.map(r=>r.status).sort(),[200,403]);
+await expect(commit(pilot,[checkin(pilot)]),403);
+const table=(key,names=['花磚物語'])=>map({id:str(key),games:arr(...names.map(str)),chairs:num(2),capacity:num(2),closed:bool(false),locked:arr(),holds:map({}),host:str(''),image:str('dummy')});
+const group=['阿瓦隆','風聲','市集'];
+for(const list of [[],['花磚物語','私加桌遊'],['阿瓦隆','阿瓦隆'],['已撤回的桌遊']]){
+ await expect(commit(officer,[write(seatPath,{...draft,tables:arr(table('one',list))})]),403);
+}
+const one=table('one',group);
+const stage={...draft,rev:num(2),guideRev:num(2),tables:arr(one)};
+const cards={rev:num(2),cards:arr(map({name:str('阿瓦隆'),how:str('測試玩法')}))};
+await expect(commit(officer,[write(guidePath,cards)]),403);
+await expect(commit(officer,[write(seatPath,stage)]),403);
+await expect(commit(officer,[write(seatPath,stage),write(guidePath,cards)]),200);
+await expect(call(pilot,guidePath),403);
+await expect(commit(officer,[write(seatPath,{...stage,tables:arr(table('one',['其他']))})]),403);
+const open={...stage,rev:num(3),pilotSeats:bool(true),status:str('開放選位'),seatReaders:arr(str(pilot),str(absent),str(officer)),
+ tables:arr(one,table('two')),opens:num(now-5000),closes:num(now+3600000)};
 await expect(commit(officer,[write(seatPath,{...open,roster:map({...draft.roster.mapValue.fields,[third]:str('新增')})})]),403);
 await expect(commit(officer,[write(seatPath,{...open,registrationId:str(earlyId)})]),403);
 await expect(commit(officer,[write(seatPath,open)]),200);
+await expect(call(pilot,poolPath),403);await expect(call(pilot,guidePath),200);
+await expect(call(third,guidePath),403);await expect(commit(pilot,[write(guidePath,cards)]),403);
+await expect(commit(officer,[write(seatPath,{...open,tables:arr(table('two',['不在名單']),one)})]),403);
 await expect(call(third,seatPath),403);await expect(call(normal,seatPath),403);
 await expect(call(pilot,seatPath),200);
 const visible=async uid=>{
@@ -179,6 +235,10 @@ assert.equal((await get(account)).balance.integerValue,'11');assert.equal((await
 assert.equal((await get(seatPath)).status.stringValue,'已結束');
 assert.ok(!(await visible(pilot)));
 assert.equal((await get(seatPath)).tables.arrayValue.values[0].mapValue.fields.image,undefined);
+await expect(call('owner',guidePath),404);
+await expect(call('owner',poolPath),404);
+await expect(call('owner',priorSeat+'/guides/offers'),200);
+assert.equal((await get(seatPath)).guideRev,undefined);
 const roster=await readForms(officer,true);
 const signups=await (await call(officer,path+'/arrivals')).json();
 const signed=new Map(signups.documents.map(({fields:f,name})=>[name.split('/').pop(),{at:f.at.timestampValue,
@@ -194,5 +254,41 @@ console.log('通過兩套劇本、被動開桌、來源與時間、舊報名、�
 for(const label of ['本人簽到','幹部補簽','未簽到','幹部核對','"7"'])assert.ok(attendance.includes(label));
 assert.equal(attendance.split('\r\n').length,4);
 assert.equal(csv(event,data,'未報名社員').split('\r\n').length,3);
+// Re-use the same trusted scheduler for an archived attendee correction.
+const late= (uid,by=officer,reason='核對歷史出席')=>[
+ write(path+'/arrivals/'+uid,{actor:str(by),reason:str(reason)},'at'),
+ write('/clubMeetingJobs/makeup-'+sid+'-'+uid,{kind:str('makeup'),by:str(by),sid:str(sid),uid:str(uid)},'due')];
+const correction=late(absent);
+await expect(commit(absent,late(absent,absent)),403);
+await expect(commit(officer,late(third)),403);
+await expect(commit(officer,late(pilot)),403);
+await expect(commit(officer,late(absent,officer,'本人簽到')),403);
+await expect(commit(officer,late(absent,officer,' 　')),403);
+await expect(commit(officer,[correction[0]]),403);
+await expect(commit(officer,[correction[1]]),403);
+const wrong=late(absent);wrong[1].update.fields.reward=num(777);
+await expect(commit(officer,wrong),403);
+await expect(ownerPatch('/clubAccess/'+absent,{enabled:bool(false)}),200);
+await expect(commit(officer,correction),403);
+await expect(ownerPatch('/clubAccess/'+absent,{enabled:bool(true)}),200);
+await expect(ownerPatch('/clubAccess/'+officer,{enabled:bool(false)}),200);
+await expect(commit(officer,correction),403);
+await expect(ownerPatch('/clubAccess/'+officer,{enabled:bool(true)}),200);
+const simultaneous=await Promise.all([commit(officer,correction),commit(officer,correction)]);
+assert.deepEqual(simultaneous.map(r=>r.status).sort(),[200,403]);
+await expect(call(officer,'/clubMeetingJobs/makeup-'+sid+'-'+absent,'DELETE'),403);
+const standby=await get('/pilotMemberPoints/'+absent),prior=await get(account);
+runWorker();runWorker();
+const updated=await get('/pilotMemberPoints/'+absent);
+assert.equal(+updated.balance.integerValue,Number(standby?.balance?.integerValue||0)+7);
+assert.equal(+updated.attendanceCount.integerValue,Number(standby?.attendanceCount?.integerValue||0)+1);
+assert.equal(updated.actor.stringValue,officer);
+assert.deepEqual(await get(account),prior);
+assert.equal((await get(path+'/arrivals/'+absent)).awarded.integerValue,'7');
+assert.equal((await get(path)).state.stringValue,'archived');
+assert.equal((await get(head)).sid.stringValue,sid);
+assert.equal((await get('/clubMeetingJobs/makeup-'+sid+'-'+absent)).due,undefined);
+await expect(commit(officer,correction),403);
+console.log('通過最新場次、禁止回填舊場、跨裝置簽到、幹部補簽、封存後單人補發、停權與重試。');
 console.log('通過修改與取消、時間、分頁、搶位、跨桌、幹部調位、補簽、封存關桌、三份 CSV。');
 console.log('通過發布、試用身分、通知範圍、每週排程、報名、名單讀取、簽到、重複結算及缺席者測試。');

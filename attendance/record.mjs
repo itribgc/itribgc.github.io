@@ -1,19 +1,25 @@
-export async function recordAttendance(db, sessionId, uid, actor, reason='') {
-  const session=db.collection('attendanceSessions').doc(sessionId);
-  const receipt=session.collection('checkins').doc(uid);
-  const account=db.collection('pilotMemberPoints').doc(uid);
-  const event=account.collection('transactions').doc();
+// Both the incoming receipt and (only for archived rounds) the settlement job
+// are validated together by Firestore. Amounts and ledger entries stay on the server.
+export async function recordAttendance(db, sid, uid, actor, reason='本人簽到'){
+  const round=db.collection('clubMeetingRounds').doc(sid);
+  const receipt=round.collection('arrivals').doc(uid);
+  const self=reason==='本人簽到';
+  const pointer=db.collection('clubMeetingState').doc('current');
   return db.runTransaction(async tx=>{
-    if((await tx.get(receipt)).exists)return false;
-    const previous=(await tx.get(account)).data() || {balance:0,attendanceCount:0,revision:0};
-    const settings=(await tx.get(session)).data();
-    const reward=previous.enabled===false?0:settings.reward;
+    const [entry,meeting]=await Promise.all([tx.get(receipt),tx.get(round)]);
+    if(entry.exists)return 'duplicate';
+    if(!meeting.exists)throw Error('找不到例會，請更新畫面。');
+    const r=meeting.data();
+    if(self&&(await tx.get(pointer)).data()?.sid!==sid)throw Error('已發布新的例會，本場請洽幹部補簽。');
+    const late=!self&&r.state==='archived';
+    if(!late&&!['open','closed'].includes(r.state))throw Error('本場尚未開放或已停止本人簽到。');
     const at=firebase.firestore.FieldValue.serverTimestamp();
-    const next={balance:previous.balance+reward,attendanceCount:previous.attendanceCount+1,revision:previous.revision+1,actor,at};
-    tx.set(account,{...previous,...next,lastEvent:event.id});
-    tx.set(event,{...next,uid,batchId:event.id,source:'checkin',reason:reason||'例會簽到',
-      before:previous.balance,delta:reward,previousAttendance:previous.attendanceCount,sessionId});
-    tx.set(receipt,{eventId:event.id,actor,at,reason:reason||'例會簽到'});
-    return true;
+    tx.set(receipt,{at,actor,reason});
+    if(late){
+      tx.set(db.collection('clubMeetingJobs').doc('makeup-'+sid+'-'+uid),{
+        kind:'makeup',sid,uid,by:actor,due:at
+      });
+    }
+    return late?'queued':'recorded';
   });
 }

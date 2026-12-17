@@ -8,6 +8,9 @@
       return siteAccess() && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
         (meetingsPublic() || attPilot(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
+    match /clubMeetingState/current {
+      allow get: if roundUser();
+    }
     match /clubMeetingRounds/{sid} {
       function staffRound(){return attUser() && attStaff();}
       function round(){return get(/databases/$(database)/documents/clubMeetingRounds/$(sid)).data;}
@@ -52,16 +55,35 @@
         allow delete: if roundUser() && uid==request.auth.uid && writable();
       }
       match /arrivals/{uid}{
+        function pairedMakeup(){
+          let jobId='makeup-'+sid+'-'+uid;
+          let j=getAfter(/databases/$(database)/documents/clubMeetingJobs/$(jobId)).data;
+          return j.kind=='makeup' && j.sid==sid && j.uid==uid && j.by==request.auth.uid && j.due==request.time;
+        }
+        function permittedArrival(r,d){
+          return request.time>=r.starts && (
+            d.reason=='本人簽到' && uid==request.auth.uid && r.state in ['open','closed'] &&
+              get(/databases/$(database)/documents/clubMeetingState/current).data.sid==sid ||
+            d.reason!='本人簽到' && attStaff() && d.reason.matches('(?s).*[^[:space:]　].*') &&
+              (r.state in ['open','closed'] || r.state=='archived' && pairedMakeup()));
+        }
         allow get: if roundUser() && (uid==request.auth.uid || attStaff());
         allow list: if staffRound();
-        allow create: if roundUser() && activeRoundMember(uid) && round().state in ['open','closed'] && request.time>=round().starts &&
+        allow create: if roundUser() && activeRoundMember(uid) &&
           exists(/databases/$(database)/documents/clubMeetingRounds/$(sid)/participants/$(uid)) &&
           request.resource.data.keys().hasOnly(['at','actor','reason']) && request.resource.data.at==request.time &&
           request.resource.data.actor==request.auth.uid && request.resource.data.reason is string && request.resource.data.reason.size()<=200 &&
-          (uid==request.auth.uid && request.resource.data.reason=='本人簽到' || attStaff() && request.resource.data.reason.matches('(?s).*[^[:space:]].*'));
+          permittedArrival(round(),request.resource.data);
       }
     }
     match /clubMeetingJobs/{jid}{
+      function validMakeup(d){
+        let receipt=/databases/$(database)/documents/clubMeetingRounds/$(d.sid)/arrivals/$(d.uid);
+        return d.keys().hasOnly(['kind','sid','uid','by','due']) && d.by==request.auth.uid && d.due==request.time &&
+          d.sid.matches('^[a-zA-Z0-9]{20}$') && d.uid.matches('^[^/]{1,128}$') && jid=='makeup-'+d.sid+'-'+d.uid &&
+          get(/databases/$(database)/documents/clubMeetingRounds/$(d.sid)).data.state=='archived' &&
+          !exists(receipt) && getAfter(receipt).data.at==request.time && getAfter(receipt).data.actor==request.auth.uid;
+      }
       function validJob(){
         let d=request.resource.data;
         let r=getAfter(/databases/$(database)/documents/clubMeetingRounds/$(d.sid)).data;
@@ -71,7 +93,8 @@
            d.kind=='remind' && jid!=d.sid && r.state in ['scheduled','open']);
       }
       allow read: if attUser() && attStaff();
-      allow create: if attUser() && attStaff() && validJob();
+      allow create: if attUser() && attStaff() &&
+        (request.resource.data.kind=='makeup' ? validMakeup(request.resource.data) : validJob());
       allow delete: if attUser() && attStaff() && resource.data.kind=='remind';
     }
     match /pilotBroadcastPhones/{uid}{

@@ -26,8 +26,12 @@ export function firestoreStore(db,seatOnly=false,uid){
  const collection=db.collection('meetingAdminPilot');
  const visible=seatOnly?collection.where('seatReaders','array-contains',uid):collection;
  return {
-  async all(){return (await visible.get()).docs.map(d=>d.data());},
-  update(id,change,player){
+  async all(){return (await visible.get({source:'server'})).docs.map(d=>d.data());},
+  async material(id,key){
+   const snap=await collection.doc(id).collection('guides').doc(key).get({source:'server'});
+   return snap.data();
+  },
+  update(id,change,player,cards){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
     const snap=await tx.get(ref),m=snap.data();
@@ -38,7 +42,15 @@ export function firestoreStore(db,seatOnly=false,uid){
      if(link.data()?.state!=='closed'||link.data()?.seatingId!==id||!m.pilotSeats)throw Error('本場尚未開放選位或已結束。');
     }
     const next=change(m);
+    if(cards){
+     if(!next?.registrationId||player)throw Error('本場無法調整桌遊圖文。');
+     next.guideRev=next.rev;
+     tx.set(ref.collection('guides').doc('weekly'),{cards,rev:next.rev});
+    }
     if(next===null)tx.delete(ref);else tx.set(ref,next);
+    // Return the committed revision, including the guide pointer. The live
+    // listener supplies changes from other devices without an extra list read.
+    return next;
    });
   },
   listen(fn,onError){this.stop=visible.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}

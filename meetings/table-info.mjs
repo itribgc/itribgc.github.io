@@ -3,8 +3,12 @@ export function clearArchivedImages(meeting) {
   for (const table of meeting.tables) delete table.image;
 }
 
+export function titles(table) {
+  return table.games.map(game=>typeof game==='string'?game:[game.name,game.difficulty].filter(Boolean).join(' '));
+}
+
 export function gameText(table) {
-  return table.games.map(game => [game.name, game.difficulty].filter(Boolean).join(' ')).join(' ＋ ');
+  return titles(table).join(' ＋ ');
 }
 
 export function description(table) {
@@ -19,7 +23,7 @@ export function checkMeetingSize(meeting) {
   }
 }
 
-export async function thumbnail(file) {
+export async function thumbnail(file,small=false) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
     throw Error('請選擇 10 MB 以內的 JPG、PNG 或 WebP 圖片。');
   }
@@ -29,7 +33,7 @@ export async function thumbnail(file) {
     img.src = url;
     try { await img.decode(); } catch { throw Error('讀取圖片失敗。請重新選擇可開啟的 JPG 或 PNG 圖片。'); }
     const canvas = document.createElement('canvas');
-    for (const side of [720, 512, 360, 240]) {
+    for (const side of (small?[320,256,208,160,128]:[720,512,360,240])) {
       const scale = Math.min(1, side / Math.max(img.width, img.height));
       canvas.width = Math.max(1, Math.round(img.width * scale));
       canvas.height = Math.max(1, Math.round(img.height * scale));
@@ -37,8 +41,9 @@ export async function thumbnail(file) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL('image/jpeg', 0.76);
-      if (data.length <= 64000) return data;
+      let data = canvas.toDataURL(small?'image/webp':'image/jpeg', small?0.73:0.76);
+      if (small&&!data.startsWith('data:image/webp;')) data=canvas.toDataURL('image/jpeg',0.72);
+      if (data.length <= (small?24000:64000)) return data;
     }
     throw Error('縮圖仍過大，請裁切圖片後再上傳。');
   } finally { URL.revokeObjectURL(url); }

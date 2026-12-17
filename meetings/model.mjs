@@ -28,10 +28,14 @@ export function transfer(m,uid,target,{admin=false,now=Date.now()}={}){
   delete m.places[uid];
  }
 }
-export function saveTable(m,t){
+export function saveTable(m,t,offers){
  if(m.status==='已結束')throw Error('例會已結束');
  if(!Number.isInteger(t.capacity)||!Number.isInteger(t.chairs)||t.capacity<1||t.chairs<t.capacity||t.chairs>40)throw Error('請設定 1 至 40 席，容量不可大於椅數');
- if(!t.games.length||!t.games.every(g=>g.name))throw Error('請填寫遊戲名稱');
+ if(m.registrationId){
+  if(!offers?.length || !t.games.length || !t.games.every(g=>typeof g==='string'&&offers.includes(g)))
+   throw Error('請從本場報名的桌遊清單選擇至少一款遊戲。');
+  if(new Set(t.games).size!==t.games.length)throw Error('同一桌請勿重複選擇同一款桌遊。');
+ }else if(!t.games.length||!t.games.every(g=>g.name))throw Error('請填寫遊戲名稱');
  const old=m.tables.find(v=>v.id===t.id);
  if(t.host&&!Object.hasOwn(m.roster,t.host))throw Error('桌長須在本屆名單');
  const valid=n=>seats(t).includes(n)&&Number(n)<=t.capacity;
