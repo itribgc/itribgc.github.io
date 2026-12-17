@@ -7,9 +7,9 @@ async function until(fn,label){
  for(let i=0;i<200;i++){if(fn())return;await wait(60);}
  throw Error('等候逾時 '+label);
 }
-async function panel(view,query,selector){
+async function panel(view,query,selector,meetingId=id){
  const frame=document.createElement('iframe');
- frame.src='/'+view+'?id='+id+'&'+query;
+ frame.src='/'+view+'?id='+meetingId+'&'+query;
  frame.width=390;frame.height=1200;frame.style.cssText='border:0;vertical-align:top';
  document.body.append(frame);
  const q=s=>frame.contentDocument?.querySelector(s);
@@ -23,7 +23,7 @@ async function panel(view,query,selector){
   for(const width of [320,390,768,1100]){
    frame.width=width;await wait(80);
    const doc=frame.contentDocument;
-   const problems=qa('#meeting-app,.tabletop,.game-option,.game-rack,.game-preview,.game-guide,.option-line,.toolbar,.panel,fieldset')
+   const problems=qa('#meeting-app,.tabletop,.game-option,.game-rack,.game-preview,.game-guide,.option-line,.toolbar,.panel,fieldset,#game-covers,.cover-work,.cover-actions')
     .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>e.className+' '+e.scrollWidth+'/'+e.clientWidth);
    check(!problems.length&&doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+2,label+' '+width+'px '+problems.join());
   }
@@ -31,7 +31,7 @@ async function panel(view,query,selector){
  };
  return {q,qa,set,frame,sizes};
 }
-try{
+async function gamesTest(){
  const a=await panel('manager','dark','.game-option select');
  const pick='[data-kind="table"][data-id=""] ',open=()=>{a.q(pick).closest('details').open=true;};
  open();
@@ -91,4 +91,81 @@ try{
  check(!denied.q('[data-kind]')&&!denied.q('[data-offers]'),'測試社員無法進入管理介面或看到候選名單');
  denied.frame.remove();
  pre.textContent+='\n完成多款遊戲開桌及選位驗收';
+}
+async function coverTest(next){
+ if(!/^round-[a-f0-9]{20}$/.test(next))throw Error('只接受隔離測試資料。');
+ const manager=()=>panel('manager','dark','[data-manage-cover]');
+ const staff=await manager(),other=await manager(),me=await panel('seat','','.table-pick');
+ const game=staff.q('.game-option select').value;
+ const tile=(p,index=0)=>p.qa('.tabletop .game-tile')[index];
+ const src=(p,index=0)=>tile(p,index)?.querySelector('img')?.getAttribute('src')||'';
+ const input='#game-covers input[type=file]',submit='[data-save-cover]',message='[data-cover-msg]';
+ const ready=p=>p.q(input)&&!p.q(input).disabled;
+ const box=(p,index=0)=>p.qa('[data-manage-cover]')[index].click();
+ const upload=async(p,source)=>{
+  const file=p.q(input),win=p.frame.contentWindow,list=new win.DataTransfer();
+  const blob=source==='bad'?new Blob(['invalid'],{type:'image/webp'}):await (await fetch('/meetings/covers/'+source+'.webp')).blob();
+  list.items.add(new win.File([blob],source+'.webp',{type:blob.type}));
+  file.files=list.files;
+  file.dispatchEvent(new win.Event('change',{bubbles:true}));
+  await until(()=>!p.q(submit).disabled||p.q(message).classList.contains('form-error'),'壓縮圖片');
+ };
+ me.q('#table-guide').open=true;
+ check(!me.q('#game-covers')&&!me.q('[data-manage-cover]'),'選位頁無上傳工具');
+ check(!src(me)&&!tile(me).querySelector('.game-back')&&!tile(me).querySelector('.game-art').textContent.trim()&&tile(me).textContent.includes(game),'無圖只保留遊戲名，圖片區留白');
+ check(!me.q('.game-guide').querySelector('img'),'簡介無代用圖片');
+ box(staff);box(other);
+ await until(()=>ready(staff)&&ready(other),'管理員連線讀取');
+ check(staff.q('#game-covers').open&&staff.q('[data-cover-title]').textContent===game,'從桌次直接開啟正確的桌遊');
+ await upload(staff,'bad');
+ check(staff.q(submit).disabled&&staff.q(message).textContent.includes('失敗'),'拒絕損毀圖檔');
+ await upload(staff,'azul');
+ const preview=staff.q('[data-preview] img').src;
+ check(preview.startsWith('data:image/')&&preview.length<=24000&&!src(me),'本機壓縮和預覽，不提前更新社員畫面');
+ staff.q('[data-discard-cover]').click();
+ check(!staff.q('[data-preview] img')&&!src(me)&&staff.q(submit).disabled,'取消選圖不寫入');
+ await upload(staff,'azul');await upload(other,'codenames');
+ await staff.sizes('深色封面管理');
+ const editing=staff.q('[name=description]');editing.value='未儲存的備註';
+ staff.q(submit).click();
+ await until(()=>src(me)===preview&&staff.q(message).textContent.includes('已儲存'),'儲存與跨畫面切換');
+ check(me.q('.game-guide img').src===preview,'第一款封面即時套用到桌面和簡介');
+ check(other.q(submit).disabled&&other.q(message).classList.contains('form-error'),'另一個編輯視窗的舊草稿不會覆蓋新版');
+ other.frame.remove();
+ check(staff.q('[name=description]')===editing&&editing.value==='未儲存的備註','儲存共用封面不重建桌次或清除編輯中欄位');
+ const second=await panel('seat','dark','.table-pick',next);
+ await until(()=>src(second)===preview,'下一場套用');
+ check(tile(second).textContent.includes('BGG:3.1')&&src(second)===preview,'不同場次相同遊戲、額外的 BGG 難度均共用封面');
+ box(staff,1);await until(()=>ready(staff),'內建圖已有資料');
+ await upload(staff,'codenames');
+ const mars=staff.q('[data-preview] img').src;
+ staff.q(submit).click();
+ await until(()=>src(second,1)===mars&&src(me,1)===mars&&staff.q(message).textContent.includes('已儲存'),'套用手動圖');
+ check(src(me)===preview&&!src(me,2)&&tile(second,1).textContent.includes('Terraforming Mars'),'上傳圖優先於現有圖片，中英文共用，不影響同桌其他款');
+ box(staff);await until(()=>ready(staff),'更換前讀取');
+ await upload(staff,'codenames');staff.q(submit).click();
+ await until(()=>src(me)===mars&&src(second)===mars&&staff.q(message).textContent.includes('已儲存'),'更換既有圖');
+ me.q('[data-action=refresh]').click();
+ await until(()=>me.q('#meeting-msg')?.textContent.includes('座位已更新')&&src(me)===mars,'重整後保留新圖');
+ check(me.q('#table-guide').open&&me.q('.game-guide img').src===mars,'更換後保留簡介及其新圖');
+ await second.sizes('深色選位');
+ for(const view of [staff,me,second])view.frame.remove();
+ const bright=await panel('manager','','[data-manage-cover]',next);
+ bright.q('#game-covers').open=true;
+ bright.set('[data-cover-choice]','other');
+ const custom=bright.q('#game-covers input[type=text]');
+ custom.value=game;bright.q('[data-find-cover]').click();
+ await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src===mars,'以自訂名稱讀取');
+ check(bright.q('[data-cover-title]').textContent===game,'輸入未收錄的名稱可找到跨週封面');
+ await bright.sizes('亮色封面管理');
+ await upload(bright,'azul');
+ bright.set('[data-cover-choice]','game:風聲');
+ await until(()=>ready(bright),'切換至缺圖桌遊');
+ check(bright.q(submit).disabled&&!bright.q('[data-preview] img')&&!bright.q(input).files.length,'切換桌遊清空未儲存選圖，缺圖維持空白');
+ bright.frame.remove();
+ pre.textContent+='\n完成跨場次共用封面驗收';
+}
+try{
+ const next=new URL(import.meta.url).searchParams.get('next');
+ if(next)await coverTest(next);else await gamesTest();
 }catch(e){pre.textContent+='\n失敗 '+e.message+' '+(e.stack||'').split('\n').slice(0,2).join(' ');}

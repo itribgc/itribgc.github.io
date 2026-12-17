@@ -1,6 +1,6 @@
 // Runs only after staff select a title. A public lookup never receives the
 // registration, ID, notes, user name, club credentials or authenticated URL.
-import {identify,licenseUrl,normalizeTitle} from './library.mjs';
+import {identify,licenseUrl,normalizeTitle} from './library.mjs?v=covers1';
 import {thumbnail} from './table-info.mjs?v=games1';
 
 export function safeQuery(title){
@@ -81,7 +81,7 @@ export function hint(text){
   ];
   return patterns.find(([re])=>re.test(text))?.[1];
 }
-export async function discover(name){
+export async function discover(name,{textOnly=false}={}){
   const title=normalizeTitle(name);
   if(!safeQuery(title))return {};
   const controller=new AbortController();
@@ -98,7 +98,7 @@ export async function discover(name){
     const file=gamePhoto(game);
     const base=identify(name);
     const [image,info]=await Promise.all([
-      base.cover?{}:photo(file,controller.signal).catch(()=>({})),
+      textOnly||base.cover?{}:photo(file,controller.signal).catch(()=>({})),
       base.how?{}:intro(game.sitelinks?.zhwiki?.title,controller.signal).catch(()=>({}))
     ]);
     const tip=info.how&&hint(info.how);

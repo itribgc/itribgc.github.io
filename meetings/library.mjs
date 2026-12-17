@@ -62,6 +62,7 @@ const games=[
 
 export const normalizeTitle=s=>String(s).normalize('NFKC').trim()
   .replace(/^(?:《(.*)》|「(.*)」)$/u,'$1$2').replace(/\s+/gu,' ').toLowerCase();
+export const gameNames=games.map(([,names])=>names.split('|')[0]);
 const keyed=new Map();
 for(const [id,names,genre,how,tip] of games){
   const record={id,genre,how,tip};
@@ -82,7 +83,10 @@ export function identify(name){
   const exact=keyed.get(value);
   if(exact)return exact;
   const base=value.split(/\s*\+\s*(?:擴充|擴展|延伸包|資料片|dlc\b|expansion\b)/i)[0];
-  if(keyed.has(base))return {...keyed.get(base),id:value,kind:'主遊戲參考圖',baseOnly:true};
+  if(keyed.has(base)){
+    const {genre,how,tip}=keyed.get(base);
+    return {id:value,genre,how,tip,baseOnly:true};
+  }
   return {id:'?'+value};
 }
 export function choices(titles){

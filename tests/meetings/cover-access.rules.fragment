@@ -1,0 +1,18 @@
+    // Staff upload one compressed cover per game. Covers contain no roster,
+    // uploader, original filename or registration data and survive archiving.
+    match /meetingGameCovers/{coverId} {
+      function coverKey() {
+        return coverId.matches('^[0-9a-f]{64}$');
+      }
+      function validCover(version) {
+        let c = request.resource.data;
+        return coverKey() && attUser() && attStaff()
+          && c.keys().hasOnly(['image', 'rev', 'at'])
+          && c.rev is int && c.rev == version && c.at == request.time
+          && c.image is string && c.image.size() <= 24000 && c.image.size() >= 64
+          && c.image.matches('^data:image/(webp;base64,UklGR[A-Za-z0-9+/]{6}XRUJQ|jpeg;base64,/9j/)[A-Za-z0-9+/]+={0,2}$');
+      }
+      allow get: if coverKey() && roundUser();
+      allow create: if validCover(1);
+      allow update: if validCover(resource.data.rev + 1);
+    }

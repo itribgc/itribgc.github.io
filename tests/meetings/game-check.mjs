@@ -4,6 +4,7 @@ import {identify,choices,card,licenseUrl} from '../../meetings/library.mjs';
 import {safeQuery,matchGame,gamePhoto} from '../../meetings/lookup.mjs';
 import {photos} from '../../meetings/photos.mjs';
 import {renderGames} from '../../meetings/game-view.mjs';
+import {coverId,isCover,createCoverStore} from '../../meetings/cover-store.mjs';
 import {saveTable} from '../../meetings/model.mjs';
 
 const base=new URL('../../meetings/',import.meta.url);
@@ -29,6 +30,28 @@ assert.deepEqual([...files],[]);
 assert.equal(identify('《花磚物語》').id,'azul');
 assert.equal(identify('Terraforming Mars BGG:3.2').id,'mars');
 assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').baseOnly,true);
+assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').cover,undefined);
+assert.equal(await coverId('《風聲》'),await coverId('The Message BGG:3.1'));
+assert.equal(await coverId('  新的名稱  '),await coverId('新的名稱 BGG:2'));
+assert.notEqual(await coverId('瘋狂詭宅＋擴充長蛇之路'),await coverId('瘋狂詭宅'));
+assert.match(await coverId('A / B'),/^[0-9a-f]{64}$/);
+await assert.rejects(coverId(' '));
+assert.equal(isCover('data:image/svg+xml;base64,'+'A'.repeat(200)),false);
+const blank=renderGames({games:['風聲']},[]);
+assert.ok(blank.includes('風聲')&&blank.includes('class="game-art"></span>')&&!blank.includes('<img'));
+const listen=[],stop=[];
+const covers=createCoverStore({collection:()=>({doc:id=>({onSnapshot(){
+ listen.push(id);return ()=>stop.push(id);
+}})})},()=>true,()=>{});
+const settle=async()=>{
+ for(let i=0;i<100&&listen.length<2;i++)await new Promise(ok=>setTimeout(ok,5));
+};
+covers.watch(['花磚物語','Azul','風聲','風聲']);await settle();
+assert.equal(listen.length,2);
+covers.watch(['Azul','The Message']);await settle();
+assert.equal(listen.length,2);assert.equal(stop.length,0);
+covers.watch(['Azul']);assert.equal(stop.length,1);
+covers.close();assert.equal(stop.length,2);
 assert.equal(identify('星杯傳說與別款桌遊').cover,undefined);
 assert.deepEqual(choices(['花磚物語','Ａｚｕｌ','Azul']),['花磚物語']);
 assert.equal(card('花磚物語',[{name:'花磚物語',tip:'本場補充'}]).tip,'本場補充');

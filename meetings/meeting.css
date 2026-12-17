@@ -86,7 +86,6 @@
 #meeting-app .game-preview label{margin-bottom:.65rem}
 #meeting-app .game-preview summary{font-size:.92em;padding:.35rem 0;text-decoration:underline;text-underline-offset:.32em}
 #meeting-app .game-preview button{margin:.25rem 0}
-#meeting-app .game-preview [data-upload]{padding:.2rem 0;font-size:.9em}
 #meeting-app form .add-game{width:auto;max-width:100%;padding-inline:1rem}
 #meeting-app .game-guide+.game-guide{border-top:1px dashed var(--line);padding-top:1rem}
 #meeting-app .game-guide h4{font-size:1.1rem;margin:.1rem 0}
@@ -100,12 +99,36 @@
 #meeting-app .game-rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:.65rem;max-width:40rem;margin:.75rem auto;justify-content:center}
 #meeting-app .game-tile{display:block;align-self:start;min-width:0;width:100%;max-width:9rem;margin:0 auto;padding:0;color:inherit;background:none;border:0}
 #meeting-app .game-tile figcaption{font:inherit;font-size:.95em;line-height:1.4;color:inherit;margin:.35rem 0 .15rem;padding:0;text-align:center;overflow-wrap:anywhere}
-#meeting-app .game-art{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:.5rem;isolation:isolate;overflow:hidden;box-shadow:0 3px 6px #00191240}
-#meeting-app .game-art img,#meeting-app .game-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;object-fit:contain;padding:0;margin:0;border:none;max-width:none}
-#meeting-app .game-art img{background:#f6edcf}
-#meeting-app .game-back{font-weight:bold;font-size:1.2rem;line-height:1.5;color:#fff3d4;background:linear-gradient(145deg,hsl(var(--hue) 37% 32%),hsl(var(--hue) 50% 14%));box-shadow:inset 0 0 0 3px #161d28,inset 0 0 0 4px #d4b774}
-#meeting-app .game-back small{font-size:.62rem;font-weight:400}
-#meeting-app .game-back i{font-size:.8rem;color:#e7b563}
+#meeting-app .game-art{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:.5rem;overflow:hidden}
+#meeting-app .game-art:has(img){box-shadow:0 3px 6px #00191240}
+#meeting-app .game-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;padding:0;margin:0;border:none;max-width:none;background:#f6edcf}
+#meeting-app #game-covers{border-block:1px solid var(--line);margin-block:1.25rem;scroll-margin-top:6rem;padding-block:.3rem;overflow-wrap:anywhere}
+#game-covers [hidden],#meeting-app .game-preview [hidden]{display:none!important}
+#game-covers>summary{font-weight:bold;padding-left:0}
+#game-covers>summary::after{content:'  ◆';color:#b78b43;font-size:.72em}
+#game-covers[open]{padding-bottom:1.2rem}
+#game-covers p{font-size:.92em;margin:0 0 .85rem}
+#game-covers h3{margin:1rem 0 .65rem;font-size:1.15rem}
+#game-covers .cover-work,#game-covers [data-custom-name]{display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);align-items:start;gap:1rem}
+#game-covers [data-custom-name]{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:.75rem}
+#game-covers .cover-work>div:first-child{text-align:center}
+#game-covers .cover-work>div{min-width:0}
+#game-covers .cover-actions{display:flex;gap:.55rem;margin-top:1rem;flex-wrap:wrap}
+#game-covers input[type=file]{padding:.45rem 0;font-size:.9em}
+#game-covers small{display:block;margin-top:.45em;line-height:1.5}
+#game-covers button{min-height:46px}
+#game-covers [data-save-cover]{background:#265455;color:#fff;border:1px solid #bda46a;font-weight:600}
+#game-covers [data-save-cover]:enabled:hover{background:#1a6461}
+#game-covers [data-save-cover]:disabled{opacity:.58}
+#game-covers [data-cover-msg]:not(:empty){margin:.9rem 0 0}
+#game-covers [data-cover-msg]:not(.form-error):not(:empty){border-left:3px solid #bda46a;padding:.35rem .65rem}
+#game-covers [data-retry-cover]{margin-top:.5rem}
+#game-covers [data-preview]:not(:has(img)){display:none}
+@media(max-width:600px){
+ #game-covers .cover-work,#game-covers [data-custom-name]{grid-template-columns:minmax(0,1fr);gap:.55rem}
+ #game-covers .cover-actions button{flex:auto}
+ #meeting-app .game-preview [data-thumb]:not(:has(img)){display:none}
+}
 #meeting-app .seat-table:has(.table-pick:enabled:hover){border-color:#d2a95f}
 #meeting-app .table-pick:disabled:after{pointer-events:none}
 #meeting-app .chair:focus-visible,#meeting-app .seat-refresh:focus-visible{outline:3px solid #c18c35;outline-offset:3px}

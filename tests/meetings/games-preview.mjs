@@ -11,17 +11,17 @@ const testId=new Set();
 const encode=v=>Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:typeof v==='number'?{integerValue:String(v)}:
  typeof v==='boolean'?{booleanValue:v}:typeof v==='string'?str(v):
  {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]))}};
-async function fixture({admin,member,write,ts},live){
+async function fixture({admin,member,write,ts},live,games){
  if(port!==8265)throw Error('Preview requires the local Firestore emulator');
  const sid=id(),key='round-'+sid,roster={[member]:'小木偶',[admin]:'模擬桌長',[Object.keys(seatTesters)[1]]:'阿福'};
  const rpath='/clubMeetingRounds/'+sid,mpath='/meetingAdminPilot/'+key;
  const now=Date.now();
  await write(rpath,{title:str('桌遊選位驗收'),state:str('closed'),seatingId:str(key),opens:ts(-60000),deadline:ts(-30000),starts:ts(240000),reward:{integerValue:'2'}});
  for(const uid of Object.keys(roster))await write(rpath+'/participants/'+uid,{choice:str('不開桌'),at:ts(-50000)});
- const table={id:'a',name:'第 1 桌',games:['機密代號','花磚物語','阿瓦隆'],description:'新手友善，先由桌長教學。',chairs:6,capacity:6,host:admin,holds:{},locked:[],order:1,closed:false};
+ const table={id:'a',name:'第 1 桌',games:games||['機密代號','花磚物語','阿瓦隆'],description:'新手友善，先由桌長教學。',chairs:6,capacity:6,host:admin,holds:{},locked:[],order:1,closed:false};
  await write(mpath,encode({id:key,registrationId:sid,rev:1,name:'週三例會・春日聚會',when:now+3600000,location:'會議一室',opens:now-5000,closes:now+3500000,
   status:live?'開放選位':'草稿',pilotSeats:live,roster,cancel:true,swap:true,seatReaders:live?Object.keys(roster):[],places:live?{[admin]:{seat:'1',table:'a'}}:{},tables:live?[table]:[]}).mapValue.fields);
- await write(mpath+'/guides/offers',encode({titles:gamesList}).mapValue.fields);
+ await write(mpath+'/guides/offers',encode({titles:games?[...games,'風聲']:gamesList}).mapValue.fields);
  testId.add(key);
  return key;
 }
@@ -35,6 +35,12 @@ export async function gamesPreview(url,req,res,ctx){
  if(pathname==='/games-browser.mjs'){
   res.setHeader('Content-Type','text/javascript');
   res.end(await readFile(new URL('games-browser.mjs',import.meta.url)));return true;
+ }
+ if(pathname==='/covers-test'){
+  const game='模擬桌遊'+id();
+  const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆']);
+  const next=await fixture(ctx,true,[game+' BGG:3.1','Terraforming Mars']);
+  return send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會封面驗收</title><body><pre>準備測試…</pre><script type="module" src="/games-browser.mjs?id='+key+'&next='+next+'"></script></body></html>');
  }
  if(pathname==='/games-test'){
   const key=await fixture(ctx,false);

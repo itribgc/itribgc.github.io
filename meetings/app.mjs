@@ -1,9 +1,42 @@
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=games1';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=games1';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
-import {gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc} from './game-view.mjs';
+import {createCoverStore} from './cover-store.mjs';
+import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
+import {renderGames,paintGames,esc} from './game-view.mjs?v=covers1';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
+let covers,coverPanel,coverPanelReady;
+function syncCovers(){
+ if(!covers||!authorized())return;
+ const m=meeting();
+ const names=[];
+ if(page==='seat'&&m){
+  for(const region of root.querySelectorAll('[data-rack]:not([data-guide])')){
+   names.push(...titles(m.tables[Number(region.dataset.rack)]));
+  }
+ }else if(page==='admin'){
+  if(coverPanel?.name)names.push(coverPanel.name);
+  for(const choice of root.querySelectorAll('.game-option select'))names.push(choice.value);
+ }
+ covers.watch(names);
+}
+function coverChanged(key,changed=true){
+ if(!authorized())return;
+ const m=meeting();
+ if(page==='seat'&&m&&covers&&changed){
+  paintGames(root,m,materialFor(m).cards,covers,key);
+ }else if(page==='admin'){
+  coverPanel?.draw(key);
+  for(const row of root.querySelectorAll('.game-option'))row.paintCover?.(key);
+ }
+}
+function attachCoverPanel(m){
+ const slot=root.querySelector('[data-cover-panel]');
+ if(!slot||!coverPanel)return;
+ slot.replaceWith(coverPanel.el);
+ const list=m?.registrationId&&m.status!=='已結束'?materialFor(m).offers:m?.tables.flatMap(titles);
+ coverPanel.refreshChoices(list||[]);
+}
 let material,openingTimer,loading=false,rebuiltAt=0;
 const inFlight=new Map();
 function materialFor(m){
@@ -26,15 +59,15 @@ async function bindMaterial(m){
   const [pool,weekly,editor]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs'):null
+   staff?import('./game-editor.mjs?v=covers1'):null,coverPanelReady
   ]);
   if(!valid())return;
   if(pool?.titles)data.offers=pool.titles;
   if(!data.ok&&weekly?.rev===m.guideRev){data.cards=weekly.cards;data.ok=true;}
   if(!data.ok)throw Error('本場圖文正在更新。');
-  if(!staff){paintGames(root,m,data.cards);const hint=root.querySelector('[data-load-warning]');if(hint)hint.textContent='';return;}
+  if(!staff){paintGames(root,m,data.cards,covers);const hint=root.querySelector('[data-load-warning]');if(hint)hint.textContent='';return;}
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
-  editor.mountGameEditors(root,m,data.offers,data.cards);
+  editor.mountGameEditors(root,m,data.offers,data.cards,covers,coverPanel,syncCovers);
  }catch(e){
    if(!valid())return;
    const hint=root.querySelector('[data-offers]')||root.querySelector('[data-load-warning]');
@@ -98,14 +131,14 @@ function board(m){
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
- </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${t.games.every(g=>typeof g==="string")?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true)}</div>`:`<strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
+ </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
  ${(seatOnly||m.registrationId)?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
  <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
  return `<article class="seat-table"><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
- <div class="tabletop"><strong>${esc(t.name)}</strong>${t.games.every(g=>typeof g==="string")?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards)}</div>`:picture(t)+esc(gameText(t))}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
+ <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+esc(gameText(t))}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
  <div class="chairs">${ids.slice(half).map(n=>chair(m,t,n)).join('')}</div>
  <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':'可選 '+free+' 席'}</p>
  </article>`;
@@ -119,7 +152,7 @@ function tableForm(m,t){
  ${m.registrationId?`<div class="wide" data-game-editor>整理本場可開桌遊中…</div>
  <label class="wide">本桌補充說明（選填）<textarea name="description" maxlength="600">${esc(description(t))}</textarea></label>`:`<label class="wide">遊戲名稱與難度<input required name="games" placeholder="例如：卡卡頌 BGG:3.1" value="${esc(gameText(t))}"></label>
  <label class="wide">桌遊簡介（選填）<textarea name="description">${esc(description(t))}</textarea></label>
- <label class="wide">桌遊圖片（選填，JPG、PNG 或 WebP，最高 10 MB）<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
+ <label class="wide">本桌專用圖片（選填，僅限本場，會優先於共用封面）<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
  ${t.image?picture(t)+'<label class="check"><input type="checkbox" name="removeImage">移除目前圖片</label>':''}`}
  <label>鎖定席號，以逗號分隔<input name="locked" value="${esc(t.locked.join(','))}"></label>
  <label>指定保留，每行填「席號｜名單代號」<textarea name="holds">${esc(Object.entries(t.holds).map(row=>row.join('｜')).join('\n'))}</textarea></label>
@@ -157,13 +190,20 @@ function render(){
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
  ${list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有可顯示的例會。請確認已完成<a href="/registrations/">例會報名</a>，並等候幹部開放選位。</p>'}</div>
+ ${page==='admin'&&CLOUD_PILOT?'<div data-cover-panel></div>':''}
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.opens)}<br>選位截止　${stamp(m.closes)}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested?'<p>尚未取得指定例會，請確認已完成報名且本場已開放選位。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
- scheduleBoundary(m);bindMaterial(m);
+ attachCoverPanel(m);
+ scheduleBoundary(m);
+ // Reuse the current snapshots while the dropdowns for a saved table remount.
+ if(page==='admin'&&covers&&m?.registrationId&&m.status!=='已結束'){
+  covers.watch([coverPanel?.name,...m.tables.flatMap(titles)]);
+ }else syncCovers();
+ bindMaterial(m);
 }
 // The settings, dropdowns, uploads and in-progress guide edits must survive
 // live seat changes. Only a change to the actual setup rebuilds those forms.
@@ -298,7 +338,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs');
+  const {readGameEditor}=await import('./game-editor.mjs?v=covers1');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;
@@ -344,7 +384,9 @@ root.onsubmit=async e=>{
  }catch(err){fail(err,f);}
 };
 firebase.auth().onAuthStateChanged(async user=>{
- const epoch=++generation;clearTimeout(openingTimer);material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
+ const epoch=++generation;
+ covers?.close();covers=null;coverPanel=null;coverPanelReady=null;
+ clearTimeout(openingTimer);material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
  if(!user||user.isAnonymous)return;
  try{
   const token=await user.getIdTokenResult();
@@ -361,10 +403,25 @@ firebase.auth().onAuthStateChanged(async user=>{
   }
   admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly,admin):localStore(admin);
   if(CLOUD_PILOT){
+   if(page!=='history')covers=createCoverStore(firebase.firestore(),()=>epoch===generation&&authorized(),coverChanged);
+   if(page==='admin'&&!seatOnly){
+    coverPanelReady=import('./cover-panel.mjs').then(({createCoverPanel})=>{
+     if(epoch!==generation||!authorized())return;
+     coverPanel=createCoverPanel(covers,syncCovers);
+     attachCoverPanel(meeting());
+    }).catch(()=>{
+     const slot=root.querySelector('[data-cover-panel]');
+     if(epoch===generation&&slot)slot.textContent='桌遊封面管理暫時無法載入，請重新整理頁面。';
+    });
+   }
    store.listen(rows=>{
     if(epoch!==generation||!authorized())return;
     receive(rows);
-   },()=>{if(epoch===generation)root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';});
+   },()=>{
+    if(epoch!==generation)return;
+    admin=null;covers?.close();coverPanel=null;
+    root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';
+   });
   }else{store.listen(()=>refresh().catch(fail));await refresh();}
  }catch{if(epoch===generation)root.textContent='無法開啟例會測試，請確認登入狀態及瀏覽器儲存權限。';}
 });
