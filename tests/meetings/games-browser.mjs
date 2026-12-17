@@ -23,7 +23,7 @@ async function panel(view,query,selector,meetingId=id){
   for(const width of [320,390,768,1100]){
    frame.width=width;await wait(80);
    const doc=frame.contentDocument;
-   const problems=qa('#meeting-app,.tabletop,.game-option,.game-rack,.game-preview,.game-guide,.option-line,.toolbar,.panel,fieldset,#game-covers,.cover-work,.cover-actions')
+   const problems=qa('#meeting-app,.tabletop,.game-option,.game-rack,.game-preview,.game-guide,.option-line,.toolbar,.panel,fieldset,#game-covers,.cover-picker,.cover-work,.cover-actions')
     .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>e.className+' '+e.scrollWidth+'/'+e.clientWidth);
    check(!problems.length&&doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+2,label+' '+width+'px '+problems.join());
   }
@@ -116,6 +116,10 @@ async function coverTest(next){
  check(!me.q('.game-guide').querySelector('img'),'簡介無代用圖片');
  const untouched=src(me,2);
  check(untouched.includes('/bohnanza.webp?')&&me.qa('.game-guide')[2].querySelector('img')?.getAttribute('src')===untouched,'種豆得豆的桌面與簡介使用同一張官方外盒圖');
+ const added=me.qa('.game-guide')[3];
+ check(src(me,3).includes('/bgg-174430.webp?')&&added.querySelector('img')?.getAttribute('src')===src(me,3)&&
+  added.querySelector('a[href="https://boardgamegeek.com/boardgame/174430"]')&&added.textContent.includes('入門攻略'),'新增款的桌面及簡介均有壓縮盒圖、玩法、攻略與來源');
+ check(!me.qa('img').some(im=>im.src.includes('bgg-397598')),'沒有下載未開桌的圖');
  box(staff);box(other);
  await until(()=>ready(staff)&&ready(other),'管理員連線讀取');
  check(staff.q('#game-covers').open&&staff.q('[data-cover-title]').textContent===game,'從桌次直接開啟正確的桌遊');
@@ -138,6 +142,7 @@ async function coverTest(next){
  const second=await panel('seat','dark','.table-pick',next);
  await until(()=>src(second)===preview,'下一場套用');
  check(tile(second).textContent.includes('BGG:3.1')&&src(second)===preview,'不同場次相同遊戲、額外的 BGG 難度均共用封面');
+ check(src(me,3)===src(second,2),'新收錄的中文名與英文名跨場次共用同一張外盒圖');
  box(staff,1);await until(()=>ready(staff),'內建圖已有資料');
  // The shared upload from a previous run intentionally survives across meetings.
  const previous=staff.q('[data-preview] img').src;
@@ -164,6 +169,24 @@ async function coverTest(next){
  for(const view of [staff,me,second])view.frame.remove();
  const bright=await panel('manager','','[data-manage-cover]',next);
  bright.q('#game-covers').open=true;
+ const search=value=>{
+  const field=bright.q('[data-cover-search]');
+  field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ const found=()=>bright.qa('[data-cover-choice] option').map(option=>option.value).filter(value=>value.startsWith('game:'));
+ check(bright.q('[data-cover-count]').textContent.includes('157'),'封面管理顯示內建 157 款');
+ search('幽暗港灣');
+ check(found().length===1&&found()[0]==='game:Gloomhaven','中文別名查到本場用英文報名的遊戲，只出現一次');
+ search('imperium uprising');
+ const match=found()[0];
+ check(found().length===1&&match.includes('起義')&&!bright.qa('.game-option option').some(o=>o.value.includes('起義')),'可用英文搜尋其他桌遊，不會擴大本場開桌清單');
+ bright.set('[data-cover-choice]',match);
+ await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src.includes('/bgg-397598.webp?'),'檢視新增款的預設封面');
+ check(bright.q('[data-credit]').textContent.includes('BGG #5'),'封面管理可查排名和來源');
+ await upload(bright,'azul');
+ search('無結果的測試字串');
+ check(bright.q('[data-cover-count]').textContent.includes('沒有符合')&&!bright.q(submit).disabled&&bright.q('[data-cover-choice]').value===match,'搜尋無結果仍保留原選擇與未儲存的預覽');
+ search('');
  bright.set('[data-cover-choice]','other');
  const custom=bright.q('#game-covers input[type=text]');
  custom.value=game;bright.q('[data-find-cover]').click();

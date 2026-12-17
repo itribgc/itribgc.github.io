@@ -109,6 +109,8 @@
 #game-covers[open]{padding-bottom:1.2rem}
 #game-covers p{font-size:.92em;margin:0 0 .85rem}
 #game-covers h3{margin:1rem 0 .65rem;font-size:1.15rem}
+#game-covers .cover-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.85rem;align-items:end}
+#game-covers .cover-picker select{text-overflow:ellipsis}
 #game-covers .cover-work,#game-covers [data-custom-name]{display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);align-items:start;gap:1rem}
 #game-covers [data-custom-name]{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:.75rem}
 #game-covers .cover-work>div:first-child{text-align:center}

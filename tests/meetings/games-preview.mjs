@@ -38,8 +38,8 @@ export async function gamesPreview(url,req,res,ctx){
  }
  if(pathname==='/covers-test'){
   const game='模擬桌遊'+id();
-  const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆']);
-  const next=await fixture(ctx,true,[game+' BGG:3.1','Terraforming Mars']);
+  const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆','幽港迷城']);
+  const next=await fixture(ctx,true,[game+' BGG:3.1','Terraforming Mars','Gloomhaven']);
   return send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會封面驗收</title><body><pre>準備測試…</pre><script type="module" src="/games-browser.mjs?id='+key+'&next='+next+'"></script></body></html>');
  }
  if(pathname==='/games-test'){

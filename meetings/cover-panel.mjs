@@ -1,14 +1,18 @@
-import {identify,card,choices,gameNames} from './library.mjs?v=front1';
+import {identify,card,choices,gameNames,filterTitles} from './library.mjs?v=rank1';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {esc,visual,reference} from './game-view.mjs?v=front1';
-import {withCover} from './cover-store.mjs?v=front1';
+import {esc,visual,reference} from './game-view.mjs?v=rank1';
+import {withCover} from './cover-store.mjs?v=rank1';
 
 export function createCoverPanel(library,sync){
  const el=document.createElement('details');
  el.id='game-covers';
  el.innerHTML=`<summary>桌遊封面管理</summary>
  <p>預設顯示官方外盒圖，未收錄時留白。上傳後優先顯示你的圖片，同款桌遊在各場例會的選位桌面與簡介會一起更新。</p>
- <label>選擇桌遊<select data-cover-choice></select></label>
+ <div class="cover-picker">
+  <label>搜尋桌遊<input type="search" data-cover-search maxlength="200" placeholder="輸入中英文名稱或別名" autocomplete="off"></label>
+  <label>選擇桌遊<select data-cover-choice></select></label>
+ </div>
+ <small data-cover-count role="status"></small>
  <div data-custom-name hidden><label>桌遊名稱<input type="text" maxlength="200" autocomplete="off" placeholder="請與報名時的名稱一致"></label>
  <button type="button" data-find-cover>查看封面</button></div>
  <div data-cover-tools hidden>
@@ -25,6 +29,7 @@ export function createCoverPanel(library,sync){
  <p data-cover-msg role="status" aria-live="polite"></p>
  <button type="button" data-retry-cover hidden>重新讀取</button>`;
  const q=s=>el.querySelector(s);
+ const search=q('[data-cover-search]'),count=q('[data-cover-count]'),catalogue=choices(gameNames);
  const select=q('select'),custom=q('[data-custom-name]'),input=q('input[type=text]'),find=q('[data-find-cover]');
  const tools=q('[data-cover-tools]'),file=q('input[type=file]'),save=q('[data-save-cover]'),cancel=q('[data-discard-cover]');
  const status=q('[data-cover-msg]'),retry=q('[data-retry-cover]');
@@ -38,16 +43,21 @@ export function createCoverPanel(library,sync){
   offers=choices(list);
   const used=new Set(offers.map(t=>identify(t).id));
   const group=(title,rows)=>rows.length?`<optgroup label="${title}">${rows.map(t=>`<option value="game:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'';
-  const extra=name&&![...offers,...gameNames].includes(name)?[name]:[];
+  const matching=filterTitles(offers,search.value);
+  const others=filterTitles(catalogue.filter(t=>!used.has(identify(t).id)),search.value);
   const free=select.value===other;
+  const extra=!free&&name&&![...matching,...others].includes(name)?[name]:[];
+  const total=matching.length+others.length;
+  count.textContent=!search.value.trim()?'內建 '+catalogue.length+' 款桌遊。本場可開的桌遊會排在選單最前面。':
+    total?'找到 '+total+' 款，請從「選擇桌遊」選取。':'沒有符合的桌遊。可選「其他桌遊」並輸入報名時的名稱。';
   select.innerHTML='<option value="">請選擇桌遊</option><option value="other">其他桌遊，輸入名稱…</option>'+
-    group('本場可開桌遊',offers)+group('目前選擇',extra)+group('其他已收錄桌遊',choices(gameNames).filter(t=>!used.has(identify(t).id)||name===t&&!offers.includes(t)));
+    group('本場可開桌遊',matching)+group('其他已收錄桌遊',others)+group('目前選擇',extra);
   select.value=free?other:name?'game:'+name:'';
  }
  function draw(key){
   if(key&&(!name||identify(name).id!==key))return;
   const entry=name&&library.get(name);
-  select.disabled=input.disabled=find.disabled=saving;
+  search.disabled=select.disabled=input.disabled=find.disabled=saving;
   tools.hidden=!name;
   retry.hidden=!entry?.failed;
   if(!name)return;
@@ -74,17 +84,18 @@ export function createCoverPanel(library,sync){
  function open(title){
   el.open=true;
   if(saving)return;
-  if(name!==title){
-   custom.hidden=true;select.value='';input.value='';
-   choose(title);refreshChoices(offers);
-  }
+  search.value='';custom.hidden=true;select.value='';input.value='';
+  if(name!==title)choose(title);
+  refreshChoices(offers);
   el.scrollIntoView({block:'start'});
   select.focus({preventScroll:true});
  }
+ search.oninput=()=>refreshChoices(offers);
  select.onchange=()=>{
   custom.hidden=select.value!==other;
   input.value='';
   choose(select.value.startsWith('game:')?select.value.slice(5):'');
+  refreshChoices(offers);
   if(!custom.hidden)input.focus();
  };
  input.oninput=()=>choose('');

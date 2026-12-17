@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {identify,choices,card,guideFields} from '../../meetings/library.mjs';
+import {identify,choices,card,guideFields,filterTitles,gameNames,gameTitles} from '../../meetings/library.mjs';
 import {safeQuery,matchGame,discover} from '../../meetings/lookup.mjs';
 import {boxes} from '../../meetings/photos.mjs';
 import {renderGames} from '../../meetings/game-view.mjs';
@@ -9,34 +9,50 @@ import {coverId,isCover,createCoverStore} from '../../meetings/cover-store.mjs';
 import {saveTable} from '../../meetings/model.mjs';
 
 const base=new URL('../../meetings/',import.meta.url);
-const rows=readFileSync(new URL('library.mjs',base),'utf8').split('\n')
- .map(line=>line.match(/^ \['([^']+)','([^']+)'/)).filter(Boolean);
+const rows=gameTitles;
 const files=new Set(readdirSync(new URL('covers/',base)));
 const total=files.size,hashes=new Set();
 assert.equal(Object.keys(boxes).length,rows.length);
 assert.equal(total,rows.length);
-assert.ok(rows.length>=57);
-for(const [,id,titles] of rows){
- const names=titles.split('|'),record=identify(names[0]);
+assert.equal(rows.length,157);
+assert.equal(choices(gameNames).length,157);
+for(const {id,names} of rows){
+ const record=identify(names[0]);
  assert.equal(record.id,id);
  assert.ok(record.how&&record.tip);
  assert.deepEqual(choices(names),[names[0]]);
- assert.equal(record.cover,'/meetings/covers/'+id+'.webp?v=front1');
+ assert.equal(record.cover,'/meetings/covers/'+id+'.webp?v='+(record.bgg?'rank1':'front1'));
  assert.ok(record.credit.author&&record.kind.startsWith('官方盒圖'));
  assert.ok(record.credit.url.startsWith('https://')&&!/wikimedia|boardgamegeek/.test(record.credit.url));
  const guide=renderGames({games:[names[0]]},[],true);
- assert.ok(guide.includes(record.cover)&&guide.includes(record.credit.url));
+ assert.ok(guide.includes(record.cover)&&guide.includes(record.credit.url.replaceAll('&','&amp;')),id);
+ if(record.bgg)assert.ok(guide.includes('https://boardgamegeek.com/boardgame/'+record.bgg)&&guide.includes(record.rankingDate));
  for(const alias of names)assert.equal(identify(alias).cover,record.cover);
  assert.ok(files.delete(id+'.webp'));
  const picture=readFileSync(new URL('covers/'+id+'.webp',base));
  assert.equal(picture.toString('ascii',8,12),'WEBP');
- assert.ok(picture.length<=30000);
+ assert.ok(picture.length<=(record.bgg?24000:30000));
  hashes.add(createHash("sha256").update(picture).digest("hex"));
 }
 assert.deepEqual([...files],[]);
 assert.equal(hashes.size,total);
 assert.equal(identify('《花磚物語》').id,'azul');
 assert.equal(identify('Terraforming Mars BGG:3.2').id,'mars');
+assert.equal(identify('《沙丘：帝國 - 起義》 BGG:3.1').bgg,397598);
+assert.notEqual(identify('Eclipse').id,identify('星蝕第二版').id);
+assert.equal(identify('Dune: Imperium - Uprising').rank,5);
+assert.equal(identify('Dune: Imperium - Uprising + 擴充').cover,undefined);
+assert.equal(identify('Imperium').cover,undefined);
+assert.equal(identify('傳承').cover,undefined);
+assert.equal(filterTitles(gameNames,'克蘇魯：死亡湮滅').length,1);
+assert.equal(filterTitles(gameNames,'Clank!').length,3);
+assert.equal(filterTitles(gameNames,'Pandemic Legacy').length,3);
+assert.equal(filterTitles(gameNames,'   ').length,157);
+assert.deepEqual(filterTitles(['星蝕2','幽港迷城'],'Eclipse'),['星蝕2']);
+assert.deepEqual(filterTitles(['Eclipse','星蝕2'],'第二版'),['星蝕2']);
+assert.equal(choices(['大西部之路','Great Western Trail','Great Western Trail: New Zealand']).length,2);
+assert.equal(await coverId('幽港迷城'),await coverId('Gloomhaven'));
+assert.equal(await coverId('幽港迷城'),createHash('sha256').update('?幽港迷城').digest('hex'));
 assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').baseOnly,true);
 assert.equal(identify('瘋狂詭宅＋擴充長蛇之路').cover,undefined);
 assert.equal(await coverId('《風聲》'),await coverId('The Message BGG:3.1'));
@@ -77,6 +93,54 @@ covers.watch(['Azul','The Message']);await settle();
 assert.equal(listen.length,2);assert.equal(stop.length,0);
 covers.watch(['Azul']);assert.equal(stop.length,1);
 covers.close();assert.equal(stop.length,2);
+// Imported names used to be unknown keys. Keep an older upload under the
+// exact submitted alias until a shared canonical cover takes precedence.
+const hashName=s=>createHash('sha256').update('?'+s).digest('hex');
+const oldHash=hashName('gloomhaven');
+const refHash=await coverId('幽港迷城');
+const reads=[];
+let primary,delay;
+const legacy=createCoverStore({collection:()=>({doc:key=>({
+ onSnapshot(_,emit){
+  reads.push(key);
+  primary=data=>emit({data:()=>data,metadata:{}});
+  primary();
+  return ()=>{};
+ },
+ async get(){
+  reads.push(key);
+  if(delay)await delay;
+  return {data:()=>key===oldHash?{rev:2,image}:undefined};
+ }
+})})},()=>true,()=>{});
+const waitFor=async test=>{
+ for(let i=0;i<100&&!test();i++)await new Promise(ok=>setTimeout(ok,5));
+ assert.ok(test());
+};
+legacy.watch(['幽港迷城','幽暗港灣']);
+await waitFor(()=>reads.length===2);
+legacy.watch(['幽港迷城','Gloomhaven BGG:3.2']);
+await waitFor(()=>legacy.get('幽港迷城')?.image);
+assert.deepEqual(reads,[refHash,hashName('幽暗港灣'),oldHash]);
+assert.equal(legacy.get('幽港迷城').image,image);
+legacy.watch(['Gloomhaven','Gloomhaven']);
+const replacement='data:image/webp;base64,'+readFileSync(new URL('covers/mind.webp',base)).toString('base64');
+primary({rev:1,image:replacement});
+assert.equal(legacy.get('Gloomhaven').rev,1);
+assert.equal(legacy.get('Gloomhaven').image,replacement);
+assert.equal(reads.length,3);
+legacy.close();
+let release;
+delay=new Promise(resolve=>{release=resolve;});
+legacy.watch(['Gloomhaven']);
+await waitFor(()=>reads.length===5);
+primary({rev:3,image:replacement});
+release();
+await waitFor(()=>!legacy.get('幽港迷城').restoring);
+assert.equal(legacy.get('幽港迷城').image,replacement);
+legacy.watch(['幽港迷城','幽暗港灣']);
+assert.equal(reads.length,5);
+legacy.close();
 assert.equal(identify('星杯傳說與別款桌遊').cover,undefined);
 assert.deepEqual(choices(['花磚物語','Ａｚｕｌ','Azul']),['花磚物語']);
 assert.equal(card('花磚物語',[{name:'花磚物語',tip:'本場補充'}]).tip,'本場補充');
@@ -95,6 +159,7 @@ try{
   return {ok:true,json:async()=>data};
  };
  assert.deepEqual(await discover('風聲'),{});
+ assert.deepEqual(await discover('Gloomhaven'),{});
  game.labels.en.value='Test mock title';
  assert.deepEqual(await discover('Test mock title'),{});
  assert.deepEqual(requests,['www.wikidata.org','www.wikidata.org']);

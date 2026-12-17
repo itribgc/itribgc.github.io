@@ -1,9 +1,14 @@
-import {identify} from './library.mjs?v=front1';
+import {identify,submittedTitle} from './library.mjs?v=rank1';
 
 // Stable across meetings and the known aliases of one game. No raw input,
 // filename, user ID or meeting name is stored in the document or its path.
-export async function coverId(name){
- const key=identify(name).id;
+// Keep the pre-import document ID for each new game's Chinese title.
+const oldKey=name=>'?'+submittedTitle(name);
+export function coverId(name){
+ const record=identify(name);
+ return digest(record.bgg?oldKey(record.title):record.id);
+}
+async function digest(key){
  if(!key||key==='?')throw Error('請填寫桌遊名稱。');
  const bytes=new TextEncoder().encode(key);
  const hash=await crypto.subtle.digest('SHA-256',bytes);
@@ -24,6 +29,32 @@ export function createCoverStore(db,allowed,notify){
  const live=new Map();
  const active=entry=>live.get(entry.key)===entry&&allowed();
  const get=name=>live.get(identify(name).id);
+ // Only probe exact, previously unknown spellings used on this screen.
+ // Keep one listener per game and read each older spelling at most once.
+ // A canonical upload always wins, even if a legacy read returns later.
+ async function restore(entry){
+  const current=()=>active(entry)&&entry.ready&&!entry.image&&entry.rev===0;
+  if(entry.restoring||!current())return;
+  entry.restoring=true;
+  try{
+   for(const key of entry.legacy){
+    if(entry.checked.has(key))continue;
+    entry.checked.add(key);
+    const id=await digest(key);
+    if(!current())return;
+    const snap=await db.collection('meetingGameCovers').doc(id).get({source:'server'});
+    if(!current())return;
+    const data=snap.data();
+    if(data&&isCover(data.image)&&Number.isSafeInteger(data.rev)&&data.rev>0){
+     entry.image=data.image;
+     notify(entry.key,true);
+     return;
+    }
+   }
+  }catch{
+   // The built-in cover remains usable if the optional legacy read fails.
+  }finally{entry.restoring=false;}
+ }
  async function subscribe(name,entry){
   const fail=()=>{
    if(!active(entry))return;
@@ -49,6 +80,7 @@ export function createCoverStore(db,allowed,notify){
     entry.ready=true;
     entry.failed=false;
     notify(entry.key,changed);
+    if(!doc)restore(entry);
    },fail);
   }catch{fail();}
  }
@@ -56,15 +88,23 @@ export function createCoverStore(db,allowed,notify){
   const wanted=new Map();
   for(const name of names){
    if(!name)continue;
-   const key=identify(name).id;
-   if(key&&key!=='?')wanted.set(key,name);
+   const record=identify(name),key=record.id;
+   if(!key||key==='?')continue;
+   if(!wanted.has(key))wanted.set(key,{name,legacy:new Set()});
+   if(record.addedAlias||(record.bgg&&oldKey(name)!==oldKey(record.title)))wanted.get(key).legacy.add(oldKey(name));
   }
   for(const [key,entry] of live){
    if(!wanted.has(key)||entry.failed){entry.stop?.();live.delete(key);}
   }
-  for(const [key,name] of wanted){
-   if(live.has(key))continue;
-   const entry={key,rev:0,ready:false};
+  for(const [key,{name,legacy}] of wanted){
+   const existing=live.get(key);
+   if(existing){
+    const before=existing.legacy.size;
+    for(const old of legacy)existing.legacy.add(old);
+    if(existing.legacy.size!==before)restore(existing);
+    continue;
+   }
+   const entry={key,rev:0,ready:false,legacy,checked:new Set()};
    live.set(key,entry);
    subscribe(name,entry);
   }

@@ -1,3 +1,5 @@
+import {rankedGames} from './bgg-games.mjs?v=rank1';
+
 // Curated publisher and distributor box fronts. Entries are [credit, product or
 // press page, optional edition]. The club supplied the Taiwanese Blacklist box.
 // Never substitute a search result, play photo or generated image for missing art.
@@ -56,3 +58,4 @@ export const boxes={
 for(const id of ["codenames","codenames-duet","codenames-pictures","lost-ruins-of-arnak","galaxy-trucker","through-the-ages-a-new-story-of-civilization","seti-search-for-extraterrestrial-intelligence"]){
   boxes[id]=['Czech Games Edition','https://www.czechgames.com/for-press-games/'+id];
 }
+for(const game of rankedGames)boxes[game.id]=game.box;

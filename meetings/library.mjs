@@ -1,4 +1,5 @@
-import {boxes} from './photos.mjs?v=front1';
+import {boxes} from './photos.mjs?v=rank1';
+import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank1';
 
 // Short original table introductions. Aliases identify a game, never grant
 // permission to add it to a meeting. That list comes from the closed survey.
@@ -64,28 +65,72 @@ const games=[
 
 export const normalizeTitle=s=>String(s).normalize('NFKC').trim()
   .replace(/^(?:《(.*)》|「(.*)」)$/u,'$1$2').replace(/\s+/gu,' ').toLowerCase();
-export const gameNames=games.map(([,names])=>names.split('|')[0]);
-const keyed=new Map();
+// Keep the pre-catalogue spelling for legacy upload keys. A rating entered
+// after the title is never part of a game's identity.
+export const submittedTitle=name=>normalizeTitle(normalizeTitle(name).replace(/\s*[\(（]?bgg\s*:?\s*\d(?:\.\d+)?[\)）]?\s*$/i,''));
+const compact=s=>s.replace(/[\s:!.,'’·‐‑–—-]+/gu,'');
+const rankedById=new Map(rankedGames.map(g=>[g.id,g]));
+// Names in the ranking that refer to games already in the original set.
+// Retain the old hash of each previously unknown spelling for uploaded art.
+const addedAliases={
+  quacks:['Quacks'],
+  agricola:['農家樂修訂版','Agricola (Revised Edition)'],
+  'through-the-ages-a-new-story-of-civilization':['Through the Ages: A Story of Civilization']
+};
+const previousUnknown=new Set(Object.values(addedAliases).flat().map(normalizeTitle));
+for(const game of games){
+  const aliases=addedAliases[game[0]];
+  if(aliases)game[1]+='|'+aliases.join('|');
+}
+for(const game of rankedGames){
+  const {id,name,aliases,english,genre,how,tip}=game;
+  games.push([id,[name,english,...aliases].join('|'),genre,how,tip]);
+}
+export const gameTitles=games.map(([id,names])=>({id,names:names.split('|')}));
+export const gameNames=gameTitles.map(({names})=>names[0]);
+const keyed=new Map(),equivalents=new Map(),keywords=new Map();
 for(const [id,names,genre,how,tip] of games){
   const record={id,genre,how,tip};
+  const ranked=rankedById.get(id);
+  if(ranked){
+    const {name,english,bgg,rank,year}=ranked;
+    Object.assign(record,{title:name,english,bgg,rank,year,rankingDate});
+  }
   if(Object.hasOwn(boxes,id)){
     const [author,url,edition]=boxes[id];
     record.kind=edition?'官方盒圖 · '+edition:'官方盒圖';
-    record.cover='/meetings/covers/'+id+'.webp?v=front1';
+    record.cover='/meetings/covers/'+id+'.webp?v='+(ranked?'rank1':'front1');
     record.credit={author,url};
   }
-  for(const name of names.split('|'))keyed.set(normalizeTitle(name),record);
+  const keys=names.split('|').map(normalizeTitle);
+  keywords.set(id,keys.map(compact));
+  for(const key of keys){
+    keyed.set(key,previousUnknown.has(key)?{...record,addedAlias:true}:record);
+    // Only curated full names and aliases match. Keep numbers and expansion
+    // words, and do not turn a substring search into a registration match.
+    if(ranked)equivalents.set(compact(key),record);
+  }
 }
+const match=value=>keyed.get(value)||equivalents.get(compact(value));
 export function identify(name){
-  const value=normalizeTitle(normalizeTitle(name).replace(/\s*[\(（]?bgg\s*:?\s*\d(?:\.\d+)?[\)）]?\s*$/i,''));
-  const exact=keyed.get(value);
+  const value=submittedTitle(name);
+  const exact=match(value);
   if(exact)return exact;
   const base=value.split(/\s*\+\s*(?:擴充|擴展|延伸包|資料片|dlc\b|expansion\b)/i)[0];
-  if(keyed.has(base)){
-    const {genre,how,tip}=keyed.get(base);
-    return {id:value,genre,how,tip,baseOnly:true};
+  const parent=base!==value&&match(base);
+  if(parent){
+    const {genre,how,tip}=parent;
+    return {id:parent.bgg||parent.addedAlias?'?'+value:value,genre,how,tip,baseOnly:true};
   }
   return {id:'?'+value};
+}
+// A local filter for the officer's cover selector only. Never expand this
+// week's submitted list with catalogue entries.
+export function filterTitles(titles,query){
+  const term=compact(normalizeTitle(query));
+  if(!term)return titles;
+  return titles.filter(name=>compact(normalizeTitle(name)).includes(term)||
+    keywords.get(identify(name).id)?.some(key=>key.includes(term)));
 }
 export function choices(titles){
   const seen=new Set();

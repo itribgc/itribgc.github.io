@@ -1,70 +1,70 @@
-// Run from the repository root with Node 22+ and sharp installed.
-// CGE web publicity images and the individually credited Commons photos.
-// Usage notice and publisher credit: https://www.czechgames.com/for-press-games
-const sharp = require('sharp');
-const {mkdir,readFile,writeFile} = require('node:fs/promises');
-const {join} = require('node:path');
-const path=join(__dirname,'..','meetings','covers');
-const press={
-  "codenames": "683628f1faacab84950b1961_CN%203D%20box%20ENwebp.webp",
-  "codenames-duet": "6835a87392eb0f1f5406dc0e_743805845-cnd_box_d.webp",
-  "codenames-pictures": "68c155bf07700f242b49afc0_CP_Box%20image.webp",
-  "lost-ruins-of-arnak": "67d17a45b4e1484b40ea8ca0_Box%20image.webp",
-  "galaxy-trucker": "67d17a45b4e1484b40ea8c78_Box%20image%20(1).webp",
-  "through-the-ages-a-new-story-of-civilization": "67d83f967caa1f5b3abf6d6b_Box%20Image.webp",
-  "seti-search-for-extraterrestrial-intelligence": "67d17a45b4e1484b40ea8b32_Box%20image.webp"
-};
+// Node 22+ and sharp. Never fetch arbitrary search results or replace an
+// officer's upload. Input is a local, reviewed {catalogueId: relativeFilename}
+// JSON file next to the original publisher assets, outside the published site.
+// node scripts/meeting-covers.cjs ../art/approved.json
+// node scripts/meeting-covers.cjs                   # inspect deployed assets
+const {readFile, readdir, writeFile} = require('node:fs/promises');
+const {join, resolve, dirname, basename} = require('node:path');
+const {createHash} = require('node:crypto');
+const target = join(__dirname, '..', 'meetings', 'covers');
+const valid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-async function get(url){
-  const res=await fetch(url,{headers:{'User-Agent':'ITRIBGCMeeting/1.0 (https://itribgc.github.io/)'},signal:AbortSignal.timeout(25000),redirect:'error'});
-  if(!res.ok)throw Error(url+' HTTP '+res.status);
-  return res;
-}
-async function commons(){
-  const {photos}=await import('../meetings/photos.mjs');
-  const missing=[];
-  for(const [slug,[file,author,license]] of Object.entries(photos)){
-    const target=join(path,slug+'.webp');
-    if(process.argv.includes('--refresh')||!(await readFile(target).catch(()=>null)))missing.push({slug,file,author,license,target});
+async function compress(bytes) {
+  const sharp = require('sharp');
+  const image = sharp(bytes, {limitInputPixels: 30000000});
+  const meta = await image.metadata();
+  if (!['jpeg','png','webp','gif','avif','heif'].includes(meta.format) || meta.pages > 1) {
+    throw Error('Expected a single, static raster box front.');
   }
-  for(let start=0;start<missing.length;start+=12){
-    const batch=missing.slice(start,start+12);
-    const query=new URLSearchParams({action:'query',format:'json',formatversion:2,titles:batch.map(p=>'File:'+p.file).join('|'),
-      prop:'imageinfo',iiprop:'url|extmetadata|mime',iiurlwidth:330});
-    const pages=(await (await get('https://commons.wikimedia.org/w/api.php?'+query)).json()).query.pages;
-    for(const {slug,file,author,license,target} of batch){
-      const info=pages.find(p=>p.title==='File:'+file)?.imageinfo?.[0];
-      const meta=info?.extmetadata;
-      if(!author||meta?.LicenseShortName?.value!==license || meta?.Restrictions?.value ||
-         !/^https:\/\/(?:thumb|upload)\.wikimedia\.org\/wikipedia\/commons\//.test(info.thumburl)){
-        throw Error('Recheck the source / credit: '+file);
+  for (const [size, quality] of [[320,82],[320,75],[288,74],[256,74],[224,72],[192,70]]) {
+    const small = await image.clone().rotate()
+      .resize(size, size, {fit:'inside', withoutEnlargement:true})
+      .webp({quality, effort:5}).toBuffer();
+    if (small.length <= 24000) return small;
+  }
+  throw Error('Thumbnail exceeds 24000 bytes.');
+}
+
+async function report() {
+  const hashes = new Set();
+  let bytes = 0, largest = 0, ranked = 0, addedBytes = 0;
+  for (const name of (await readdir(target)).filter(name => name.endsWith('.webp'))) {
+    const buf = await readFile(join(target, name));
+    const hash = createHash('sha256').update(buf).digest('hex');
+    if (hashes.has(hash) || buf.toString('ascii',8,12) !== 'WEBP' || buf.length > 30000) {
+      throw Error('Duplicate or invalid cover: ' + name);
+    }
+    hashes.add(hash);
+    bytes += buf.length;
+    largest = Math.max(largest, buf.length);
+    if (name.startsWith('bgg-')) {
+      ranked++;
+      addedBytes += buf.length;
+    }
+  }
+  console.log(JSON.stringify({total:hashes.size, bytes, largest, ranked, addedBytes}));
+}
+
+async function build(manifest) {
+  if (manifest) {
+    const file = resolve(manifest);
+    const entries = JSON.parse(await readFile(file,'utf8'));
+    const pending = [];
+    const current = new Set(await readdir(target));
+    for (const [id, name] of Object.entries(entries)) {
+      if (!valid.test(id) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || basename(name) !== name) {
+        throw Error('Invalid catalogue ID or local filename: ' + id);
       }
-      const img=await get(info.thumburl);
-      const buf=await sharp(Buffer.from(await img.arrayBuffer()),{limitInputPixels:2000000}).resize(300,300,{fit:'inside',withoutEnlargement:true}).webp({quality:72}).toBuffer();
-      if(buf.length>30000)throw Error('Reduce thumbnail size for '+file);
-      await writeFile(target,buf);
-      console.log(slug,buf.length);
-      await new Promise(r=>setTimeout(r,600));
+      const output = id + '.webp';
+      const result = await compress(await readFile(join(dirname(file), name)));
+      if (!current.has(output)) pending.push([output,result]);
+      else if (!(await readFile(join(target,output))).equals(result)) {
+        throw Error('Existing cover differs. Review separately: ' + output);
+      }
     }
+    for (const [output,result] of pending) await writeFile(join(target,output), result, {flag:'wx'});
+    console.log('Added ' + pending.length + ' reviewed box fronts.');
   }
+  await report();
 }
-async function build(){
-  await mkdir(path,{recursive:true});
-  for(const [slug,filename] of Object.entries(press)){
-    const target=join(path,slug+'.webp');
-    if(!process.argv.includes('--refresh') && (await readFile(target).catch(()=>null)))continue;
-    const page='https://www.czechgames.com/for-press-games/'+slug;
-    const link='https://cdn.prod.website-files.com/67d17a45b4e1484b40ea8869/'+filename;
-    if(!(await (await get(page)).text()).includes(link))throw Error('Publisher changed image: '+page);
-    const data=await get(link);
-    if(!data.headers.get('content-type')?.startsWith('image/webp'))throw Error('Not a WebP: '+slug);
-    const img=sharp(Buffer.from(await data.arrayBuffer()),{limitInputPixels:26000000});
-    for(const side of [320,256,192,160]){
-      const buf=await img.clone().resize(side,side,{fit:'inside',withoutEnlargement:true}).webp({quality:75}).toBuffer();
-      if(buf.length<24000){await writeFile(target,buf);console.log(slug,buf.length);break;}
-      if(side===160)throw Error('Thumbnail too large: '+slug);
-    }
-  }
-  await commons();
-}
-build().catch(e=>{console.error(e.message,e.cause?.message||'');process.exitCode=1;});
+build(process.argv[2]).catch(e => { console.error(e.message); process.exitCode = 1; });

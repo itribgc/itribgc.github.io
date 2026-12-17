@@ -1,9 +1,9 @@
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=games1';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=games1';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
-import {createCoverStore} from './cover-store.mjs?v=front1';
+import {createCoverStore} from './cover-store.mjs?v=rank1';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc} from './game-view.mjs?v=front1';
+import {renderGames,paintGames,esc} from './game-view.mjs?v=rank1';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,coverPanel,coverPanelReady;
 function syncCovers(){
@@ -59,7 +59,7 @@ async function bindMaterial(m){
   const [pool,weekly,editor]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=front1'):null,coverPanelReady
+   staff?import('./game-editor.mjs?v=rank1'):null,coverPanelReady
   ]);
   if(!valid())return;
   if(pool?.titles)data.offers=pool.titles;
@@ -338,7 +338,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=front1');
+  const {readGameEditor}=await import('./game-editor.mjs?v=rank1');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;
@@ -405,7 +405,7 @@ firebase.auth().onAuthStateChanged(async user=>{
   if(CLOUD_PILOT){
    if(page!=='history')covers=createCoverStore(firebase.firestore(),()=>epoch===generation&&authorized(),coverChanged);
    if(page==='admin'&&!seatOnly){
-    coverPanelReady=import('./cover-panel.mjs?v=front1').then(({createCoverPanel})=>{
+    coverPanelReady=import('./cover-panel.mjs?v=rank1').then(({createCoverPanel})=>{
      if(epoch!==generation||!authorized())return;
      coverPanel=createCoverPanel(covers,syncCovers);
      attachCoverPanel(meeting());
