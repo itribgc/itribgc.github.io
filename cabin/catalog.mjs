@@ -11,6 +11,7 @@ const faces=[[.76,.20],[.59,.29],[.67,.14],[.68,.15],[.54,.25],[.70,.15],[.65,.1
 
 export function art(item){
   if(!item)return '';
+  if(item.src && item.id.startsWith('starter-'))return `<img class="nw-art" src="${esc(item.src)}" alt="${esc(item.name)}" width="256" height="256" loading="lazy">`;
   if(item.slot==='title')return `<span class="nw-medal">✦ ${esc(item.name)}</span>`;
   if(item.theme===undefined){
     return `<img class="nw-art" data-art="${esc(item.id)}" alt="${esc(item.name)}">`;

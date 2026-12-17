@@ -1,14 +1,11 @@
 #meeting-app {--line:#9aa9a8;--accent:#2067ad;line-height:1.55}
-#meeting-app nav,#meeting-app .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
-#meeting-app nav a,#meeting-app button{border:1px solid var(--line);border-radius:7px;padding:.45rem .7rem;cursor:pointer;font:inherit}
-#meeting-app nav{margin-block-end:1.55em}
-#meeting-app nav a,#meeting-app .panel a{color:inherit}
-#meeting-app nav a{text-decoration:none}
-#meeting-app nav a:hover{text-decoration:underline}
+#meeting-app .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#meeting-app button{border:1px solid var(--line);border-radius:7px;padding:.45rem .7rem;cursor:pointer;font:inherit}
+#meeting-app .panel a{color:inherit}
 .dark-mode #meeting-app{color-scheme:dark}
 #meeting-app>h2{margin:1.4rem 0 .6rem}
 #meeting-app>h2+p{margin-bottom:1rem}
-#meeting-app nav a,#meeting-app .my-seat button{font-size:.92em;padding:.3em .65em}
+#meeting-app .my-seat button{font-size:.92em;padding:.3em .65em}
 #meeting-app .my-seat{margin-block-start:1.55em;display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.8rem}
 #meeting-app [data-action="delete-meeting"]{color:#86182a;background:#fff0f1;border-color:#a41f35}
 #meeting-app button:disabled{cursor:default;opacity:.75}
@@ -146,3 +143,11 @@
  #meeting-app .toolbar:has(.seat-refresh):not(:has(select)){grid-template-columns:1fr}
  #meeting-app .toolbar:not(:has(select)) .seat-refresh{grid-area:2/1}
 }
+.meeting-office {
+  border:1px solid var(--survey-line);border-radius:.85rem;
+  background:linear-gradient(168deg,var(--survey-wash),transparent 18rem);
+  padding:clamp(.85rem,2.5vw,1.6rem);
+}
+html:not([data-service-role="staff"]) .meeting-office .round-tabs {display:none!important}
+.meeting-office #club-rounds[data-view="history"] [data-body] {border:0;padding:0;background:none}
+.meeting-office .round-tabs a:focus-visible {outline:3px solid var(--survey-accent)}

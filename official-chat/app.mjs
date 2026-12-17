@@ -1,4 +1,4 @@
-import {conversation} from './conversation.mjs';
+import {conversation} from './conversation.mjs?v=2';
 import {watchStaff} from '../officer-center/role.mjs';
 const root=document.querySelector('#official-chat');
 let stop=()=>{};

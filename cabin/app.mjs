@@ -1,5 +1,7 @@
-import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs';
-import {cabinStore} from './store.mjs?v=2';
+import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=2';
+import {activities} from './community.mjs';
+import {currentOfficer} from './authors.mjs?v=2';
+import {cabinStore} from './store.mjs?v=3';
 
 const tabs={closet:'我的收藏',shop:'造型商店',ledger:'守夜幣紀錄'};
 const when=date=>date?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})||'';
@@ -17,6 +19,7 @@ export function mount(root,user,role){
   const mine=target===user.uid;
   const abort=new AbortController(),{signal}=abort;
   let tab=location.hash==='#shop'?'shop':'closet',slot='avatar',state,draft,working=false,pendingImage='',revision=0;
+  let activity,insignia,officer=false;
   const find=id=>state.items.find(p=>p.id===id);
   const own=id=>state.owned.has(id);
   function tell(text,failed=false){
@@ -27,7 +30,7 @@ export function mount(root,user,role){
     return `<div class="nw-card nw-profile">
       <div class="nw-cover">${art(find(draft.banner))}</div>
       <div class="nw-person">
-        <div class="nw-face">${art(find(draft.avatar))}</div>
+        <div class="nw-face club-face${officer?' club-officer':''}"${officer?' title="幹部或管理員"':''}>${art(find(draft.avatar))}</div>
         <div><strong>${esc(state.name)}</strong>${art(find(draft.title))}</div>
       </div>
       ${draft.bio?`<p class="nw-bio">${esc(draft.bio)}</p>`:''}
@@ -109,6 +112,16 @@ export function mount(root,user,role){
     if(signal.aborted)return;
     ++revision;pendingImage='';
     area.innerHTML=adminPage?manage():home();
+    if(!adminPage) {
+      activity??=activities(db,target,signal);
+      area.querySelector('.nw-profile').after(activity);
+      insignia??=currentOfficer(db,target).then(ok=>{
+        if(signal.aborted||!ok)return;
+        officer=true;
+        const ring=area.querySelector('.nw-face');
+        if(ring){ring.classList.add('club-officer');ring.title='幹部或管理員';}
+      });
+    }
     images.scan(area);
   }
   async function refresh(note='',keep=false,awardsCheck=false){

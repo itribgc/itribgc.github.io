@@ -1,0 +1,350 @@
+// Both forum guides and Jekyll articles keep their original comments / XP source.
+(function () {
+  'use strict';
+  if (window.BGCDiscussion) return;
+  const maxMentions=3, pickers=new WeakMap();
+  const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+  const unique=values=>[...new Set(values)];
+  const token=name=>'@【'+name+'】';
+  const safeName=name=>typeof name==='string' && name.trim()!=='' && name.length<=20 && !/[\\@【】\r\n]/.test(name);
+  const label=name=>safeName(name)?name:'社員';
+  const el=(tag,cls,txt)=>{
+    const node=document.createElement(tag);
+    if(cls) node.className=cls;
+    if(txt) node.textContent=txt;
+    return node;
+  };
+  function button(cls,txt,action) {
+    const b=el('button',cls,txt); b.type='button'; b.onclick=action; return b;
+  }
+
+  // Titles and IDs are text, never HTML provided by a post author.
+  function authorLink(uid,name){
+    const out=el('span');
+    if(typeof uid!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)){
+      out.textContent=label(name);return out.innerHTML;
+    }
+    const a=el('a','club-member-link'),photo=el('night-author');
+    photo.dataset.uid=uid;a.href='/cabin/?uid='+encodeURIComponent(uid);
+    a.append(photo,el('span','club-member-id',label(name)));out.append(a);
+    return out.innerHTML;
+  }
+  function likeMarkup(data,emoji=false){
+    const names=Object.keys(data.likedBy||{}).filter(k=>/^[a-zA-Z0-9_-]{1,128}$/.test(k)&&data.likedBy[k]===true);
+    const value=Number.isSafeInteger(data.likeCount)?data.likeCount:names.length;
+    return `<button type="button" class="club-like-count" data-likers="${names.join(',')}" aria-haspopup="dialog" aria-label="查看按讚名單，${value} 人" title="查看按讚名單">${emoji?'👍 ':''}${value}</button>`;
+  }
+  function splitLike(like,data) {
+    if(!like)return;
+    if(like.nextElementSibling?.classList.contains('club-like-count'))like.nextElementSibling.remove();
+    like.textContent='👍';
+    const liked=like.classList.contains('liked');
+    like.title=liked?'收回讚':'按讚';
+    like.setAttribute('aria-label',like.title);
+    like.setAttribute('aria-pressed',String(liked));
+    like.insertAdjacentHTML('afterend',likeMarkup(data));
+  }
+
+  function picker(input,db,user,initial={}) {
+    pickers.get(input)?.remove();
+    if(!input || !user || user.isAnonymous) return;
+    const box=el('div','club-mention-tools');
+    const help=el('small',null,'輸入 @ 加社員 ID，從清單選取才會通知，最多 3 人。');
+    const search=el('div','club-mention-options');
+    const note=el('small','club-mention-hint');
+    note.setAttribute('role','status');
+    const add=button('club-mention-add','@ 標記',()=>{
+      if(input.disabled || input.readOnly) return;
+      input.focus();
+      input.setRangeText('@',input.selectionStart,input.selectionEnd,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    search.hidden=true;
+    box.append(add,help,note,search);
+    input.after(box);
+    let selected=new Map(Object.entries(initial)),version=0,timer,composing=false,active=-1;
+    const listener=new AbortController(),opt={signal:listener.signal};
+    const valid=()=>!listener.signal.aborted && user.uid===firebase.auth().currentUser?.uid && box.isConnected;
+    function close() {
+      clearTimeout(timer);version++;
+      search.hidden=true;search.replaceChildren();active=-1;note.textContent='';
+    }
+    function retained() {
+      return Object.fromEntries([...selected].filter(([,name])=>input.value.includes(token(name))));
+    }
+    function query() {
+      if(input.selectionStart!==input.selectionEnd) return null;
+      const before=input.value.slice(0,input.selectionStart);
+      const m=/@([^@【】\r\n]{0,20})$/.exec(before);
+      return m && {start:m.index,end:before.length,term:m[1]};
+    }
+    function choose(member,q) {
+      if (!valid() || query()?.start!==q.start || query()?.end!==q.end) return close();
+      const names=retained();
+      if(!(member.uid in names) && Object.keys(names).length>=maxMentions) {
+        close();note.textContent='最多可標記 3 人，請先移除一個標記。';return;
+      }
+      const replacement=token(member.name)+' ';
+      if(input.maxLength>0 && input.value.length+replacement.length-(q.end-q.start)>input.maxLength) {
+        close();note.textContent='字數不足，請先縮短內容。';return;
+      }
+      selected.set(member.uid,member.name);
+      input.focus();
+      input.setRangeText(replacement,q.start,q.end,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      close();
+    }
+    function highlight(i) {
+      const n=search.children.length;
+      active=(i+n)%n;
+      [...search.children].forEach((btn,j)=>btn.classList.toggle('is-current',j===active));
+    }
+    function lookup() {
+      close();
+      selected=new Map(Object.entries(retained()));
+      if(composing || !valid()) return;
+      const q=query();
+      if(!q || !q.term.trim()) return;
+      const current=version;
+      timer=setTimeout(async()=>{
+        try {
+          const rows=await db.collection('users').orderBy('displayName')
+            .startAt(q.term).endAt(q.term+'\uf8ff').limit(7).get({source:'server'});
+          if(!valid() || current!==version || query()?.term!==q.term) return;
+          const found=rows.docs.map(doc=>({uid:doc.id,name:doc.data().displayName}))
+            .filter(p=>p.uid!==user.uid && safeName(p.name)).slice(0,6);
+          for (const p of found) {
+            const item=button('', '@'+p.name,()=>choose(p,q));
+            item.onmousedown=e=>e.preventDefault();
+            search.append(item);
+          }
+          search.hidden=!found.length;
+          if(found.length) highlight(0);
+          note.textContent=found.length?'':'查無符合的社員 ID。';
+        } catch {
+          if(valid() && current===version) note.textContent='暫時無法查詢社員，請稍後再試。';
+        }
+      },240);
+    }
+    input.addEventListener('compositionstart',()=>{composing=true;close();},opt);
+    input.addEventListener('compositionend',()=>{composing=false;lookup();},opt);
+    input.addEventListener('input',lookup,opt);
+    input.addEventListener('click',lookup,opt);
+    input.addEventListener('keydown',e=>{
+      if(e.isComposing || composing || e.keyCode===229) return;
+      if(e.key==='Escape' && !search.hidden){e.preventDefault();e.stopPropagation();close();return;}
+      if(search.hidden) return;
+      if (e.key==='ArrowUp' || e.key==='ArrowDown') {
+        e.preventDefault();highlight(active+(e.key==='ArrowUp'?-1:1));
+      } else if (e.key==='Enter' && !e.shiftKey) {
+        e.preventDefault();search.children[active]?.click();
+      }
+    },opt);
+    function blur(e) {
+      if (!box.contains(e.relatedTarget) && e.relatedTarget!==input) setTimeout(()=>{
+        if(!box.contains(document.activeElement) && document.activeElement!==input) close();
+      },150);
+    }
+    input.addEventListener('blur',blur,opt);box.addEventListener('focusout',blur,opt);
+    const handle={read:retained,reset(){close();selected.clear();},remove(){
+      listener.abort();close();box.remove();pickers.delete(input);
+    }};
+    pickers.set(input,handle);
+    return handle;
+  }
+  function tags(input) {return pickers.get(input)?.read() || {};}
+  function markText(root,mentions) {
+    const names=new Set(Object.values(mentions||{}).filter(safeName));
+    if(!root || !names.size) return;
+    const nodes=[],walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walk.nextNode()) nodes.push(walk.currentNode);
+    for (const node of nodes) {
+      if(node.parentElement.closest('a,code,pre,.club-tag')) continue;
+      const parts=node.data.split(/(@【[^【】\n]{1,20}】)/g);
+      if(parts.length>1) node.replaceWith(...parts.map(part=>
+        part.startsWith('@【') && names.has(part.slice(2,-1))?el('span','club-tag','@'+part.slice(2,-1)):part));
+    }
+  }
+  function addresses(mentions,threadUids=[]) {
+    return {mentions,notifyUids:unique([...threadUids,...Object.keys(mentions)])};
+  }
+  function guideTags(input,old={},published=false) {
+    const mentions=tags(input);
+    if(!Object.keys(mentions).length && !old.mentions) return {};
+    const data=addresses(mentions);
+    if(published && data.notifyUids.length && !old.noticeAt) data.noticeAt=stamp();
+    return data;
+  }
+  function commentTags(input,old={}) {
+    const mentions=tags(input);
+    if(!Object.keys(mentions).length && !old.mentions) return {};
+    return addresses(mentions,old.threadUids);
+  }
+
+  // A fresh reply and its thread roster are one atomic update. On contention,
+  // Firestore reruns the read, so a simultaneous participant is never lost.
+  async function post(db,user,displayName,postPath,input,parent=null) {
+    const content=input.value.trim(), uid=user?.uid, mentions=tags(input);
+    if(!uid || user.isAnonymous || firebase.auth().currentUser?.uid!==uid) throw Error('signed-out');
+    if(!displayName || !content || content.length>500) throw Error('invalid');
+    const comments=db.collection('comments'), ref=comments.doc();
+    const data={postPath,uid,displayName,content,createdAt:stamp(),updatedAt:stamp(),likedBy:{},likeCount:0};
+    if(!parent) {
+      await ref.set({...data,...commentTags(input)});
+    } else {
+      const target=comments.doc(parent.id),threadId=parent.data.threadId || parent.id;
+      const thread=db.collection('webThreads').doc(threadId);
+      await db.runTransaction(async tx=>{
+        const original=(await tx.get(target)).data();
+        if(!original || original.postPath!==postPath || original.uid!==parent.data.uid ||
+          (original.threadId || parent.id)!==threadId) throw Error('missing');
+        const prev=(await tx.get(thread)).data();
+        if(prev && prev.postPath!==postPath) throw Error('missing');
+        const members=unique([...(prev?.members || []),original.uid,uid]);
+        const threadUids=members.filter(id=>id!==uid);
+        if(firebase.auth().currentUser?.uid!==uid) throw Error('signed-out');
+        tx.set(thread,{postPath,members,last:ref.id,at:stamp()});
+        tx.set(ref,{...data,threadId,replyTo:parent.id,replyToUid:original.uid,threadUids,
+          ...addresses(mentions,threadUids)});
+      });
+    }
+    return ref.id;
+  }
+
+  // Keep each page's original root ordering. Children appear below their exact
+  // target, oldest first. Orphaned replies stay visible after parent deletion.
+  function arrange(rows) {
+    const indexed=new Map(rows.map(row=>[row.id,row])), children=new Map();
+    for(const row of rows) {
+      const parent=row.data.replyTo;
+      if(!parent || !indexed.has(parent)) continue;
+      if(!children.has(parent))children.set(parent,[]);
+      children.get(parent).push(row);
+    }
+    const result=[],seen=new Set();
+    const time=row=>row.data.createdAt?.toMillis?.()??Infinity;
+    function walk(row,depth) {
+      if(seen.has(row.id))return;
+      seen.add(row.id);
+      result.push({...row,depth,parent:indexed.get(row.data.replyTo)});
+      for(const kid of (children.get(row.id)||[]).sort((a,b)=>time(a)-time(b))) walk(kid,depth+1);
+    }
+    for(const row of rows) if(!indexed.has(row.data.replyTo))walk(row,row.data.replyTo?1:0);
+    for(const row of rows) if(!seen.has(row.id))walk(row,0);
+    return result;
+  }
+
+  function controller(db,postPath,identity) {
+    let open=null,byId=new Map(),highlighted='',focus=null;
+    const drafts=new Map();
+    function reset() {
+      open?.picker?.remove();open?.form.remove();open=null;byId.clear();
+      drafts.clear();highlighted='';focus=null;
+    }
+    function item(id) {return byId.get(id)?.data;}
+    function cancel(keep=false) {
+      if(!open) return;
+      const {id,form,picker:binding,input}=open;
+      if(keep && input.value)drafts.set(id,{body:input.value,mentions:tags(input)});
+      else drafts.delete(id);
+      binding?.remove();form.remove();open=null;
+      document.getElementById('comment-'+id)?.querySelector('.club-reply')?.setAttribute('aria-expanded','false');
+    }
+    function answer(row,card,toggle) {
+      if(open?.busy) return;
+      if(open?.id===row.id) {cancel(true);return;}
+      cancel(true);
+      const {user,displayName}=identity();
+      if(!user || !displayName) {
+        toggle.textContent='請先登入並設定社員 ID';
+        return;
+      }
+      const draft=drafts.get(row.id);
+      const form=el('div','club-reply-form'),title=el('strong',null,'↳ 回覆 '+label(row.data.displayName));
+      const input=el('textarea'), controls=el('div','club-reply-actions'), msg=el('small');
+      input.maxLength=500;input.rows=2;input.placeholder='寫下回覆…';
+      input.setAttribute('aria-label',title.textContent);
+      msg.setAttribute('role','status');
+      const back=button('club-quiet','取消',()=>{cancel();toggle.focus();});
+      const send=button('club-send','送出回覆',async()=>{
+        if(!input.value.trim()){ msg.textContent='請輸入回覆內容。';input.focus();return; }
+        const target=open;
+        target.busy=send.disabled=back.disabled=input.readOnly=true;
+        msg.textContent='送出中…';
+        try {
+          const id=await post(db,user,displayName,postPath,input,row);
+          if(open!==target) return;
+          cancel();pointTo(id,true);
+        } catch (err) {
+          if(open!==target) return;
+          msg.textContent=err.message==='missing'?'原留言已被刪除，請複製內容後取消回覆。':
+            err.code==='permission-denied'?'無法送出，請確認標記的社員 ID 及帳號權限。':'回覆未送出，請檢查網路後重試。';
+          target.busy=send.disabled=back.disabled=input.readOnly=false;
+        }
+      });
+      controls.append(msg,back,send);form.append(title,input,controls);
+      card.append(form);toggle.setAttribute('aria-expanded','true');
+      input.value=draft?.body||'';
+      open={id:row.id,form,input,picker:picker(input,db,user,draft?.mentions)};
+      input.focus();
+    }
+    function pointTo(id,newlySent=false) {
+      if(!id || (!newlySent && highlighted===id)) return;
+      const node=document.getElementById('comment-'+id);
+      if(!node) return;
+      highlighted=id;
+      document.querySelector('.club-comment-target')?.classList.remove('club-comment-target');
+      node.classList.add('club-comment-target');
+      requestAnimationFrame(()=>{
+        if(!node.isConnected)return;
+        node.scrollIntoView({block:'center'});
+        node.focus({preventScroll:true});
+      });
+    }
+    function beforeRender() {
+      if(!open)return;
+      focus=open.input===document.activeElement?[open.input.selectionStart,open.input.selectionEnd]:null;
+    }
+    function afterRender(list,rows) {
+      byId=new Map(rows.map(row=>[row.id,row]));
+      const cards=list.querySelectorAll('.firebase-comment-item, .post-comment-card');
+      cards.forEach((card,i)=>{
+        const row=rows[i];
+        if(!row)return;
+        const {data,parent,depth,id}=row;
+        card.id='comment-'+id;card.tabIndex=-1;
+        card.classList.add('club-comment');
+        if(id===highlighted)card.classList.add('club-comment-target');
+        const body=card.querySelector('.firebase-comment-content, .post-comment-content');
+        if(depth) {
+          card.classList.add('club-nested');
+          card.style.setProperty('--club-depth',Math.min(depth,2));
+          const target=parent?button('club-parent','↳ 回覆 '+label(parent.data.displayName),()=>pointTo(parent.id,true)):
+            el('small','club-parent','↳ 原留言已刪除');
+          body.before(target);
+        }
+        markText(body,data.mentions);
+        const toggle=button('club-reply','↳ 回覆',()=>answer(row,card,toggle));
+        toggle.setAttribute('aria-label','回覆 '+label(data.displayName));
+        toggle.setAttribute('aria-expanded',String(open?.id===id));
+        const like=card.querySelector('.firebase-like-btn, .post-comment-like-btn');
+        splitLike(like,data);
+        like.nextElementSibling.after(toggle);
+        if(open?.id===id)card.append(open.form);
+      });
+      if(open && !byId.has(open.id)) {
+        list.append(open.form);
+        open.form.querySelector('small[role=status]').textContent='原留言已被刪除，請複製內容後取消回覆。';
+        open.form.querySelector('.club-send').disabled=true;
+      }
+      if(focus && open){
+        open.input.focus({preventScroll:true});open.input.setSelectionRange(...focus);
+      }
+      focus=null;
+      const match=/^#comment-([a-zA-Z0-9_-]+)$/.exec(location.hash);
+      if(match && !highlighted)pointTo(match[1]);
+    }
+    return {beforeRender,afterRender,reset,item};
+  }
+  window.BGCDiscussion={authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
+})();

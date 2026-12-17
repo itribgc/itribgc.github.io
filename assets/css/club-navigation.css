@@ -2,19 +2,17 @@ night-author {display:inline-block;vertical-align:middle}
 night-author a {display:inline-flex;align-items:center;gap:.35rem;margin-right:.4rem;border:0;vertical-align:middle}
 night-author a .nw-art {display:block;border-radius:50%;width:36px;height:36px;margin:0;object-fit:cover;box-shadow:0 0 0 2px #bd9854}
 night-author .nw-medal {background:#fce9bd;color:#603b14;font-size:.8rem;line-height:1.5;padding:2px .45rem;border-radius:.5rem;overflow-wrap:anywhere}
-.club-sidebar-links:not([hidden]) {
-  display:grid;
-  justify-items:inherit;
-  margin-block-start:.5rem;
+.sidebar-nav .club-menu {
+  display:grid;grid-template-columns:1fr;row-gap:0;margin:0;padding:0;list-style:none;
 }
-.club-sidebar-links a {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:44px;
-  padding-inline:.5rem;
-  font-weight:700;
+.sidebar-nav .club-menu > li,
+.sidebar-nav .club-menu > li + li {display:grid;place-items:center;min-width:0;margin:0;padding:0}
+.sidebar-nav .club-menu > li > .sidebar-nav-item {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  margin:0;padding:0 .4rem;min-height:44px;line-height:1.25;font-size:1.08rem;font-weight:700;
 }
+.sidebar-nav .club-menu [aria-disabled] {opacity:.75;cursor:help}
+.sidebar-nav .club-menu [aria-disabled]::after {content:"測試中";margin-inline-start:.45em;font-size:.68em;font-weight:400}
 .club-directory {
   display:grid;
   gap:1rem;

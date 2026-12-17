@@ -1,7 +1,13 @@
+import {memberRealName,officialPortrait} from '../cabin/community.mjs';
 const limit=25;
 const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
 export function conversation(root,db,user,memberUid,{staff=false,memberName='社員',countIncoming=true}={}){
  let active=true;
+ if(!staff)memberRealName(db,memberUid).then(name=>{
+   if(!active)return;
+   memberName=name;
+   for(const label of root.querySelectorAll('[data-member-real]'))label.textContent=name;
+ }).catch(()=>{});
  root.innerHTML='<p>這是你與官方幹部群的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form class="chat-composer"><label><span class="composer-label">訊息</span><textarea aria-label="訊息" required maxlength="2000" rows="3"></textarea></label><button type="submit" aria-label="送出訊息"><span class="send-label">送出訊息</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3.5 22 12 3 20.5 5 13l10-1-10-1z"/></svg></button></form><p role="alert"></p>';
  if(staff)root.firstElementChild.textContent='以官方幹部群身分回覆 '+memberName;
  const find=s=>root.querySelector(s),list=find('ol'),older=find('#older'),status=find('[role=status]'),error=find('[role=alert]'),form=find('form'),input=find('textarea'),send=find('form button');
@@ -53,7 +59,14 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    const m=snap.data(),mine=m.senderMode===(staff?'official':'member'),li=document.createElement('li');
    if(mine)li.className='mine';
    const who=document.createElement('strong'),p=document.createElement('p'),meta=document.createElement('small');
-   who.textContent=m.senderMode==='official'?'官方幹部群':staff?memberName:'我';p.textContent=m.text;
+   if(m.senderMode==='official')who.append(...officialPortrait());
+   else {
+    const icon=document.createElement('night-author'),label=document.createElement('span');
+    icon.dataset.uid=memberUid;icon.dataset.faceOnly='';
+    label.dataset.memberReal='';label.textContent=memberName;
+    who.append(icon,label);
+   }
+   p.textContent=m.text;
    meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間）';
    if(mine)meta.textContent+=m.read?' · 已讀':' · 未讀';
    li.append(who,p,meta);

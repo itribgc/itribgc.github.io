@@ -1,15 +1,13 @@
-<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>守夜人桌遊社</title><link rel="stylesheet" href="./install.css?v=2">
-<script src="./prompt.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-<script defer src="/admin/member-lab/access-policy.js"></script>
-<script type="module" src="./install.js?v=2"></script></head>
-<body class="pwa-page"><main><img src="./icon-192.png" width="80" height="80" alt=""><h1>守夜人桌遊社</h1>
-<p id="pwa-status" role="status">正在確認登入狀態…</p><p><a href="/">進入社團首頁</a> · <a href="/login/">社員登入</a></p><div id="pwa-entry"></div>
+---
+layout: page
+title: 守夜人-桌遊社
+description: >
+  守夜人-桌遊社文章與活動資訊
+hide_description: true
+sitemap: false
+robots: noindex
+---
+
 <a id="game-launch" href="/pwa-test/games/" hidden>
   <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
     <path d="M24 2 44 13V35L24 46 4 35V13Z M4 13 24 24 44 13 M24 24V46"/>
@@ -18,12 +16,4 @@
   <span><strong>遊戲大廳</strong><small>三款桌遊 · 單人或同機輪流</small></span>
   <span aria-hidden="true">→</span>
 </a>
-<section id="scheduled-notices" hidden><h2>例會與聊天室通知</h2>
-<p>測試期間可接收例會報名與提醒。具備聊天室權限者也可接收官方回覆與廣播。幹部與管理員也會收到社員的姓名與最新來訊，點選即可開啟該對話。鎖定畫面也可能顯示內容。每個帳號可指定一支手機。</p>
-<button type="button" class="bgc-install-button" id="subscribe-scheduled">在這支手機啟用</button>
-<button type="button" class="bgc-install-button" id="unsubscribe-scheduled" hidden>停用這支手機的通知</button>
-<p role="status"></p></section>
-<section id="notification-test" hidden><h2>裝置通知測試</h2>
-<p>此按鈕會在目前裝置顯示一則範例通知。點選通知可前往個人官方聊天室。</p>
-<button type="button" class="bgc-install-button">顯示本機測試通知</button><p role="status"></p>
-<button type="button" class="bgc-install-button" id="request-remote-test">測試背景推播</button><p id="remote-status" role="status"></p></section></main></body></html>
+{% include club-home.html %}

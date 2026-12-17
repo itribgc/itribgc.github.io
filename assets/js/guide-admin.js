@@ -140,6 +140,7 @@ console.log("guide-admin.js 已載入");
       await db.collection("guides").doc(guideId).update({
         status: "published",
         reviewStatus: "approved",
+        noticeAt: firebase.firestore.FieldValue.serverTimestamp(),
         reviewedBy: currentUser.uid,
         reviewedByEmail: currentUser.email,
         reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),

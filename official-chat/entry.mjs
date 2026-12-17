@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=4';
-import {setCabinAccess} from '../cabin/entry.mjs?v=2';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=6';
+import {setCabinAccess} from '../cabin/entry.mjs?v=3';
 import {watchStaff} from '../officer-center/role.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -27,6 +27,18 @@ mountServiceLinks();
 document.addEventListener('hy-push-state-load', mountServiceLinks);
 
 const auth = firebase.auth();
+let stopNotices = () => {}, noticeVersion=0;
+function syncNotices(user,staff) {
+  const current=++noticeVersion;
+  stopNotices();
+  stopNotices=()=>{};
+  if(!user || user.isAnonymous)return;
+  import('../site-notices/bell.mjs?v=2').then(({mountBell})=>{
+    if(current===noticeVersion && auth.currentUser?.uid===user.uid){
+      stopNotices=mountBell(firebase.firestore(),user,staff);
+    }
+  }).catch(()=>console.warn('站內通知元件暫時無法載入。'));
+}
 let stopRole = () => {};
 let stopCounts = () => {};
 function watchCounts(db, uid) {
@@ -51,13 +63,18 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
-auth.onAuthStateChanged(user => {
+let identified=null;
+function session(user) {
+  if(user && identified===user.uid)return;
+  identified=null;
   clearCounts();
+  syncNotices(null,false);
   stopRole();
   delete document.documentElement.dataset.serviceRole;
-  updateClubNavigation(user,false);
+  updateClubNavigation(null,false);
   setCabinAccess(null);
-  if (!user || user.isAnonymous) return;
+  if (!user || user.isAnonymous || (window.BGCEnrollment&&!window.BGCEnrollment.ready(user.uid)))return;
+  identified=user.uid;
   document.documentElement.dataset.serviceRole = 'member';
   stopRole = watchStaff(firebase.firestore(), user, allowed => {
     if (auth.currentUser?.uid === user.uid) {
@@ -65,7 +82,10 @@ auth.onAuthStateChanged(user => {
       document.documentElement.dataset.serviceRole = allowed ? 'staff' : 'member';
       updateClubNavigation(user,allowed);
       setCabinAccess(user,allowed);
+      syncNotices(user,allowed);
       if (allowed) stopCounts = watchCounts(firebase.firestore(), user.uid);
     }
   });
-});
+}
+auth.onAuthStateChanged(session);
+window.addEventListener('bgc-identity-ready',()=>session(auth.currentUser));

@@ -1,0 +1,4 @@
+<nav class="round-tabs" aria-label="例會管理分頁">
+  <a href="/meetings/admin/"{% if include.view == "admin" %} aria-current="page"{% endif %}>例會管理</a>
+  <a href="/meetings/history/"{% if include.view == "history" %} aria-current="page"{% endif %}>歷屆例會</a>
+</nav>

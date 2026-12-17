@@ -4,10 +4,14 @@ import {base,call,commit,id,port,seedMember,str} from '../chat/emulator.mjs';
 assert.equal(port,8265);
 const release=readFileSync(process.argv[2],'utf8').replaceAll('\r','');
 const fragment=readFileSync(new URL('./access.rules.fragment',import.meta.url),'utf8').replaceAll('\r','');
-assert.ok(release.includes(fragment));
+const hasEnrollment=release.includes('function admitted()');
+if(hasEnrollment){
+  assert.ok(release.includes(fragment.slice(fragment.indexOf('function siteAccess()')).replace('function siteAccess()','function admitted()')));
+  assert.equal([...release.matchAll(/function admitted\(\)/g)].length,1);
+}else assert.ok(release.includes(fragment));
 const definitions=[...release.matchAll(/function siteAccess\(\)\s*\{([^}]+)\}/g)];
 assert.equal(definitions.length,1);
-assert.match(definitions[0][1],/return request.auth != null/);
+assert.match(definitions[0][1],hasEnrollment?/return admitted\(\) && .*cabinAdmin\(\)[\s\S]*memberNames/:/return request.auth != null/);
 assert.doesNotMatch(definitions[0][1],/siteAccess\s*\(/);
 console.log('PASS full release has one nonrecursive siteAccess definition');
 const admin='oZ47YsZDQSdXPgu5igBFk7L3Rrf2',officer=id(),member=id(),second=id();

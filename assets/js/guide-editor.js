@@ -517,6 +517,7 @@ console.log("guide-editor.js 已載入");
         coverImage: normalizeImageUrl(coverInput.value),
         summary: summaryInput.value.trim(),
         contentMarkdown: contentInput.value.trim(),
+        ...window.BGCDiscussion.guideTags(contentInput,{},adminMode),
 
         authorUid: currentUser.uid,
         authorName: currentDisplayName,
@@ -849,6 +850,7 @@ console.log("guide-editor.js 已載入");
 
   auth.onAuthStateChanged(async function (user) {
     currentUser = user;
+    window.BGCDiscussion.picker(contentInput,db,user);
 
     if (!user) {
       currentDisplayName = "";

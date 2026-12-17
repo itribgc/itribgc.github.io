@@ -39,10 +39,7 @@ import { seatTesters } from "../../meetings/config.mjs";
       const officers = document.createElement("a");
       officers.href = "/admin/officers/";
       officers.textContent = "幹部權限管理";
-      const notifications = document.createElement("a");
-      notifications.href = "/pwa-test/#notification-test";
-      notifications.textContent = "裝置通知測試";
-      mount.append(title, description, link, meetings, officers, notifications);
+      mount.append(title, description, link, meetings, officers);
       mount.hidden = false;
     } catch (_) { hide(); }
   });

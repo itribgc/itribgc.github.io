@@ -23,7 +23,7 @@ console.log("home-post-bento.js 已載入");
 
   function isHomePage() {
     const path = window.location.pathname;
-    return path === "/" || path === "/index.html";
+    return ["/", "/index.html", "/pwa-test/", "/pwa-test/index.html"].includes(path);
   }
 
   function makePostId(path) {

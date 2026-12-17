@@ -292,6 +292,7 @@ console.log("guide-edit.js 已載入");
       coverInput.value = currentGuideData.coverImage || "";
       summaryInput.value = currentGuideData.summary || "";
       contentInput.value = currentGuideData.contentMarkdown || "";
+      window.BGCDiscussion.picker(contentInput,db,currentUser,currentGuideData.mentions);
 
       if (
         coverInput.value.trim() &&
@@ -374,6 +375,7 @@ console.log("guide-edit.js 已載入");
         coverImage: normalizeImageUrl(coverInput.value),
         summary: summaryInput.value.trim(),
         contentMarkdown: contentInput.value.trim(),
+        ...window.BGCDiscussion.guideTags(contentInput,currentGuideData,isAdmin() && currentGuideData.status==="published"),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 

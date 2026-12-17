@@ -1,0 +1,225 @@
+import {seatTesters} from '../meetings/config.mjs';
+import {mountPhone} from '../pwa-test/phone.mjs?v=1';
+
+const LIMIT=5;
+const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const element=(tag,cls,text)=>{
+  const n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(text)n.textContent=text;
+  return n;
+};
+export {threadLink} from './articles.mjs';
+import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs';
+function member(name) {
+  return typeof name==='string' && !name.includes('@')?name:'社員';
+}
+const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'@$1').replace(/\s+/g,' ').trim().slice(0,96);
+export function toNotice(source,id,d,uid) {
+  if(!validId(id))return null;
+  const key=source+':'+id;
+  if(source==='b') return {key,id,at:d.at,kind:'官方廣播',mark:'◆',title:d.title};
+  if(!d.notifyUids?.includes(uid))return null;
+  if(source==='g')return d.status==='published' && d.authorUid!==uid ? {
+    key,article:guideMeta(id,d),at:d.noticeAt,kind:member(d.authorName)+' 在文章中標記了你',mark:'@',title:d.title,
+    href:'/guides/post/?id='+id
+  }:null;
+  const href=threadLink(d.postPath,id);
+  if(!href || d.uid===uid)return null;
+  const tag=Object.hasOwn(d.mentions||{},uid),direct=d.replyToUid===uid;
+  return {key,href,postPath:d.postPath,at:d.createdAt,mark:tag?'@':'↳',title:plain(d.content),
+    kind:member(d.displayName)+(tag?' 在留言中標記了你':direct?' 回覆了你的留言':' 回覆了你參與的討論')};
+}
+export function newest(sources) {
+  return [...sources.values()].flat().filter(v=>v?.at?.toDate)
+    .sort((a,b)=>b.at.seconds-a.at.seconds || b.at.nanoseconds-a.at.nanoseconds || b.key.localeCompare(a.key))
+    .slice(0,LIMIT);
+}
+export function addSeen(seen,key) {
+  return [...new Set([key,...seen.filter(k=>typeof k==='string')])].slice(0,100);
+}
+
+export function mountBell(db,user,staff) {
+  const uid=user.uid, owner=db.collection('webNoticeReads').doc(uid);
+  const chat=db.collection('pilotOfficialChats').doc(uid);
+  const lookup=articleInfo(db);
+  const streams=new Map(), errors=new Set(), stops=[];
+  let seen=null, live=true, details=null, busy=false, visit=0;
+  const current=()=>live && firebase.auth().currentUser?.uid===uid;
+  const button=element('button','club-bell');button.type='button';button.title='站內通知';
+  button.setAttribute('aria-controls','club-alerts');button.setAttribute('aria-expanded','false');
+  button.setAttribute('aria-label','站內通知');
+  button.innerHTML=`<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+    <defs><linearGradient id="club-bell-paper" x2=".3" y2="1"><stop stop-color="#fff0cd"/><stop offset="1" stop-color="#ebbc86"/></linearGradient></defs>
+    <rect x="1" y="1" width="38" height="38" rx="10" fill="url(#club-bell-paper)" stroke="#63321c" stroke-width="2"/>
+    <rect x="4.1" y="4.1" width="31.8" height="31.8" rx="7" fill="none" stroke="#b77946" stroke-dasharray="2 2"/>
+    <g fill="#60321b"><circle cx="20" cy="9.4" r="2"/><circle cx="20" cy="28" r="3.3"/>
+      <path d="M9 26Q13 23 13 17a7 7 0 0 1 14 0Q27 23 31 26v1H9z" stroke="#60321b" stroke-width="1.6" stroke-linejoin="round"/></g>
+    <g transform="rotate(-12 20 19)"><rect x="16" y="15" width="8" height="8" rx="1.7" fill="#ffe2a6"/>
+    <path d="M18 17h.01M20 19h.01M22 21h.01" stroke="#57301c" stroke-width="1.6" stroke-linecap="round"/></g>
+  </svg><span hidden aria-hidden="true"></span>`;
+  const dot=button.querySelector('span');
+  const panel=element('section','club-alerts');
+  panel.id='club-alerts';panel.hidden=true;panel.setAttribute('aria-label','站內通知');
+  const heading=element('header'),label=element('strong','','通知'),summary=element('small');
+  const closeButton=element('button','club-alert-close','×');
+  closeButton.type='button';closeButton.setAttribute('aria-label','關閉通知清單');
+  heading.append(label,summary,closeButton);
+  const list=element('div','club-alert-list'),status=element('p','club-alert-status'),settings=element('footer');
+  status.setAttribute('role','status');
+  panel.append(heading,list,status,settings);document.body.append(panel);
+  function place() {
+    if(panel.hidden)return;
+    const box=button.getBoundingClientRect();
+    const y=Math.max(8,Math.min(box.bottom+8,innerHeight-110));
+    panel.style.top=y+'px';
+    panel.style.right=Math.max(8,Math.min(innerWidth-box.right,innerWidth-panel.offsetWidth-8))+'px';
+    panel.style.maxHeight=Math.max(90,innerHeight-y-10)+'px';
+  }
+  function close(focus=false) {
+    panel.hidden=true;button.setAttribute('aria-expanded','false');details=null;visit++;busy=false;
+    list.replaceChildren();status.textContent='';
+    if(focus)button.focus({preventScroll:true});
+  }
+  function remount() {
+    close();
+    const bar=document.querySelector('#_navbar .nav-btn-bar');
+    if(bar)bar.append(button);
+  }
+  remount();
+  const stopPhone=mountPhone({db,user,staff,tester:Object.hasOwn(seatTesters,uid),settings,closeList:close});
+  function redraw() {
+    if(!current())return;
+    const rows=newest(streams);
+    const count=seen?rows.filter(item=>!seen.has(item.key)).length:0;
+    dot.hidden=!count;
+    button.setAttribute('aria-label',count?'站內通知，有 '+count+' 則未讀':'站內通知');
+    if(panel.hidden || details)return;
+    summary.textContent=count?count+' 則未讀':'最近 5 則';
+    const focus=list.contains(document.activeElement)?document.activeElement.dataset.key:null;
+    list.replaceChildren();
+    const loading=seen===null || streams.size<(staff?3:2);
+    if(!rows.length || seen===null) {
+      list.append(element('p','club-alert-empty',loading?'正在讀取通知…':errors.size?'暫時無法顯示全部通知。':'目前沒有新通知。'));
+    } else {
+      for (const item of rows) {
+        const row=element('button','club-alert-item');
+        row.type='button';row.dataset.key=item.key;
+        const read=seen.has(item.key);
+        row.classList.toggle('is-read',read);
+        const glyph=element('i','club-notice-thumb');
+        glyph.setAttribute('aria-hidden','true');
+        const icon=element('span');
+        const symbol=item.mark==='◆'?'M3 6h18v12H3zM3 6l9 7 9-7':item.mark==='@'?'':'M4 4h16v13H10l-5 4v-4H3V4zM7 9h9M7 12h6';
+        if(symbol)icon.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="'+symbol+'"/></svg>';
+        else icon.textContent='@';
+        glyph.append(icon);
+        const copy=element('span','club-notice-text'), title=element('b',null,item.kind);
+        const date=item.at.toDate(),time=element('time',null,fmt.format(date));
+        time.dateTime=date.toISOString();
+        copy.append(title,element('span',null,item.title),time);
+        row.append(glyph,copy);row.title=read?'已讀':'未讀';
+        const update=meta=>{
+          if(meta) {
+            showCover(glyph,meta.cover);
+            if(item.postPath)title.textContent=item.kind+' · '+meta.title;
+          }
+          row.setAttribute('aria-label',row.title+'，'+title.textContent+'，'+item.title+'，'+time.textContent);
+        };
+        update(item.article);
+        if(item.postPath)lookup(item.postPath).then(meta=>{if(current() && row.isConnected)update(meta);});
+        row.onclick=()=>openItem(item);
+        list.append(row);
+        if(focus===item.key)row.focus({preventScroll:true});
+      }
+    }
+    if(!busy) status.textContent=errors.size?'部分通知尚未同步，請確認網路後再重新整理。':'';
+    place();
+  }
+  async function openItem(item) {
+    if(busy || !current())return;
+    const view=++visit;
+    busy=true;status.textContent='正在開啟…';
+    try {
+      let message;
+      if(item.id) {
+        const row=await chat.collection('messages').doc(item.id).get({source:'server'});
+        message=row.data();
+        if(!row.exists || message.senderMode!=='official')throw Error('missing');
+      }
+      if(!current() || view!==visit)return;
+      if(!seen.has(item.key)) {
+        await db.runTransaction(async tx=>{
+          const row=await tx.get(owner);
+          if(!current() || view!==visit)throw Error('changed');
+          const old=row.data()?.seen || [];
+          if(!old.includes(item.key)) tx.set(owner,{seen:addSeen(old,item.key)});
+        });
+      }
+      if(!current() || view!==visit)return;
+      seen.add(item.key);status.textContent='';redraw();
+      if(item.href) {
+        // A full navigate also remounts asynchronous comments for same-page links.
+        const url=new URL(item.href,location.origin);
+        if(location.pathname===url.pathname && location.search===url.search && url.hash) {
+          const node=document.getElementById(url.hash.slice(1));
+          if(node){
+            close();history.replaceState(history.state,'',url.href);
+            document.querySelector('.club-comment-target')?.classList.remove('club-comment-target');
+            node.classList.add('club-comment-target');node.scrollIntoView({block:'center'});node.focus({preventScroll:true});
+            return;
+          }
+        }
+        close();location.assign(url.href);return;
+      }
+      details=item.key;summary.textContent='官方廣播';
+      const back=element('button','club-alert-back','← 返回通知');
+      back.type='button';
+      back.onclick=()=>{details=null;redraw();[...list.children].find(row=>row.dataset.key===item.key)?.focus();};
+      const copy=element('article'), text=message.text||'';
+      copy.append(element('strong','',item.title),element('p','',text.startsWith(item.title+'\n')?text.slice(item.title.length+1):text));
+      list.replaceChildren(back,copy);back.focus();place();
+    } catch {
+      if(current() && view===visit) status.textContent='開啟失敗，請確認網路或重新整理後再試。';
+    } finally {if(view===visit)busy=false;}
+  }
+
+  button.onclick=()=>{
+    if(!panel.hidden)return close(true);
+    button.setAttribute('aria-expanded','true');panel.hidden=false;
+    redraw();place();
+    (list.querySelector('button')||closeButton).focus({preventScroll:true});
+  };
+  closeButton.onclick=()=>close(true);
+  const abort=new AbortController(),opt={signal:abort.signal};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden && !panel.contains(e.target) && !button.contains(e.target))close();
+  },opt);
+  document.addEventListener('keydown',e=>{if(!panel.hidden && e.key==='Escape'){e.preventDefault();close(true);}},opt);
+  document.addEventListener('hy-push-state-load',remount,opt);
+  window.addEventListener('resize',place,opt);
+  window.addEventListener('scroll',place,{...opt,passive:true});
+  function watch(key,query) {
+    stops.push(query.onSnapshot({includeMetadataChanges:true},s=>{
+      if(!current() || s.metadata.fromCache || s.metadata.hasPendingWrites)return;
+      if(key==='seen')seen=new Set(s.data()?.seen || []);
+      else streams.set(key,s.docs.map(doc=>toNotice(key,doc.id,doc.data(),uid)));
+      errors.delete(key);redraw();
+    },()=>{
+      if(!current())return;
+      errors.add(key);
+      if(key==='seen')seen=new Set();
+      else streams.set(key,[]);
+      redraw();
+    }));
+  }
+  watch('seen',owner);
+  watch('c',db.collection('comments').where('notifyUids','array-contains',uid).orderBy('createdAt','desc').limit(LIMIT));
+  watch('g',db.collection('guides').where('status','==','published').where('notifyUids','array-contains',uid).orderBy('noticeAt','desc').limit(LIMIT));
+  if(staff)watch('b',chat.collection('notices').orderBy('at','desc').limit(LIMIT));
+  return ()=>{
+    live=false;abort.abort();stopPhone();
+    for (const stop of stops)stop();
+    button.remove();panel.remove();
+  };
+}

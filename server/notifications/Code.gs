@@ -195,7 +195,13 @@ function sendScheduled_(job, runId, uid, actorProof) {
   for(const [write,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt'],[receipt,'at']])
     write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
   const proofs=actorProof.concat(uid===f.senderUid.stringValue?[]:recipientProof);
-  commit_(proofs.concat([head,message,audit,receipt]));
+  const writes=[head,message,audit,receipt];
+  if(f.group?.stringValue==='all'){
+    const notice=newDoc_(chatPath+'/notices/'+runId,{title:f.title});
+    notice.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];
+    writes.push(notice);
+  }
+  commit_(proofs.concat(writes));
   notifyScheduled_(receiptPath,runId,uid);
   return true;
 }
@@ -209,6 +215,7 @@ function executeSchedule_(job) {
   const runId=identifier_(job.name+'|'+due), root='pilotOfficialBroadcasts/'+runId;
   if(f.state.stringValue==='pending'){
     const record=newDoc_(root,{title:f.title,body:f.body,audience:f.audience,recipients:f.recipients,senderUid:f.senderUid});
+    if(f.group)record.update.fields.group=f.group;
     record.updateTransforms=[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}];
     commit_(actorProof.concat([record,change_(job,{state:textField_('running'),occurrenceAt:stamp_(due)})]));
     job=getDoc_(job.name.slice(DB_NAME_.length));f=job.fields;

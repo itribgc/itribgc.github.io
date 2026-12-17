@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import {port,id,base,seedMember,call,str,token} from '../chat/emulator.mjs';
+import policy from '../../admin/member-lab/access-policy.js';
+assert.equal(port,8277);
+const [a,b,c,m,x]=['al','bob','cat','mo','ex'].map(role=>role+id());
+const staff=policy.ADMIN_UID;
+const names={[a]:'愛麗絲',[b]:'小波',[c]:'貓（小）',[m]:'M. (GM)+',[x]:'測試離社',[staff]:'管理員'};
+const list=arr=>({arrayValue:{values:arr.map(str)}});
+const map=fields=>({mapValue:{fields}});
+const bool=booleanValue=>({booleanValue});
+const zero={integerValue:'0'};
+const write=(path,fields,...timestamps)=>({update:{name:base+'/'+path,fields},
+  updateTransforms:timestamps.map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))});
+const patch=(path,fields,...ts)=>({...write(path,fields,...ts),updateMask:{fieldPaths:Object.keys(fields)}});
+function commit(uid,writes) {
+  let bearer='owner';
+  if(uid!=='owner'){
+    const payload=token(uid).split('.');
+    const data=JSON.parse(Buffer.from(payload[1],'base64url'));
+    const email=uid===staff?'itribgc@gmail.com':uid+'@example.invalid';
+    payload[1]=Buffer.from(JSON.stringify({...data,email})).toString('base64url');
+    bearer=payload.join('.');
+  }
+  return fetch('http://127.0.0.1:'+port+'/v1/'+base+':commit',{method:'POST',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({writes})});
+}
+let checks=0;
+async function expect(label,response,status=200) {
+  const r=await response; const msg=await r.text();
+  assert.equal(r.status,status,label+' '+(r.status===200?'unexpectedly allowed':msg.slice(0,550)));
+  checks++;return r.status===200 ? JSON.parse(msg) : null;
+}
+const ok=(label,actor,ops)=>expect(label,commit(actor,ops));
+const deny=(label,actor,ops)=>expect(label,commit(actor,ops),403);
+for(const [uid,name] of Object.entries(names))await seedMember(uid,name,false);
+await ok('roles','owner',[write('clubRoles/'+b,{active:bool(true)}),write('clubAccess/'+x,{enabled:bool(false)})]);
+const identity=(uid,name)=>write('memberNames/'+uid,{realName:str(name)},'at');
+const identityId=(uid,displayName=names[uid])=>patch('users/'+uid,{email:str(uid+'@example.invalid'),displayName:str(displayName),displayNameConfirmed:bool(true),mustChangePassword:bool(false)},'updatedAt');
+await expect('can read own nickname before registration',call(a,'/users/'+a));
+await expect('cannot read others before registration',call(a,'/users/'+b),403);
+await deny('cannot post without verified profile',a,[chooseForTest(a)]);
+function chooseForTest(uid){return write('memberFaces/'+uid,{avatar:str('starter-cat')},'at');}
+await deny('must have a confirmed nickname',a,[identity(a,'測試會員')]);
+await deny('both fields must be valid',a,[identityId(a,'  '),identity(a,'測試會員')]);
+await deny('must have a real name',a,[identityId(a),identity(a,'　 ')]);
+await deny('cannot set someone else',a,[identityId(a),identity(b,'測試會員')]);
+await deny('disabled member',x,[identityId(x),identity(x,'離社')]);
+for(const uid of [a,b,c,m])await ok('profile bootstrap',uid,[identityId(uid),identity(uid,'測試會員')]);
+await expect('own real name',call(a,'/memberNames/'+a));
+await expect('staff can access member name',call(b,'/memberNames/'+a));
+await expect('ordinary cannot read other names',call(c,'/memberNames/'+a),403);
+await expect('no public list',call(c,'/memberNames'),403);
+await expect('admin bypass',call(staff,'/memberNames/'+a));
+await ok('term','owner',[patch('clubRoles/'+b,{year:{integerValue:String(new Date(Date.now()+28800000).getUTCFullYear())}})]);
+await expect('badge granted without role document',call(a,'/officerInsignia/'+b),404);
+await expect('no non-officer badges',call(a,'/officerInsignia/'+c),403);
+await expect('role data private',call(a,'/clubRoles/'+b),403);
+await deny('no self-assigned badge',a,[write('officerInsignia/'+a,{active:bool(true)})]);
+await ok('past term','owner',[patch('clubRoles/'+b,{year:{integerValue:'2001'}})]);
+await expect('expired badge',call(a,'/officerInsignia/'+b),403);
+const post='/strategy/2026-12-15-new/',root=id(),second=id();
+const fields=(uid,body,more={})=>({postPath:str(post),uid:str(uid),displayName:str(names[uid]),content:str(body),likedBy:map({}),likeCount:zero,...more});
+const note=(cid,uid,body,more)=>write('comments/'+cid,fields(uid,body,more),'createdAt','updatedAt');
+const mentions=(...uids)=>({mentions:map(Object.fromEntries(uids.map(uid=>[uid,str(names[uid])]))),notifyUids:list(uids)});
+const mark=uid=>'@【'+names[uid]+'】';
+await ok('old top comment',a,[note(root,a,'舊留言')]);
+await ok('second thread',m,[note(second,m,'別串')]);
+await ok('mention punctuation',b,[note(id(),b,'hi '+mark(m)+'\n'+mark(a),mentions(m,a))]);
+await deny('cannot forge target',b,[note(id(),b,'unrelated',mentions(a))]);
+await deny('cannot forge author',b,[note(id(),b,mark(a),{...mentions(a),displayName:str(names[c])})]);
+await deny('cannot notify self',a,[note(id(),a,mark(a),mentions(a))]);
+await deny('cannot add strangers',a,[note(id(),a,'hi',{notifyUids:list([b])})]);
+await deny('cannot notify without name match',a,[note(id(),a,'@【小波】',{mentions:map({[c]:str('小波')}),notifyUids:list([c])})]);
+await deny('cannot use external target',b,[note(id(),b,mark(a),{...mentions(a),postPath:str('//test.test/')})]);
+await deny('disabled member',x,[note(id(),x,'hi '+mark(a),mentions(a))]);
+await deny('4 tags',m,[note(id(),m,[a,b,c,x].map(mark).join(),mentions(a,b,c,x))]);
+await deny('no source guide',m,[note(id(),m,mark(a),{...mentions(a),postPath:str('guide:'+id())})]);
+function reply(mid,author,parent,owner,members,others=[],group=root,at=post) {
+  const audience=members.filter(uid=>uid!==author);
+  return [
+    write('webThreads/'+group,{members:list(members),last:str(mid),postPath:str(at)},'at'),
+    note(mid,author,'回覆 '+others.map(mark).join(' '),{postPath:str(at),replyTo:str(parent),replyToUid:str(owner),threadId:str(group),
+      threadUids:list(audience),...mentions(...others),notifyUids:list([...new Set([...audience,...others])])})
+  ];
+}
+const r1=id(),r2=id(),r3=id();
+const first=reply(r1,b,root,a,[a,b],[a,m]);
+await deny('cannot join thread alone',b,[first[0]]);
+await deny('cannot send without joining',b,[first[1]]);
+await deny('cross thread',b,reply(id(),b,second,m,[b,m]));
+await deny('cross article',b,reply(id(),b,root,a,[b,a],[],root,'/different/'));
+await deny('injected participant',b,reply(id(),b,root,a,[b,a,m]));
+await deny('parent impersonation',b,reply(id(),b,root,c,[b,c]));
+await ok('first reply also mentions author and outsider',b,first);
+await deny('cannot omit prior participant',c,reply(id(),c,r1,b,[b,c]));
+await ok('nested reply only notifies a,b, not m',c,reply(r2,c,r1,b,[a,b,c]));
+await ok('repeat participant and 3 mentions',b,reply(r3,b,root,a,[a,b,c],[a,c,m]));
+await ok('like does not touch notification',a,[patch('comments/'+r2,{likeCount:{integerValue:'1'},likedBy:map({[a]:bool(true)})},'updatedAt')]);
+await deny('cannot rewrite reply target',c,[patch('comments/'+r2,{replyTo:str(second)})]);
+await deny('cannot drop thread audience',c,[patch('comments/'+r2,{content:str('更新'),notifyUids:list([a])})]);
+await deny('other cannot edit',a,[patch('comments/'+r2,{content:str('更新')})]);
+await ok('author edit removes mention',b,[patch('comments/'+r1,{content:str('編輯'),mentions:map({}),notifyUids:list([a])},'editedAt','updatedAt')]);
+await expect('delete root',call(a,'/comments/'+root,'DELETE'));
+await deny('deleted parent',m,reply(id(),m,root,a,[a,b,c,m]));
+await ok('reply to surviving child',m,reply(id(),m,r1,b,[a,b,c,m]));
+await deny('reuse deleted thread root',b,[note(root,b,'假冒舊串')]);
+await expect('no thread scan',call(m,'/webThreads'),403);
+await expect('disabled thread access',call(x,'/webThreads/'+root),403);
+const read=write('webNoticeReads/'+a,{seen:list(['c:'+r1])});
+await ok('own read',a,[read]);
+await deny('cannot mark for other user',b,[read]);
+await expect('others cannot read',call(b,'/webNoticeReads/'+a),403);
+await expect('no anonymous',call(null,'/webNoticeReads/'+a),403);
+await deny('bounded seen',a,[write('webNoticeReads/'+a,{seen:list(Array.from({length:101},id))})]);
+const gid=id(),gpath='guides/'+gid;
+const guide={title:str('標記討論'),gameName:str('遊戲'),category:str('規則討論'),coverImage:str(''),summary:str('摘要'),
+ contentMarkdown:str('討論 '+mark(b)),...mentions(b),authorUid:str(a),authorName:str(names[a]),status:str('pending'),
+ reviewStatus:str('pending'),likeCount:zero,viewCount:zero,likedBy:map({})};
+await ok('pending guide with tag',a,[write(gpath,guide,'createdAt','updatedAt','submittedAt')]);
+await deny('no premature publication time',a,[write('guides/'+id(),guide,'createdAt','updatedAt','submittedAt','noticeAt')]);
+await expect('tagged member cannot see pending guide',call(b,'/'+gpath),403);
+await deny('forged tag on guide',a,[patch(gpath,{notifyUids:list([b,c])})]);
+const approve=patch(gpath,{status:str('published'),reviewStatus:str('approved'),reviewedBy:str(staff),reviewedByEmail:str('itribgc@gmail.com')},'reviewedAt','updatedAt','noticeAt');
+await ok('admin approval sets publish time',staff,[approve]);
+await expect('published accessible',call(b,'/'+gpath));
+await ok('guide comment',m,[note(id(),m,mark(c),{...mentions(c),postPath:str('guide:'+gid)})]);
+const title='公告',body='全員活動',chat='pilotOfficialChats/'+b;
+for(const group of ['all','selected',null]){
+  const mid=id(),broadcast='pilotOfficialBroadcasts/'+mid;
+  const job=write(broadcast,{senderUid:str(staff),title:str(title),body:str(body),audience:str('staffPilot'),recipients:list([b]),...(group?{group:str(group)}:{})},'createdAt');
+  await deny('ordinary broadcast',c,[job]);
+  await ok('staff job',staff,[job]);
+  const delivery=[write(chat,{lastMode:str('official'),lastText:str(title+'\n'+body),lastId:str(mid),lastMemberId:{nullValue:null}},'lastAt'),
+    write(chat+'/messages/'+mid,{senderMode:str('official'),text:str(title+'\n'+body),read:bool(false)},'sentAt'),
+    write(chat+'/replyAudit/'+mid,{senderUid:str(staff)},'sentAt'),
+    write(broadcast+'/deliveries/'+b,{by:str(staff)},'at')];
+  const target=chat+'/notices/'+mid,alert=write(target,{title:str(title)},'at');
+  await deny('no fake staff notices',staff,[alert]);
+  if(group==='all'){
+    await deny('must include notice',staff,delivery);
+    await deny('cannot alter title',staff,[...delivery,write(target,{title:str('other')},'at')]);
+    await ok('actual all',staff,[...delivery,alert]);
+    await expect('own notice',call(b,'/'+target));
+    await expect('another officer cannot read personal feed',call(staff,'/'+target),403);
+    await expect('no member access',call(a,'/'+target),403);
+    await deny('no second notice',staff,[alert]);
+  } else {
+    await deny('no notice for selected or old jobs',staff,[...delivery,alert]);
+    await ok('ordinary delivery',staff,delivery);
+  }
+}
+const face='memberFaces/'+a;
+const choose=(uid,avatar)=>write('memberFaces/'+uid,{avatar:str(avatar)},'at');
+await ok('ordinary starter',a,[choose(a,'starter-knight')]);
+await expect('other member can view starter',call(c,'/'+face));
+await expect('visitor cannot view',call(null,'/'+face),403);
+await expect('disabled cannot view',call(x,'/'+face),403);
+await expect('no directory scan',call(c,'/memberFaces'),403);
+await expect('shop looks still private',call(c,'/nightLooks/'+b),403);
+await expect('wallet still private',call(c,'/nightWallets/'+b),403);
+await deny('no third party avatar edits',c,[choose(a,'starter-cat')]);
+await deny('no disabled avatar edits',x,[choose(x,'starter-cat')]);
+await deny('no paid avatar bypass',a,[choose(a,'p-avatar-1')]);
+await deny('no arbitrary external images',a,[choose(a,'https://example.invalid')]);
+await deny('no unexpected field',a,[patch(face,{bio:str('!')},'at')]);
+await deny('no shop access',a,[write('nightLooks/'+a,{avatar:str('starter-fox'),title:str('p-title-0'),banner:str('p-banner-0'),bio:str('')},'at')]);
+const look=avatar=>write('nightLooks/'+b,{avatar:str(avatar),title:str('p-title-0'),banner:str('p-banner-0'),bio:str('')},'at');
+await deny('free choice must be paired',b,[look('starter-cat')]);
+await ok('free paired style',b,[choose(b,'starter-cat'),look('starter-cat')]);
+await deny('no paid choice',b,[look('p-avatar-4')]);
+const like=(path,who,count=1)=>patch(path,{likeCount:{integerValue:String(count)},likedBy:map(who?{[who]:bool(true)}:{})},'updatedAt');
+const article='postStats/'+id();
+await ok('article views',a,[write(article,{postPath:str(post),title:str('文章'),viewCount:zero,likeCount:zero,likedBy:map({})},'createdAt','updatedAt')]);
+await ok('view update',b,[patch(article,{viewCount:{integerValue:'1'}},'updatedAt')]);
+for(const path of ['comments/'+r1,gpath,article]){
+  await deny('cannot impersonate a liker',a,[like(path,c)]);
+  await deny('cannot inflate count',a,[like(path,a,9)]);
+  await ok('like',a,[like(path,a)]);
+  await deny('cannot remove someone else',c,[like(path,null,0)]);
+  await ok('unlike',a,[like(path,null,0)]);
+}
+console.log('Website notification permissions & transactions:', checks,'checks passed.');

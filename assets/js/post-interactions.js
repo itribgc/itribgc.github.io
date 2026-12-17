@@ -31,6 +31,8 @@ console.log("post-interactions.js 已載入");
   let unsubscribeStats = null;
   let unsubscribeComments = null;
   let currentComments = [];
+  let thread, composer;
+  const discussion = window.BGCDiscussion;
 
   function isGuidePostPage() {
     return window.location.pathname.startsWith("/guides/post/");
@@ -107,7 +109,7 @@ console.log("post-interactions.js 已載入");
       console.error("讀取社員 ID 失敗：", error);
     }
 
-    return user.displayName || user.email || "未命名社員";
+    return user.displayName || "未命名社員";
   }
 
   function ensureStyles() {
@@ -526,6 +528,7 @@ console.log("post-interactions.js 已載入");
 
     likeBtn.innerText = "👍 " + likeCount;
     likeBtn.classList.toggle("liked", !!liked);
+    discussion.splitLike(likeBtn,postStats);
     viewCount.innerText = "👁 " + views;
   }
 
@@ -618,16 +621,10 @@ console.log("post-interactions.js 已載入");
         currentDisplayName = await getDisplayName(currentUser);
       }
 
-      await db.collection("comments").add({
-        postPath: postPath,
-        uid: currentUser.uid,
-        displayName: currentDisplayName,
-        content: content,
-        likedBy: {},
-        likeCount: 0,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      const sender = currentUser;
+      await discussion.post(db, sender, currentDisplayName, postPath, input);
+      if (sender !== currentUser) return;
+      composer?.reset();
 
       input.value = "";
       setCommentMsg("留言已送出。", "success");
@@ -694,14 +691,17 @@ console.log("post-interactions.js 已載入");
       commentCount.innerText = "💬 " + currentComments.length;
     }
 
+    thread.beforeRender();
     if (currentComments.length === 0) {
       list.innerHTML = `<div class="post-comment-empty">目前還沒有留言，快來留下第一則吧！</div>`;
+      thread.afterRender(list, []);
       return;
     }
 
     let html = "";
 
-    currentComments.forEach(function (item) {
+    const rows = discussion.arrange(currentComments);
+    rows.forEach(function (item) {
       const data = item.data;
       const isOwner = currentUser && data.uid === currentUser.uid;
       const liked = currentUser && data.likedBy && data.likedBy[currentUser.uid] === true;
@@ -710,7 +710,7 @@ console.log("post-interactions.js 已載入");
         <div class="post-comment-card" data-comment-id="${escapeHtml(item.id)}">
           <div class="post-comment-header">
             <div>
-              <div class="post-comment-author">${escapeHtml(data.displayName || "未命名社員")}</div>
+              <div class="post-comment-author">${discussion.authorLink(data.uid,data.displayName)}</div>
               <div class="post-comment-time">${escapeHtml(formatTime(data.createdAt))}</div>
             </div>
           </div>
@@ -744,6 +744,7 @@ console.log("post-interactions.js 已載入");
     });
 
     list.innerHTML = html;
+    thread.afterRender(list, rows);
 
     list.querySelectorAll(".post-comment-like-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -823,7 +824,13 @@ console.log("post-interactions.js 已載入");
     const area = document.getElementById("postCommentEditArea-" + commentId);
     const content = document.getElementById("postCommentContent-" + commentId);
 
+    const edit = document.getElementById("postCommentEditInput-" + commentId);
     if (area) area.classList.add("show");
+    if (edit) {
+      edit.value = thread.item(commentId)?.content || "";
+      discussion.picker(edit,db,currentUser,thread.item(commentId)?.mentions);
+      edit.focus();
+    }
     if (content) content.style.display = "none";
   }
 
@@ -856,6 +863,7 @@ console.log("post-interactions.js 已載入");
     try {
       await db.collection("comments").doc(commentId).update({
         content: content,
+        ...discussion.commentTags(input,thread.item(commentId)),
         editedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -886,23 +894,30 @@ console.log("post-interactions.js 已載入");
     postTitle = getPostTitle();
     postId = makePostId(postPath);
 
+    thread = discussion.controller(db,postPath,()=>({user:currentUser, displayName:currentDisplayName}));
     createContainer();
 
     auth.onAuthStateChanged(async function (user) {
-      currentUser = user;
-
-      if (user) {
-        currentDisplayName = await getDisplayName(user);
-        await ensurePostStatsDoc();
-        await increaseViewCountOnce();
-      }
-
+      unsubscribeStats?.(); unsubscribeComments?.();
+      composer?.remove(); thread.reset();
+      currentUser = user && !user.isAnonymous ? user : null;
+      currentDisplayName = "";
+      currentComments = [];
+      const input = document.getElementById("postCommentInput");
+      input.value = "";
+      input.disabled = !currentUser;
       renderPostStats();
       renderComments();
+      if (!currentUser) return;
+      composer = discussion.picker(input,db,currentUser);
+      const name = await getDisplayName(user);
+      if (currentUser !== user) return;
+      currentDisplayName = name;
+      listenPostStats();
+      listenComments();
+      await ensurePostStatsDoc();
+      if (currentUser === user) await increaseViewCountOnce();
     });
-
-    listenPostStats();
-    listenComments();
   }
 
   if (document.readyState === "loading") {

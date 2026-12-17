@@ -10,8 +10,14 @@ export function call(uid,path,method='GET',data){
  return fetch('http://127.0.0.1:'+port+'/v1/'+base+path,{method,headers:{...(uid?{Authorization:'Bearer '+(uid==='owner'?'owner':token(uid))}:{}),'Content-Type':'application/json'},body:data&&JSON.stringify(data)});
 }
 export const str=stringValue=>({stringValue});
-export async function seedMember(uid,name){
- const r=await call('owner','/users/'+uid,'PATCH',{fields:{displayName:str(name)}});if(!r.ok)throw Error(await r.text());
+export async function seedMember(uid,name,enrolled=true){
+ const fields={displayName:str(name)};
+ if(enrolled)fields.displayNameConfirmed={booleanValue:true};
+ const r=await call('owner','/users/'+uid,'PATCH',{fields});if(!r.ok)throw Error(await r.text());
+ if(enrolled){
+  const row=await call('owner','/memberNames/'+uid,'PATCH',{fields:{realName:str('隔離測試'),at:{timestampValue:new Date().toISOString()}}});
+  if(!row.ok)throw Error(await row.text());
+ }
 }
 export function pair(uid,mid,text,mode='member'){
  const name=base+'/officialChats/'+uid;

@@ -53,7 +53,7 @@ console.log("profile.js 已載入");
     if (!value) return "請輸入社員 ID。";
     if (value.length < 2) return "社員 ID 至少需要 2 個字。";
     if (value.length > 20) return "社員 ID 請控制在 20 個字以內。";
-    if (/[<>]/.test(value)) return "社員 ID 不可包含 < 或 > 符號。";
+    if (/[<>@【】\\]/.test(value)) return "社員 ID 請避開 @、尖括號、反斜線和【】。";
 
     return "";
   }

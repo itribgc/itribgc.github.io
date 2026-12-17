@@ -30,7 +30,9 @@ console.log("comment-section.js 已載入");
 
   let currentUser = null;
   let currentDisplayName = "";
-  let unsubscribeComments = null;
+  let unsubscribeComments = null, renderVersion = 0, composer;
+  const discussion = window.BGCDiscussion;
+  const thread = discussion.controller(db, getPostPath(), () => ({user:currentUser, displayName:currentDisplayName}));
 
   let publishedGuidesCache = null;
   let userDataCache = {};
@@ -758,7 +760,7 @@ console.log("comment-section.js 已載入");
       </style>
 
       <h2 class="firebase-comment-title">留言區</h2>
-      <p class="firebase-comment-subtitle">登入社員可以針對這篇文章留言，也可以幫喜歡的留言按讚。</p>
+      <p class="firebase-comment-subtitle">點「回覆」接續討論。同一串的參與者及被標記的人會收到站內通知。</p>
 
       <div id="commentProfileWarning" class="firebase-comment-profile-warning">
         請先設定社員 ID，才能留言。你可以點右上角的「設定 ID」進行設定。
@@ -862,8 +864,11 @@ console.log("comment-section.js 已載入");
 
     if (!commentList) return;
 
+    const version = ++renderVersion;
     if (snapshot.empty) {
+      thread.beforeRender();
       commentList.innerHTML = `<div class="firebase-comment-empty">目前還沒有留言，快來當第一個留言的人吧！</div>`;
+      thread.afterRender(commentList, []);
       return;
     }
 
@@ -875,10 +880,12 @@ console.log("comment-section.js 已載入");
     });
 
     await preloadCommentAuthorLevels(docs);
+    if (version !== renderVersion || !commentList.isConnected) return;
+    const rows = discussion.arrange(docs);
 
     let html = "";
 
-    docs.forEach(function (item) {
+    rows.forEach(function (item) {
       const data = item.data || {};
       const likedBy = data.likedBy || {};
       const uid = currentUser ? currentUser.uid : "";
@@ -904,7 +911,7 @@ console.log("comment-section.js 已載入");
       html += `
         <div class="firebase-comment-item">
           <div class="firebase-comment-meta">
-            <span class="firebase-comment-name"><night-author data-uid="${escapeHtml(data.uid || "")}"></night-author>${escapeHtml(data.displayName || "未命名社員")}</span>
+            <span class="firebase-comment-name">${discussion.authorLink(data.uid,data.displayName)}</span>
             <span class="${levelBadgeClass}" title="目前等級">${escapeHtml(levelText)}</span>
             <span>・</span>
             <span>${escapeHtml(formatTime(data.createdAt))}</span>
@@ -918,7 +925,7 @@ console.log("comment-section.js 已載入");
               <button
                 class="firebase-like-btn ${isLiked ? "liked" : ""}"
                 type="button"
-                data-comment-id="${item.id}">
+                data-comment-id="${escapeHtml(item.id)}">
                 👍 ${likeCount}
               </button>
             </div>
@@ -930,7 +937,7 @@ console.log("comment-section.js 已載入");
                     <button
                       class="firebase-edit-btn"
                       type="button"
-                      data-comment-id="${item.id}"
+                      data-comment-id="${escapeHtml(item.id)}"
                       data-comment-content="${escapeHtml(data.content)}">
                       編輯
                     </button>
@@ -938,7 +945,7 @@ console.log("comment-section.js 已載入");
                     <button
                       class="firebase-delete-btn"
                       type="button"
-                      data-comment-id="${item.id}">
+                      data-comment-id="${escapeHtml(item.id)}">
                       刪除
                     </button>
                   </div>
@@ -950,7 +957,9 @@ console.log("comment-section.js 已載入");
       `;
     });
 
+    thread.beforeRender();
     commentList.innerHTML = html;
+    thread.afterRender(commentList, rows);
 
     commentList.querySelectorAll(".firebase-like-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1030,16 +1039,10 @@ console.log("comment-section.js 已載入");
       commentSubmitBtn.disabled = true;
       commentSubmitBtn.innerText = "送出中...";
 
-      await db.collection("comments").add({
-        postPath: getPostPath(),
-        uid: currentUser.uid,
-        displayName: currentDisplayName,
-        content: content,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        likedBy: {},
-        likeCount: 0
-      });
+      const sender = currentUser;
+      await discussion.post(db, sender, currentDisplayName, getPostPath(), commentInput);
+      if (sender !== currentUser) return;
+      composer?.reset();
 
       if (memberLevelCache[currentUser.uid]) {
         delete memberLevelCache[currentUser.uid];
@@ -1119,6 +1122,7 @@ console.log("comment-section.js 已載入");
 
     modal.dataset.commentId = commentId;
     input.value = content;
+    discussion.picker(input, db, currentUser, thread.item(commentId)?.mentions);
     msg.innerText = "";
     saveBtn.disabled = false;
     saveBtn.innerText = "儲存修改";
@@ -1193,6 +1197,7 @@ console.log("comment-section.js 已載入");
 
       await ref.update({
         content: newContent,
+        ...discussion.commentTags(input, snap.data()),
         editedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -1373,18 +1378,26 @@ console.log("comment-section.js 已載入");
     }
 
     bindEvents();
-    listenComments();
-
     auth.onAuthStateChanged(async function (user) {
-      currentUser = user;
+      unsubscribeComments?.();
+      unsubscribeComments = null;
+      renderVersion++;
+      thread.reset();
+      composer?.remove();
+      currentUser = user && !user.isAnonymous ? user : null;
+      currentDisplayName = "";
+      closeEditModal();
+      closeDeleteModal();
+      const input = document.getElementById("commentInput");
+      input.value = "";
+      document.getElementById("commentList").replaceChildren();
+      updateFormState();
 
-      if (!user) {
-        currentDisplayName = "";
-        updateFormState();
-        return;
-      }
-
-      currentDisplayName = await getCurrentDisplayName(user);
+      if (!currentUser) return;
+      const name = await getCurrentDisplayName(user);
+      if (user !== currentUser) return;
+      currentDisplayName = name;
+      composer = discussion.picker(input,db,user);
 
       updateFormState();
 

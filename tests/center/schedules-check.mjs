@@ -9,9 +9,13 @@ assert.ok([8252,8256].includes(port));
 const admin='oZ47YsZDQSdXPgu5igBFk7L3Rrf2',member='regular-'+id(),uid='officer-'+id();
 const good=async(response,code)=>{const r=await response;assert.equal(r.status,code,await r.text());};
 await good(call('owner','/clubRoles/'+uid,'PATCH',{fields:{active:{booleanValue:true}}}),200);
+for(const key of [uid,member]){
+  await good(call('owner','/users/'+key,'PATCH',{fields:{displayName:str('測試社員'),displayNameConfirmed:{booleanValue:true}}}),200);
+  await good(call('owner','/memberNames/'+key,'PATCH',{fields:{realName:str('隔離測試')}}),200);
+}
 const clock=new Date(),due={timestampValue:new Date(+clock+60000).toISOString()};
 const path='/pilotBroadcastSchedules/'+id();
-const fields={title:str('本機排程'),body:str('週會'),recipients:{arrayValue:{values:[uid,member].map(str)}},senderUid:str(admin),audience:str('staffPilot'),firstAt:due,dueAt:due,repeat:{booleanValue:true},state:str('pending'),revision:{integerValue:'1'}};
+const fields={title:str('本機排程'),body:str('週會'),recipients:{arrayValue:{values:[uid,member].map(str)}},senderUid:str(admin),audience:str('staffPilot'),group:str('all'),firstAt:due,dueAt:due,repeat:{booleanValue:true},state:str('pending'),revision:{integerValue:'1'}};
 const write={update:{name:base+path,fields},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]};
 const device='12345678-1234-4234-8234-123456789abc',phone='/pilotBroadcastPhones/'+uid;
 const registration={update:{name:base+phone,fields:{device:str(device),token:str('emulator-only-registration-token')}},updateTransforms:[{fieldPath:'since',setToServerValue:'REQUEST_TIME'}]};
@@ -65,6 +69,11 @@ assert.equal(data.state.stringValue,'pending');
 assert.equal(data.lastSkipped.integerValue,'1');assert.equal(data.lastFailed.integerValue,'0');
 assert.equal(Date.parse(data.dueAt.timestampValue)-Date.parse(past.timestampValue),7*86400000);
 const run=data.lastRun.stringValue;
+const notice=await call(uid,'/pilotOfficialChats/'+uid+'/notices/'+run);
+assert.equal(notice.status,200);
+assert.equal((await notice.json()).fields.title.stringValue,'修改');
+await good(call(member,'/pilotOfficialChats/'+uid+'/notices/'+run),403);
+await good(call('owner','/pilotOfficialChats/'+member+'/notices/'+run),404);
 const chat=base+'/pilotOfficialChats/'+uid;
 const dated=(name,fields,fieldPath)=>({update:{name,fields},updateTransforms:[{fieldPath,setToServerValue:'REQUEST_TIME'}]});
 await good(commit(admin,[{...registration,update:{...registration.update,name:base+'/pilotBroadcastPhones/'+admin}}]),200);

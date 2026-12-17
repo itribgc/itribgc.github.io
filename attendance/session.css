@@ -1,5 +1,5 @@
 /* The same survey runs in the web and installed PWA registration pages. */
-#club-rounds {
+:is(#club-rounds,.meeting-office) {
   color-scheme:light;
   --survey-accent:#196763;
   --survey-ink:#124d4b;
@@ -7,7 +7,7 @@
   --survey-line:#819e97;
   --survey-error:#a52132;
 }
-body.dark-mode #club-rounds {
+body.dark-mode :is(#club-rounds,.meeting-office) {
   color-scheme:dark;
   --survey-accent:#74d6c8;
   --survey-ink:#a2eee4;
@@ -15,7 +15,7 @@ body.dark-mode #club-rounds {
   --survey-error:#ffa9a9;
 }
 @media (prefers-color-scheme:dark) {
-  body:not(.light-mode) #club-rounds {
+  body:not(.light-mode) :is(#club-rounds,.meeting-office) {
     color-scheme:dark;
     --survey-accent:#74d6c8;
     --survey-ink:#a2eee4;
@@ -24,7 +24,7 @@ body.dark-mode #club-rounds {
   }
 }
 #club-rounds [hidden],#attendance-totals[hidden] {display:none!important}
-#club-rounds {--rule:color-mix(in srgb,var(--survey-line),transparent 45%);--metal:#b68442;overflow-wrap:anywhere}
+:is(#club-rounds,.meeting-office) {--rule:color-mix(in srgb,var(--survey-line),transparent 45%);--metal:#b68442;overflow-wrap:anywhere}
 #club-rounds :is(section,div,fieldset,label,form,ul,li,input,button,select,textarea,details,dl,dd,dt,nav) {box-sizing:border-box;min-width:0}
 #club-rounds [data-body] {
   padding:clamp(.85rem,2.5vw,1.6rem);
@@ -52,20 +52,20 @@ body.dark-mode #club-rounds {
 #club-rounds button.primary-action {background:#18615c;border-color:#18615c;color:#fff;padding:.8rem 1.45rem}
 #club-rounds :is(input,select,textarea,button,a,summary):focus-visible {outline:3px solid var(--survey-accent);outline-offset:3px}
 #club-rounds :is(button,a,summary,input,textarea,select) {scroll-margin-block:6rem}
-#club-rounds :is(.round-tabs,.round-picker) {display:grid;align-items:end;gap:.65rem}
-#club-rounds .round-tabs {grid-template-columns:1fr 1fr;margin:0 0 1.25rem;border-bottom:1px solid var(--rule);gap:0}
-#club-rounds .round-tabs a {
+:is(#club-rounds,.meeting-office) :is(.round-tabs,.round-picker) {display:grid;align-items:end;gap:.65rem}
+:is(#club-rounds,.meeting-office) .round-tabs {grid-template-columns:1fr 1fr;margin:0 0 1.25rem;border-bottom:1px solid var(--rule);gap:0}
+:is(#club-rounds,.meeting-office) .round-tabs a {
   display:grid;place-items:center;align-self:stretch;text-align:center;
   padding:.7rem .15rem;font-size:clamp(.95rem,3vw,1.1rem);
   min-height:48px;text-decoration:none;font-weight:bold;color:inherit;
   border:0;border-bottom:3px solid transparent;position:relative;margin:0;
 }
-#club-rounds .round-tabs a[aria-current] {color:var(--survey-ink);border-color:var(--survey-accent)}
-#club-rounds .round-tabs a[aria-current]::after {
+:is(#club-rounds,.meeting-office) .round-tabs a[aria-current] {color:var(--survey-ink);border-color:var(--survey-accent)}
+:is(#club-rounds,.meeting-office) .round-tabs a[aria-current]::after {
   position:absolute;content:"";width:.5rem;height:.5rem;background:var(--metal);
   left:calc(50% - .25rem);bottom:-.33rem;transform:rotate(45deg);
 }
-#club-rounds .round-tabs a:hover {background:var(--survey-wash)}
+:is(#club-rounds,.meeting-office) .round-tabs a:hover {background:var(--survey-wash)}
 #club-rounds .round-picker {grid-template-columns:minmax(0,1fr) auto}
 #club-rounds .round-controls {display:flex;align-items:center;gap:.65rem .85rem;flex-wrap:wrap;margin:.75rem 0}
 #club-rounds .round-controls :is(label,select,input) {flex:1 1 10rem}
@@ -154,7 +154,7 @@ body.dark-mode #club-rounds {
   #club-rounds .round-picker button,#club-rounds [data-publish] button {width:100%}
   #club-rounds .round-facts dl,#club-rounds[data-view="checkin"] .round-facts dl {column-gap:.5rem;font-size:.92rem}
   #club-rounds input[type=datetime-local] {padding-inline:.28rem}
-  #club-rounds .round-tabs a {font-size:.88rem}
+  :is(#club-rounds,.meeting-office) .round-tabs a {font-size:.88rem}
 }
 @media(max-width:22rem){
   #club-rounds .round-facts dl {font-size:.85rem}

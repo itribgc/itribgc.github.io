@@ -26,9 +26,9 @@ test('verified administrator sees the protected administration entries', async (
   const h = harness(), user = admin(); h.auth.currentUser = { uid: user.uid };
   await h.change(user);
   assert.equal(h.mount.hidden, false);
-  assert.deepEqual(h.mount.children.filter(child => child.tag === 'a').map(child=>child.href), ['/admin/member-lab/', '/meetings/admin/', '/admin/officers/','/pwa-test/#notification-test']);
+  assert.deepEqual(h.mount.children.filter(child => child.tag === 'a').map(child=>child.href), ['/admin/member-lab/', '/meetings/admin/', '/admin/officers/']);
   assert.equal(h.mount.children.find(child => child.tag === 'a').href, '/admin/member-lab/');
-  await h.change(user); assert.equal(h.mount.children.length, 6);
+  await h.change(user); assert.equal(h.mount.children.length, 5);
 });
 test('logout removes an already-visible test entry', async () => {
   const h = harness(), user = admin(); h.auth.currentUser = user;

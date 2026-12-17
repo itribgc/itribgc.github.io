@@ -2,7 +2,11 @@
 layout: page
 title: 例會管理
 ---
+<link rel="stylesheet" href="/attendance/session.css?v=tabs2">
+<div class="meeting-office">
+{% include meeting-tabs.html view="admin" %}
 <p><a href="/registrations/admin/">查看報名結果與開桌意願</a></p>
 <section id="meeting-app" data-page="admin"><p role="status">正在確認例會測試權限…</p></section>
-<link rel="stylesheet" href="/meetings/meeting.css?v=rank1">
-<script type="module" src="/meetings/app.mjs?v=rank1"></script>
+</div>
+<link rel="stylesheet" href="/meetings/meeting.css?v=tabs2">
+<script type="module" src="/meetings/app.mjs?v=tabs2"></script>

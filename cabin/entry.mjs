@@ -1,5 +1,7 @@
 import {cabinRole} from './access.mjs';
-let viewer, role, closeRoom, watchers, generation=0;
+import {basicRoom,offerStarter,likeDirectory} from './community.mjs';
+import {validId} from '../site-notices/articles.mjs';
+let viewer, role, closeRoom, watchers, session, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
 function updateRoom(){
   const root=room(), version=++generation;
@@ -12,17 +14,24 @@ function updateRoom(){
     return;
   }
   if(!viewer){
-    message.textContent='個人小屋目前僅開放指定測試帳號、現任幹部與管理員。';
+    message.textContent='請先登入並完成社員資料設定。';
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs?v=2').then(module=>{
+  if(!role){closeRoom=basicRoom(root,viewer);return;}
+  import('./app.mjs?v=3').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }
 export function setCabinAccess(user,staff=false){
   role=cabinRole(user,staff);
-  viewer=role?user:null;
+  viewer=user&&!user.isAnonymous?user:null;
+  session?.abort();session=new AbortController();
+  if(viewer){
+    const db=firebase.firestore();
+    likeDirectory(db,session.signal);
+    offerStarter(db,viewer,!!role,session.signal);
+  }
   watchers?.clear();
   watchers=null;
   document.querySelectorAll('night-author').forEach(node=>{
@@ -37,14 +46,15 @@ class Author extends HTMLElement{
   disconnectedCallback(){watchers?.remove(this);this.replaceChildren();}
   async connect(){
     const user=viewer;
-    if(!user||!this.dataset.uid||this.dataset.uid.includes('/'))return;
+    if(!user||!validId(this.dataset.uid))return;
     try{
-      const mod=await import('./authors.mjs');
+      const mod=await import('./authors.mjs?v=2');
       if(user!==viewer||!this.isConnected)return;
-      watchers??=mod.authors(firebase.firestore());
+      watchers??=mod.authors(firebase.firestore(),!!role);
       watchers.add(this);
     }catch{ /* Always keep the original author name visible. */ }
   }
 }
 if(!customElements.get('night-author'))customElements.define('night-author',Author);
 document.addEventListener('hy-push-state-load',updateRoom);
+window.addEventListener('club-avatar-change',()=>{if(role&&room()?.dataset.cabin==='home')updateRoom();});

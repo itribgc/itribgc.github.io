@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {pagesFor,turnTo,fitPage,pinchAt} from '../../assets/js/newsletter-reader.mjs';
+import {toNotice,addSeen,newest,threadLink} from '../../site-notices/bell.mjs';
+import {guideMeta,safeCover} from '../../site-notices/articles.mjs';
+
+test('spreads show every page in both directions, including the back cover',()=>{
+  for(const pages of [1,2,3,8,9,12])for(const mobile of [true,false]){
+    let n=1;
+    const list=[];
+    while(n!==null){
+      list.push(...pagesFor(n,pages,mobile).filter(Boolean));
+      assert.ok(list.length<=pages);
+      n=turnTo(n,pages,mobile,1);
+    }
+    assert.deepEqual(list,Array.from({length:pages},(_,i)=>i+1));
+    const reverse=[];
+    for(n=pages;n!==null;n=turnTo(n,pages,mobile,-1)){
+      reverse.unshift(...pagesFor(n,pages,mobile).filter(Boolean));
+      assert.ok(reverse.length<=pages);
+    }
+    assert.deepEqual(reverse,list);
+  }
+});
+test('fit both axes, zoom at a point and clamp panning',()=>{
+  for(const [w,h,s] of [[340,655,true],[960,700,false],[960,480,false],[730,399,true]]){
+    const view=fitPage(w,h,.7,s);
+    assert.ok(view.width<=w&&view.height<=h);
+    assert.ok(Math.abs(view.width/view.height/(s?1:2)-.7)<.01);
+  }
+  const from={x:120,y:175},to={x:130,y:181};
+  const next=pinchAt({x:0,y:0,z:1},from,to,2,350,490);
+  assert.deepEqual(next,{x:-110,y:-169,z:2});
+  assert.deepEqual(pinchAt(next,to,from,.8,350,490),{x:0,y:0,z:1});
+  assert.deepEqual(pinchAt(next,to,{x:999,y:-9999},10,350,490),{x:0,y:-1470,z:4});
+});
+test('same thread and mentions appear once with most specific reason and a safe link',()=>{
+  const c={notifyUids:['a','b','c'],uid:'author',displayName:'鴞',content:'@【林地】 新回合',postPath:'guide:xy',mentions:{a:'林地'},replyToUid:'b'};
+  const one=u=>toNotice('c','test',c,u);
+  assert.equal(one('a').title,'@林地 新回合');
+  assert.equal(one('a').href,'/guides/post/?id=xy#comment-test');
+  assert.match(one('a').kind,/標記/);
+  assert.match(one('b').kind,/你的留言/);
+  assert.match(one('c').kind,/參與/);
+  assert.equal(one('d'),null);
+  assert.equal(toNotice('c','test',{...c,uid:'b'},'b'),null);
+  assert.equal(toNotice('g','test',{...c,status:'pending'},'a'),null);
+  assert.equal(toNotice('g','test',{...c,status:'published',authorUid:'a'},'a'),null);
+  assert.equal(toNotice('g','test',{...c,status:'published',authorUid:'k'},'a').href,'/guides/post/?id=test');
+  assert.equal(guideMeta('id',{status:'rejected'}),null);
+});
+test('do not follow script, external links or private routes from a comment',()=>{
+  for(const path of ['javascript:x','https://a','//a','/a/..//a','/a/../admin/','/%2fb','/a\\b','/login/','/pwa-test/','/a#b','guide:../b','guide:'])assert.equal(threadLink(path,'x'),null,path);
+  assert.equal(threadLink('/a','x?'),null);
+  assert.equal(threadLink('/a/','x'),'/a/#comment-x');
+  assert.equal(safeCover('data:text/html,abc'),'');
+  assert.equal(safeCover('data:image/webp;base64,YWI='),'data:image/webp;base64,YWI=');
+});
+test('latest five across feeds, deterministic order and per-notice read state',()=>{
+  const item=n=>toNotice('b',String(n),{at:{seconds:n,nanoseconds:1,toDate:()=>new Date()},title:'公告'+n},'a');
+  const rows=newest(new Map([['g',[1,7,2].map(item)],['b',[3,4,6,5].map(item)],['c',[null,{}]]]));
+  assert.deepEqual(rows.map(x=>x.title),[7,6,5,4,3].map(n=>'公告'+n));
+  let seen=addSeen([],rows[1].key);
+  assert.deepEqual(addSeen(seen,rows[1].key),seen);
+  assert.equal(rows.filter(x=>!seen.includes(x.key)).length,4);
+  for(let i=0;i<110;i++)seen=addSeen(seen,'g:'+i);
+  assert.equal(seen.length,100);assert.equal(seen[0],'g:109');
+});

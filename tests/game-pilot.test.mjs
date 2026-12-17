@@ -24,7 +24,7 @@ test('game pilot stays distinct from meetings and admin capabilities', () => {
     const staff = !testers.includes(uid);
     const games = isGamePilot({uid}, staff);
     const groups = directoryGroups({games, staff, tester:true});
-    assert.ok(groups.sidebar.some(([title,url]) => title === '遊戲大廳' && url === path));
+    assert.ok(groups.sidebar.some(([title,url]) => title === '線上桌遊' && url === path));
     if (!staff) assert.deepEqual(groups['club-admin'], []);
     else assert.equal(groups.sidebar.at(-1)[0], '後端管理');
   }

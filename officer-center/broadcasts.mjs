@@ -6,7 +6,7 @@ async function activeRecipients(db){
   const blocked=new Set(disabled.docs.map(doc=>doc.id));
   return {docs:roles.docs.filter(doc=>!blocked.has(doc.id))};
 }
-import {scheduleCenter, readSchedule} from './schedules.mjs';
+import {scheduleCenter, readSchedule} from './schedules.mjs?v=2';
 export function broadcastText({title, body}) {
   return title + '\n' + body;
 }
@@ -27,6 +27,9 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
     tx.set(message, {senderMode:'official', text, sentAt:now, read:false});
     tx.set(chat.collection('replyAudit').doc(job.id), {senderUid:actorUid, sentAt:now});
     tx.set(receipt, {by:actorUid, at:now});
+    if (job.data().group === 'all') {
+      tx.set(chat.collection('notices').doc(job.id), {title: job.data().title, at:now});
+    }
   });
 }
 
@@ -39,7 +42,7 @@ export function broadcastCenter(root, db, user) {
     <label>發送時間 <select name="period"><option value="now">立即發送</option><option value="once">指定日期時間</option><option value="weekly">每週重複</option></select></label>
     <label class="when" hidden>首次發送（臺灣時間）<input name="when" type="datetime-local"></label>
     <button type="submit">預覽廣播</button></form>
-    <section class="broadcast-preview" hidden><h4>發送前確認</h4><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p>
+    <section class="broadcast-preview" hidden><h4>發送前確認</h4><p class="delivery-channels"></p><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p>
     <button type="button" class="confirm">確認發送</button> <button type="button" class="back">返回編輯</button></section>
     <p role="status"></p><section class="schedule-list"></section><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
   const find = s => root.querySelector(s);
@@ -63,7 +66,7 @@ export function broadcastCenter(root, db, user) {
     const title = document.createElement('strong'), detail = document.createElement('p'), retry = document.createElement('button');
     title.textContent = data.title;
     detail.textContent = (data.createdAt?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}) || '') +
-      ' · 社員 ' + data.recipients.length + ' 人';
+      (data.group==='all'?' · 全體社員 ':data.group==='selected'?' · 指定社員 ':' · 社員 ') + data.recipients.length + ' 人';
     retry.textContent = '查看進度／補送';
     retry.onclick = () => process(job, true);
     const audit = document.createElement('details'), summary = document.createElement('summary');
@@ -156,7 +159,7 @@ export function broadcastCenter(root, db, user) {
       const profiles = await Promise.all(recipients.map(uid => db.collection('users').doc(uid).get({source:'server'})));
       if (!live) return;
       const selectedMode = form.elements.group.value === 'selected';
-      draft = {timing,ref:timing ? schedules.jobs.doc() : jobs.doc(), data:{title,body,audience:'staffPilot',recipients:[],senderUid:user.uid}};
+      draft = {timing,ref:timing ? schedules.jobs.doc() : jobs.doc(), data:{title,body,group:selectedMode?'selected':'all',audience:'staffPilot',recipients:[],senderUid:user.uid}};
       const choices = picker.querySelector('div');
       choices.replaceChildren();
       picker.hidden = !selectedMode;
@@ -183,6 +186,8 @@ export function broadcastCenter(root, db, user) {
       find('.timing').textContent = timing ? (timing.repeat ? '每週，首次 ' : '單次，') + form.elements.when.value.replace('T',' ')+'（臺灣時間）' : '立即發送';
       confirmButton.textContent = timing ? '確認建立排程' : '確認發送';
       find('.copy').textContent = broadcastText(draft.data);
+      find('.delivery-channels').textContent = selectedMode ? '指定社員只收到聊天室訊息與已啟用的手機通知。' :
+        '全體社員廣播也會顯示在站內鈴鐺。目前僅發送給具測試權限的幹部與管理員。';
       form.hidden = true; preview.hidden = false; say('');
     } catch { say('讀取社員名單失敗，請重新預覽。'); }
     finally { if (live) setBusy(false); }
@@ -203,7 +208,7 @@ export function broadcastCenter(root, db, user) {
         const previous = await tx.get(ref);
         if (previous.exists) {
           const saved = previous.data();
-          if (saved.title !== data.title || saved.body !== data.body ||
+          if (saved.group !== data.group || saved.title !== data.title || saved.body !== data.body ||
               saved.recipients.length !== data.recipients.length ||
               !data.recipients.every(uid => saved.recipients.includes(uid))) {
             throw new Error('broadcast-preview-changed');

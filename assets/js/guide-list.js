@@ -131,7 +131,6 @@ console.log("guide-list.js 已載入");
       const authorName = guide.authorName || "未命名社員";
       const summary = guide.summary || "這篇文章沒有摘要。";
       const coverImage = guide.coverImage || "";
-      const likeCount = Number(guide.likeCount || 0);
       const viewCount = Number(guide.viewCount || 0);
       const commentCount = await getCommentCount(guideId);
       const createdAt = formatDate(guide.createdAt);
@@ -161,12 +160,12 @@ console.log("guide-list.js 已載入");
 
             <div class="guide-card-meta">
               <span>主題：${escapeHtml(gameName)}</span>
-              <span>・<night-author data-uid="${escapeHtml(guide.authorUid || "")}"></night-author>${escapeHtml(authorName)}</span>
+              <span>・${window.BGCDiscussion.authorLink(guide.authorUid,authorName)}</span>
               ${createdAt ? `<span>・${escapeHtml(createdAt)}</span>` : ""}
               <span class="guide-card-category">${escapeHtml(category)}</span>
               <span class="guide-card-stat">👁 ${viewCount}</span>
               <span class="guide-card-stat">💬 ${commentCount}</span>
-              <span class="guide-card-stat">👍 ${likeCount}</span>
+              ${window.BGCDiscussion.likeMarkup(guide,true)}
             </div>
 
             <p class="guide-card-summary">${escapeHtml(summary)}</p>

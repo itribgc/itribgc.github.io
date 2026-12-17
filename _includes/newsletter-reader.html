@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="/assets/css/newsletter-reader.css?v=1">
+<section class="club-reader" data-pdf="{{ page.pdf_url | escape }}" aria-label="{{ page.title | escape }}">
+  <div class="reader-bar">
+    <a href="{{ '/newsletter/' | relative_url }}">‹ 電子報報</a>
+    <div class="reader-tools" role="group" aria-label="頁面縮放">
+      <button type="button" data-zoom="-1" aria-label="縮小">−</button>
+      <button type="button" data-fit title="重設為適合畫面" aria-label="重設為適合畫面">100%</button>
+      <button type="button" data-zoom="1" aria-label="放大">＋</button>
+    </div>
+    <a href="{{ page.pdf_url | escape }}" target="_blank" rel="noopener">PDF 原檔 ↗</a>
+  </div>
+  <div class="reader-stage" tabindex="0" role="region" aria-label="電子報內容，方向鍵或左右拖曳翻頁">
+    <div class="reader-book"></div>
+    <div class="reader-loading" role="status">正在載入電子報…</div>
+  </div>
+  <div class="reader-paging">
+    <button type="button" data-page="-1" disabled aria-label="上一頁">‹ 上一頁</button>
+    <span aria-live="polite" aria-atomic="true" data-position></span>
+    <button type="button" data-page="1" disabled aria-label="下一頁">下一頁 ›</button>
+  </div>
+  <p data-tip></p>
+  <p data-error hidden role="alert">此頁暫時無法顯示。請重試，或直接開啟 PDF 原檔。 <button type="button" data-retry>重試</button></p>
+  <noscript>請開啟 JavaScript 或使用上方的 PDF 原檔。</noscript>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js" defer></script>
+<script type="module" src="/assets/js/newsletter-reader.mjs?v=1"></script>

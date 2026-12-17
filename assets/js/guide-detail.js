@@ -21,6 +21,7 @@ console.log("guide-detail.js 已載入");
 
   let currentUser = null;
   let currentGuideId = "";
+  const pageTitle = document.title;
   let currentGuideData = null;
   let currentCommentCount = 0;
   let hasCountedView = false;
@@ -764,7 +765,7 @@ console.log("guide-detail.js 已載入");
         })
       : rawHtml;
 
-    document.title = (data.title || "社員論壇文章") + " | " + document.title;
+    document.title = (data.title || "社員論壇文章") + " | " + pageTitle;
 
     guideDetail.innerHTML = `
       ${
@@ -785,7 +786,7 @@ console.log("guide-detail.js 已載入");
 
           <div class="guide-detail-meta">
             主題：${escapeHtml(data.gameName || "未分類主題")}
-            ・<night-author data-uid="${escapeHtml(data.authorUid || "")}"></night-author>${escapeHtml(data.authorName || "未命名社員")}
+            ・${window.BGCDiscussion.authorLink(data.authorUid,data.authorName)}
             ・${escapeHtml(formatTime(data.createdAt))}
           </div>
         </div>
@@ -834,8 +835,10 @@ console.log("guide-detail.js 已載入");
       </div>
     `;
 
+    window.BGCDiscussion.markText(guideDetail.querySelector(".guide-detail-content"),data.mentions);
     const deleteBtn = document.getElementById("guideDetailDeleteBtn");
     const likeBtn = document.getElementById("guideLikeBtn");
+    window.BGCDiscussion.splitLike(likeBtn,data);
     const reportBtn = document.getElementById("guideReportBtn");
 
     if (deleteBtn) {

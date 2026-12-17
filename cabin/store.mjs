@@ -1,4 +1,5 @@
-import {awards,defaults,stock,slots} from './catalog.mjs';
+import {awards,defaults,stock,slots} from './catalog.mjs?v=2';
+import {starters,starter,faceData,fallback,publicName} from './starters.mjs';
 const server={source:'server'};
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const amount=v=>{
@@ -74,17 +75,18 @@ export function cabinStore(db,uid){
       adminPage||privateView?settings.get(server):null,privateView?wallet.get(server):null,privateView?entries.orderBy('seq','desc').get(server):null
     ]);
     current();
-    if(!privateView&&!adminPage&&!profile.exists)throw Error('這位社員還沒有公開小屋。');
-    const items=[...stock,...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
+    if(!adminPage&&!identity.exists)throw Error('找不到這位社員。');
+    const face=!adminPage&&!profile.exists?(await db.collection('memberFaces').doc(target).get(server)).data():null;
+    const items=[...stock,...(adminPage?[]:starters),...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
     const history=receipts?.docs.map(d=>d.data())||[];
-    const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
-    const look=profile.data()||{...defaults};
+    const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...starters.map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
+    const look=profile.data()||{...defaults,avatar:(starter(face?.avatar)||fallback(target)).id};
     const needed=new Set([...owned,...Object.keys(slots).map(slot=>look[slot])]);
     for(const item of items)needed.delete(item.id);
     const extra=await Promise.all([...needed].map(id=>products.doc(id).get(server)));
     current();
     for(const doc of extra)if(doc.exists)items.push({...doc.data(),id:doc.id});
-    return {items,name:identity.data()?.displayName||'守夜人',look,owned,history,
+    return {items,name:publicName(identity.data()?.displayName),look,owned,history,
       balance:book?.data()?.balance||0,policy:program?.data()||{}};
   }
   return {load,syncAwards,record,
@@ -95,6 +97,7 @@ export function cabinStore(db,uid){
         if(old?.at?!old.at.isEqual(previous.at):!!previous.at)throw Error('其他裝置已更新小屋，請重新整理再編輯。');
         current();
         const {avatar,banner,title,bio}=look;
+        if(starter(avatar))tx.set(db.collection('memberFaces').doc(uid),faceData(avatar));
         tx.set(ref,{avatar,banner,title,bio:bio.trim(),at:stamp()});
       });
     },

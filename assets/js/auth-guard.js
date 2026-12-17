@@ -48,11 +48,14 @@ console.log("auth-guard.js 已載入");
     try {
       const userDoc = await db.collection("users").doc(user.uid).get();
 
-      if (!userDoc.exists) {
-        return false;
+      const profile=userDoc.data() || {};
+      if (auth.currentUser?.uid === user.uid && !isStandaloneAuthPage()) {
+        // Reuse this read for the enrollment form. Never place the real name in page globals.
+        window.BGCAccountCheck = {uid:user.uid, displayName:profile.displayName || "",
+          confirmed:profile.displayNameConfirmed === true, locked:profile.mustChangePassword === true};
+        window.dispatchEvent(new Event("bgc-account-checked"));
       }
-
-      return userDoc.data().mustChangePassword === true;
+      return profile.mustChangePassword === true;
     } catch (error) {
       console.error("檢查 mustChangePassword 失敗：", error);
 

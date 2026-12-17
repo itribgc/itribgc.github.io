@@ -18,7 +18,7 @@ export function scheduleCenter(root,db,user,say) {
       const old=await tx.get(ref);
       if(old.exists){
         const saved=old.data();
-        if(saved.senderUid!==user.uid || saved.title!==data.title || saved.body!==data.body ||
+        if(saved.group!==data.group || saved.senderUid!==user.uid || saved.title!==data.title || saved.body!==data.body ||
           saved.recipients.join()!==data.recipients.join() || saved.firstAt.toMillis()!==timing.due || saved.repeat!==timing.repeat)throw Error('排程已存在，請檢查紀錄。');
         return;
       }
@@ -30,7 +30,7 @@ export function scheduleCenter(root,db,user,say) {
   function row(doc) {
     const data=doc.data(), el=document.createElement('article'), text=document.createElement('p');
     const labels={pending:'等待發送',running:'發送中',cancelled:'已取消',finished:'已完成',blocked:'已停止',partial:'部分未送達'};
-    text.textContent=[data.title,labels[data.state]||data.state,data.repeat?'每週':'單次','社員 '+data.recipients.length+' 人',
+    text.textContent=[data.title,labels[data.state]||data.state,data.repeat?'每週':'單次',(data.group==='all'?'全體社員 ':data.group==='selected'?'指定社員 ':'社員 ')+data.recipients.length+' 人',
       taipei.format((data.dueAt||data.firstAt).toDate())+'（臺灣時間）'].join(' · ');
     el.append(text);
     if(data.lastRun){
