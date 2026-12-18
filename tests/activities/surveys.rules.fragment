@@ -1,0 +1,84 @@
+    // Club activity surveys. Uses the site's existing account and current-officer checks.
+    match /clubSurveys/{sid} {
+      function surveyMember() {
+        let user = /databases/$(database)/documents/users/$(request.auth.uid);
+        return signed() && exists(user) && get(user).data.get('mustChangePassword',false) == false;
+      }
+      function surveyOffice() {
+        return surveyMember() && pilotRecipient(request.auth.uid);
+      }
+      function goodQuestion(q) {
+        let opts=q.options;
+        return q.size()==5 && q.required is bool && q.onlyGoing is bool &&
+          q.label.matches(q.kind=='info' ? '(?s).{1,1000}' : '.{1,160}') && (q.kind in ['single','multi'] ?
+            (opts.size()>=2 && opts.size()<=10 && opts.toSet().size()==opts.size() &&
+             opts.join('\n').matches('[^\r\n]{1,80}(\n[^\r\n]{1,80})+')) :
+            (opts==[] && (q.kind=='text' || (q.kind=='info' && !q.required))));
+      }
+      function validSurvey(d) {
+        let qs=d.blocks;
+        let n=qs.size();
+        return d.keys().hasOnly(['title','description','blocks','closesAt','status',
+          'createdAt','createdBy','updatedAt','updatedBy','version']) &&
+          d.title is string && d.title.size()>0 && d.title.size()<=80 &&
+          d.description is string && d.description.size()<=3000 &&
+          d.status in ['open','draft'] &&
+          (d.closesAt==null || (d.closesAt is timestamp && (d.status=='draft' || d.closesAt>request.time))) &&
+          qs is list && n<=8 &&
+          (n<1 || goodQuestion(qs[0])) && (n<2 || goodQuestion(qs[1])) &&
+          (n<3 || goodQuestion(qs[2])) && (n<4 || goodQuestion(qs[3])) &&
+          (n<5 || goodQuestion(qs[4])) && (n<6 || goodQuestion(qs[5])) &&
+          (n<7 || goodQuestion(qs[6])) && (n<8 || goodQuestion(qs[7]));
+      }
+      function surveyStamp(d) {
+        return d.updatedAt==request.time && d.updatedBy==request.auth.uid && d.version is int;
+      }
+      function changeSurvey(d,old) {
+        return surveyStamp(d) && d.version==old.version+1 &&
+          d.createdBy==old.createdBy && d.createdAt==old.createdAt &&
+          ((old.status=='draft' && validSurvey(d)) ||
+           (old.status=='open' && d.status=='closed' &&
+            d.diff(old).affectedKeys().hasOnly(['status','updatedAt','updatedBy','version'])));
+      }
+      allow get,list: if surveyMember() && (staff() || resource.data.status in ['open','closed']);
+      allow create: if surveyOffice() && sid.matches('^[a-zA-Z0-9]{20}$') &&
+        request.resource.data.createdBy==request.auth.uid && request.resource.data.createdAt==request.time &&
+        request.resource.data.version==1 && surveyStamp(request.resource.data) && validSurvey(request.resource.data);
+      allow update: if surveyOffice() && changeSurvey(request.resource.data,resource.data);
+
+      match /responses/{uid} {
+        function survey() {
+          return get(/databases/$(database)/documents/clubSurveys/$(sid)).data;
+        }
+        function answer(q,value,going) {
+          return (q.kind=='info' || (q.onlyGoing && !going)) ? value==null :
+            ((value==null && !q.required) ||
+             (q.kind=='text' && value is string && value.size()<=1000 && value.matches('(?s).*\\S.*')) ||
+             (q.kind=='single' && value is string && value in q.options) ||
+             (q.kind=='multi' && value is list && value.size()>0 && value.size()<=10 &&
+              value.toSet().size()==value.size() && value.hasOnly(q.options)));
+        }
+        function checkAnswer(qs,d,i,key) {
+          return qs.size()<=i || answer(qs[i],d.answers[key],d.going);
+        }
+        function validResponse(d,s) {
+          let qs=s.blocks;
+          return s.status=='open' && (s.closesAt==null || request.time<s.closesAt) &&
+            d.keys().hasOnly(['going','answers','createdAt','updatedAt','version']) &&
+            d.updatedAt==request.time && d.version is int && d.going is bool &&
+            d.answers is map && d.answers.size()==qs.size() &&
+            checkAnswer(qs,d,0,'q0') && checkAnswer(qs,d,1,'q1') && checkAnswer(qs,d,2,'q2') &&
+            checkAnswer(qs,d,3,'q3') && checkAnswer(qs,d,4,'q4') && checkAnswer(qs,d,5,'q5') &&
+            checkAnswer(qs,d,6,'q6') && checkAnswer(qs,d,7,'q7');
+        }
+        allow get: if surveyMember() && (request.auth.uid==uid || staff());
+        allow list: if surveyOffice();
+        allow create: if surveyMember() && request.auth.uid==uid &&
+          request.resource.data.version==1 && request.resource.data.createdAt==request.time &&
+          validResponse(request.resource.data,survey());
+        allow update: if surveyMember() && request.auth.uid==uid &&
+          request.resource.data.createdAt==resource.data.createdAt &&
+          request.resource.data.version==resource.data.version+1 &&
+          validResponse(request.resource.data,survey());
+      }
+    }

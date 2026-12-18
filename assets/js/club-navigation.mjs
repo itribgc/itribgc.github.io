@@ -2,11 +2,12 @@ import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
 import {cabinRole} from '../../cabin/access.mjs?v=pilot2';
 import {isGamePilot} from '../../pwa-test/games/access.mjs';
 
-export function directoryGroups({staff,admin,tester,cabin,games}) {
+export function directoryGroups({staff,admin,tester,cabin,games,member=false}) {
   const sidebar=[], management=[];
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
+  if(member||staff) sidebar.push(['活動調查','/activities/']);
   if(staff&&cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) sidebar.push(['點數查詢','/rankings/']);
   if(games) sidebar.push(['線上桌遊','/pwa-test/games/']);
@@ -15,7 +16,7 @@ export function directoryGroups({staff,admin,tester,cabin,games}) {
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
       ['出席管理系統','/attendance/'],['桌遊資料庫','/meetings/library/']
     ]]);
-    management.push(['社員行政',[['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
+    management.push(['社員行政',[['活動調查管理','/activities/admin/'],['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
   if(staff) {
@@ -118,7 +119,7 @@ export async function updateClubNavigation(user,staff){
   const cabin=cabinRole(user,staff);
   const games=isGamePilot(user,staff);
   staffMenu=Boolean(signedIn&&staff);
-  groups=directoryGroups({staff:staffMenu,tester,cabin,games});
+  groups=directoryGroups({staff:staffMenu,tester,cabin,games,member:!!signedIn});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();
   const policy=window.BGCMemberLabPolicy;
