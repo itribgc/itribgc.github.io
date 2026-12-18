@@ -258,6 +258,8 @@ function render(){
  planner=null;
  ++rebuiltAt;
  const guideOpen=root.querySelector('#table-guide')?.open;
+ const noMeeting=page==='history'?'目前沒有已結束的選位紀錄。':
+  '目前沒有可編輯的例會。報名截止後，系統會建立排桌草稿。也可以直接按「建立例會」手動開桌。';
  const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&(m.untilEnded||m.closes>Date.now())&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
@@ -266,9 +268,9 @@ function render(){
  root.innerHTML=`
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
- ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有可顯示的例會。請確認已完成<a href="/registrations/">例會報名</a>，並等候幹部開放選位。</p>'}</div>
+ ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p role="status" class="no-meeting">'+noMeeting+'</p>'}</div>
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · 例會開始　${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.when==null?null:m.opens)}${m.status==='開放選位'&&!m.untilEnded&&m.closes?'<br>舊場次選位截止　'+stamp(m.closes):''}</p>`+
- (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested?'<p>尚未取得指定例會，請確認已完成報名且本場已開放選位。</p>':''}
+ (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested&&list.length?'<p role="status">找不到指定的例會，請改從上方清單選擇場次。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;

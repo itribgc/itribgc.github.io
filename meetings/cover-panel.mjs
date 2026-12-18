@@ -1,4 +1,5 @@
-import {identify,card,choices,gameNames,filterTitles} from './library.mjs?v=rank2';
+import {catalogueMatches as filterTitles} from './catalog-search.mjs?v=shelf1';
+import {identify,card,choices,gameNames} from './library.mjs?v=rank2';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {esc,visual,reference} from './game-view.mjs?v=rank2';
 import {withCover} from './cover-store.mjs?v=rank2';
@@ -7,12 +8,13 @@ export function createCoverPanel(library,sync,catalogue=choices(gameNames)){
  const el=document.createElement('details');
  el.id='game-covers';
  el.innerHTML=`<summary>桌遊封面管理</summary>
- <p>預設顯示桌遊外盒圖，未收錄時留白。上傳後優先顯示你的圖片，同款桌遊在各場例會的選位桌面與簡介會一起更新。</p>
+ <p>選擇一款桌遊，更換各場例會共用的封面。沒有封面時，選位畫面會留白。</p>
  <div class="cover-picker">
   <label>搜尋桌遊<input type="search" data-cover-search maxlength="200" placeholder="中英文名稱、別名或 BGG 編號" autocomplete="off"></label>
   <label>選擇桌遊<select data-cover-choice></select></label>
  </div>
  <small data-cover-count role="status"></small>
+ <div data-matches role="group" aria-label="快速選擇桌遊" hidden></div>
  <div data-custom-name hidden><label>桌遊名稱<input type="text" maxlength="200" autocomplete="off" placeholder="請與報名時的名稱一致"></label>
  <button type="button" data-find-cover>查看封面</button></div>
  <div data-cover-tools hidden>
@@ -34,7 +36,16 @@ export function createCoverPanel(library,sync,catalogue=choices(gameNames)){
  const tools=q('[data-cover-tools]'),file=q('input[type=file]'),save=q('[data-save-cover]'),cancel=q('[data-discard-cover]');
  const status=q('[data-cover-msg]'),retry=q('[data-retry-cover]');
  let name='',offers=[],draft,seq=0,saving=false,working=false;
- const other='other';
+ const other='other',suggestions=q('[data-matches]');
+ function quickPick(title){
+  if(saving||working)return;
+  select.value='game:'+title;select.dispatchEvent(new Event('change'));
+ }
+ search.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&!suggestions.hidden&&suggestions.firstElementChild){
+   e.preventDefault();suggestions.firstElementChild.click();
+  }
+ });
  function message(s,error=false){
   status.classList.toggle('form-error',error);
   status.textContent=s;
@@ -49,15 +60,26 @@ export function createCoverPanel(library,sync,catalogue=choices(gameNames)){
   const extra=!free&&name&&![...matching,...others].includes(name)?[name]:[];
   const total=matching.length+others.length;
   count.textContent=!search.value.trim()?'桌遊庫共 '+catalogue.length+' 款。可依中文、英文、別名或 BGG 編號搜尋。':
-    total?'找到 '+total+' 款，請從「選擇桌遊」選取。':'沒有符合的桌遊。可選「其他桌遊」並輸入報名時的名稱。';
+    total?'找到 '+total+' 款。'+(total>4?'下方列出前 4 款，也可從選單查看全部。':'選擇遊戲就能查看封面。'):'沒有符合的桌遊。可選「其他桌遊」並輸入報名時的名稱。';
   select.innerHTML='<option value="">請選擇桌遊</option><option value="other">其他桌遊，輸入名稱…</option>'+
     group('目前選取',matching)+group('桌遊庫',others)+group('目前選擇',extra);
   select.value=free?other:name?'game:'+name:'';
+  suggestions.replaceChildren();
+  suggestions.hidden=!search.value.trim()||!total;
+  if(!suggestions.hidden){
+   for(const title of matching.concat(others).slice(0,4)){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=title;button.disabled=saving||working;
+    button.setAttribute('aria-pressed',String(title===name));
+    button.onclick=()=>quickPick(title);suggestions.append(button);
+   }
+  }
  }
  function draw(key){
   if(key&&(!name||identify(name).id!==key))return;
   const entry=name&&library.get(name);
-  search.disabled=select.disabled=input.disabled=find.disabled=saving;
+  search.disabled=select.disabled=input.disabled=find.disabled=saving||working;
+  for(const btn of suggestions.children)btn.disabled=saving||working;
   tools.hidden=!name;
   retry.hidden=!entry?.failed;
   if(!name)return;
@@ -92,6 +114,10 @@ export function createCoverPanel(library,sync,catalogue=choices(gameNames)){
  }
  search.oninput=()=>refreshChoices(offers);
  select.onchange=()=>{
+  if(draft&&!confirm('確定放棄目前的封面預覽並切換桌遊？')){
+   select.value=custom.hidden?'game:'+name:other;
+   return;
+  }
   custom.hidden=select.value!==other;
   input.value='';
   choose(select.value.startsWith('game:')?select.value.slice(5):'');

@@ -29,7 +29,11 @@ body a[data-club-return] {
   font-size:.94rem;font-weight:700;line-height:1.35;border:0;
   text-decoration:underline;text-underline-offset:.27em;
 }
-body.dark-mode a[data-club-return],html.dark-mode a[data-club-return]{color:#77e5d9}
+body.dark-mode a[data-club-return],html.dark-mode a[data-club-return]{color:#91dfd4}
+@media(prefers-color-scheme:dark){
+  body:not(.light-mode) a[data-club-return]{color:#91dfd4}
+}
+body a[data-club-return]:is(:focus-visible,:hover){text-decoration-thickness:2px}
 a[data-club-return]:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:.25rem}
 .club-directory {
   display:grid;
