@@ -1,15 +1,15 @@
-import {identify,card,choices,gameNames,filterTitles} from './library.mjs?v=rank1';
+import {identify,card,choices,gameNames,filterTitles} from './library.mjs?v=rank2';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {esc,visual,reference} from './game-view.mjs?v=rank1';
-import {withCover} from './cover-store.mjs?v=rank1';
+import {esc,visual,reference} from './game-view.mjs?v=rank2';
+import {withCover} from './cover-store.mjs?v=rank2';
 
 export function createCoverPanel(library,sync){
  const el=document.createElement('details');
  el.id='game-covers';
  el.innerHTML=`<summary>桌遊封面管理</summary>
- <p>預設顯示官方外盒圖，未收錄時留白。上傳後優先顯示你的圖片，同款桌遊在各場例會的選位桌面與簡介會一起更新。</p>
+ <p>預設顯示桌遊外盒圖，未收錄時留白。上傳後優先顯示你的圖片，同款桌遊在各場例會的選位桌面與簡介會一起更新。</p>
  <div class="cover-picker">
-  <label>搜尋桌遊<input type="search" data-cover-search maxlength="200" placeholder="輸入中英文名稱或別名" autocomplete="off"></label>
+  <label>搜尋桌遊<input type="search" data-cover-search maxlength="200" placeholder="中英文名稱、別名或 BGG 編號" autocomplete="off"></label>
   <label>選擇桌遊<select data-cover-choice></select></label>
  </div>
  <small data-cover-count role="status"></small>

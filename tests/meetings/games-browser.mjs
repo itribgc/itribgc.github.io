@@ -120,6 +120,9 @@ async function coverTest(next){
  check(src(me,3).includes('/bgg-174430.webp?')&&added.querySelector('img')?.getAttribute('src')===src(me,3)&&
   added.querySelector('a[href="https://boardgamegeek.com/boardgame/174430"]')&&added.textContent.includes('入門攻略'),'新增款的桌面及簡介均有壓縮盒圖、玩法、攻略與來源');
  check(!me.qa('img').some(im=>im.src.includes('bgg-397598')),'沒有下載未開桌的圖');
+ const air=me.qa('.game-guide')[4];
+ check(src(me,4).includes('/bgg-247367.webp?')&&air.querySelector('img')?.getAttribute('src')===src(me,4)&&
+  air.querySelector('a[href="https://boardgamegeek.com/boardgame/247367"]')&&air.textContent.includes('入門攻略'),'本批新增款用英文報名後顯示封面、玩法、攻略與來源');
  box(staff);box(other);
  await until(()=>ready(staff)&&ready(other),'管理員連線讀取');
  check(staff.q('#game-covers').open&&staff.q('[data-cover-title]').textContent===game,'從桌次直接開啟正確的桌遊');
@@ -174,15 +177,23 @@ async function coverTest(next){
   field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
  };
  const found=()=>bright.qa('[data-cover-choice] option').map(option=>option.value).filter(value=>value.startsWith('game:'));
- check(bright.q('[data-cover-count]').textContent.includes('157'),'封面管理顯示內建 157 款');
+ check(bright.q('[data-cover-count]').textContent.includes('657'),'封面管理顯示內建 657 款');
  search('幽暗港灣');
  check(found().length===1&&found()[0]==='game:Gloomhaven','中文別名查到本場用英文報名的遊戲，只出現一次');
+ search('Air, Land, & Sea');
+ check(found().length===1&&found()[0]==='game:海陸空','含標點的英文名稱對應同一款中文桌遊');
+ search('BGG #146791');
+ check(found().length===1&&found()[0].includes('硫磺之影'),'用編號查到新增批次最後一款');
+ bright.set('[data-cover-choice]',found()[0]);
+ await until(()=>ready(bright)&&bright.q('[data-preview] img')?.naturalWidth>0&&bright.q('[data-preview] img').src.includes('/bgg-146791.webp?'),'確認新增外盒可載入');
+ check(bright.q('[data-credit]').textContent.includes('綜合排名第 677 名')&&!bright.qa('.game-option option').some(o=>o.value.includes('硫磺之影')),'顯示新盒圖來源，未報名的桌遊仍不可開桌');
+ bright.set('[data-cover-choice]','');
  search('imperium uprising');
  const match=found()[0];
  check(found().length===1&&match.includes('起義')&&!bright.qa('.game-option option').some(o=>o.value.includes('起義')),'可用英文搜尋其他桌遊，不會擴大本場開桌清單');
  bright.set('[data-cover-choice]',match);
  await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src.includes('/bgg-397598.webp?'),'檢視新增款的預設封面');
- check(bright.q('[data-credit]').textContent.includes('BGG #5'),'封面管理可查排名和來源');
+ check(bright.q('[data-credit]').textContent.includes('BGG 編號 397598')&&bright.q('[data-credit]').textContent.includes('綜合排名第 5 名'),'封面管理分別顯示編號和排名');
  await upload(bright,'azul');
  search('無結果的測試字串');
  check(bright.q('[data-cover-count]').textContent.includes('沒有符合')&&!bright.q(submit).disabled&&bright.q('[data-cover-choice]').value===match,'搜尋無結果仍保留原選擇與未儲存的預覽');

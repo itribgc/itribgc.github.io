@@ -1,5 +1,5 @@
-import {card,identify,licenseUrl} from './library.mjs?v=rank1';
-import {isCover,withCover} from './cover-store.mjs?v=rank1';
+import {card,identify,licenseUrl} from './library.mjs?v=rank2';
+import {isCover,withCover} from './cover-store.mjs?v=rank2';
 import {titles,description} from './table-info.mjs?v=games1';
 
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,10 +8,10 @@ const internet=(href,text)=>`<a rel="noopener noreferrer" target="_blank" href="
 export function reference(c){
  const links=[],official=identify(c.name);
  if(official.credit&&c.cover===official.cover){
-   links.push('圖／'+internet(official.credit.url,official.credit.author)+'（官方外盒縮圖）');
+   links.push('圖／'+internet(official.credit.url,official.credit.author)+'（外盒縮圖）');
  }
  if(official.bgg){
-   links.push(internet('https://boardgamegeek.com/boardgame/'+official.bgg,official.english+' · BGG #'+official.rank)+'（'+official.rankingDate+'）');
+   links.push(internet('https://boardgamegeek.com/boardgame/'+official.bgg,official.english+' · BGG 編號 '+official.bgg)+'（'+official.rankingDate+' 綜合排名第 '+official.rank+' 名）');
  }
  if(/^https:\/\/zh\.wikipedia\.org\/\?curid=\d+$/.test(c.article)){
    links.push('文／'+internet(c.article,'中文維基百科貢獻者')+' · '+internet(licenseUrl('CC BY-SA 4.0'),'CC BY-SA 4.0')+'（摘錄或改寫）');

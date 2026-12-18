@@ -27,7 +27,7 @@ async function fixture({admin,member,write,ts},live,games){
 }
 export async function gamesPreview(url,req,res,ctx){
  const {pathname}=url,send=body=>{res.setHeader('Content-Type','text/html;charset=utf-8');res.end(body);return true;};
- if(/^\/meetings\/(?:[a-z-]+\.(?:mjs|css|webp)|covers\/[a-z0-9-]+\.webp)$/.test(pathname)){
+ if(/^\/meetings\/(?:[a-z0-9-]+\.(?:mjs|css|webp)|covers\/[a-z0-9-]+\.webp)$/.test(pathname)){
   if(pathname.startsWith('/meetings/covers/')&&url.searchParams.has('slow'))await new Promise(r=>setTimeout(r,4000));
   res.setHeader('Content-Type',types[pathname.split('.').pop()]);
   res.end(await readFile(new URL(pathname.slice(1),root)));return true;
@@ -38,7 +38,7 @@ export async function gamesPreview(url,req,res,ctx){
  }
  if(pathname==='/covers-test'){
   const game='模擬桌遊'+id();
-  const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆','幽港迷城']);
+  const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆','幽港迷城','Air, Land, & Sea']);
   const next=await fixture(ctx,true,[game+' BGG:3.1','Terraforming Mars','Gloomhaven']);
   return send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會封面驗收</title><body><pre>準備測試…</pre><script type="module" src="/games-browser.mjs?id='+key+'&next='+next+'"></script></body></html>');
  }

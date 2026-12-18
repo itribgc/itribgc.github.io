@@ -12,6 +12,12 @@ for(const single of ['瘋狂詭宅+擴充長蛇之路','瘋狂詭宅 ＋ 擴充�
   assert.deepEqual(gameNames(single),[single]);
 }
 assert.deepEqual(gameNames('風聲 阿瓦隆；Ticket to Ride Azul'),['風聲','阿瓦隆','Ticket to Ride','Azul']);
+for(const name of ['Air, Land, & Sea','air,land,& sea','Unmatched: Battle of Legends, Volume One',
+  'Unmatched: Battle of Legends, Volume Two','Labyrinth: The War on Terror, 2001 – ?',
+  'Fury of Dracula (Third/Fourth Edition)','Power Grid Deluxe: Europe/North America']){
+  assert.deepEqual(gameNames('阿瓦隆； '+name+', Azul'),['阿瓦隆',name,'Azul']);
+}
+assert.deepEqual(gameNames('Air, Land, Sea'),['Air','Land','Sea']);
 assert.deepEqual(gameNames('《文明 之旅》、Ticket to Ride；瘋狂詭宅+擴充長蛇之路'),['《文明 之旅》','Ticket to Ride','瘋狂詭宅+擴充長蛇之路']);
 for(const sample of ['120~150分鐘','120 分 ～ 150 分','１２０至１５０','120-150','120–150']){
   assert.deepEqual(duration(sample),{minutes:120,minutesMax:150});

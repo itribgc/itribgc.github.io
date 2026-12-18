@@ -13,6 +13,8 @@ export const choiceLabel = choice => choices[choice] || choice;
 // Only infer missing separators when the whole run can be accounted for.
 // Keep the user's spelling and preserve expansions, subtitles and English spaces.
 const known = [
+  '抵抗組織 阿瓦隆','風聲 黑名單','瘋狂詭宅 第二版','星杯傳說 破曉','榮耀之城 修訂版',
+  '工業革命 伯明罕','展翅翱翔 亞洲擴充版',
   '阿瓦隆','花磚物語','殖民火星','瘋狂詭宅','山中小屋','風聲','狼人殺','星杯傳說破曉',
   '星杯傳說','化裝舞會','化妝舞會','西國建築師','卡坦島','卡坦','卡卡頌','璀璨寶石',
   '鐵道任務','展翅翱翔','方舟動物園','妙語說書人','富饒之城','七大奇蹟','農家樂',
@@ -38,6 +40,9 @@ function inferNames(value){
 }
 
 const pairs={'《':'》','「':'」','『':'』','（':'）','(':')','【':'】','[':']','"':'"'};
+// Punctuation inside these catalogue titles belongs to the name. Keep this
+// small list here so filling out the survey never loads the full guide.
+const punctuated=/^(?:Air,\s*Land,\s*&\s*Sea|Unmatched:\s*Battle of Legends,\s*Volume (?:One|Two)|Labyrinth:\s*The War on Terror,\s*2001\s*[–—-]\s*\?|Power Grid Deluxe:\s*Europe\/North America)(?=\s|[;；、,，/／+＋|｜]|$)/i;
 export function gameNames(input){
   const names=[],ends=[];
   let part='';
@@ -48,6 +53,14 @@ export function gameNames(input){
   }
   for(let i=0;i<input.length;i++){
     const ch=input[i];
+    if(!ends.length&&!part.trim()&&/[a-z]/i.test(ch)){
+      const full=input.slice(i).match(punctuated);
+      if(full){
+        part+=full[0];
+        i+=full[0].length-1;
+        continue;
+      }
+    }
     if(ends.length&&ch===ends.at(-1))ends.pop();
     else if(pairs[ch])ends.push(pairs[ch]);
     else if(!ends.length&&/[;；、,，\r\n/／+＋|｜]/.test(ch)){

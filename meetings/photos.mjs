@@ -1,4 +1,4 @@
-import {rankedGames} from './bgg-games.mjs?v=rank1';
+import {rankedGames} from './bgg-games.mjs?v=rank2';
 
 // Curated publisher and distributor box fronts. Entries are [credit, product or
 // press page, optional edition]. The club supplied the Taiwanese Blacklist box.

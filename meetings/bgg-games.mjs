@@ -1,6 +1,7 @@
 // BGG overall rank snapshot (not the Hotness list). Selection is checked in
 // tests/meetings/bgg-ranking.mjs. Keep image files local. Never request a
 // ranking, a cover or a translation from a third party at seat-selection time.
+import {additionalGames} from './bgg-500.mjs?v=rank2';
 export const rankingDate='2026-12-17';
 export const rankedGames=[
   {rank:3, bgg:161936, year:2015, english:"Pandemic Legacy: Season 1",
@@ -503,4 +504,5 @@ export const rankedGames=[
     how:"在三條洞穴中挖掘空間、引來不同的龍，派冒險者深入洞穴並沿途觸發能力，透過公會與回合目標累積分數。",
     tip:"先建成一條能反覆提供硬幣或食物的探索路線。再次進洞前，算好額外成本與途中真正能用上的獎勵。",
     box:["Stonemaier Games","https://store.stonemaiergames.com/products/wyrmspan"]},
+  ...additionalGames,
 ].map(game=>({...game,id:'bgg-'+game.bgg}));

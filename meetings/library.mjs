@@ -1,5 +1,5 @@
-import {boxes} from './photos.mjs?v=rank1';
-import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank1';
+import {boxes} from './photos.mjs?v=rank2';
+import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
 
 // Short original table introductions. Aliases identify a game, never grant
 // permission to add it to a meeting. That list comes from the closed survey.
@@ -75,7 +75,20 @@ const rankedById=new Map(rankedGames.map(g=>[g.id,g]));
 const addedAliases={
   quacks:['Quacks'],
   agricola:['農家樂修訂版','Agricola (Revised Edition)'],
-  'through-the-ages-a-new-story-of-civilization':['Through the Ages: A Story of Civilization']
+  'through-the-ages-a-new-story-of-civilization':['Through the Ages: A Story of Civilization'],
+  dominion:['Dominion: Second Edition','皇輿爭霸第二版'],
+  wonders:['7 Wonders (Second Edition)','七大奇蹟第二版'],
+  camel:['Camel Up (Second Edition)','駱駝大賽第二版'],
+  'codenames-duet':['Codenames: Duet'],
+  'codenames-pictures':['Codenames: Pictures'],
+  tokyo:['King of Tokyo: Dark Edition','東京之王暗黑版'],
+  'galaxy-trucker':['Galaxy Trucker (Second Edition)','銀河卡車第二版'],
+  loveletter:['Love Letter: Premium Edition','情書豪華版'],
+  'bgg-233078':['Twilight Imperium: Third Edition','帝國曙光第三版'],
+  'bgg-115746':['War of the Ring'],
+  'bgg-183394':['Viticulture'],
+  'bgg-284378':["Kanban: Driver's Edition"],
+  'bgg-2651':['Power Grid Deluxe: Europe/North America','電力公司豪華版']
 };
 const previousUnknown=new Set(Object.values(addedAliases).flat().map(normalizeTitle));
 for(const game of games){
@@ -84,7 +97,7 @@ for(const game of games){
 }
 for(const game of rankedGames){
   const {id,name,aliases,english,genre,how,tip}=game;
-  games.push([id,[name,english,...aliases].join('|'),genre,how,tip]);
+  games.push([id,[name,english,...aliases,...(addedAliases[id]||[])].join('|'),genre,how,tip]);
 }
 export const gameTitles=games.map(([id,names])=>({id,names:names.split('|')}));
 export const gameNames=gameTitles.map(({names})=>names[0]);
@@ -98,12 +111,13 @@ for(const [id,names,genre,how,tip] of games){
   }
   if(Object.hasOwn(boxes,id)){
     const [author,url,edition]=boxes[id];
-    record.kind=edition?'官方盒圖 · '+edition:'官方盒圖';
+    const label=ranked?.catalogue?'外盒圖錄':'官方盒圖';
+    record.kind=edition?label+' · '+edition:label;
     record.cover='/meetings/covers/'+id+'.webp?v='+(ranked?'rank1':'front1');
     record.credit={author,url};
   }
   const keys=names.split('|').map(normalizeTitle);
-  keywords.set(id,keys.map(compact));
+  keywords.set(id,{names:keys.map(compact),bgg:ranked?.bgg});
   for(const key of keys){
     keyed.set(key,previousUnknown.has(key)?{...record,addedAlias:true}:record);
     // Only curated full names and aliases match. Keep numbers and expansion
@@ -127,10 +141,14 @@ export function identify(name){
 // A local filter for the officer's cover selector only. Never expand this
 // week's submitted list with catalogue entries.
 export function filterTitles(titles,query){
-  const term=compact(normalizeTitle(query));
+  const normalized=normalizeTitle(query),term=compact(normalized);
   if(!term)return titles;
-  return titles.filter(name=>compact(normalizeTitle(name)).includes(term)||
-    keywords.get(identify(name).id)?.some(key=>key.includes(term)));
+  const number=normalized.match(/^(?:bgg\s*)?#?\s*(\d+)$/)?.[1];
+  return titles.filter(name=>{
+    const entry=keywords.get(identify(name).id);
+    return (number&&entry?.bgg===Number(number))||
+      (entry?entry.names.some(key=>key.includes(term)):compact(normalizeTitle(name)).includes(term));
+  });
 }
 export function choices(titles){
   const seen=new Set();
