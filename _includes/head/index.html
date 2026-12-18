@@ -1,0 +1,20 @@
+{% comment %}
+  Keep Hydejack v9's cached head partials. Choose the app links after the
+  cache lookup so the first page built cannot set every page's manifest.
+{% endcomment %}
+{% assign google_fonts = site.google_fonts %}
+{% assign font_heading = site.font_heading %}
+{% assign font = site.font %}
+{% include head/meta.html %}
+{% include_cached head/meta-static.html %}
+{% include head/links.html lang=page.lang %}
+{% capture club_links %}{% include_cached head/links-static.html %}{% endcapture %}
+{% if page.pwa_install %}
+  {{ club_links | replace: '/assets/site.webmanifest', '/pwa-test/manifest.webmanifest' | replace: '/assets/icons/icon-192x192.png', '/pwa-test/apple-touch-icon.png' }}
+  <script src="/pwa-test/prompt.js?v=20261218i"></script>
+{% else %}
+  {{ club_links | replace: '/assets/icons/icon-192x192.png', '/assets/img/favicon.png?v=10' }}
+{% endif %}
+{% include_cached head/scripts.html %}
+{% include_cached head/styles.html layout=page.layout color=color theme_color=theme_color %}
+{% include my-head.html %}

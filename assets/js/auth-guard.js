@@ -19,11 +19,12 @@ console.log("auth-guard.js 已載入");
 
   function notificationRedirect(fallback) {
     const query = new URLSearchParams(location.search);
-    if (!query.has('noticeTarget') && query.get('from') !== 'notification') {
+    if (!query.has('noticeTarget') && query.get('from') !== 'notification' &&
+        !['/pwa-test/', '/pwa-test/index.html'].includes(location.pathname)) {
       window.location.replace(fallback);
       return;
     }
-    import('/pwa-test/notification-route.mjs?v=20261218r')
+    import('/pwa-test/notification-route.mjs?v=20261218i')
       .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
       .catch(() => window.location.replace(fallback));
   }

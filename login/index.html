@@ -305,7 +305,7 @@
         window.location.replace(fallback);
         return;
       }
-      import('/pwa-test/notification-route.mjs?v=20261218r')
+      import('/pwa-test/notification-route.mjs?v=20261218i')
         .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
         .catch(() => window.location.replace(fallback));
     }
