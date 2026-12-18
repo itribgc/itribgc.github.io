@@ -101,14 +101,14 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
     const meeting=await read('meetingAdminPilot/'+sid);
     if(auth.currentUser?.uid!==uid||meeting?.status?.stringValue!=='開放選位'||!meeting.pilotSeats?.booleanValue||
         !Object.hasOwn(meeting.roster?.mapValue?.fields||{},uid)||
-        !(Date.now()>=Number(meeting.opens?.integerValue)&&Date.now()<Number(meeting.closes?.integerValue)))return;
+        !(Date.now()>=Number(meeting.opens?.integerValue)&&(meeting.untilEnded?.booleanValue||Date.now()<Number(meeting.closes?.integerValue))))return;
     await self.registration.showNotification('例會開放選位',{body:meeting.name.stringValue,tag:'bgc-seat-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
   }
   if(kind==='meeting-checkin'){
     const root='clubMeetingRounds/'+sid;
     const [head,round,entry,arrival]=await Promise.all([read('clubMeetingState/current'),read(root),read(root+'/participants/'+key),read(root+'/arrivals/'+key)]);
     if(auth.currentUser?.uid!==uid||head?.sid?.stringValue!==sid||!entry||arrival||
-        !['open','closed'].includes(round?.state?.stringValue)||!(Date.now()>=Date.parse(round.starts.timestampValue)))return;
+        !['open','closed'].includes(round?.state?.stringValue)||!(Date.now()>=Date.parse(round.starts?.timestampValue)))return;
     await self.registration.showNotification('例會開始，記得簽到',{body:round.title.stringValue,tag:'bgc-checkin-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
   }
   if(kind==='meeting-registration'){

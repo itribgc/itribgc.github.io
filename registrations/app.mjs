@@ -1,5 +1,5 @@
-import {time,registrations,directory} from './reports.mjs?v=survey1';
-import {node,block,link,managementTabs,meetingInfo,roundUrl,paths} from './round-ui.mjs';
+import {time,registrations,directory} from './reports.mjs?v=plan1';
+import {node,block,link,managementTabs,meetingInfo,roundUrl,paths} from './round-ui.mjs?v=plan1';
 import {watchAttendance} from '../attendance/access.mjs';
 
 const root=document.querySelector('#club-rounds'),view=root.dataset.view;
@@ -102,14 +102,14 @@ firebase.auth().onAuthStateChanged(user=>{
       const ctx={...common,r,ref,members,active,readMembers,readPeople,refresh,button};
       const info=meetingInfo(detail,r);
       if(view==='overview'){
-        const {watchBoard}=await import('../attendance/board.mjs');
+        const {watchBoard}=await import('../attendance/board.mjs?v=plan1');
         if(!active())return;
         stopRoster=watchBoard(ctx);
       }else{
-        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs')]);
+        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=plan1')]);
         if(!active())return;
         if(view==='admin'){
-          const {adminTools}=await import('./manage.mjs?v=20261218s');
+          const {adminTools}=await import('./manage.mjs?v=plan1');
           if(!active())return;
           adminTools(ctx);
         }
@@ -121,7 +121,12 @@ firebase.auth().onAuthStateChanged(user=>{
       const unwatch=ref.onSnapshot({includeMetadataChanges:true},snap=>{
         if(!active()||snap.metadata.fromCache||snap.metadata.hasPendingWrites||!snap.exists)return;
         const fresh=snap.data();
-        if(fresh.state!==r.state||fresh.reward!==r.reward||fresh.seatingId!==r.seatingId){
+        if(fresh.deletedAt&&view==='admin'){
+          stopRoster();++sequence;detail.replaceChildren();
+          refresh('').catch(fail);return;
+        }
+        if(fresh.state!==r.state||fresh.reward!==r.reward||fresh.seatingId!==r.seatingId||
+            fresh.starts?.toMillis()!==r.starts?.toMillis()||!!fresh.deletedAt!==!!r.deletedAt){
           Object.assign(r,fresh);
           show().catch(fail);
         }
@@ -131,15 +136,16 @@ firebase.auth().onAuthStateChanged(user=>{
     async function refresh(wanted=selector.value){
       const ticket=++listVersion;
       const query=view==='history'?rounds.where('state','==','archived'):
-        view==='overview'?rounds.where('state','in',['open','closed','settling','archived']):rounds;
+        view==='overview'?rounds.where('state','in',['open','closed','settling','archived','cancelled']):rounds;
       const [snapshot,profiles,latest]=await Promise.all([
         query.get({source:'server'}),staffView?readMembers():null,
         view==='overview'&&!wanted?db.collection('clubMeetingState').doc('current').get({source:'server'}):null
       ]);
       if(!alive()||ticket!==listVersion)return;
       if(profiles)members=profiles;
-      items=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.starts.toMillis()-a.starts.toMillis());
-      selector.replaceChildren(...items.map(r=>new Option(r.title+' · '+time(r.starts),r.id)));
+      items=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+        .filter(r=>view==='admin'?!r.deletedAt:r.state!=='cancelled'||r.retainedAttendance).sort((a,b)=>(b.starts??b.deadline).toMillis()-(a.starts??a.deadline).toMillis());
+      selector.replaceChildren(...items.map(r=>new Option((r.state==='cancelled'?'已取消 · ':'')+r.title+' · '+(r.starts?time(r.starts):'報名截止 '+time(r.deadline)),r.id)));
       const target=wanted||latest?.data()?.sid;
       if(items.some(r=>r.id===target))selector.value=target;
       else if(wanted&&wanted===new URLSearchParams(location.search).get('id')){
@@ -153,13 +159,13 @@ firebase.auth().onAuthStateChanged(user=>{
       say('');
       if(view==='admin'||view==='publish')managementTabs(body,view);
       if(view==='publish'){
-        const {publication}=await import('./manage.mjs?v=20261218s');
+        const {publication}=await import('./manage.mjs?v=plan1');
         if(alive())publication(common);
       }else if(view==='member'){
         const {watchRegistration}=await import('./current.mjs');
         if(alive())stopRoster=watchRegistration(common,member);
       }else if(view==='checkin'){
-        const {watchCheckin}=await import('../attendance/checkin.mjs');
+        const {watchCheckin}=await import('../attendance/checkin.mjs?v=plan1');
         if(alive())stopRoster=watchCheckin(common);
       }else{
         selector.onchange=()=>{say('');show().catch(fail);};

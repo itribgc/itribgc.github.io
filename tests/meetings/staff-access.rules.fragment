@@ -1,3 +1,22 @@
+    // Staff may look up custom game defaults. Photos remain in the original
+    // cover collection and the seat page receives only this week's guides.
+    match /meetingGameLibrary/{gameId} {
+      function catalogStaff(){return attUser() && attStaff();}
+      function validEntry(rev){
+        let d=request.resource.data;
+        return catalogStaff() && gameId.matches('^[0-9a-f]{64}$') &&
+          d.keys().hasOnly(['name','key','how','tip','hidden','rev','at']) && d.get('hidden',false) is bool &&
+          d.name is string && d.name.size()>0 && d.name.size()<=200 &&
+          d.key is string && d.key.size()>0 && d.key.size()<=400 &&
+          d.how is string && d.how.size()<=650 && d.tip is string && d.tip.size()<=400 &&
+          d.at==request.time && d.rev is int && d.rev==rev;
+      }
+      allow get: if catalogStaff();
+      allow list: if catalogStaff() && request.query.limit<=20;
+      allow create: if validEntry(1);
+      allow update: if validEntry(resource.data.rev+1) &&
+        request.resource.data.key==resource.data.key && request.resource.data.name==resource.data.name;
+    }
     match /meetingAdminPilot/{meetingId} {
       function seatStaff(){return attUser() && attStaff();}
       function tester(){return siteAccess() && request.auth.uid in ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'];}
@@ -10,7 +29,7 @@
       }
       function canSeat(){
         let m=resource.data;
-        return roundUser() && m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.roster &&
+        return roundUser() && currentSeat(m,meetingId) && m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.roster &&
           (('registrationId' in m && linked(m.registrationId) && enrolled(m.registrationId,request.auth.uid)) ||
            (!('registrationId' in m) && tester()));
       }
@@ -22,14 +41,28 @@
       }
       // The trusted publisher freezes a private list at registration close.
       // A table edit adds/replaces one whole row. Reordering and deleting rows
-      // need no extra lookup. Every game on a changed row must be on that list.
+      // need no extra lookup. Only an explicit manual assignment can use a
+      // non-offered title. It must also place a registered host at seat 1.
       function offered(games){
         return games is list && games.size()>0 && games.size()==games.toSet().size() &&
           games.hasOnly(get(/databases/$(database)/documents/meetingAdminPilot/$(meetingId)/guides/offers).data.titles);
       }
+      function manualTable(t){
+        let n=request.resource.data;
+        return t.host is string && t.host in n.roster && t.host==n.assignedUid &&
+          n.places[t.host]=={'table':t.id,'seat':'1'} &&
+          t.order is int && t.order>=1 && t.order<=999 &&
+          t.capacity is int && t.capacity>=1 && t.capacity<=40 && t.chairs==t.capacity &&
+          t.minutes is int && t.minutesMax is int && t.minutes>=1 &&
+          t.minutes<=t.minutesMax && t.minutesMax<=1440 &&
+          t.games is list && t.games.size()>0 && t.games.size()==t.games.toSet().size() &&
+          !('' in t.games) && t.games[0] is string &&
+          activeRoundMember(t.host) && enrolled(n.registrationId,t.host);
+      }
       function validTables(previous, next){
         let edited=next.removeAll(previous);
-        return edited.size()==0 || (edited.size()==1 && offered(edited[0].games));
+        return edited.size()==0 || (edited.size()==1 &&
+          (edited[0].get('source','')=='manual' ? manualTable(edited[0]) : offered(edited[0].games)));
       }
       function guidePath(){
         return /databases/$(database)/documents/meetingAdminPilot/$(meetingId)/guides/weekly;
@@ -46,7 +79,7 @@
           return get(/databases/$(database)/documents/meetingAdminPilot/$(meetingId)).data;
         }
         function guideReader(m){
-          return m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.seatReaders &&
+          return currentSeat(m,meetingId) && m.status=='開放選位' && m.pilotSeats==true && request.auth.uid in m.seatReaders &&
             linked(m.registrationId) && enrolled(m.registrationId,request.auth.uid);
         }
         function pairedGuide(d,m){
@@ -57,28 +90,51 @@
         allow get: if seatStaff() || (roundUser() && guideReader(seat()));
         allow create,update: if seatStaff() && pairedGuide(request.resource.data,seat());
       }
+      function validClock(n){
+        return n.get('untilEnded',false)!=true || (
+          !('closes' in n) && n.opens is int &&
+          n.status in ['草稿','開放選位','已結束'] &&
+          (n.status=='已結束' || (n.status=='草稿' && n.when==null) ||
+            (n.when is int && n.opens<n.when))
+        );
+      }
+      function linkedClock(m,n){
+        let changed=n.when!=m.when;
+        let ended=n.status=='已結束';
+        return (!m.get('untilEnded',false) && !n.get('untilEnded',false) && !changed) ||
+          (n.get('untilEnded',false)==true && n.rev==m.rev+1 &&
+            (ended ? (!changed && getAfter(/databases/$(database)/documents/clubMeetingRounds/$(m.registrationId)).data.state=='settling')
+              : (!changed || (n.when is int &&
+                getAfter(/databases/$(database)/documents/clubMeetingRounds/$(m.registrationId)).data.starts==timestamp.value(n.when)))));
+      }
       function validStaffChange(){
         let m=resource.data;
         let n=request.resource.data;
         let changed=n.places.diff(m.places);
         let uid=n.get('assignedUid','');
-        return linked(m.registrationId) && n.roster==m.roster && n.registrationId==m.registrationId &&
+        return linked(m.registrationId) && linkedClock(m,n) && n.roster==m.roster && n.registrationId==m.registrationId &&
           (n.tables==m.tables || validTables(m.tables,n.tables)) && validGuideChange(m,n) &&
           n.id==meetingId && n.places.keys().hasOnly(m.roster.keys()) &&
           (changed.addedKeys().union(changed.changedKeys()).size()==0 ||
             (changed.addedKeys().union(changed.changedKeys()).hasOnly([uid]) && activeRoundMember(uid) && enrolled(m.registrationId,uid)));
       }
       allow read: if seatStaff();
-      allow create: if seatStaff() && !meetingId.matches('^round-.*') && !('registrationId' in request.resource.data) && validReaders(request.resource.data);
-      allow update: if seatStaff() && validReaders(request.resource.data) && (
+      allow create: if seatStaff() && !meetingId.matches('^round-.*') && !('registrationId' in request.resource.data) && validReaders(request.resource.data) && validClock(request.resource.data);
+      allow update: if seatStaff() && validReaders(request.resource.data) && validClock(request.resource.data) && (
         (!('registrationId' in resource.data) && !('registrationId' in request.resource.data)) ||
         ('registrationId' in resource.data && validStaffChange()));
       allow delete: if siteAccess() && request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2' && resource.data.status=='已結束';
+      function cancelled(m){
+        let r=getAfter(/databases/$(database)/documents/clubMeetingRounds/$(m.registrationId)).data;
+        return meetingId=='round-'+m.registrationId && r.seatingId==meetingId &&
+          r.state=='cancelled' && r.deletedAt==request.time && r.deletedBy==request.auth.uid;
+      }
+      allow delete: if seatStaff() && resource.data.status!='已結束' &&
+        'registrationId' in resource.data && cancelled(resource.data);
       function movable(m,n,u) { return !(u in m.places) || (n.sourceIndex >= 0 && n.sourceIndex < m.tables.size() && m.tables[n.sourceIndex].id == m.places[u].table && m.tables[n.sourceIndex].host != u); }
       function available(m,n,u) { let p=n.places[u]; let t=m.tables[n.targetIndex]; return p is map && p.keys().hasOnly(['table','seat']) && p.table == t.id && p.seat is string && p.seat.matches('^[1-9][0-9]?$') && int(p.seat) <= t.capacity && int(p.seat) <= t.chairs && !t.closed && !(p.seat in t.locked) && t.holds.get(p.seat,u) == u && !(t.host != '' && p.seat == '1') && !(p in m.places.values()); }
-      function ownMove() { let m=resource.data; let n=request.resource.data; let u=request.auth.uid; return u in m.roster && request.time >= timestamp.value(m.opens) && request.time < timestamp.value(m.closes) && n.diff(m).affectedKeys().hasOnly(['places','rev','sourceIndex','targetIndex']) && n.rev == m.rev+1 && n.sourceIndex is int && n.targetIndex is int && n.places.diff(m.places).affectedKeys().hasOnly([u]) && movable(m,n,u) && ((!(u in n.places) && u in m.places && m.cancel && n.targetIndex == -1) || (u in n.places && (!(u in m.places) || m.swap) && n.targetIndex >= 0 && n.targetIndex < m.tables.size() && available(m,n,u))); }
-      // Single array-contains listener, so an unregistered member never downloads other rosters.
-      allow list: if roundUser() && request.auth.uid in resource.data.seatReaders;
+      function ownMove() { let m=resource.data; let n=request.resource.data; let u=request.auth.uid; return u in m.roster && request.time >= timestamp.value(m.opens) && (m.get('untilEnded',false)==true || request.time < timestamp.value(m.closes)) && n.diff(m).affectedKeys().hasOnly(['places','rev','sourceIndex','targetIndex']) && n.rev == m.rev+1 && n.sourceIndex is int && n.targetIndex is int && n.places.diff(m.places).affectedKeys().hasOnly([u]) && movable(m,n,u) && ((!(u in n.places) && u in m.places && m.cancel && n.targetIndex == -1) || (u in n.places && (!(u in m.places) || m.swap) && n.targetIndex >= 0 && n.targetIndex < m.tables.size() && available(m,n,u))); }
+      // Players listen to the single published board. Only the management pages list meetings.
       allow get: if canSeat();
       allow update: if canSeat() && ownMove();
     }

@@ -11,8 +11,26 @@ night-author .nw-medal {background:#fce9bd;color:#603b14;font-size:.8rem;line-he
   display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
   margin:0;padding:0 .4rem;min-height:44px;line-height:1.25;font-size:1.08rem;font-weight:700;
 }
+.sidebar-nav .club-menu > li > a.sidebar-nav-item[href="/club-admin/"] {
+  color:#ffda59 !important;
+  text-shadow:0 1px 3px #241501,0 0 7px #211202;
+  text-decoration-color:#ffda59;
+}
+.sidebar-nav .club-menu > li > a.sidebar-nav-item[href="/club-admin/"]:is(:hover,:focus-visible){
+  color:#ffed99 !important;
+  text-decoration:underline;
+  text-underline-offset:.28em;
+}
 .sidebar-nav .club-menu [aria-disabled] {opacity:.75;cursor:help}
 .sidebar-nav .club-menu [aria-disabled]::after {content:"測試中";margin-inline-start:.45em;font-size:.68em;font-weight:400}
+body a[data-club-return] {
+  color:#146865;
+  display:inline-flex;align-items:center;min-height:44px;margin:0 0 .45rem;gap:.4em;
+  font-size:.94rem;font-weight:700;line-height:1.35;border:0;
+  text-decoration:underline;text-underline-offset:.27em;
+}
+body.dark-mode a[data-club-return],html.dark-mode a[data-club-return]{color:#77e5d9}
+a[data-club-return]:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:.25rem}
 .club-directory {
   display:grid;
   gap:1rem;

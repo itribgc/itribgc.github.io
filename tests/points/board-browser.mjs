@@ -42,21 +42,21 @@ try{
   // Hydejack removes optional closing tags in the HTML served by GitHub Pages.
   for(const mode of ['now','once','weekly','now']){
     pub.fire('[name=mode]',mode);
-    ok(['deadline','starts','reward'].every(name=>{
+    ok(['deadline','reward'].every(name=>{
       const input=pub.q('[name='+name+']');
       return input?.required&&!input.disabled&&input.offsetHeight>0&&!input.closest('[data-mode-help]');
-    }),'壓縮後仍保留報名截止、例會開始與點數 '+mode);
+    }),'壓縮後仍保留報名截止與點數 '+mode);
   }
   pub.fire('[name=mode]','weekly');
   ok(pub.q('[name=opens]').required&&!pub.q('[name=opens]').disabled,'每週排程必填時間');
   await pub.sizes('發布頁亮色');
   pub.fire('[name=mode]','now');
   pub.fire('[name=title]','本機發表測試');
-  pub.fire('[name=deadline]','2035-12-20T18:00');
-  pub.fire('[name=starts]','2035-12-19T18:00');
+  ok(!pub.q('[name=starts]'),'例會開始與簽到改由例會管理設定');
+  pub.fire('[name=deadline]','2020-12-19T18:00');
   pub.q('[data-publish] button').click();
   ok(pub.q('[data-status]').textContent.includes('截止'),'截止日期驗證');
-  pub.fire('[name=starts]','2035-12-20T19:00');
+  pub.fire('[name=deadline]','2035-12-20T18:00');
   pub.q('[data-publish] button').click();
   await until(()=>pub.q('[data-detail] a'),'模擬排程建立');
   ok(pub.q('[data-detail] a').getAttribute('href').startsWith('/registrations/admin/?id='),'發布成功可直接開該場結果');

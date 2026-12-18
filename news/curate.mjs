@@ -1,3 +1,4 @@
+import {importedPath} from './originals.mjs';
 import {articleInfo,articlePage} from '../site-notices/articles.mjs?v=20261218r';
 import {MAX_SLIDES,readableError} from './store.mjs';
 import {button,el,picture,kind} from './views.mjs?v=20261218r';
@@ -14,7 +15,7 @@ export async function curate(host,db,store,session) {
     '<div role="status" class="press-feedback"></div><div class="press-reel"></div>'+
     '<div class="press-row press-between"><h3>播放順序</h3><strong data-count></strong></div><ol class="press-lineup"></ol>'+
     '<section class="press-picker"><h3>加入文章</h3><div class="press-row"><select aria-label="文章來源">'+
-    '<option value="news">首頁貼文</option><option value="static">原有首頁文章</option><option value="guide">社員論壇</option></select>'+
+    '<option value="news">首頁貼文</option><option value="static">其他原站文章</option><option value="guide">社員論壇</option></select>'+
     '<input type="search" placeholder="篩選已載入的標題" aria-label="依標題篩選"></div>'+
     '<div class="press-choices"></div><button type="button" class="press-more">載入更多文章</button></section>';
   const q=sel=>host.querySelector(sel),line=q('.press-lineup'),picker=q('.press-choices'),more=q('.press-more');
@@ -78,7 +79,10 @@ export async function curate(host,db,store,session) {
     try{
       const page=await articlePage(db,source.value,cursor);
       if(!session.active()||token!==seq)return;
-      for(const [key,meta] of page.items){library.set(key,meta);if(!rows.includes(key))rows.push(key);}
+      for(const [key,meta] of page.items){
+        if(source.value==='static'&&importedPath(key))continue;
+        library.set(key,meta);if(!rows.includes(key))rows.push(key);
+      }
       cursor=page.next;choices();more.hidden=!cursor;more.textContent='載入更多文章';
     }catch{
       if(!session.active()||token!==seq)return;

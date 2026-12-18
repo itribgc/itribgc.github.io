@@ -1,10 +1,10 @@
-import {recordAttendance} from './record.mjs?v=roll1';
-import {node,link,block,optionList,searchBox,roundUrl} from '../registrations/round-ui.mjs';
-import {time,report,download} from '../registrations/reports.mjs?v=survey1';
+import {recordAttendance} from './record.mjs?v=plan1';
+import {node,link,block,optionList,searchBox,roundUrl} from '../registrations/round-ui.mjs?v=plan1';
+import {time,report,download} from '../registrations/reports.mjs?v=plan1';
 
 export function canMakeUp(r,m){
   return !m.arrival&&m.access==='本場範圍'&&['open','closed','archived'].includes(r.state)
-    &&Date.now()>=r.starts.toMillis();
+    &&!!r.starts&&Date.now()>=r.starts.toMillis();
 }
 
 // Shared by the live roster and the full results list. Only submit from an
@@ -74,7 +74,8 @@ export function watchBoard(ctx){
   const csv=node('button','匯出簽到名單 CSV');
   csv.type='button';csv.disabled=true;
   const foot=node('div','','round-controls');
-  foot.append(csv,link('查看報名結果',roundUrl('admin',r.id)));
+  foot.append(csv);
+  if(!r.deletedAt)foot.append(link('查看報名結果',roundUrl('admin',r.id)));
   panel.append(counts,progress,sync,controls);
   const makeup=makeUpForm(panel,ctx);
   panel.append(grid,foot);
@@ -87,9 +88,9 @@ export function watchBoard(ctx){
     csv.disabled=!current;
     if(!people||!signed)return;
     makeup.sync(signed);
-    all=report(members,people,signed);
+    all=report(members,r.state==='cancelled'?[...signed.keys()].map(uid=>({uid})):people,signed);
     const total=all.registered.length,count=all.registered.filter(m=>m.arrival).length;
-    counts.replaceChildren(node('span','已報名 '+total+' 人'),node('strong','已簽到 '+count+' 人','arrived-label'),
+    counts.replaceChildren(node('span',(r.state==='cancelled'?'保留紀錄 ':'已報名 ')+total+' 人'),node('strong','已簽到 '+count+' 人','arrived-label'),
       node('strong','未簽到 '+(total-count)+' 人','waiting-label'));
     progress.max=total||1;progress.value=count;
     grid.replaceChildren();
@@ -114,7 +115,7 @@ export function watchBoard(ctx){
     }
     if(!grid.children.length)grid.append(node('li',total?'沒有符合條件的社員。':'目前尚無社員報名。','roll-empty'));
     clearTimeout(timer);
-    const delay=r.starts.toMillis()-Date.now();
+    const delay=r.starts?.toMillis()-Date.now();
     if(delay>0)timer=setTimeout(draw,Math.min(delay+50,2147483647));
   }
   filter.onchange=search.oninput=draw;

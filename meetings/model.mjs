@@ -1,4 +1,4 @@
-export const states=['草稿','尚未開放','開放選位','已截止','已結束'];
+export const states=['草稿','開放選位','已結束'];
 export const seats=t=>Array.from({length:t.chairs},(_,i)=>String(i+1));
 export function position(m,uid){return uid && m.places[uid];}
 export function occupant(m,id,n){return Object.keys(m.places).find(u=>m.places[u].table===id && m.places[u].seat===n);}
@@ -14,7 +14,7 @@ export function availability(m,t,n,uid){
 export function transfer(m,uid,target,{admin=false,now=Date.now()}={}){
  if(!Object.hasOwn(m.roster,uid))throw Error('請先加入本屆名單');
  if(m.status==='已結束')throw Error('例會已結束');
- if(!admin && (m.status!=='開放選位'||now<m.opens||now>=m.closes))throw Error('目前不在選位時間內');
+ if(!admin && (m.status!=='開放選位'||now<m.opens||(!m.untilEnded&&now>=m.closes)))throw Error('目前不在選位時間內');
  const old=position(m,uid);
  if(m.tables.some(t=>t.host===uid))throw Error('桌長席固定，請先調整桌長');
  if(target){
@@ -32,7 +32,12 @@ export function saveTable(m,t,offers){
  if(m.status==='已結束')throw Error('例會已結束');
  if(!Number.isInteger(t.capacity)||!Number.isInteger(t.chairs)||t.capacity<1||t.chairs<t.capacity||t.chairs>40)throw Error('請設定 1 至 40 席，容量不可大於椅數');
  if(m.registrationId){
-  if(!offers?.length || !t.games.length || !t.games.every(g=>typeof g==='string'&&offers.includes(g)))
+  if(t.source==='manual'){
+   if(!t.host||!t.games.length||!t.games.every(g=>typeof g==='string'&&g.trim()&&g.length<=200))
+    throw Error('手動指定須選擇桌長並加入桌遊。');
+   if(!Number.isInteger(t.minutes)||!Number.isInteger(t.minutesMax)||t.minutes<1||t.minutes>t.minutesMax||t.minutesMax>1440)
+    throw Error('手動桌次請填入有效的遊玩時間。');
+  }else if(!offers?.length || !t.games.length || !t.games.every(g=>typeof g==='string'&&offers.includes(g)))
    throw Error('請從本場報名的桌遊清單選擇至少一款遊戲。');
   if(new Set(t.games).size!==t.games.length)throw Error('同一桌請勿重複選擇同一款桌遊。');
  }else if(!t.games.length||!t.games.every(g=>g.name))throw Error('請填寫遊戲名稱');

@@ -1,3 +1,5 @@
+#club-rounds button.remove-registration{color:inherit;background:transparent;border:1px solid #bd5947}
+#club-rounds button.remove-registration:hover,#club-rounds button.remove-registration:focus-visible{color:white;background:#972f29}
 /* The same survey runs in the web and installed PWA registration pages. */
 :is(#club-rounds,.meeting-office) {
   color-scheme:light;

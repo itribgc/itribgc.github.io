@@ -1,3 +1,4 @@
+import {originals} from './originals.mjs';
 import {newsStore,validKey,readableError} from './store.mjs';
 import {card,story,button,link,el,date} from './views.mjs?v=20261218r';
 
@@ -60,12 +61,13 @@ window.BGCEnrollment?.watch(user=>{
     body.textContent='正在載入…';
     async function load(){
       if(!admin&&id){
-        const [{cleanBody},item]=await Promise.all([import('./content.mjs'),store.read(id)]);
+        const [{cleanBody},item]=await Promise.all([import('./content.mjs?v=archive1'),store.read(id)]);
         if(!active())return;
         document.title=item.title+' · 守夜人桌遊社';
         if(header)title().textContent='首頁貼文';
         const footer=el('div','press-row press-between');
         footer.append(link('← 所有貼文','/news/'),link('編輯貼文','/news/admin/?id='+id+'#write'));
+        if(originals.has(id))footer.append(link('原站文章與留言',originals.get(id)));
         body.replaceChildren(story(item,cleanBody),footer);
       }else if(section==='library'||!admin){
         const listing=el('div',admin?'press-index':'press-grid');
@@ -82,7 +84,7 @@ window.BGCEnrollment?.watch(user=>{
               if(!admin){listing.append(card(row));continue;}
               const entry=el('div','press-line'),info=el('div','press-line-info');
               const published=row.status==='published';
-              info.append(el('small','', (published?'已上架':'草稿')+'　'+date(row.updatedAt)+' 更新'),el('strong','',row.title));
+              info.append(el('small','', (published?'已上架':'草稿')+(originals.has(row.id)?'　原站匯入':'')+'　'+date(row.updatedAt)+' 更新'),el('strong','',row.title));
               entry.append(info);
               if(published)entry.append(link('查看','/news/?id='+row.id));
               entry.append(button('編輯',()=>open('write',row.id,true)));
@@ -101,10 +103,10 @@ window.BGCEnrollment?.watch(user=>{
         }
         more.click();
       }else if(section==='carousel'){
-        const {curate}=await import('./curate.mjs?v=20261218r');
+        const {curate}=await import('./curate.mjs?v=archive1');
         if(active())await curate(body,db,store,state);
       }else{
-        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=20261218r'),id?store.read(id,true):null]);
+        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=archive1'),id?store.read(id,true):null]);
         if(active())editor(body,store,state,previous);
       }
     }

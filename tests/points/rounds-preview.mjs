@@ -78,11 +78,11 @@ http.createServer(async(req,res)=>{
     return res.end(await readFile(new URL(url.pathname.slice(1),root)));
   }
   const view=url.pathname.slice(1);
-  if(!['admin','publish','overview','member','checkin','history','manager','seat'].includes(view)){res.writeHead(404);return res.end();}
-  const uid=(url.searchParams.has('asAdmin')||['admin','publish','overview','history','manager'].includes(view))&&!url.searchParams.has('tester')?admin:member;
+  if(!['admin','publish','overview','member','checkin','history','manager','seat','library'].includes(view)){res.writeHead(404);return res.end();}
+  const uid=url.searchParams.has('officer')?'planOfficer':(url.searchParams.has('asAdmin')||['admin','publish','overview','history','manager','library'].includes(view))&&!url.searchParams.has('tester')?admin:member;
   res.setHeader('Content-Type','text/html;charset=utf-8');
-  const desk=['seat','manager'].includes(view);
-  const panel=desk?(await readFile(new URL(view==='seat'?'meetings/index.html':'meetings/admin/index.html',root),'utf8')).split('---').at(-1):
+  const desk=['seat','manager','library'].includes(view);
+  const panel=desk?(await readFile(new URL(view==='seat'?'meetings/index.html':view==='library'?'meetings/library/index.html':'meetings/admin/index.html',root),'utf8')).split('---').at(-1):
     (await readFile(new URL('_includes/rounds.html',root),'utf8')).replace('{{ include.view }}',view)
     .replace(/{% if include.view == "publish" %}([\s\S]+?){% else %}([\s\S]+?){% endif %}/,(_,first,other)=>view==='publish'?first:other)
     .replace(/{% unless include.view == "checkin" or include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>['checkin','member'].includes(view)?'':picker);

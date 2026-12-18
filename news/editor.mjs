@@ -1,8 +1,8 @@
 import {el,link,button,story} from './views.mjs?v=20261218r';
 import {storyURL,bytes,readableError} from './store.mjs';
-import {cleanBody,prepareStory,sizeLabel} from './content.mjs';
+import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from './content.mjs?v=archive1';
 
-import {sheet,writer} from './writer.mjs?v=20261218r';
+import {sheet,writer} from './writer.mjs?v=archive1';
 
 export function editor(host,store,session,previous=null){
   let current=previous;
@@ -11,7 +11,7 @@ export function editor(host,store,session,previous=null){
     '<label>貼文標題<input data-title maxlength="80" placeholder="輸入標題" required></label>'+
     '<label>首頁摘要（選填）<input data-summary maxlength="150" placeholder="留白時自動擷取內文前 90 字"></label>'+
     sheet+
-    '<div class="press-row press-between"><small>首張圖片會作為封面。送出前會自動壓縮，單篇最多 12 張。</small><small class="press-metric"></small></div>'+
+    '<div class="press-row press-between"><small>每篇最多 '+MAX_IMAGES+' 張圖片。首張用作封面，發布前會自動壓縮。</small><small class="press-metric"></small></div>'+
     '<p class="press-feedback" role="status"></p><div class="press-row press-save"></div>'+
     '</section><section class="press-proof" hidden></section>';
   const q=sel=>host.querySelector(sel),title=q('[data-title]'),summary=q('[data-summary]');
@@ -35,7 +35,7 @@ export function editor(host,store,session,previous=null){
     if(mode==='draft'&&current?.status==='published'&&!confirm('確定要下架並保留為草稿？首頁和輪播將不再顯示這篇貼文。'))return;
     lock(true);say('正在壓縮圖片並檢查貼文…');
     try{
-      const post=await prepareStory(title.value,summary.value,paper);
+      const post=await prepareStory(title.value,summary.value,paper,say);
       if(!session.active())return;
       const size=sizeLabel(bytes(post.html)+bytes(post.title)+bytes(post.summary)+post.cover.length);
       if(mode==='preview'){

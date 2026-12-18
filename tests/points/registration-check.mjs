@@ -180,6 +180,9 @@ assert.equal((await get(seatPath)).location.stringValue,'編輯過的地點');
 assert.equal((await get(manual)).name.stringValue,'手動例會');
 await expect(commit(pilot,[part(pilot)]),403);
 await expect(commit(third,[checkin(third)]),403);
+const account='/pilotMemberPoints/'+pilot;
+await expect(ownerPatch(account,{balance:num(4),attendanceCount:num(2),revision:num(1)}),200);
+const beforeAttendance=await get(account);
 const races=await Promise.all([commit(pilot,[checkin(pilot)]),commit(pilot,[checkin(pilot)])]);
 assert.deepEqual(races.map(r=>r.status).sort(),[200,403]);
 await expect(commit(pilot,[checkin(pilot)]),403);
@@ -260,7 +263,8 @@ const race=await Promise.all([pilot,absent].map(uid=>commit(uid,[move(open,uid,'
 assert.deepEqual(race.map(r=>r.status).sort(),[200,403]);
 const won=race[0].ok?pilot:absent,lost=won===pilot?absent:pilot;
 const play=async (uid,seat,index,code=200)=>expect(commit(uid,[move(await get(seatPath),uid,seat,index)]),code);
-await play(lost,'2',0);await play(won,'2',0,403);
+await play(lost,'2',0);
+await play(won,'2',0,403);
 assert.equal((await get(seatPath)).places.mapValue.fields[won].mapValue.fields.seat.stringValue,'1');
 await play(won,'1',1);await play(lost,'1',0);await play(lost,null);
 const adjusted=move(await get(seatPath),lost,'2',1);adjusted.update.fields.assignedUid=str(lost);
@@ -268,10 +272,13 @@ await expect(commit(officer,[adjusted]),200);
 const supplement=write(path+'/arrivals/'+officer,{reason:str('幹部核對'),actor:str(officer)},'at');
 await expect(commit(officer,[supplement]),200);
 await expect(commit(officer,[supplement]),403);
-const account='/pilotMemberPoints/'+pilot;
-await expect(ownerPatch(account,{balance:num(4),attendanceCount:num(2),revision:num(1)}),200);
+// A check-in never updates points by itself, even across scheduled retries.
+runWorker();
+assert.deepEqual(await get(account),beforeAttendance);
+assert.equal((await get(path+'/arrivals/'+pilot)).awarded,undefined);
 const end=write(path,{state:str('settling'),reward:num(7),closedBy:str(officer)},'closedAt');end.updateMask={fieldPaths:['state','reward','closedBy']};
 await expect(commit(officer,[end]),200);await expect(commit(absent,[checkin(absent)]),403);
+assert.deepEqual(await get(account),beforeAttendance);
 await play(won,'2',0,403);
 const absentAccount=await get('/pilotMemberPoints/'+absent);
 runWorker();runWorker();assert.equal((await get(path)).state.stringValue,'archived');
@@ -338,3 +345,101 @@ await expect(commit(officer,correction),403);
 console.log('通過最新場次、禁止回填舊場、跨裝置簽到、幹部補簽、封存後單人補發、停權與重試。');
 console.log('通過修改與取消、時間、分頁、搶位、跨桌、幹部調位、補簽、封存關桌、三份 CSV。');
 console.log('通過發布、試用身分、通知範圍、每週排程、報名、名單讀取、簽到、重複結算及缺席者測試。');
+
+// Deleting the form must never delete attendance, reverse a settlement or
+// leave behind a live seat map or a future reminder for a cancelled round.
+const removal=async(key,cancel=true)=>{
+ const root='/clubMeetingRounds/'+key,r=await get(root);
+ return [write(root,{...r,deletedBy:str(officer),...(cancel?{state:str('cancelled')}:{})},'deletedAt'),
+   write('/clubMeetingJobs/remove-'+key,{kind:str('remove'),sid:str(key),by:str(officer)},'due')];
+};
+const archivedRemoval=await removal(sid,false),signedBefore=await get(path+'/arrivals/'+pilot);
+await expect(commit(officer,[archivedRemoval[0]]),403);
+await expect(commit(normal,archivedRemoval),403);
+await expect(commit(officer,archivedRemoval),200);
+runWorker();runWorker();
+assert.equal((await get(path)).state.stringValue,'archived');
+assert.equal((await get(seatPath)).status.stringValue,'已結束');
+assert.deepEqual(await get(path+'/participants/'+pilot),{retained:bool(true)});
+assert.deepEqual(await get(path+'/arrivals/'+pilot),signedBefore);
+assert.deepEqual(await get(account),prior);
+assert.deepEqual(await get('/pilotMemberPoints/'+absent),updated);
+
+const newForm=async(key,scheduled=false)=>{
+ const root='/clubMeetingRounds/'+key;
+ const opens=scheduled?ts(Date.now()+3600000):round.opens;
+ const body={...round,starts:{nullValue:null},opens};
+ const pub={...first,sid:str(key),due:opens};
+ await expect(commit(officer,[write(root,body,'at'),write('/clubMeetingJobs/'+key,pub)]),200);
+ runWorker();
+ assert.equal((await get(root)).state.stringValue,scheduled?'scheduled':'open');
+ await expect(call('owner','/clubMeetingJobs/checkin-'+key),404);
+ return root;
+};
+const key=id(),root=await newForm(key),boardPath='/meetingAdminPilot/round-'+key,alarm='/clubMeetingJobs/checkin-'+key;
+const self=write(root+'/arrivals/'+pilot,{actor:str(pilot),reason:str('本人簽到')},'at');
+await expect(commit(pilot,[write(root+'/participants/'+pilot,part(pilot).update.fields,'at')]),200);
+await expect(commit(pilot,[self]),403);
+await expect(commit(officer,[write(root,{...await get(root),state:str('closed')})]),200);
+runWorker();
+const pending=await get(boardPath),closedRound=await get(root);
+assert.ok('nullValue' in pending.when);
+await expect(commit(pilot,[self]),403);
+const timed=(when,rev=2,opens=when-900000)=>[
+ write(boardPath,{...pending,when:num(when),opens:num(opens),rev:num(rev)}),
+ write(root,{...closedRound,starts:ts(when)}),
+ write(alarm,{kind:str('checkin'),sid:str(key),due:ts(when)})];
+const future=Date.now()+3600000,live=timed(future);
+await expect(commit(officer,live.slice(0,2)),403);
+await expect(commit(officer,live.slice(1)),403);
+await expect(commit(officer,[live[0],live[1],timed(future-1)[2]]),403);
+await expect(commit(officer,timed(future,2,future)),403);
+await expect(commit(pilot,live),403);
+await expect(commit(officer,live),200);
+await expect(commit(pilot,[self]),403);
+const past=Date.now()-2000;
+await expect(commit(officer,timed(past,3)),200);
+assert.equal(Date.parse((await get(alarm)).due.timestampValue),past);
+await expect(commit(pilot,[self]),200);
+const sign=await get(root+'/arrivals/'+pilot);
+const cancel=await removal(key);
+await expect(commit(officer,cancel),403);
+cancel.push({delete:base+head},{delete:base+boardPath});
+await expect(commit(pilot,cancel),403);
+await expect(commit(officer,cancel),200);
+await expect(call('owner',head),404);
+await expect(call('owner',boardPath),404);
+await expect(commit(pilot,[self]),403);
+runWorker();runWorker();
+assert.equal((await get(root)).retainedAttendance.booleanValue,true);
+assert.equal((await get(alarm)).due,undefined);
+await expect(call('owner',root+'/participants/'+pilot),404);
+await expect(call('owner',boardPath+'/guides/offers'),404);
+assert.deepEqual(await get(root+'/arrivals/'+pilot),sign);
+assert.deepEqual(await get(account),prior);
+for(const scheduled of [false,true]){
+ const key=id(),p=await newForm(key,scheduled),reminder='/clubMeetingJobs/'+id();
+ await expect(commit(officer,[write(reminder,{kind:str('remind'),sid:str(key),due:ts(Date.now()+7200000),weekly:bool(true),by:str(officer)})]),200);
+ const deletion=await removal(key);
+ if(!scheduled)deletion.push({delete:base+head});
+ await expect(commit(officer,deletion),200);
+ runWorker();runWorker();
+ await expect(call('owner',p),404);
+ assert.equal((await get(reminder)).due,undefined);
+ assert.equal((await get('/clubMeetingJobs/'+key)).due,undefined);
+}
+console.log('通過開始時間與簽到同步、改期、刪除已排程／開放中／已關閉／已封存報名、保留簽到與已結算紀錄。');
+const entryPath='/meetingGameLibrary/'+'a'.repeat(64);
+const entry={name:str('桌遊測試'),key:str('桌遊測試'),how:str('玩法'),tip:str('攻略'),rev:num(1)};
+const saveEntry=(fields={})=>[write(entryPath,{...entry,...fields},'at')];
+await expect(commit(pilot,saveEntry()),403);
+await expect(commit(normal,saveEntry()),403);
+await expect(commit(officer,saveEntry({tip:str('長'.repeat(401))})),403);
+await expect(commit(officer,saveEntry()),200);
+await expect(call(pilot,entryPath),403);
+await expect(call(officer,entryPath),200);
+await expect(commit(officer,saveEntry()),403);
+await expect(commit(officer,saveEntry({name:str('換成別款'),rev:num(2)})),403);
+await expect(commit(officer,saveEntry({hidden:bool(true),rev:num(2)})),200);
+await expect(commit(officer,saveEntry({hidden:bool(false),rev:num(3)})),200);
+console.log('通過資料庫編輯、移除、復原、版本與角色限制。');

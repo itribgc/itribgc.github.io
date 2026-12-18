@@ -1,4 +1,4 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=20261218r';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=plan1';
 import {setCabinAccess} from '../cabin/entry.mjs?v=20261218r';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -80,7 +80,7 @@ function homepage(user,staff){
   const version=++homeVersion;
   stopHomepage();stopHomepage=()=>{};
   if(!staff||!(document.querySelector('#homeCarousel,#carousel')||location.pathname==='/example/'))return;
-  import('../news/home.mjs?v=20261218r').then(({staffHome})=>{
+  import('../news/home.mjs?v=archive1').then(({staffHome})=>{
     if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=staffHome(firebase.firestore(),user);
   }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
 }

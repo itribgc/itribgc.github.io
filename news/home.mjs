@@ -1,4 +1,5 @@
 import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
+import {replaceOriginals,originals} from './originals.mjs';
 import {newsStore} from './store.mjs';
 import {el,link,card} from './views.mjs?v=20261218r';
 import {rotation} from './rotation.mjs?v=20261218r';
@@ -15,16 +16,18 @@ export function staffHome(db,user){
   const holder=original?.nextElementSibling;
   const empty=holder?.matches('.home-empty')?holder:null;
   const previous=original?.hidden,blank=empty?.hidden;
-  let live=true,slider;
+  let live=true,slider,restore;
   const allowed=()=>live&&window.BGCEnrollment?.staff(user.uid)&&firebase.auth().currentUser?.uid===user.uid;
   async function render(){
-    const {rows}=await store.page(true,null,4);
+    const {rows}=await store.page(true,null,articles?8:4);
     if(!allowed())return;
+    if(rows.some(r=>originals.has(r.id))||rows.length>=4)restore=replaceOriginals();
     if(rows.length){
       const header=el('div','press-row press-between'),grid=el('div','press-grid');
       header.append(el('h2','','社團新訊'),link('查看全部 →','/news/'));
       grid.append(...rows.map(card));area.append(header,grid);
-      (empty||anchor).after(area);
+      if(articles)(anchor.closest('header')||anchor).after(area);
+      else (empty||anchor).after(area);
     }
     if(!original)return;
     const config=await store.settings();
@@ -40,7 +43,7 @@ export function staffHome(db,user){
   }
   render().catch(()=>{ /* Keep the original page available if Firestore is offline. */ });
   return ()=>{
-    live=false;area.remove();slider?.stop();styles.remove();
+    live=false;restore?.();area.remove();slider?.stop();styles.remove();
     if(original)original.hidden=previous;
     if(empty)empty.hidden=blank;
   };

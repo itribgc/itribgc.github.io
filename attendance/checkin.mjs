@@ -1,6 +1,6 @@
-import {recordAttendance} from './record.mjs?v=roll1';
-import {registrations} from '../registrations/reports.mjs?v=survey1';
-import {node,link,meetingInfo,roundUrl} from '../registrations/round-ui.mjs';
+import {recordAttendance} from './record.mjs?v=plan1';
+import {registrations} from '../registrations/reports.mjs?v=plan1';
+import {node,link,meetingInfo,roundUrl} from '../registrations/round-ui.mjs?v=plan1';
 
 function pawn(){
   // A custom two-tone wooden meeple. Keep the control name in selectable text.
@@ -19,9 +19,11 @@ function pawn(){
 }
 
 export function checkinState(r,p,a,now=Date.now()){
-  if(a)return ['已完成簽到',a.reason==='本人簽到'?'已收到你的簽到紀錄。':'幹部已協助補簽。'];
+  if(a)return ['已完成簽到',(a.reason==='本人簽到'?'已收到你的簽到紀錄。':'幹部已協助補簽。')+
+    (a.awarded!=null?'':r.state==='archived'||r.state==='settling'?'正在結算。':'例會結束後才會累計出席並發放點數。')];
   if(!['open','closed'].includes(r.state))return ['簽到已結束','如有出席但未簽到，請聯繫幹部。'];
   if(!p)return ['尚未報名',r.state==='open'&&now<r.deadline.toMillis()?'請先完成本場例會報名。':'本場已截止報名，請聯繫幹部。'];
+  if(!r.starts)return ['尚未開放簽到','幹部還未設定例會開始時間，設定後會在例會開始時開放簽到。'];
   if(now<r.starts.toMillis())return ['尚未開放簽到','例會開始後，這裡會自動開放簽到。'];
   return ['立即簽到','請於到場後簽到。下一場發布或本場封存後，請洽幹部補簽。',true];
 }
@@ -89,7 +91,7 @@ export function watchCheckin({db,user,detail,say,error}){
         finally{saving=false;draw();}
       };
       const now=Date.now();
-      const next=[r.deadline.toMillis(),r.starts.toMillis()].find(t=>t>now);
+      const next=[r.deadline.toMillis(),r.starts?.toMillis()].filter(t=>t>now).sort((a,b)=>a-b)[0];
       if(next)timer=setTimeout(draw,Math.min(2147483647,next-now+50));
     }
     async function loadPersonal(){

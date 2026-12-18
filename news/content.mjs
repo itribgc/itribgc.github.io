@@ -1,10 +1,13 @@
 import {bytes,MAX_HTML,MAX_COVER} from './store.mjs';
 
-const formats=new Set(['P','DIV','BR','B','STRONG','I','EM','U','S','STRIKE','H2','H3','BLOCKQUOTE','OL','UL','LI','A','SPAN']);
+const formats=new Set(['P','DIV','BR','B','STRONG','I','EM','U','S','STRIKE','H2','H3','BLOCKQUOTE','OL','UL','LI','A','SPAN','HR','PRE','CODE','TABLE','THEAD','TBODY','TFOOT','TR','TH','TD']);
 const skip=new Set(['SCRIPT','NOSCRIPT','TEMPLATE','STYLE','OBJECT','IFRAME','FORM','BUTTON','INPUT','TEXTAREA','VIDEO','AUDIO','SVG','MATH','HEAD','LINK','META']);
 const encoded=/^data:image\/(?:webp|jpeg|png|gif);base64,[A-Za-z0-9+/]+=*$/;
 const tooLarge='圖片過大，請先把原圖縮小後再加入。';
-export const MAX_IMAGES=12;
+export const MAX_IMAGES=30;
+// Only the original club assets and their compressed archive copies are trusted.
+const archiveImage=/^\/assets\/img\/(?:(?:blog\/(?:city-treasure|Orientation|demon_king_challenge)|site_img|news-archive)\/[\w-]+|city_treasure_hunt|Orientation|site_user_guide)\.(?:png|jpg|jpeg|webp)$/i;
+const inArchive=img=>/^\/assets\/img\/news-archive\/[\w-]+\.webp$/.test(img.getAttribute('src')||'');
 export const sizeLabel=n=>Math.ceil(n/1024)+' KB';
 export function cleanLink(href){
   if(typeof href!=='string'||!href.trim()||/[\x00-\x1f\\]/.test(href))return '';
@@ -35,8 +38,11 @@ export function cleanBody(source){
     const tag=node.tagName==='H1'?'H2':node.tagName;
     if(tag==='IMG'){
       const src=node.getAttribute('src')||'';
-      if(!encoded.test(src)){lost++;return;}
-      const img=document.createElement('img');img.src=src;
+      const local=archiveImage.test(src);
+      if(!local&&!encoded.test(src)){lost++;return;}
+      const img=document.createElement('img');
+      if(local)img.loading='lazy';
+      img.src=src;
       img.alt=(node.getAttribute('alt')||'').trim().slice(0,90);
       parent.append(img);return;
     }
@@ -60,7 +66,7 @@ export function cleanBody(source){
       }
     }
     for(const child of node.childNodes)copy(child,next,depth+1);
-    if(tag==='TR'||tag==='FIGURE')parent.append(document.createElement('br'));
+    if(tag==='FIGURE')parent.append(document.createElement('br'));
   }
   for(const child of input.childNodes)copy(child,out,0);
   return {out,lost};
@@ -113,14 +119,17 @@ export async function pasteBody(raw){
   return {out,lost};
 }
 
-export async function prepareStory(title,summary,editor){
+export async function prepareStory(title,summary,editor,progress=()=>{}){
   const {out,lost}=cleanBody(editor);
   if(lost)throw Error('有圖片無法儲存，請刪除外部圖片並重新貼上原圖。');
-  const photos=[...out.querySelectorAll('img')];
+  const images=[...out.querySelectorAll('img')],first=images[0];
+  // Static archive WebPs are already optimized at import. All new images
+  // are compressed on insertion and repacked into the final byte budget.
+  const photos=images.filter(img=>!inArchive(img));
   const plain=out.textContent.replace(/\s+/g,' ').trim();
   if(!title.trim())throw Error('請先填寫貼文標題。');
-  if(!plain&&!photos.length)throw Error('請寫一些內文或加入圖片。');
-  if(photos.length>MAX_IMAGES)throw Error('單篇最多放入 '+MAX_IMAGES+' 張圖片。');
+  if(!plain&&!first)throw Error('請寫一些內文或加入圖片。');
+  if(images.length>MAX_IMAGES)throw Error('單篇最多放入 '+MAX_IMAGES+' 張圖片。');
   // A single article-wide byte budget lets text-heavy posts keep sharper photos.
   const textBytes=bytes(out.innerHTML)-photos.reduce((n,img)=>n+img.src.length,0);
   if(textBytes>160000)throw Error('文字與排版已超過 160 KB，請縮短篇幅或分篇發表。');
@@ -128,12 +137,13 @@ export async function prepareStory(title,summary,editor){
   const bySize=[...photos].sort((a,b)=>a.src.length-b.src.length);
   for(const [i,img] of bySize.entries()){
     const budget=Math.min(230000,Math.floor(left/(photos.length-i)));
+    if(photos.length>5)progress('正在檢查及壓縮圖片 '+(i+1)+'／'+photos.length+'…');
     if(img.src.length>budget||!/^data:image\/(webp|jpeg);/.test(img.src)){
       img.src=await compress(img.src,1440,budget);
     }
     left-=img.src.length;
   }
-  const cover=photos.length?await compress(photos[0].src,820,MAX_COVER):'';
+  const cover=first?await compress(first.src,820,MAX_COVER):'';
   const html=out.innerHTML;
   if(bytes(html)>MAX_HTML)throw Error('請減少圖片或篇幅後再試。');
   return {title:title.trim(),summary:summary.trim()||Array.from(plain).slice(0,90).join(''),html,cover};

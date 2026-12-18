@@ -1,6 +1,6 @@
 import {el,link,button} from './views.mjs?v=20261218r';
 import {readableError} from './store.mjs';
-import {cleanLink,cleanBody,pasteBody,photo,MAX_IMAGES} from './content.mjs';
+import {cleanLink,cleanBody,pasteBody,photo,MAX_IMAGES} from './content.mjs?v=archive1';
 
 export const sheet=
     '<div class="press-sheet"><div class="press-tools" role="toolbar" aria-label="文字與圖片工具"></div>'+
@@ -84,14 +84,15 @@ export function writer(main,session,initial=''){
     const count=paper.querySelectorAll('img').length;
     remember();lock(true);say('正在處理貼上的內容…');
     try{
-      if(count+files.length>MAX_IMAGES)throw Error('單篇最多 12 張圖片，請減少張數。');
+      if(count+files.length>MAX_IMAGES)throw Error('單篇最多 '+MAX_IMAGES+' 張圖片，請減少張數。');
       const {out,lost}=await pasteBody(html);
-      for(const f of files){
+      for(const [i,f] of files.entries()){
         if(!session.active())return;
+        if(files.length>1)say('正在壓縮第 '+(i+1)+'／'+files.length+' 張圖片…');
         const img=new Image();img.src=await photo(f);img.alt='';
         const block=el('p');block.append(img);out.append(block);
       }
-      if(count+out.querySelectorAll('img').length>MAX_IMAGES)throw Error('單篇最多 12 張圖片，請減少張數。');
+      if(count+out.querySelectorAll('img').length>MAX_IMAGES)throw Error('單篇最多 '+MAX_IMAGES+' 張圖片，請減少張數。');
       if(!session.active())return;
       if(out.lastElementChild?.matches('img')||out.lastElementChild?.lastElementChild?.matches('img')){
         const line=el('p');line.append(el('br'));out.append(line);
@@ -99,6 +100,7 @@ export function writer(main,session,initial=''){
       lock(false);
       if(out.innerHTML)command('insertHTML',out.innerHTML);
       if(lost)say('未匯入外部圖片。請直接貼上圖片檔，或使用「＋ 圖片」加入。',true);
+      else say('');
     }catch(e){say(readableError(e),true);}
     finally{if(session.active())lock(false);}
   }

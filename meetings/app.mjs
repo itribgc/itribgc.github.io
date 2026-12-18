@@ -1,11 +1,12 @@
-import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=games1';
-import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=20261218r';
+import {assertSameSeat,holdToRelease} from './seat-hold.mjs?v=planner1';
+import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=planner1';
+import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=planner1';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=rank2';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
 import {renderGames,paintGames,esc} from './game-view.mjs?v=rank2';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
-let covers,coverPanel,coverPanelReady;
+let covers,planner;
 function syncCovers(){
  if(!covers||!authorized())return;
  const m=meeting();
@@ -15,7 +16,7 @@ function syncCovers(){
    names.push(...titles(m.tables[Number(region.dataset.rack)]));
   }
  }else if(page==='admin'){
-  if(coverPanel?.name)names.push(coverPanel.name);
+  if(planner)names.push(...planner.manualGames());
   for(const choice of root.querySelectorAll('.game-option select'))names.push(choice.value);
  }
  covers.watch(names);
@@ -26,28 +27,26 @@ function coverChanged(key,changed=true){
  if(page==='seat'&&m&&covers&&changed){
   paintGames(root,m,materialFor(m).cards,covers,key);
  }else if(page==='admin'){
-  coverPanel?.draw(key);
+  planner?.paint(key);
   for(const row of root.querySelectorAll('.game-option'))row.paintCover?.(key);
  }
-}
-function attachCoverPanel(m){
- const slot=root.querySelector('[data-cover-panel]');
- if(!slot||!coverPanel)return;
- slot.replaceWith(coverPanel.el);
- const list=m?.registrationId&&m.status!=='已結束'?materialFor(m).offers:m?.tables.flatMap(titles);
- coverPanel.refreshChoices(list||[]);
 }
 let material,openingTimer,loading=false,rebuiltAt=0;
 const inFlight=new Map();
 function materialFor(m){
  if(!material||material.id!==m.id||material.rev!==m.guideRev){
-  material={id:m.id,rev:m.guideRev,offers:null,cards:[],ok:!m.guideRev};
+  const same=material?.id===m.id;
+  material={id:m.id,rev:m.guideRev,offers:same?material.offers:null,people:same?material.people:null,cards:[],ok:!m.guideRev};
  }
  return material;
 }
 function requestFile(m,key){
  const path=[generation,m.id,key,key==='weekly'?m.guideRev:0].join('/');
- if(!inFlight.has(path))inFlight.set(path,store.material(m.id,key).finally(()=>inFlight.delete(path)));
+ if(!inFlight.has(path)){
+  const result=key==='hosts'?import('./plan-store.mjs?v=planner1').then(({registrationsForTables})=>
+   registrationsForTables(firebase.firestore(),m.registrationId)):store.material(m.id,key);
+  inFlight.set(path,result.finally(()=>inFlight.delete(path)));
+ }
  return inFlight.get(path);
 }
 async function bindMaterial(m){
@@ -56,30 +55,58 @@ async function bindMaterial(m){
  if(!staff&&(!m.pilotSeats||!Object.hasOwn(m.roster,admin)||!m.guideRev||data.ok))return;
  const valid=()=>authorized()&&current===m.id&&data===material&&rev===rebuiltAt;
  try{
-  const [pool,weekly,editor]=await Promise.all([
+  const [pool,weekly,editor,tableUI,people]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=rank2'):null,coverPanelReady
+   staff?import('./game-editor.mjs?v=planner1'):null,
+   staff?import('./table-planner.mjs?v=planner1'):null,
+   staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
   if(pool?.titles)data.offers=pool.titles;
+  if(people)data.people=people;
   if(!data.ok&&weekly?.rev===m.guideRev){data.cards=weekly.cards;data.ok=true;}
   if(!data.ok)throw Error('本場圖文正在更新。');
   if(!staff){paintGames(root,m,data.cards,covers);const hint=root.querySelector('[data-load-warning]');if(hint)hint.textContent='';return;}
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
-  editor.mountGameEditors(root,m,data.offers,data.cards,covers,coverPanel,syncCovers);
+  editor.mountGameEditors(root,m,data.offers,data.cards,covers,syncCovers);
+  const slot=root.querySelector('[data-planner]');
+  const {applyChange}=await import('./planning.mjs?v=planner1');
+  if(!valid()||!slot?.isConnected)return;
+  planner=tableUI.mountPlanner({slot,meeting:m,people:data.people,offers:data.offers,cards:data.cards,
+   covers,db:firebase.firestore(),syncCovers,
+   async save(expected,{op,cards,stage}){
+    if(!valid())throw Error('例會已切換，請重新確認。');
+    const saved=await store.update(m.id,old=>{
+     if(!valid()||!old||old.rev!==expected.rev&&setup(old)!==setup(expected))
+      throw Error('其他幹部已更新例會設定，請先還原排桌表再調整。');
+     applyChange(old,op,data.offers);
+     old.rev++;
+     return old;
+    },null,cards,stage);
+    if(!valid())throw Error('例會已切換，請重新確認。');
+    return saved;
+   },
+   done(saved,cards,message){
+    if(!valid())return;
+    const latest=meeting();
+    if(latest.rev<=saved.rev)items[items.indexOf(latest)]=saved;
+    data.rev=saved.guideRev;data.cards=cards;
+    msg=message;render();
+   },
+   reload(){if(valid()){material=null;msg='';render();}}
+  });
+  syncCovers();
  }catch(e){
    if(!valid())return;
-   const hint=root.querySelector('[data-offers]')||root.querySelector('[data-load-warning]');
-   if(hint)hint.innerHTML=(staff?'<summary>暫時無法取得本場桌遊</summary>':'')+
-     (staff?'報名截止後系統會整理桌遊清單，請稍後重試。':'補充圖文尚未載入，仍可選位。')+btn('retry-cards','重新載入圖文');
-   if(staff&&hint)hint.open=true;
+   const hint=root.querySelector('[data-planner]')||root.querySelector('[data-load-warning]');
+   if(hint)hint.innerHTML=(staff?'尚未取得本場報名劇本，請確認報名已截止，再重新載入。':'補充圖文尚未載入，仍可選位。')+btn('retry-cards','重新載入');
  }
 }
 function scheduleBoundary(m){
  clearTimeout(openingTimer);
  if(page!=='seat'||m?.status!=='開放選位')return;
- const now=Date.now(),at=now<m.opens?m.opens:m.closes;
+ const now=Date.now(),at=now<m.opens?m.opens:m.untilEnded?null:m.closes;
  if(at>now)openingTimer=setTimeout(()=>{if(authorized()&&meeting()?.id===m.id)render();},Math.min(2147000000,at-now+20));
 }
 document.addEventListener('visibilitychange',()=>{
@@ -88,9 +115,10 @@ document.addEventListener('visibilitychange',()=>{
 root.addEventListener('error',event=>{
  if(event.target.matches?.('.game-art img'))event.target.remove();
 },true);
-const stamp=v=>new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
-const datetime=v=>new Date(v+8*3600000).toISOString().slice(0,16);
-const parsed=v=>Date.parse(v+'+08:00');
+const stamp=v=>!Number.isFinite(v)?'待設定':new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+const datetime=v=>!Number.isFinite(v)?'':new Date(v+8*3600000).toISOString().slice(0,16);
+const parsed=v=>v?Date.parse(v+'+08:00'):NaN;
+const newest=(a,b)=>(b.when??b.opens)-(a.when??a.opens);
 const options=(pairs,selected)=>pairs.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`).join('');
 const field=(label,name,value,type='text')=>`<label>${label}<input required type="${type}" name="${name}" value="${esc(value)}"></label>`;
 const btn=(key,label)=>`<button type="button" data-action="${key}">${label}</button>`;
@@ -101,39 +129,41 @@ const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
 const memberOptions=m=>Object.entries(m.roster);
 function blank(name){
- const now=Date.now();return {id:crypto.randomUUID(),name,when:now+86400000,opens:now-60000,closes:now+86400000,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:officer?'幹部':'管理員'},places:{},rev:0};
+ const now=Date.now(),when=now+86400000;return {id:crypto.randomUUID(),name,when,opens:when-15*60000,untilEnded:true,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:officer?'幹部':'管理員'},places:{},rev:0};
 }
 function status(m){
  if(m.status==='開放選位' && Date.now()<m.opens)return '尚未開放';
- if(m.status==='開放選位' && Date.now()>=m.closes)return '已截止';
+ if(m.status==='開放選位' && !m.untilEnded&&Date.now()>=m.closes)return '已截止';
  return m.status;
 }
 function chair(m,t,n){
  const state=availability(m,t,n,actor);
  const uid=occupant(m,t.id,n);
  const name=m.roster[uid]||'';
+ const release=uid&&uid===actor&&actor!==t.host&&m.cancel&&status(m)==='開放選位';
  const style=uid?(uid===actor?'mine':'occupied'):'';
  const icon=`<svg class="seat-icon" aria-hidden="true" viewBox="0 0 1254 1254">
   <path fill="var(--seat-fill)" d="M496 66 H755 Q848 66 869 174 L887 422 Q890 549 769 551 H484 Q360 550 364 422 L382 180 Q390 66 496 66 Z M422 620 Q337 618 334 693 Q334 760 427 760 H823 Q922 760 918 697 Q918 624 834 625 Z"/>
   <image href="/meetings/chair-small.webp" width="1254" height="1254" filter="url(#chair-ink)"/>
   <text x="627" y="321" text-anchor="middle" dominant-baseline="central">${n}</text>
  </svg>`;
- return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
+ return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${release?'data-release title="長按取消選位"':state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
 }
 const picture=t=>t.image?.startsWith('data:image/jpeg;base64,')?`<img class="table-image" loading="lazy" alt="${esc(t.name)}桌遊圖片" src="${esc(t.image)}">`:'';
 function board(m){
  if(m.registrationId){
-  if(!Object.hasOwn(m.roster,admin))return '<p>你沒有報名本場例會，無法選位。幹部可至例會管理調整已報名社員的座位。</p>';
+  if(!Object.hasOwn(m.roster,admin))return '<p>你沒有報名本場例會，無法選位。</p>';
   if(!m.pilotSeats)return '<p>本場尚未開放社員選位，或例會已結束。</p>';
  }
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
+ const cancellable=p&&myTable?.host!==actor&&m.cancel&&status(m)==='開放選位';
  return `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
  </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
  ${(seatOnly||m.registrationId)?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
- <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${p&&m.cancel?btn('cancel','取消選位'):''}</p>`+m.tables.map((t,i)=>{
+ <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel','取消選位'):''}</p>${cancellable?'<p class="hold-help">長按自己的藍色座位約一秒，也能取消選位。</p>':''}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
@@ -145,11 +175,13 @@ function board(m){
  }).join('')+(p&&!m.tables.some(t=>seats(t).some(n=>!availability(m,t,n,actor)))?'<p>目前沒有可換座位</p>':'');
 }
 function tableForm(m,t){
- return `<details><summary>${esc(t.name||'新增桌次')}</summary><form data-kind="table" data-id="${esc(t.id)}"><fieldset>
+ const planned=m.registrationId&&['survey','manual'].includes(t.source);
+ return `<details><summary>${esc(t.name||'新增桌次')}</summary><form data-kind="table" data-id="${esc(t.id)}" ${planned?'data-planned':''}><fieldset>
+ ${planned?`<p class="wide">桌長 ${esc(m.roster[t.host])} · ${t.capacity} 人 · ${esc(gameText(t))}<br>更換安排請在排桌表操作，取消勾選並儲存即可撤下整桌。</p>`:`
  ${field('桌名','name',t.name||'第 '+(m.tables.length+1)+' 桌')}${field('排序','order',t.order,'number')}
  ${field('人數上限','capacity',t.capacity,'number')}${field('椅子數','chairs',t.chairs,'number')}
- <label>桌長（固定第 1 席）<select name="host">${options([['','待定'],...memberOptions(m)],t.host)}</select></label>
- ${m.registrationId?`<div class="wide" data-game-editor>整理本場可開桌遊中…</div>
+ <label>桌長（固定第 1 席）<select name="host">${options([['','待定'],...memberOptions(m)],t.host)}</select></label>`}
+ ${m.registrationId?`${planned?'':'<div class="wide" data-game-editor>整理本場可開桌遊中…</div>'}
  <label class="wide">本桌補充說明（選填）<textarea name="description" maxlength="600">${esc(description(t))}</textarea></label>`:`<label class="wide">遊戲名稱與難度<input required name="games" placeholder="例如：卡卡頌 BGG:3.1" value="${esc(gameText(t))}"></label>
  <label class="wide">桌遊簡介（選填）<textarea name="description">${esc(description(t))}</textarea></label>
  <label class="wide">本桌專用圖片（選填，僅限本場，會優先於共用封面）<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
@@ -157,31 +189,76 @@ function tableForm(m,t){
  <label>鎖定席號，以逗號分隔<input name="locked" value="${esc(t.locked.join(','))}"></label>
  <label>指定保留，每行填「席號｜名單代號」<textarea name="holds">${esc(Object.entries(t.holds).map(row=>row.join('｜')).join('\n'))}</textarea></label>
  <label class="check"><input type="checkbox" name="closed" ${t.closed?'checked':''}>關閉本桌</label>
- <button ${m.registrationId?'disabled':''}>儲存桌次</button> ${t.id?btn('remove','刪除桌次'):''}</fieldset></form></details>`;
+ <button ${m.registrationId&&!planned?'disabled':''}>儲存桌次</button> ${t.id&&!planned?btn('remove','刪除桌次'):''}</fieldset></form></details>`;
+}
+// Keep the two independent forms intact when a planner save remounts
+// the board. Never carry a draft to a different meeting or account.
+const schedule=()=>root.querySelector('form[data-kind=settings]');
+const readSettings=form=>JSON.stringify(Object.fromEntries(new FormData(form)));
+function pendingSettings(){
+ const form=schedule();
+ if(!form||form.dataset.saving||!form.dataset.initial)return;
+ const values=readSettings(form);
+ if(form.dataset.initial===values)return;
+ return {id:form.dataset.id,initial:form.dataset.initial,values:JSON.parse(values)};
+}
+function bindSchedule(m,draft){
+ const form=schedule();
+ if(!form)return;
+ form.dataset.id=m.id;form.dataset.initial=readSettings(form);
+ const hint=form.querySelector('[data-pending-settings]');
+ if(draft?.id===m.id){
+  const changed=draft.initial!==form.dataset.initial;
+  const prior=JSON.parse(draft.initial);
+  for(const control of form.elements){
+   const key=control.name;
+   if(!key||prior[key]===draft.values[key])continue;
+   if(control.type==='checkbox')control.checked=!!draft.values[key];
+   else control.value=draft.values[key]??'';
+  }
+  if(changed)form.dataset.review='1';
+ }
+ const {when,opens}=form.elements;
+ const hintState=()=>{
+  hint.hidden=readSettings(form)===form.dataset.initial;
+  hint.textContent=form.dataset.review?'伺服器設定已有變動，請核對修改後再儲存。':'例會設定尚未儲存，請按「儲存例會」。';
+ };
+ form.addEventListener('input',hintState);form.addEventListener('change',hintState);hintState();
+ let automatic=!opens.value||datetime(parsed(when.value)-15*60000)===opens.value;
+ const suggest=()=>when.value?datetime(parsed(when.value)-15*60000):'';
+ const fill=()=>{if(automatic)opens.value=suggest();};
+ for(const event of ['input','change']){
+  when.addEventListener(event,fill);
+  opens.addEventListener(event,()=>{automatic=!opens.value||opens.value===suggest();});
+ }
 }
 function manage(m){
  const needsIndex=m.status==='開放選位' && m.pilotSeats && !m.seatReaders;
  return `${needsIndex?'<p role="status">這場沿用舊版名單，請按一次「儲存例會」，讓符合資格的社員看見選位入口。</p>':''}<form data-kind="settings"><fieldset><legend>例會設定（臺灣時間）</legend>
- ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}${field('例會開始','when',datetime(m.when),'datetime-local')}
- ${field('開放選位','opens',datetime(m.opens),'datetime-local')}${field('截止選位','closes',datetime(m.closes),'datetime-local')}
- <label>狀態<select name="status">${options(states.map(s=>[s,s]),m.status)}</select></label>
- <label class="check wide"><input type="checkbox" name="pilotSeats" ${m.pilotSeats?'checked':''}>${m.registrationId?'開放本場已報名社員選位':'開放三個真實測試帳號參加本屆例會'}</label>
- <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
- <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button></fieldset></form>
+ ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}
+ <label>例會開始（同步開放簽到）<input type="datetime-local" name="when" value="${datetime(m.when)}"></label>
+ <label>開放選位<input type="datetime-local" name="opens" value="${m.when==null?'':datetime(m.opens)}"></label>
+ <label>狀態<select name="status">${options(states.map(s=>[s,s]),states.includes(m.status)?m.status:'草稿')}</select></label>
+ <p class="wide">開放選位預設為例會開始前 15 分鐘，可自行提前或延後，但須早於例會開始。選位持續到手動結束例會。</p>
+  <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
+ <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
  <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>僅限本場報名名單，不能另加測試身分。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與開桌意願</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
- <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?'<details data-offers><summary>載入本場桌遊中…</summary></details>':''}${m.tables.map(t=>tableForm(m,t)).join('')}${tableForm(m,{id:'',order:m.tables.length+1,capacity:4,chairs:4,games:[],locked:[],holds:{}})}</section>
- <section class="panel"><h2>協助社員調位</h2><form data-kind="adjust"><label>社員<select name="uid">${options(memberOptions(m))}</select></label>
- <label>目標座位<select name="target"><option value="">取消選位</option>${m.tables.map(t=>seats(t).map(n=>`<option value="${t.id}/${n}">${esc(t.name)} · ${n}</option>`).join('')).join('')}</select></label><button>套用調整</button></form></section>`;
+ <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
+ <details class="plan-advanced"><summary>進階桌次設定</summary><details data-offers><summary>本場報名桌遊</summary></details>`:''}
+ ${m.tables.map(t=>tableForm(m,t)).join('')}${tableForm(m,{id:'',order:m.tables.length+1,capacity:4,chairs:4,games:[],locked:[],holds:{}})}
+ ${m.registrationId?'</details>':''}</section>`;
 }
 function results(m){
  return '<section class="panel" data-seat-results><h2>選位名單</h2>'+m.tables.map(t=>`<p><strong>${esc(t.name)}</strong>　${seats(t).filter(n=>occupant(m,t.id,n)).map(n=>n+' 席 '+esc(m.roster[occupant(m,t.id,n)])).join('、')||'尚無社員入座'}</p>`).join('')+
  '<p>尚未選位：'+memberOptions(m).filter(([u])=>!position(m,u)).map(([,n])=>esc(n)).join('、')+'</p>'+btn('csv','匯出 CSV')+'</section>';
 }
 function render(){
+ const draft=page==='admin'?pendingSettings():null;
+ planner=null;
  ++rebuiltAt;
  const guideOpen=root.querySelector('#table-guide')?.open;
- const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&m.closes>Date.now()&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
+ const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&(m.untilEnded||m.closes>Date.now())&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
@@ -190,18 +267,17 @@ function render(){
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
  ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有可顯示的例會。請確認已完成<a href="/registrations/">例會報名</a>，並等候幹部開放選位。</p>'}</div>
- ${page==='admin'&&CLOUD_PILOT?'<div data-cover-panel></div>':''}
- ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.opens)}<br>選位截止　${stamp(m.closes)}</p>`+
+ ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · 例會開始　${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.when==null?null:m.opens)}${m.status==='開放選位'&&!m.untilEnded&&m.closes?'<br>舊場次選位截止　'+stamp(m.closes):''}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested?'<p>尚未取得指定例會，請確認已完成報名且本場已開放選位。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
- attachCoverPanel(m);
+ if(page==='admin'&&m)bindSchedule(m,draft);
  scheduleBoundary(m);
  // Reuse the current snapshots while the dropdowns for a saved table remount.
  if(page==='admin'&&covers&&m?.registrationId&&m.status!=='已結束'){
-  covers.watch([coverPanel?.name,...m.tables.flatMap(titles)]);
+  covers.watch(m.tables.flatMap(titles));
  }else syncCovers();
  bindMaterial(m);
 }
@@ -214,10 +290,11 @@ function setup(m){
 function receive(rows){
  const before=meeting();
  ++readVersion;
- items=rows.sort((a,b)=>b.when-a.when);
+ items=rows.sort(newest);
  const next=meeting();
  const resultsPanel=root.querySelector('[data-seat-results]');
- if(page==='admin'&&before&&next&&!requested&&resultsPanel&&setup(before)===setup(next)){
+ if(page==='admin'&&before&&next&&!requested&&resultsPanel&&(planner?.state.dirty||setup(before)===setup(next))){
+  if(planner?.state.dirty&&!planner.state.busy&&setup(before)!==setup(next))planner.stale();
   if(before.rev!==next.rev)resultsPanel.outerHTML=results(next);
   root.querySelector('#pick').innerHTML=options(items.map(v=>[v.id,v.name]),current);
   return;
@@ -226,7 +303,7 @@ function receive(rows){
 }
 async function refresh(draw=true){
  const seq=++readVersion,rows=await store.all();
- if(authorized()&&seq===readVersion){items=rows.sort((a,b)=>b.when-a.when);if(draw)render();}
+ if(authorized()&&seq===readVersion){items=rows.sort(newest);if(draw)render();}
 }
 async function update(id,change,text,player,cards){
  const version=generation;
@@ -236,12 +313,14 @@ async function update(id,change,text,player,cards){
  if(!saved)return refresh();
  ++readVersion;
  if(!meeting()||meeting().rev<saved.rev){
-  items=[...items.filter(m=>m.id!==id),saved].sort((a,b)=>b.when-a.when);
+  items=[...items.filter(m=>m.id!==id),saved].sort(newest);
  }
  render();
 }
 root.onchange=e=>{
- if(e.target.id==='pick'){requested=null;current=e.target.value;msg='';render();}
+ if(e.target.id==='pick'){
+  if(planner?.state.busy||(planner?.state.dirty||pendingSettings())&&!confirm('切換例會將放棄尚未儲存的排桌與例會設定。確定切換？')){e.target.value=current;return;}
+  requested=null;current=e.target.value;msg='';render();}
  if(!seatOnly&&!meeting()?.registrationId&&e.target.id==='actor'){actor=e.target.value;msg='';render();}
 };
 function csv(m){
@@ -268,6 +347,21 @@ root.addEventListener('invalid',e=>{
  const label=input.labels?.[0]?.firstChild?.textContent||'欄位';
  fail(Error(`請檢查「${label}」：${input.validity.valueMissing?'此欄必填，請填寫後再儲存。':input.validationMessage}`),input.form);
 },true);
+if(page==='seat')holdToRelease(root,async expected=>{
+ const m=meeting(),uid=actor;
+ if(!authorized()||!uid||!m)return;
+ try{
+  await update(m.id,old=>{
+   if(current!==m.id||actor!==uid)throw Error('場次或身分已切換，請重新確認。');
+   assertSameSeat(old,uid,expected);
+   if(seatOnly||old.registrationId){
+    old.sourceIndex=old.tables.findIndex(t=>t.id===expected.table);
+    old.targetIndex=-1;
+   }
+   transfer(old,uid,null);return old;
+  },'已取消選位',uid);
+ }catch(error){fail(error);}
+});
 root.onclick=async e=>{
  const b=e.target.closest('button');if(!b||!authorized())return;
  const m=meeting(),action=b.dataset.action;
@@ -305,15 +399,19 @@ root.onclick=async e=>{
    },'已刪除本屆桌圖');
    return;
   }
+  if(planner?.state.dirty&&['new','copy','remove'].includes(action))return planner.notice('請先儲存或還原排桌表。',true);
   if(action==='new'||action==='copy'){
+   if(pendingSettings()&&!confirm('建立新場次會放棄尚未儲存的例會設定。確定繼續？'))return;
    const name=prompt('例會名稱',action==='copy'?m.name+'（新草稿）':'');if(!name?.trim())return;
    const next=blank(name.trim());
    if(action==='copy')next.tables=m.tables.map(t=>({...structuredClone(t),id:crypto.randomUUID(),host:'',holds:{},closed:false,games:t.games.map(g=>typeof g==='string'?{name:g}:g)}));
    await update(next.id,()=>next,'草稿已建立');return;
   }
+  if(b.hasAttribute('data-release'))return;
   if(b.dataset.seat||b.dataset.auto||action==='cancel'){
    const uid=m.registrationId?admin:actor,automatic=b.dataset.auto,selected=b.dataset.seat?{table:b.dataset.table,seat:b.dataset.seat}:null;
    await update(m.id,old=>{
+    if(action==='cancel')assertSameSeat(old,uid,m.places[uid]);
     const target=automatic?firstOpenSeat(old,uid,automatic):selected;
     if(seatOnly||old.registrationId){
      old.sourceIndex=old.tables.findIndex(t=>t.id===old.places[uid]?.table);
@@ -331,62 +429,84 @@ root.onclick=async e=>{
 root.onsubmit=async e=>{
  e.preventDefault();if(!authorized()||seatOnly)return;
  const f=e.target,d=Object.fromEntries(new FormData(f)),m=meeting();
+ if(planner?.state.dirty)return fail(Error('請先儲存或還原排桌表，再繼續操作。'),f);
  try{
+ const ending=f.dataset.kind==='settings'&&d.status==='已結束';
+ if(f.dataset.saving)return;
+ if(f.dataset.review&&!confirm('其他幹部已修改這場例會。要以畫面上的設定儲存嗎？'))return;
+ if(ending&&!confirm('確定結束「'+m.name+'」？將停止選位'+(m.registrationId?'與簽到，並按簽到紀錄結算出席和點數':'')+'。結束後無法再編輯場次。'))return;
  const file=f.elements.namedItem('picture')?.files[0];
  const newImage=file?await thumbnail(file):null;
  let edit;
- if(m.registrationId&&f.dataset.kind==='table'){
+ if(m.registrationId&&f.dataset.kind==='table'&&!f.hasAttribute('data-planned')){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=rank2');
+  const {readGameEditor}=await import('./game-editor.mjs?v=planner1');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;
  for(const input of f.querySelectorAll('input[required],textarea[required]')){
   if(!input.value.trim())throw Error('請填寫「'+input.labels[0].firstChild.textContent+'」，內容不能只有空白。');
  }
+ if(f.dataset.kind==='settings'){f.dataset.saving='1';f.inert=true;}
  await update(m.id,old=>{
   if(old.rev!==m.rev)throw Error('例會資料已變更，請重新確認');
   if(old.status==='已結束')throw Error('例會已結束');
   if(f.dataset.kind==='settings'){
-   if(old.registrationId&&d.status==='開放選位'&&d.pilotSeats){
+   if(!states.includes(d.status))throw Error('請重新選擇例會狀態。');
+   if(ending){
+    Object.assign(old,{status:'已結束',pilotSeats:false,seatReaders:[]});
+    clearArchivedImages(old);return old;
+   }
+   if(old.registrationId&&d.status==='開放選位'){
     const pool=materialFor(m).offers;
     if(!pool)throw Error('本場可開桌遊清單尚未載入。');
-    if(!old.tables.length)throw Error('請先從本場桌遊清單新增桌次，再開放選位。');
-    if(old.tables.some(t=>!t.games.length||!t.games.every(g=>typeof g==='string'&&pool.includes(g))))
+    if(!old.tables.length)throw Error('請先儲存至少一桌，再開放選位。');
+    if(old.tables.some(t=>!t.games.length||!t.games.every(g=>typeof g==='string'&&(t.source==='manual'||pool.includes(g)))))
      throw Error('本場還有舊版桌次，請先逐桌改選報名清單內的桌遊並儲存，再開放選位。');
    }
-   const opens=parsed(d.opens),closes=parsed(d.closes),when=parsed(d.when);
-   if(!(opens<closes)||!Number.isFinite(when))throw Error('請填寫有效的例會時間，並將截止選位設在開放選位之後。');
-   if(d.pilotSeats&&!old.registrationId)Object.assign(old.roster,seatTesters);
-   Object.assign(old,{pilotSeats:!!d.pilotSeats,name:d.name,location:d.location,opens,closes,when,status:d.status,cancel:!!d.cancel,swap:!!d.swap});
+   const when=d.when?d.when===datetime(old.when)?old.when:parsed(d.when):null;
+   const suggested=when==null?old.opens:when-15*60000;
+   const opens=!d.opens||d.opens===datetime(suggested)?suggested:
+    old.when!=null&&d.opens===datetime(old.opens)?old.opens:parsed(d.opens);
+   if(!Number.isSafeInteger(opens))throw Error('請填寫開放選位時間。');
+   if(!when&&d.opens)throw Error('請一起設定例會開始時間。');
+   if(when===null&&(d.status==='開放選位'||old.when!=null))throw Error('請填寫例會開始時間，作為開放簽到的時間。');
+   if(when!==null&&(!Number.isSafeInteger(when)||when<=opens))throw Error('例會開始時間必須晚於開放選位，請調整日期或時間。');
+   const pilotSeats=d.status==='開放選位';
+   if(pilotSeats&&!old.registrationId)Object.assign(old.roster,seatTesters);
+   delete old.closes;
+   Object.assign(old,{pilotSeats,name:d.name.trim(),location:d.location.trim(),opens,when,untilEnded:true,status:d.status,cancel:!!d.cancel,swap:!!d.swap});
    const readers=old.registrationId?Object.keys(old.roster):Object.keys(seatTesters);
    old.seatReaders=old.pilotSeats&&old.status==='開放選位'?readers:[];
   }else if(f.dataset.kind==='member'){
    if(old.registrationId)throw Error('本場以實際報名名單為準。');
    old.roster[crypto.randomUUID()]=d.name.trim();}
-  else if(f.dataset.kind==='adjust'){
-   if(old.registrationId)old.assignedUid=d.uid;
-   const [table,seat]=d.target.split('/');transfer(old,d.uid,table?{table,seat}:null,{admin:true});
-  }else{
+  else{
    const lines=v=>v.trim()?v.trim().split(/\r?\n/).map(l=>l.split(/[｜|]/).map(v=>v.trim())):[];
    const previous=old.tables.find(t=>t.id===f.dataset.id);
-   const games=edit?.games??(previous && gameText(previous)===d.games.trim()?previous.games:[{name:d.games.trim()}]);
+   const planned=old.registrationId&&f.hasAttribute('data-planned');
+   const games=planned?previous.games:edit?.games??(previous && gameText(previous)===d.games.trim()?previous.games:[{name:d.games.trim()}]);
    const holds=lines(d.holds);
    if(holds.some(row=>row.length!==2||!row[1]||!old.roster[row[1]])||new Set(holds.map(row=>row[0])).size!==holds.length)
     throw Error('指定保留請每行填「席號｜名單代號」，代號請從本屆名單複製，每席只能填一次。');
-   if(old.registrationId)old.assignedUid=d.host;
-   saveTable(old,{id:f.dataset.id||crypto.randomUUID(),name:d.name,order:Number(d.order),capacity:Number(d.capacity),chairs:Number(d.chairs),closed:!!d.closed,host:d.host,games,description:d.description.trim(),...(edit?{}:{image:newImage??(d.removeImage?'':previous?.image||'')}),locked:d.locked.split(/[,，]/).map(v=>v.trim()).filter(Boolean),holds:Object.fromEntries(holds)},edit?materialFor(m).offers:undefined);
+   const table=planned?{...previous}:{id:f.dataset.id||crypto.randomUUID(),name:d.name,order:Number(d.order),capacity:Number(d.capacity),chairs:Number(d.chairs),host:d.host,games,...(edit?{}:{image:newImage??(d.removeImage?'':previous?.image||'')})};
+   if(old.registrationId)old.assignedUid=table.host;
+   saveTable(old,{...table,closed:!!d.closed,description:d.description.trim(),locked:d.locked.split(/[,，]/).map(v=>v.trim()).filter(Boolean),holds:Object.fromEntries(holds)},old.registrationId?materialFor(m).offers:undefined);
   }
   checkMeetingSize(old);
   return old;
- },'已儲存',null,edit?.cards);
+ },ending&&m.registrationId?'例會已結束，已排入出席與點數結算。':'已儲存',null,edit?.cards);
  }catch(err){fail(err,f);}
+ finally{if(f.dataset.saving){delete f.dataset.saving;f.inert=false;}}
 };
+if(page==='admin')window.addEventListener('beforeunload',e=>{
+ if(authorized()&&(planner?.state.dirty||pendingSettings())){e.preventDefault();e.returnValue='';}
+});
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
- covers?.close();covers=null;coverPanel=null;coverPanelReady=null;
- clearTimeout(openingTimer);material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
+ covers?.close();covers=null;
+ clearTimeout(openingTimer);planner=null;material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
  if(!user||user.isAnonymous)return;
  try{
   const token=await user.getIdTokenResult();
@@ -404,22 +524,12 @@ firebase.auth().onAuthStateChanged(async user=>{
   admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly,admin,page==='seat'):localStore(admin);
   if(CLOUD_PILOT){
    if(page!=='history')covers=createCoverStore(firebase.firestore(),()=>epoch===generation&&authorized(),coverChanged);
-   if(page==='admin'&&!seatOnly){
-    coverPanelReady=import('./cover-panel.mjs?v=rank2').then(({createCoverPanel})=>{
-     if(epoch!==generation||!authorized())return;
-     coverPanel=createCoverPanel(covers,syncCovers);
-     attachCoverPanel(meeting());
-    }).catch(()=>{
-     const slot=root.querySelector('[data-cover-panel]');
-     if(epoch===generation&&slot)slot.textContent='桌遊封面管理暫時無法載入，請重新整理頁面。';
-    });
-   }
    store.listen(rows=>{
     if(epoch!==generation||!authorized())return;
     receive(rows);
    },()=>{
     if(epoch!==generation)return;
-    admin=null;covers?.close();coverPanel=null;
+    admin=null;covers?.close();
     root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';
    });
   }else{store.listen(()=>refresh().catch(fail));await refresh();}

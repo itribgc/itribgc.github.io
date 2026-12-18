@@ -1,5 +1,5 @@
-import {node,block,link,roundUrl} from './round-ui.mjs';
-import {time} from './reports.mjs?v=survey1';
+import {node,block,link,roundUrl} from './round-ui.mjs?v=plan1';
+import {time} from './reports.mjs?v=plan1';
 
 function toDate(value,label){
   const date=new Date(value+'+08:00');
@@ -34,15 +34,14 @@ export function publication({form,rounds,jobs,user,db,active,detail,say,error}){
     try{
       const title=d.title.trim();
       if(!title)throw Error('請輸入例會名稱。');
-      if(!d.deadline||!d.starts||!d.reward)throw Error('請填寫報名截止、例會開始及簽到點數。若欄位未顯示，請重新整理頁面。');
+      if(!d.deadline||!d.reward)throw Error('請填寫報名截止及簽到點數。若欄位未顯示，請重新整理頁面。');
       const first=d.mode==='now'?now():toDate(d.opens,'首次發布時間');
-      const deadline=toDate(d.deadline,'報名截止'),starts=toDate(d.starts,'例會開始／開放簽到');
+      const deadline=toDate(d.deadline,'報名截止');
       if(d.mode!=='now'&&first.toMillis()<=Date.now())throw Error('請將首次發布時間設在現在之後。');
       if(first.toMillis()>=deadline.toMillis())throw Error('報名截止時間須晚於發布時間。');
-      if(deadline.toMillis()>starts.toMillis())throw Error('請將報名截止設在例會開始時間或更早。');
       submit.disabled=true;
       const ref=rounds.doc(),batch=db.batch();
-      batch.set(ref,{title,opens:first,deadline,starts,reward:Number(d.reward),by:user.uid,state:'scheduled',at:stamp()});
+      batch.set(ref,{title,opens:first,deadline,starts:null,reward:Number(d.reward),by:user.uid,state:'scheduled',at:stamp()});
       batch.set(jobs.doc(ref.id),{sid:ref.id,by:user.uid,kind:'publish',weekly:d.mode==='weekly',due:first});
       await batch.commit();
       if(!active())return;
@@ -63,7 +62,30 @@ function fold(parent,title){
   return box;
 }
 
-export function adminTools({detail,ref,r,jobs,user,button,active,say,refresh,error}){
+// Cancel live operations immediately. Only the trusted worker cleans up
+// form responses and old reminders. It never reopens settlement or pays out.
+export async function removeRegistration(db,ref,shown,user){
+  return db.runTransaction(async tx=>{
+    const live=(await tx.get(ref)).data();
+    if(!live||live.deletedAt)return;
+    if(live.title!==shown.title||live.state!==shown.state||live.seatingId!==shown.seatingId)
+      throw Error('場次狀態已變動，請更新場次後再確認刪除。');
+    const cancel=['scheduled','open','closed'].includes(live.state);
+    const head=db.collection('clubMeetingState').doc('current');
+    const isCurrent=cancel&&(await tx.get(head)).data()?.sid===ref.id;
+    const seat=cancel&&live.seatingId?db.collection('meetingAdminPilot').doc('round-'+ref.id):null;
+    const board=seat&&(await tx.get(seat)).data();
+    if(board&&(live.seatingId!==seat.id||board.registrationId!==ref.id||board.status==='已結束'))
+      throw Error('例會已結束或關聯資料不一致，請更新場次後再確認。');
+    const actor=user.uid,at=stamp();
+    tx.update(ref,{deletedAt:at,deletedBy:actor,...(cancel?{state:'cancelled'}:{})});
+    if(isCurrent)tx.delete(head);
+    if(board)tx.delete(seat);
+    tx.set(db.collection('clubMeetingJobs').doc('remove-'+ref.id),{kind:'remove',sid:ref.id,due:at,by:actor});
+  });
+}
+
+export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,error}){
   const tools=block(detail,'場次管理','round-admin');
   const controls=node('div','','round-controls');
   if(r.seatingId)controls.append(link('編輯本場桌次','/meetings/admin/?id='+encodeURIComponent(r.seatingId)));
@@ -78,6 +100,17 @@ export function adminTools({detail,ref,r,jobs,user,button,active,say,refresh,err
       if(active())await refresh(r.id);
     }));
   }
+  const remove=button('刪除報名單',async()=>{
+    const impact=['settling','archived'].includes(r.state)?
+      '已結束的例會、簽到、出席與點數紀錄會保留，進行中的結算會繼續。':
+      '會一併取消本場例會、選位與後續提醒。已簽到紀錄會保留，取消不會發放點數或增加出席。';
+    if(!confirm('確定刪除「'+r.title+'」的報名單？\n'+impact+'\n報名內容刪除後無法復原。'))return;
+    await removeRegistration(db,ref,r,user);
+    if(active())await refresh('');
+    say('已刪除「'+r.title+'」的報名單。');
+  });
+  remove.className='remove-registration';
+  controls.append(remove);
   tools.append(controls);
   if(['scheduled','open'].includes(r.state)&&Date.now()<r.deadline.toMillis()){
     const schedule=fold(tools,'發布排程與報名提醒');

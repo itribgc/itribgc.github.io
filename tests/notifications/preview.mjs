@@ -73,9 +73,9 @@ http.createServer(async(req,res)=>{
     res.setHeader('Content-Type','text/css');return res.end(await file('../meeting-survey-theme-20261217.css').catch(()=>''));
   }
   if(path==='/site-notices/posts.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify([{path:'/post/2026-12-18-promo/',title:'本機桌遊記事',cover:'/cabin/avatars/owl.webp'}]));}
-  if(/^\/(?:guides|news|official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp)$/.test(path)){
+  if(/^\/(?:guides|news|official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp|jpg|jpeg)$/.test(path)){
     if(path.includes('..'))throw Error('path');
-    res.setHeader('Content-Type',({png:'image/png',pdf:'application/pdf',webp:'image/webp',css:'text/css'})[path.split('.').at(-1)]||'text/javascript');
+    res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',pdf:'application/pdf',webp:'image/webp',css:'text/css'})[path.split('.').at(-1)]||'text/javascript');
     const bytes=await file(path.slice(1),null);
     res.setHeader('Accept-Ranges','bytes');
     const part=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);

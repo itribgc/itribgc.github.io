@@ -95,14 +95,14 @@ export function csv(round,data,kind){
       time(p.arrival?.settledAt),p.arrival?.awarded??'']);
   }else throw Error('未知的報表類型');
   const quote=value=>'"'+String(value??'').replace(/^(?=\s*[=+@-]|[\t\r\n])/,"'").replaceAll('"','""')+'"';
-  return '\uFEFF'+[columns,...rows.map(row=>[round.title,time(round.starts),...row])]
+  return '\uFEFF'+[columns,...rows.map(row=>[round.title,round.starts?time(round.starts):'待設定',...row])]
     .map(row=>row.map(quote).join(',')).join('\r\n');
 }
 
 export function download(round,data,kind){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv(round,data,kind)],{type:'text/csv;charset=utf-8'}));
-  a.download=[time(round.starts).slice(0,10),round.title,kind].join('_').replace(/[\\/:*?"<>|\u0000-\u001F]/g,'_')+'.csv';
+  a.download=[time(round.starts??round.deadline).slice(0,10),round.title,kind].join('_').replace(/[\\/:*?"<>|\u0000-\u001F]/g,'_')+'.csv';
   document.body.append(a);
   a.click();
   a.remove();

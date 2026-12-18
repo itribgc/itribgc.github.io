@@ -3,7 +3,7 @@ import {thumbnail} from './table-info.mjs?v=games1';
 import {esc,visual,reference} from './game-view.mjs?v=rank2';
 import {withCover} from './cover-store.mjs?v=rank2';
 
-export function createCoverPanel(library,sync){
+export function createCoverPanel(library,sync,catalogue=choices(gameNames)){
  const el=document.createElement('details');
  el.id='game-covers';
  el.innerHTML=`<summary>桌遊封面管理</summary>
@@ -29,7 +29,7 @@ export function createCoverPanel(library,sync){
  <p data-cover-msg role="status" aria-live="polite"></p>
  <button type="button" data-retry-cover hidden>重新讀取</button>`;
  const q=s=>el.querySelector(s);
- const search=q('[data-cover-search]'),count=q('[data-cover-count]'),catalogue=choices(gameNames);
+ const search=q('[data-cover-search]'),count=q('[data-cover-count]');
  const select=q('select'),custom=q('[data-custom-name]'),input=q('input[type=text]'),find=q('[data-find-cover]');
  const tools=q('[data-cover-tools]'),file=q('input[type=file]'),save=q('[data-save-cover]'),cancel=q('[data-discard-cover]');
  const status=q('[data-cover-msg]'),retry=q('[data-retry-cover]');
@@ -48,10 +48,10 @@ export function createCoverPanel(library,sync){
   const free=select.value===other;
   const extra=!free&&name&&![...matching,...others].includes(name)?[name]:[];
   const total=matching.length+others.length;
-  count.textContent=!search.value.trim()?'內建 '+catalogue.length+' 款桌遊。本場可開的桌遊會排在選單最前面。':
+  count.textContent=!search.value.trim()?'桌遊庫共 '+catalogue.length+' 款。可依中文、英文、別名或 BGG 編號搜尋。':
     total?'找到 '+total+' 款，請從「選擇桌遊」選取。':'沒有符合的桌遊。可選「其他桌遊」並輸入報名時的名稱。';
   select.innerHTML='<option value="">請選擇桌遊</option><option value="other">其他桌遊，輸入名稱…</option>'+
-    group('本場可開桌遊',matching)+group('其他已收錄桌遊',others)+group('目前選擇',extra);
+    group('目前選取',matching)+group('桌遊庫',others)+group('目前選擇',extra);
   select.value=free?other:name?'game:'+name:'';
  }
  function draw(key){

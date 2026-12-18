@@ -1,5 +1,5 @@
-import {node,block,link,roundUrl,optionList,searchBox} from './round-ui.mjs';
-import {time,report,download} from './reports.mjs?v=survey1';
+import {node,block,link,roundUrl,optionList,searchBox} from './round-ui.mjs?v=plan1';
+import {time,report,download} from './reports.mjs?v=plan1';
 import {choiceLabel,choices,sources} from './survey.mjs';
 import {showResponse} from './survey-form.mjs';
 import {canMakeUp,makeUpForm} from '../attendance/board.mjs';

@@ -25,7 +25,7 @@ export function localStore(uid){
 // Staff use the same single public entry as the players. Only the separate
 // admin and archive views load a collection of meetings.
 export function currentBoard(m,published,now=Date.now()){
- return m?.status==='開放選位'&&m.pilotSeats&&m.tables?.length&&m.closes>now&&
+ return m?.status==='開放選位'&&m.pilotSeats&&m.tables?.length&&(m.untilEnded||m.closes>now)&&
     (!m.registrationId||m.registrationId===published);
 }
 export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
@@ -72,7 +72,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
    const snap=await collection.doc(id).collection('guides').doc(key).get({source:'server'});
    return snap.data();
   },
-  update(id,change,player,cards){
+  update(id,change,player,cards,stageResources){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
     const snap=await tx.get(ref),m=snap.data();
@@ -89,8 +89,33 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     }
     const openTime=x=>x?.status==='開放選位'&&x.pilotSeats&&x.tables?.length?x.opens:null;
     // Capture the old opening time before change mutates the meeting.
-    const previous=openTime(m);
+    const previous=openTime(m),was=m?.status,wasWhen=m?.when;
     const next=change(m);
+    // A linked meeting has one start time. Its check-in gate and its single
+    // scheduled reminder are updated atomically, even when staff reschedule.
+    if(!player&&m&&next?.registrationId){
+      const sid=next.registrationId,round=db.collection('clubMeetingRounds').doc(sid);
+      const ending=was!=='已結束'&&next.status==='已結束';
+      if(ending||wasWhen!==next.when){
+        const r=(await tx.get(round)).data();
+        if(r?.state!=='closed'||r.seatingId!==id)throw Error('報名狀態已變更，請重新整理本場例會。');
+        if(ending){
+          if(next.when!==wasWhen)throw Error('結束例會時無法一併修改時間。');
+          tx.update(round,{state:'settling',closedBy:uid,closedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        }else{
+          if(!Number.isSafeInteger(next.when)||next.when<=next.opens)throw Error('例會開始時間必須晚於開放選位。');
+          const starts=firebase.firestore.Timestamp.fromMillis(next.when);
+          tx.update(round,{starts});
+          tx.set(db.collection('clubMeetingJobs').doc('checkin-'+sid),{kind:'checkin',sid,due:starts});
+        }
+      }
+    }
+    // Optional manual game records and covers belong to the transaction for
+    // this table. Compare their revisions before writing anything.
+    if(stageResources){
+      if(single||player||!next?.registrationId)throw Error('本場無法新增桌遊。');
+      await stageResources(tx);
+    }
     if(!player&&m&&uid&&openTime(next)!=null&&previous!==openTime(next)){
       tx.set(seat,{sid:id,by:uid,rev:next.rev,registrationId:next.registrationId||'',at:firebase.firestore.FieldValue.serverTimestamp()});
       tx.set(db.collection('clubMeetingJobs').doc('seat-'+id+'-'+next.rev),{

@@ -11,6 +11,7 @@ export async function recordAttendance(db, sid, uid, actor, reason='本人簽到
     if(!meeting.exists)throw Error('找不到例會，請更新畫面。');
     const r=meeting.data();
     if(self&&(await tx.get(pointer)).data()?.sid!==sid)throw Error('已發布新的例會，本場請洽幹部補簽。');
+    if(!r.starts||Date.now()<r.starts.toMillis())throw Error('例會開始後才能簽到。');
     const late=!self&&r.state==='archived';
     if(!late&&!['open','closed'].includes(r.state))throw Error('本場尚未開放或已停止本人簽到。');
     const at=firebase.firestore.FieldValue.serverTimestamp();

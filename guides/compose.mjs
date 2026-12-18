@@ -1,5 +1,5 @@
-import {sheet,writer} from '../news/writer.mjs?v=20261218r';
-import {cleanBody,prepareStory,sizeLabel} from '../news/content.mjs';
+import {sheet,writer} from '../news/writer.mjs?v=archive1';
+import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from '../news/content.mjs?v=archive1';
 import {bytes,readableError} from '../news/store.mjs';
 import {readBody,saveBody,displayBody} from './rich.mjs';
 
@@ -42,7 +42,7 @@ export async function compose({db,user,input,id,old}){
   cover.placeholder='選填，留白時採用內文第一張圖片';
   host.className='press press-editor guide-compose';
   host.innerHTML='<strong>文章內容</strong>'+sheet+
-    '<div class="press-row press-between"><small>可貼上文字或圖片。每篇最多 10,000 字、12 張圖，送出前自動壓縮。</small><small class="press-metric"></small></div>'+
+    '<div class="press-row press-between"><small>可貼上文字或圖片。每篇最多 10,000 字、'+MAX_IMAGES+' 張圖，送出前自動壓縮。</small><small class="press-metric"></small></div>'+
     '<p class="press-feedback" role="status"></p>';
   form.classList.add('guide-visual');
   input.after(host);
@@ -79,7 +79,7 @@ export async function compose({db,user,input,id,old}){
       lock(true);
       try{
         say('正在壓縮圖片並檢查文章…');
-        const post=await prepareStory(payload.title,payload.summary,paper);
+        const post=await prepareStory(payload.title,payload.summary,paper,say);
         if(!session.active())throw Error('請重新確認身分。');
         await saveBody(db,ref,payload,post,old);
         say('已儲存圖文，約 '+sizeLabel(bytes(post.html)+post.cover.length)+'。');

@@ -15,6 +15,7 @@ export function directoryGroups({staff,admin,tester,cabin,games}) {
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
       ['出席管理系統','/attendance/']
     ]]);
+    management.push(['桌遊資料庫',[['桌遊列表','/meetings/library/'],['桌遊封面管理','/meetings/library/#covers']]]);
     management.push(['社員行政',[['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
@@ -49,8 +50,31 @@ function renderWeekly(){
   if(spacer)spacer.after(weekly);
   else bar.insertBefore(weekly,bar.querySelector('staff-service-links'));
 }
+// Keep the return link in sync with the actual entries available to this
+// account, including subpages that share a management section.
+function renderReturn(){
+  document.querySelector('[data-club-return]')?.remove();
+  if(!staffMenu)return;
+  const path=location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/');
+  const parent={
+    '/registrations/admin/publish/':'/registrations/admin/',
+    '/meetings/history/':'/meetings/admin/',
+    '/pwa-test/officer-center/':'/officer-center/'
+  }[path]||path;
+  const visible=groups['club-admin'].some(([,links])=>links.some(([,url])=>{
+    const [target,hash]=url.split('#');
+    return target===parent&&(!hash||location.hash==='#'+hash);
+  }));
+  if(!visible)return;
+  const heading=document.querySelector('main h1.page-title,main h1,#_main h1');
+  const back=link('← 返回後端管理','/club-admin/');
+  back.dataset.clubReturn='';
+  if(heading)heading.before(back);
+  else document.querySelector('main,#_main')?.prepend(back);
+}
 function render(){
   renderWeekly();
+  renderReturn();
   const nav=document.querySelector('.sidebar-nav, .sidebar-sticky nav, .sidebar nav');
   if(nav){
     const list=nav.querySelector('ul') || nav;
@@ -107,3 +131,4 @@ export async function updateClubNavigation(user,staff){
   }catch{ /* Keep the confirmed staff entries. */ }
 }
 document.addEventListener('hy-push-state-load',render);
+if(typeof window!=='undefined')window.addEventListener?.('hashchange',renderReturn);

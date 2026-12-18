@@ -1,0 +1,114 @@
+/* Keep the whole schedule legible in Hydejack's narrow article column. */
+#meeting-app .tables-panel:has([data-planner]){
+ --plan-ink:var(--survey-ink,#1b645e);--plan-wash:var(--survey-wash,#2072680d);
+ --plan-rule:color-mix(in srgb,var(--line) 42%,transparent);
+ container:table-plan / inline-size;
+}
+.dark-mode #meeting-app .tables-panel{--survey-ink:#a2eee4;--survey-wash:#5cc9be18}
+#meeting-app [data-planner]{margin-top:.7rem;line-height:1.48}
+#meeting-app [data-planner] [hidden]{display:none!important}
+#meeting-app [data-planner] :is(input,select,textarea,button){min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;font:inherit}
+#meeting-app [data-planner] :is(input:not([type=checkbox]),select,textarea){
+ width:100%;border:1px solid var(--line);border-radius:.5rem;text-overflow:ellipsis;padding:.4rem;
+}
+#meeting-app [data-planner] :is(input,select):disabled{opacity:.5;cursor:not-allowed;background:#8f99981a;border-color:var(--plan-rule)}
+#meeting-app [data-planner] [aria-invalid=true]{border:2px solid #dc5656}
+#meeting-app [data-planner] :is(input,button,summary,select,textarea):focus-visible{outline:3px solid #c79341;outline-offset:2px}
+#meeting-app .plan-intro,#meeting-app .plan-actions{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;margin:.8rem 0;
+}
+#meeting-app .plan-intro p{margin:0;flex:1 1 17rem}
+#meeting-app .plan-intro strong,#meeting-app .plan-games strong,#meeting-app .plan-name small{color:var(--plan-ink)}
+#meeting-app [data-new-manual],#meeting-app [data-create]{color:var(--plan-ink);font-weight:bold;background:var(--plan-wash)}
+#meeting-app .plan-grid{
+ display:table;position:static;table-layout:fixed;width:100%;max-width:100%;margin:.8rem 0 .2rem;
+ border-collapse:collapse;white-space:normal;overflow:visible;background:none;font-size:.93rem;
+}
+#meeting-app .plan-grid col:nth-child(1){width:2.55rem}
+#meeting-app .plan-grid col:nth-child(2){width:18%}
+#meeting-app .plan-grid col:nth-child(4){width:14%}
+#meeting-app .plan-grid col:nth-child(5){width:13%}
+#meeting-app .plan-grid col:nth-child(6){width:11%}
+#meeting-app .plan-grid col:nth-child(7){width:10%}
+#meeting-app .plan-grid :is(th,td){padding:.68rem .28rem;white-space:normal;word-break:normal;overflow-wrap:anywhere;
+ border:0;vertical-align:middle;text-align:center;background:none;box-shadow:none}
+#meeting-app .plan-grid :is(th,td):is(:nth-child(2),:nth-child(3)){text-align:left}
+#meeting-app .plan-grid th{font-size:.9em;color:var(--plan-ink);border-block:1px solid var(--line)}
+#meeting-app .plan-grid tr{background:none;border-bottom:1px solid var(--plan-rule)}
+#meeting-app .plan-grid tr.is-selected,#meeting-app .plan-manual-tools{background:var(--plan-wash)}
+#meeting-app .plan-grid tr:has(+.plan-manual-tools:not([hidden])){border:0}
+#meeting-app .plan-grid .plan-check{padding:0}
+#meeting-app .plan-grid .plan-check label{cursor:pointer;min-height:46px;display:grid;place-items:center}
+#meeting-app .plan-grid input[type=checkbox],#meeting-app .plan-notes input[type=checkbox]{
+ min-height:0;width:1.25rem;height:1.25rem;accent-color:#217a70;cursor:pointer;margin:0;
+}
+#meeting-app .plan-grid :is(.plan-name small,.plan-games span,.plan-games small){display:block}
+#meeting-app .plan-grid .plan-name small{font-size:.81em;margin-top:.2rem}
+#meeting-app .plan-grid .plan-games strong{font-size:.87em}
+#meeting-app .plan-grid .plan-item input{text-align:center;appearance:textfield;padding-inline:.12rem}
+#meeting-app .plan-grid .plan-item input::-webkit-inner-spin-button{appearance:none}
+#meeting-app .plan-grid .plan-manual-tools td{padding:.5rem .85rem .9rem;text-align:left}
+#meeting-app .plan-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;align-items:end}
+#meeting-app .plan-search button{overflow-wrap:anywhere}
+#meeting-app .plan-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.55rem}
+#meeting-app .plan-chips:empty{display:none}
+#meeting-app .plan-chips button{border-radius:1.4rem;color:var(--plan-ink);background:var(--plan-wash);padding-inline:.8rem;overflow-wrap:anywhere}
+#meeting-app [data-search-note]{display:block;margin-top:.45rem}
+#meeting-app [data-drop-manual]{display:block;margin-left:auto;background:transparent;color:inherit;font-size:.88em;border:0;text-decoration:underline;text-underline-offset:.22rem}
+#meeting-app .plan-fixed{margin-block:.8rem;padding-left:.9rem;border-left:3px solid #b88b4c}
+#meeting-app .plan-fixed p{margin:.2rem 0}
+#meeting-app .plan-totals{
+ display:flex;gap:.3rem 1.55rem;align-items:baseline;flex-wrap:wrap;
+ padding:.9rem .3rem .25rem;margin-top:1rem;border-top:2px solid var(--line);
+}
+#meeting-app .plan-totals b{color:var(--plan-ink);font-size:1.35em;font-variant-numeric:tabular-nums}
+#meeting-app [data-extra],#meeting-app .plan-issue{font-weight:bold}
+#meeting-app .plan-help{display:block;padding:.15rem .3rem .5rem}
+#meeting-app .plan-notes{margin-block:1rem}
+#meeting-app .plan-note{border-top:1px solid var(--plan-rule)}
+#meeting-app .plan-note summary{display:flex;gap:.8rem;align-items:center;padding:.35rem .1rem;color:var(--plan-ink)}
+#meeting-app .plan-note summary::after{content:'＋';margin-left:auto}
+#meeting-app .plan-note[open] summary::after{content:'－'}
+#meeting-app .plan-note summary [data-thumb]{width:3.1rem;flex-shrink:0}
+#meeting-app .plan-note summary [data-thumb]:not(:has(img)){display:none}
+#meeting-app .plan-note .game-tile{width:100%;margin:0}
+#meeting-app .plan-note-fields{display:grid;gap:.7rem;padding-block:.5rem}
+#meeting-app .plan-note input[type=file]{padding-left:0}
+#meeting-app .plan-note small[data-note-status]{display:block;padding-bottom:.75rem}
+#meeting-app .plan-actions{justify-content:flex-end}
+#meeting-app [data-plan-message]{margin:.8rem 0;scroll-margin:7rem}
+#meeting-app [data-plan-message]:empty{display:none}
+#meeting-app .plan-row-error{grid-column:1/-1;margin-top:.5rem;font-size:.9em}
+#meeting-app [data-save-plan]{min-width:8rem;font-weight:bold;color:#fff;background:#1a625c;border-color:#61948a}
+#meeting-app [data-save-plan]:disabled{opacity:.58}
+#meeting-app .plan-advanced{border-top:1px solid var(--line);margin-top:1.1rem}
+#meeting-app [data-planner][aria-busy=true]{opacity:.78}
+@container table-plan (max-width:42rem){
+ #meeting-app .plan-grid,#meeting-app .plan-grid tbody,#meeting-app .plan-grid .plan-manual-tools td,#meeting-app .plan-grid .plan-manual-tools{display:block}
+ #meeting-app .plan-grid :is(colgroup,thead){display:none}
+ #meeting-app .plan-grid .plan-item{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.65rem;gap:.5rem;align-items:end;
+ }
+ #meeting-app .plan-item td{padding:0;text-align:left;min-width:0}
+ #meeting-app .plan-grid .plan-check{grid-area:1/1;place-self:center start}
+ #meeting-app .plan-grid .plan-check label{width:2.5rem}
+ #meeting-app .plan-grid .plan-name{grid-area:1/1/2/-1;margin-left:3rem;align-self:center}
+ #meeting-app .plan-grid .plan-name small{display:inline-block;margin:.15rem 0 .15rem .65rem}
+ #meeting-app .plan-grid .plan-games{grid-column:1/-1}
+ #meeting-app .plan-grid .plan-games strong{margin-right:.55rem}
+ #meeting-app .plan-grid .plan-games [data-games]{display:inline}
+ #meeting-app .plan-item td[data-label]::before{display:block;content:attr(data-label);font-size:.88em;color:var(--plan-ink);margin-bottom:.25rem}
+ #meeting-app .plan-grid .plan-item td[data-label]{text-align:center;align-self:center}
+ #meeting-app .plan-grid :is(.plan-time,.plan-players){grid-column:span 2}
+ #meeting-app .plan-grid :is(.plan-cap,.plan-order){grid-column:span 2}
+ #meeting-app .plan-grid .plan-item[data-source=survey] :is(.plan-time,.plan-players){display:flex;justify-content:center;align-items:baseline;gap:.55rem;flex-wrap:wrap}
+ #meeting-app .plan-manual-tools td{box-sizing:border-box}
+ #meeting-app .plan-totals{gap:.4rem 1rem}
+ #meeting-app .plan-note summary{gap:.55rem}
+}
+@container table-plan (max-width:21rem){
+ #meeting-app .plan-grid .plan-item{padding:.55rem .35rem}
+ #meeting-app .plan-grid .plan-manual-tools td{padding-inline:.35rem}
+ #meeting-app .plan-actions button,#meeting-app [data-new-manual]{width:100%}
+ #meeting-app .plan-note summary small{display:none}
+}

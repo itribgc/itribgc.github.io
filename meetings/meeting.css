@@ -58,6 +58,14 @@
 #meeting-app .seat-icon{--seat-fill:#000;display:block;width:54px;height:54px;filter:drop-shadow(0 0 1px white)}
 #meeting-app .seat-icon text{fill:white;font:700 300px sans-serif}
 #meeting-app .chair.mine .seat-icon{--seat-fill:#1765ae}
+#meeting-app .chair[data-release]{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#meeting-app .chair[data-release] *{pointer-events:none}
+#meeting-app .chair.holding{outline:2px dashed #d8a153;outline-offset:2px}
+#meeting-app .chair.holding .seat-icon{--seat-fill:#99542d}
+#meeting-app .hold-help{font-size:.9em;margin-top:-.35em}
+@media (prefers-reduced-motion:no-preference){
+ #meeting-app .chair.holding .seat-icon{transition:transform .75s linear;transform:scale(.82)}
+}
 #meeting-app .chair.occupied .seat-icon{--seat-fill:#b32435}
 #meeting-app .seat-caption{line-height:1.25;text-align:center}
 #meeting-app .seat-table .table-pick{position:static}

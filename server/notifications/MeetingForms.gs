@@ -99,7 +99,7 @@ function timedMeetingAlert_(job){
     const seatHead=getDoc_('clubMeetingState/seating');
     if(seatHead?.fields.sid?.stringValue!==sid){finish();return;}
     const root='meetingAdminPilot/'+sid,doc=getDoc_(root),m=doc?.fields;
-    const opens=Number(m?.opens?.integerValue),closes=Number(m?.closes?.integerValue);
+    const opens=Number(m?.opens?.integerValue),closes=m?.untilEnded?.booleanValue?Infinity:Number(m?.closes?.integerValue);
     if(m?.status?.stringValue!=='開放選位'||!m.pilotSeats?.booleanValue||!m.tables?.arrayValue?.values?.length||
        !(opens<closes)||Date.now()>=closes){finish();return;}
     if(Date.now()<opens){wait(opens);return;}
@@ -144,13 +144,13 @@ function seedMeetingAlerts_(){
   const head=getDoc_(CHECKIN_HEAD_),sid=head?.fields.sid.stringValue;
   if(sid){
     const r=getDoc_('clubMeetingRounds/'+sid);
-    if(r&&['open','closed'].includes(r.fields.state.stringValue)&&Date.parse(r.fields.starts.timestampValue)>Date.now()&&
+    if(r&&['open','closed'].includes(r.fields.state.stringValue)&&Date.parse(r.fields.starts?.timestampValue)>Date.now()&&
       !getDoc_('clubMeetingJobs/checkin-'+sid))commit_([checkinJob_(sid,r.fields.starts)]);
   }
   let latest;
   for(const doc of roundDocs_('meetingAdminPilot',{field:{fieldPath:'status'},op:'EQUAL',value:textField_('開放選位')})){
     const m=doc.fields,opens=Number(m.opens?.integerValue),id=doc.name.split('/').pop();
-    if(!m.pilotSeats?.booleanValue||!m.tables?.arrayValue?.values?.length||!(Number(m.closes?.integerValue)>Date.now())||
+    if(!m.pilotSeats?.booleanValue||!m.tables?.arrayValue?.values?.length||(!m.untilEnded?.booleanValue&&!(Number(m.closes?.integerValue)>Date.now()))||
        (m.registrationId&&m.registrationId.stringValue!==sid))continue;
     if(!latest||opens>latest.opens)latest={id,m,opens};
     if(!(opens>Date.now()))continue;
@@ -165,8 +165,49 @@ function seedMeetingAlerts_(){
   props.setProperty(key,'ready');
 }
 
+// Deletion is authorised by the same atomic write as the cancellation.
+ // A retry can safely finish a partially cleaned large roster. Never erase
+ // an arrival, a member ledger, or the attendance roster used for makeup.
+function removeForm_(job){
+  const sid=job.fields.sid.stringValue,root='clubMeetingRounds/'+sid;
+  const round=getDoc_(root),r=round?.fields;
+  if(!r?.deletedAt||r.deletedBy.stringValue!==job.fields.by.stringValue||
+     !['cancelled','settling','archived'].includes(r.state.stringValue))throw Error('無法驗證報名單刪除要求');
+  if(r.state.stringValue==='settling')return;
+  const cancelled=r.state.stringValue==='cancelled',board='round-'+sid;
+  const signed=cancelled&&roundDocs_('arrivals',null,root).length>0;
+  const changes=[];
+  for(const p of roundDocs_('participants',null,root)){
+    if(cancelled)changes.push({delete:p.name});
+    else if(!p.fields.retained)changes.push({update:{name:p.name,fields:{retained:{booleanValue:true}}}});
+  }
+  if(cancelled){
+    const prefix=DB_NAME_+'meetingAdminPilot/'+board+'/guides/';
+    changes.push({delete:prefix+'offers'},{delete:prefix+'weekly'});
+  }
+  for(const key of [sid,board]){
+    for(const pending of roundDocs_('clubMeetingJobs',{field:{fieldPath:'sid'},op:'EQUAL',value:textField_(key)})){
+      if(pending.fields.due&&['publish','remind','seat','checkin'].includes(pending.fields.kind.stringValue))
+        changes.push(change_(pending,{finishedAt:stamp_(Date.now())},['due']));
+    }
+  }
+  while(changes.length>300)commit_([roundVerify_(round),roundVerify_(job)].concat(changes.splice(0,300)));
+  if(cancelled){
+    for(const path of [CHECKIN_HEAD_,'clubMeetingState/seating']){
+      const head=getDoc_(path);
+      if(head?.fields.sid.stringValue===(path===CHECKIN_HEAD_?sid:board))
+        changes.push({delete:head.name,currentDocument:{updateTime:head.updateTime}});
+    }
+    changes.push(signed?change_(round,{retainedAttendance:{booleanValue:true}},['seatingId','gamePoolReady']):
+      {delete:round.name,currentDocument:{updateTime:round.updateTime}});
+  }else changes.push(roundVerify_(round));
+  changes.push(change_(job,{finishedAt:stamp_(Date.now())},['due']));
+  commit_(changes);
+}
+
 function roundJob_(job){
   const kind=job.fields.kind.stringValue;
+  if(kind==='remove')return removeForm_(job);
   if(kind==='announcement')return announcementJob_(job);
   if(kind==='checkin'||kind==='seat')return timedMeetingAlert_(job);
   const f=job.fields,sid=f.sid.stringValue,root='clubMeetingRounds/'+sid;
@@ -185,7 +226,8 @@ function roundJob_(job){
   if(round.fields.state.stringValue==='scheduled'){
     if(f.kind.stringValue!=='publish')return;
     const publishedAt=stamp_(Date.now());
-    commit_(proof.concat([change_(round,{state:textField_('open'),publishedAt}),roundVerify_(job),checkinJob_(sid,round.fields.starts),
+    commit_(proof.concat([change_(round,{state:textField_('open'),publishedAt}),roundVerify_(job),
+      ...(round.fields.starts?.timestampValue?[checkinJob_(sid,round.fields.starts)]:[]),
       {update:{name:DB_NAME_+CHECKIN_HEAD_,fields:{sid:f.sid,publishedAt}}}]));
     round=getDoc_(root);
   }
@@ -318,9 +360,9 @@ function prepareSeating_(round){
   });
   const link={seatingId:textField_(id),gamePoolReady:{booleanValue:true}};
   if(existing){commit_([roundVerify_(existing),pool,change_(round,link)]);return;}
-  const when=Date.parse(f.starts.timestampValue),opens=Date.now();
-  const draft={id:textField_(id),registrationId:textField_(sid),name:f.title,when:roundInt_(when),
-    opens:roundInt_(opens),closes:roundInt_(Math.max(when,opens+3600000)),location:textField_('待定'),
+  const when=Date.parse(f.starts?.timestampValue),opens=Number.isFinite(when)?when-15*60000:Date.now();
+  const draft={id:textField_(id),registrationId:textField_(sid),name:f.title,when:Number.isFinite(when)?roundInt_(when):{nullValue:null},
+    opens:roundInt_(opens),...(Number.isFinite(when)?{closes:roundInt_(Math.max(when,opens+3600000))}:{untilEnded:{booleanValue:true}}),location:textField_('待定'),
     status:textField_('草稿'),pilotSeats:{booleanValue:false},cancel:{booleanValue:true},swap:{booleanValue:true},
     tables:{arrayValue:{values:[]}},places:{mapValue:{fields:{}}},roster:{mapValue:{fields}},rev:roundInt_(1)};
   if(state==='open')link.state=textField_('closed');

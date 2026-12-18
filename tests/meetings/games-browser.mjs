@@ -53,9 +53,9 @@ async function gamesTest(){
  a.q(pick+'button:not([type])').click();
  await until(()=>a.qa('[data-kind="table"]').length===2&&a.q('.game-option'),'建立桌次');
  const s='[data-kind="settings"] ';
- a.set(s+'[name=status]','開放選位');a.q(s+'[name=pilotSeats]').checked=true;
+ a.set(s+'[name=status]','開放選位');check(!a.q(s+'[name=pilotSeats]')&&!a.q(s+'[name=closes]'),'不再顯示額外測試開關與選位截止');
  a.q(s+'button').click();
- await until(()=>a.q(s+'[name=pilotSeats]')?.checked&&a.qa('[data-kind="table"]').length===2&&a.q('[data-tip]')?.value==='隨時確認有沒有指向刺客。','重新載入圖文');
+ await until(()=>a.q(s+'[name=status]')?.value==='開放選位'&&a.qa('[data-kind="table"]').length===2&&a.q('[data-tip]')?.value==='隨時確認有沒有指向刺客。','重新載入圖文');
  const me=await panel('seat','slow','.table-pick');
  check(me.qa('.tabletop .game-tile').length===3&&!me.q('[data-kind]'),'測試社員看到三遊戲，無管理入口');
  me.q('#table-guide').open=true;
@@ -94,14 +94,19 @@ async function gamesTest(){
 }
 async function coverTest(next){
  if(!/^round-[a-f0-9]{20}$/.test(next))throw Error('只接受隔離測試資料。');
- const manager=()=>panel('manager','dark','[data-manage-cover]');
+ const planning=await panel('manager','dark','[data-manage-cover]');
+ const game=planning.q('.game-option select').value;
+ const manager=()=>panel('library','asAdmin&dark&game='+encodeURIComponent(game)+'#covers','[data-cover-choice]');
  const staff=await manager(),other=await manager(),me=await panel('seat','','.table-pick');
- const game=staff.q('.game-option select').value;
+ check(!planning.q('#game-covers')&&planning.q('[data-manage-cover]').getAttribute('href')==='/meetings/library/?game='+encodeURIComponent(game)+'#covers','桌次只提供獨立資料庫入口');
  const tile=(p,index=0)=>p.qa('.tabletop .game-tile')[index];
  const src=(p,index=0)=>tile(p,index)?.querySelector('img')?.getAttribute('src')||'';
  const input='#game-covers input[type=file]',submit='[data-save-cover]',message='[data-cover-msg]';
  const ready=p=>p.q(input)&&!p.q(input).disabled;
- const box=(p,index=0)=>p.qa('[data-manage-cover]')[index].click();
+ const box=(p,index=0)=>{
+  p.set('[data-cover-choice]',index?'game:殖民火星':'other');
+  if(!index){p.q('#game-covers input[type=text]').value=game;p.q('[data-find-cover]').click();}
+ };
  const upload=async(p,source)=>{
   const file=p.q(input),win=p.frame.contentWindow,list=new win.DataTransfer();
   const blob=source==='bad'?new Blob(['invalid'],{type:'image/webp'}):await (await fetch('/meetings/covers/'+source+'.webp')).blob();
@@ -123,7 +128,7 @@ async function coverTest(next){
  const air=me.qa('.game-guide')[4];
  check(src(me,4).includes('/bgg-247367.webp?')&&air.querySelector('img')?.getAttribute('src')===src(me,4)&&
   air.querySelector('a[href="https://boardgamegeek.com/boardgame/247367"]')&&air.textContent.includes('入門攻略'),'本批新增款用英文報名後顯示封面、玩法、攻略與來源');
- box(staff);box(other);
+ // The links on the tables deep-link to the corresponding cover.
  await until(()=>ready(staff)&&ready(other),'管理員連線讀取');
  check(staff.q('#game-covers').open&&staff.q('[data-cover-title]').textContent===game,'從桌次直接開啟正確的桌遊');
  await upload(staff,'bad');
@@ -135,13 +140,13 @@ async function coverTest(next){
  check(!staff.q('[data-preview] img')&&!src(me)&&staff.q(submit).disabled,'取消選圖不寫入');
  await upload(staff,'azul');await upload(other,'codenames');
  await staff.sizes('深色封面管理');
- const editing=staff.q('[name=description]');editing.value='未儲存的備註';
+ const editing=planning.q('[name=description]');editing.value='未儲存的備註';
  staff.q(submit).click();
  await until(()=>src(me)===preview&&staff.q(message).textContent.includes('已儲存'),'儲存與跨畫面切換');
  check(me.q('.game-guide img').src===preview,'第一款封面即時套用到桌面和簡介');
  check(other.q(submit).disabled&&other.q(message).classList.contains('form-error'),'另一個編輯視窗的舊草稿不會覆蓋新版');
  other.frame.remove();
- check(staff.q('[name=description]')===editing&&editing.value==='未儲存的備註','儲存共用封面不重建桌次或清除編輯中欄位');
+ check(planning.q('[name=description]')===editing&&editing.value==='未儲存的備註','儲存共用封面不重建桌次或清除編輯中欄位');
  const originalArt=src(me,3);
  check(src(me,2)===untouched,'切換前同桌其他遊戲封面未被變更');
  await fetch('/test-current?id='+next,{method:'POST'});
@@ -176,24 +181,24 @@ async function coverTest(next){
  await until(()=>me.q('#meeting-msg')?.textContent.includes('座位已更新')&&src(me)===mars,'重整後保留新圖');
  check(me.q('#table-guide').open&&me.q('.game-guide img').src===mars,'更換後保留簡介及其新圖');
  await second.sizes('深色選位');
- for(const view of [staff,me,second])view.frame.remove();
- const bright=await panel('manager','','[data-manage-cover]',next);
+ for(const view of [staff,me,second,planning])view.frame.remove();
+ const bright=await panel('library','asAdmin#covers','[data-cover-choice]',next);
  bright.q('#game-covers').open=true;
  const search=value=>{
   const field=bright.q('[data-cover-search]');
   field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
  };
  const found=()=>bright.qa('[data-cover-choice] option').map(option=>option.value).filter(value=>value.startsWith('game:'));
- check(bright.q('[data-cover-count]').textContent.includes('657'),'封面管理顯示內建 657 款');
+ check(found().length>=657,'封面管理顯示可用桌遊');
  search('幽暗港灣');
- check(found().length===1&&found()[0]==='game:Gloomhaven','中文別名查到本場用英文報名的遊戲，只出現一次');
+ check(found().length===1&&found()[0]==='game:幽港迷城','中文別名查到本場用英文報名的遊戲，只出現一次');
  search('Air, Land, & Sea');
  check(found().length===1&&found()[0]==='game:海陸空','含標點的英文名稱對應同一款中文桌遊');
  search('BGG #146791');
  check(found().length===1&&found()[0].includes('硫磺之影'),'用編號查到新增批次最後一款');
  bright.set('[data-cover-choice]',found()[0]);
  await until(()=>ready(bright)&&bright.q('[data-preview] img')?.naturalWidth>0&&bright.q('[data-preview] img').src.includes('/bgg-146791.webp?'),'確認新增外盒可載入');
- check(bright.q('[data-credit]').textContent.includes('綜合排名第 677 名')&&!bright.qa('.game-option option').some(o=>o.value.includes('硫磺之影')),'顯示新盒圖來源，未報名的桌遊仍不可開桌');
+ check(bright.q('[data-credit]').textContent.includes('綜合排名第 677 名')&&!bright.q('.game-option'),'顯示新盒圖來源，封面管理與例會開桌分開');
  bright.set('[data-cover-choice]','');
  search('imperium uprising');
  const match=found()[0];
@@ -220,7 +225,7 @@ async function coverTest(next){
  await until(()=>ready(bright)&&bright.q('[data-preview] img')?.src.includes('/unlock.webp?'),'切換至大搜查第一輯');
  check(bright.q('[data-preview-caption]').textContent.includes('第一輯'),'大搜查使用第一輯外盒');
  await upload(bright,'azul');
- bright.set('[data-cover-choice]','game:未收錄的測試桌遊');
+ bright.set('[data-cover-choice]','other');custom.value='未收錄的測試桌遊';bright.q('[data-find-cover]').click();
  await until(()=>ready(bright),'切換至缺圖桌遊');
  check(bright.q(submit).disabled&&!bright.q('[data-preview] img')&&!bright.q(input).files.length,'切換桌遊清空未儲存選圖，缺圖維持空白');
  bright.frame.remove();

@@ -1,14 +1,14 @@
 // Tiny fixture router shared with tests/points/rounds-preview.mjs.
 // No real Firestore endpoint, account or production data is used.
 import {readFile,readdir} from 'node:fs/promises';
-import {id,port,str,call} from '../chat/emulator.mjs';
+import {id,port,str,call,seedMember} from '../chat/emulator.mjs';
 import {seatTesters} from '../../meetings/config.mjs';
 const root=new URL('../../',import.meta.url);
 const types={mjs:'text/javascript',css:'text/css',webp:'image/webp'};
 const gamesList=['花磚物語','Azul','殖民火星','阿瓦隆','機密代號','阿納克遺跡','星杯傳說破曉','機密代號：雙人版',
   '熱力狂飆','拼布藝術','火星研究團202601','測試：<header>'];
 const testId=new Set();
-const encode=v=>Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:typeof v==='number'?{integerValue:String(v)}:
+const encode=v=>v===null?{nullValue:null}:Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:typeof v==='number'?{integerValue:String(v)}:
  typeof v==='boolean'?{booleanValue:v}:typeof v==='string'?str(v):
  {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]))}};
 async function fixture({admin,member,write,ts},live,games){
@@ -45,6 +45,29 @@ export async function gamesPreview(url,req,res,ctx){
   await ctx.write('/clubMeetingState/current',{sid:str(key.slice(6)),publishedAt:ctx.ts(-50000)});
   await ctx.write('/clubMeetingState/seating',{sid:str(key),registrationId:str(key.slice(6)),at:ctx.ts(-5000)});
   return send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會封面驗收</title><body><pre>準備測試…</pre><script type="module" src="/games-browser.mjs?id='+key+'&next='+next+'"></script></body></html>');
+ }
+ if(pathname==='/plan-test'){
+  const {member,admin,write,ts}=ctx;
+  const sid=id(),key='round-'+sid,r='/clubMeetingRounds/'+sid,s='/meetingAdminPilot/'+key;
+  const host='planHost',helper='planHelper',officer='planOfficer';
+  const roster={[admin]:'管理員',[member]:'測試社員',[host]:'阿志',[helper]:'貝兒',[officer]:'小幫手'};
+  for(let i=0;i<25;i++)roster['reserve'+i]='模擬社員 '+(i+1);
+  for(const uid of [host,helper,officer]){
+   await seedMember(uid,roster[uid]);
+   await write('/clubRoles/'+uid,encode({active:true}).mapValue.fields);
+  }
+  await write(r,{title:str('週三例會排桌測試'),state:str('closed'),seatingId:str(key),opens:ts(-120000),deadline:ts(-30000),starts:{nullValue:null},reward:{integerValue:'2'}});
+  for(const uid of Object.keys(roster)){
+   const first={own:'阿瓦隆；花磚物語',club:'風聲',borrowed:'',minimum:5,maximum:8,minutes:60,minutesMax:120};
+   const second={own:'卡斯卡迪亞',club:'',borrowed:'Bang',minimum:1,maximum:5,minutes:90,minutesMax:90};
+   const data=uid===host?{choice:'主動開桌',plans:[first,second]}:uid===helper?{choice:'需要時可協助',plans:[{...second,own:'殖民火星',borrowed:''}]}:{choice:'不開桌',plans:[]};
+   await write(r+'/participants/'+uid,{...encode(data).mapValue.fields,at:ts(-50000)});
+  }
+  await write(s,encode({id:key,registrationId:sid,rev:1,name:'週三例會排桌測試',when:null,location:'會議一室',opens:Date.now(),untilEnded:true,
+    status:'草稿',pilotSeats:false,roster,cancel:true,swap:true,seatReaders:[],places:{},tables:[]}).mapValue.fields);
+  await write(s+'/guides/offers',encode({titles:['阿瓦隆','花磚物語','風聲','卡斯卡迪亞','Bang','殖民火星']}).mapValue.fields);
+  await write('/clubMeetingState/current',{sid:str(sid),publishedAt:ts(-50000)});
+  return send('<a href="/manager?id='+key+'&officer&dark">開啟排桌</a>');
  }
  if(pathname==='/games-test'){
   const key=await fixture(ctx,false);

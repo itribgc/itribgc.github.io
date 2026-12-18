@@ -75,6 +75,11 @@ body.dark-mode .guide-visual{--field-line:#607573;--field-color:#89e5da;--field-
 .press .press-text p,.press .press-text ul,.press .press-text ol{margin:.4em 0}
 .press-text h2,.press-text h3{color:var(--sea);margin:.9em 0 .3em;font-size:1.35rem}
 .press-text h3{font-size:1.12rem}
+.press .press-text table{display:table;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:1rem 0;white-space:normal}
+.press .press-text :is(th,td){border:1px solid var(--line);padding:.36rem .5rem;overflow-wrap:anywhere;font-size:max(.9rem,14px)}
+.press .press-text th{background:var(--wash);color:var(--sea)}
+.press .press-text pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.press .press-text hr{margin:1.5rem 0;border:0;border-top:1px solid var(--line)}
 .press-text blockquote{border-left:3px solid var(--glow);margin:1em 0;padding:.25rem 1rem;background:var(--wash)}
 .press .press-text img{max-width:100%;height:auto;border-radius:.45rem;margin:.6rem auto;display:block}
 .press-feedback{color:var(--sea)}

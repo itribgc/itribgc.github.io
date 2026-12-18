@@ -11,19 +11,19 @@ function search(name){
 }
 const rowValue=el=>el.querySelector('select').value;
 const guideRows=area=>Array.from(area.querySelectorAll('.game-option'));
-const noList='這場沒有社員提供桌遊。請先確認本場報名結果，不能自行加入未報名的遊戲。';
+const noList='這場沒有報名桌遊，請使用上方的「手動指定開桌」。';
 
-export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncCovers){
+export function mountGameEditors(root,m,submitted,cards,library,syncCovers){
  const offers=choices(submitted);
- coverPanel?.refreshChoices(offers);
  const info=root.querySelector('[data-offers]');
  if(!info)return;
  info.innerHTML=offers.length?`<summary>本場可開桌遊 · ${offers.length} 款</summary><p>${offers.map(esc).join('、')}</p>`:
    '<summary>本場可開桌遊 · 0 款</summary><p>'+noList+'</p>';
- info.open=!offers.length;
+ info.open=false;
  let mounting=true;
  for(const form of root.querySelectorAll('[data-kind="table"]')){
   const area=form.querySelector('[data-game-editor]');
+  if(!area)continue;
   const table=m.tables.find(t=>t.id===form.dataset.id);
   const list=table?titles(table):[''];
   area.innerHTML='<p class="game-hint">依遊玩順序選擇，一桌可排多款。未收錄的遊戲會以名稱查詢 Wikimedia 的文字介紹。未收錄的外盒圖會留白，可在「桌遊封面管理」上傳。</p><div data-options></div><button type="button" class="add-game">＋ 同桌再加一款</button>';
@@ -65,7 +65,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
     const details=card(selected,cards);
     slot.innerHTML=`<div class="game-preview"><div data-thumb></div><div>
      <p data-lookup role="status"></p><div data-credit></div>
-     <button type="button" data-manage-cover>管理這款桌遊的封面</button>
+     <a data-manage-cover target="_blank" rel="noopener">到桌遊資料庫管理封面 ↗</a>
      <details><summary>查看或調整本場介紹</summary>
      <label>玩法<textarea maxlength="650" data-how></textarea></label>
      <label>入門攻略<textarea maxlength="400" data-tip></textarea></label>
@@ -76,8 +76,7 @@ export function mountGameEditors(root,m,submitted,cards,library,coverPanel,syncC
     const how=slot.querySelector('[data-how]'),tip=slot.querySelector('[data-tip]');
     const retry=slot.querySelector('[data-lookup-again]'),reset=slot.querySelector('[data-reset]');
     const manage=slot.querySelector('[data-manage-cover]');
-    manage.hidden=!coverPanel;
-    manage.onclick=()=>coverPanel.open(selected);
+    manage.href='/meetings/library/?game='+encodeURIComponent(selected)+'#covers';
     const update=(c,first=false)=>{
       if(first||!how.value)how.value=c.how||'';
       if(first||!tip.value)tip.value=c.tip||'';
