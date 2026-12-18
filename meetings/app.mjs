@@ -1,4 +1,4 @@
-import {assertSameSeat,holdToRelease} from './seat-hold.mjs?v=planner1';
+import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=tap1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=planner1';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=planner1';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
@@ -149,7 +149,7 @@ function chair(m,t,n){
   <image href="/meetings/chair-small.webp" width="1254" height="1254" filter="url(#chair-ink)"/>
   <text x="627" y="321" text-anchor="middle" dominant-baseline="central">${n}</text>
  </svg>`;
- return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${release?'data-release title="長按取消選位"':state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
+ return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${release?'data-release title="點一下取消選位"':state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}${release?'，點一下取消選位':''}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
 }
 const picture=t=>t.image?.startsWith('data:image/jpeg;base64,')?`<img class="table-image" loading="lazy" alt="${esc(t.name)}桌遊圖片" src="${esc(t.image)}">`:'';
 function board(m){
@@ -165,7 +165,7 @@ function board(m){
  <feComposite in2="SourceGraphic" operator="in"/>
  </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
  ${(seatOnly||m.registrationId)?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
- <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel','取消選位'):''}</p>${cancellable?'<p class="hold-help">長按自己的藍色座位約一秒，也能取消選位。</p>':''}`+m.tables.map((t,i)=>{
+ <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel','取消選位'):''}</p>${cancellable?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
@@ -365,7 +365,7 @@ root.addEventListener('invalid',e=>{
  const label=input.labels?.[0]?.firstChild?.textContent||'欄位';
  fail(Error(`請檢查「${label}」：${input.validity.valueMissing?'此欄必填，請填寫後再儲存。':input.validationMessage}`),input.form);
 },true);
-if(page==='seat')holdToRelease(root,async expected=>{
+if(page==='seat')tapToRelease(root,async expected=>{
  const m=meeting(),uid=actor;
  if(!authorized()||!uid||!m)return;
  try{

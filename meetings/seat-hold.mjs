@@ -5,42 +5,33 @@ export function assertSameSeat(meeting,uid,expected){
   throw Error('你的座位已變更，已保留新座位，請重新確認。');
 }
 
-export function holdToRelease(root,release){
- let hold,block;
- function stop(){
-  if(hold){clearTimeout(hold.timer);hold.button.classList.remove('holding');hold=null;}
- }
+// Let the native button generate exactly one click for touch, mouse or keyboard.
+// A drag, interrupted touch or changed chair is never a request to cancel.
+export function tapToRelease(root,release){
+ let gesture;
+ const cancel=()=>{if(gesture)gesture.cancelled=true;};
  root.addEventListener('pointerdown',e=>{
-  stop();block=null;
+  if(!e.isPrimary||e.button!==0){cancel();return;}
   const button=e.target.closest?.('button[data-release]');
-  if(!button||button.disabled||e.button!==0||!e.isPrimary)return;
-  const {table,seat}=button.dataset;
-  const {pointerId:id,clientX:x,clientY:y}=e;
-  button.setPointerCapture?.(id);
-  button.classList.add('holding');
-  hold={button,id,x,y,timer:setTimeout(()=>{
-   stop();
-   if(!button.isConnected||document.hidden)return;
-   // A fast server update may replace the chair before the finger is lifted.
-   // Suppress only this gesture's click, not a subsequent deliberate tap.
-   block={x,y};
-   release({table,seat});
-  },750)};
- });
- root.addEventListener('click',e=>{
-  if(block&&e.detail&&Math.hypot(block.x-e.clientX,block.y-e.clientY)<28){
-   e.preventDefault();e.stopImmediatePropagation();block=null;
-  }
- },true);
- root.addEventListener('contextmenu',e=>{
-  if(e.target.closest?.('[data-release]')||block)e.preventDefault();
+  gesture=button?{button,id:e.pointerId,x:e.clientX,y:e.clientY}:null;
  });
  root.addEventListener('pointermove',e=>{
-  if(hold?.id===e.pointerId&&Math.hypot(hold.x-e.clientX,hold.y-e.clientY)>10)stop();
+  if(gesture?.id===e.pointerId&&Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>10)cancel();
  });
- for(const name of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(name,stop);
- document.addEventListener('pointerdown',stop,true);
- document.addEventListener('visibilitychange',stop);
- window.addEventListener('scroll',stop,true);
- window.addEventListener('blur',stop);
+ root.addEventListener('pointercancel',cancel);
+ window.addEventListener('scroll',cancel,true);
+ window.addEventListener('blur',cancel);
+ document.addEventListener('visibilitychange',cancel);
+ root.addEventListener('click',e=>{
+  const button=e.target.closest?.('button[data-release]');
+  const previous=gesture;
+  gesture=null;
+  if(!button||button.disabled||!button.isConnected||document.hidden)return;
+  if(e.detail&&previous&&(previous.cancelled||button!==previous.button))return;
+  const {table,seat}=button.dataset;
+  release({table,seat});
+ });
 }
+
+// A cached meeting app may still import the old name during a PWA update.
+export {tapToRelease as holdToRelease};
