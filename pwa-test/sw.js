@@ -27,6 +27,14 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('notificationclick', event => {
+  const tag=event.notification.tag,d=event.notification.data||{};
+  if(tag.startsWith('bgc-announcement-')||tag.startsWith('bgc-seat-')||tag.startsWith('bgc-checkin-')){
+    const seat=tag.startsWith('bgc-seat-'),news=tag.startsWith('bgc-announcement-');
+    const id=news?d.runId:d.sid;
+    if(!validMember(id)||(!seat&&!/^[a-zA-Z0-9]{20}$/.test(id)))return;
+    const path=news?'?from=notification&alerts='+id:seat?'meetings/?from=notification&id='+id:'attendance/check-in/?from=notification';
+    event.notification.close();event.waitUntil(openAppChat(null,null,path));return;
+  }
   if(event.notification.tag.startsWith('bgc-meeting-')){
     const sid=event.notification.data?.sid;if(!/^[a-zA-Z0-9]{20}$/.test(sid))return;
     event.notification.close();event.waitUntil(openAppChat(null,sid));return;
@@ -40,8 +48,8 @@ self.addEventListener('notificationclick', event => {
 });
 
 function validMember(value){return typeof value==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);}
-async function openAppChat(member,sid) {
-  const target = new URL(sid?'registrations/?from=notification':member?'officer-center/?from=notification':'official-chat/?from=notification', scope);
+async function openAppChat(member,sid,page) {
+  const target = new URL(page||(sid?'registrations/?from=notification':member?'officer-center/?from=notification':'official-chat/?from=notification'), scope);
   if(sid)target.searchParams.set('id',sid);
   if(member)target.searchParams.set('member',member);
   const windows = await self.clients.matchAll({type:'window'});
@@ -57,7 +65,7 @@ async function openAppChat(member,sid) {
     });
     if (!standalone) continue;
     try {
-      const chat = !member && client.url === target.href ? client : await client.navigate(target.href);
+      const chat = !page && !member && client.url === target.href ? client : await client.navigate(target.href);
       if (chat) return await chat.focus();
     } catch { /* The app may have been closed while checking its window. */ }
   }
@@ -65,7 +73,8 @@ async function openAppChat(member,sid) {
 }
 
 async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}){
-  if(typeof uid!=='string'||uid.includes('/')||!uid||!/^\w{20}$/.test(kind==='meeting-registration'?sid:runId)||typeof device!=='string')return;
+  const id=kind.startsWith('meeting-')?sid:runId;
+  if(!validMember(uid)||!validMember(id)||(kind!=='meeting-seat'&&!/^[a-zA-Z0-9]{20}$/.test(id))||typeof device!=='string')return;
   const auth=firebase.auth();
   const user=await new Promise(resolve=>{const stop=auth.onAuthStateChanged(u=>{stop();resolve(u);});});
   if(user?.uid!==uid)return;
@@ -78,9 +87,34 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
   const key=encodeURIComponent(uid);
   const phone=await read('pilotBroadcastPhones/'+key);
   if(phone?.device?.stringValue!==device)return;
+  if(kind==='site-announcement'){
+    const notice=await read('pilotOfficialChats/'+key+'/notices/'+runId);
+    if(auth.currentUser?.uid!==uid||!notice?.title?.stringValue||!notice.body?.stringValue||notice.kind)return;
+    await self.registration.showNotification(notice.title.stringValue,{body:notice.body.stringValue.slice(0,240),
+      tag:'bgc-announcement-'+runId,data:{runId},icon:'/pwa-test/icon-192.png'});return;
+  }
+  if(kind==='meeting-seat'){
+    const marker=await read('clubMeetingState/seating');
+    if(marker?.sid?.stringValue!==sid)return;
+    const link=marker.registrationId?.stringValue;
+    if(link&&(await read('clubMeetingState/current'))?.sid?.stringValue!==link)return;
+    const meeting=await read('meetingAdminPilot/'+sid);
+    if(auth.currentUser?.uid!==uid||meeting?.status?.stringValue!=='開放選位'||!meeting.pilotSeats?.booleanValue||
+        !Object.hasOwn(meeting.roster?.mapValue?.fields||{},uid)||
+        !(Date.now()>=Number(meeting.opens?.integerValue)&&Date.now()<Number(meeting.closes?.integerValue)))return;
+    await self.registration.showNotification('例會開放選位',{body:meeting.name.stringValue,tag:'bgc-seat-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
+  }
+  if(kind==='meeting-checkin'){
+    const root='clubMeetingRounds/'+sid;
+    const [head,round,entry,arrival]=await Promise.all([read('clubMeetingState/current'),read(root),read(root+'/participants/'+key),read(root+'/arrivals/'+key)]);
+    if(auth.currentUser?.uid!==uid||head?.sid?.stringValue!==sid||!entry||arrival||
+        !['open','closed'].includes(round?.state?.stringValue)||!(Date.now()>=Date.parse(round.starts.timestampValue)))return;
+    await self.registration.showNotification('例會開始，記得簽到',{body:round.title.stringValue,tag:'bgc-checkin-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
+  }
   if(kind==='meeting-registration'){
-    const round=await read('clubMeetingRounds/'+sid);
-    if(auth.currentUser?.uid!==uid || round?.state?.stringValue!=='open' || Date.now()>=Date.parse(round.deadline.timestampValue))return;
+    const [head,round]=await Promise.all([read('clubMeetingState/current'),read('clubMeetingRounds/'+sid)]);
+    if(auth.currentUser?.uid!==uid||head?.sid?.stringValue!==sid||round?.state?.stringValue!=='open'||
+       !(Date.parse(round.opens.timestampValue)<=Date.now()&&Date.now()<Date.parse(round.deadline.timestampValue)))return;
     await self.registration.showNotification(reminder==='1'?'例會報名提醒':'例會開放報名',{body:round.title.stringValue,tag:'bgc-meeting-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
   }
   const staff=kind==='staff-inbox';
@@ -106,7 +140,7 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
-  if(payload?.kind==='meeting-registration'||payload?.kind==='scheduled-broadcast'||payload?.kind==='staff-inbox'){event.waitUntil(officialNotice(payload));return;}
+  if(['meeting-registration','meeting-seat','meeting-checkin','site-announcement','scheduled-broadcast','staff-inbox'].includes(payload?.kind)){event.waitUntil(officialNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

@@ -327,7 +327,7 @@ console.log("guide-detail.js 已載入");
       confirmBtn.disabled = true;
       confirmBtn.innerText = "刪除中...";
 
-      await db.collection("guides").doc(currentGuideId).delete();
+      await (await import("/guides/rich.mjs")).deleteGuide(db,currentGuideId);
 
       window.location.href = "/guides/";
     } catch (error) {
@@ -729,7 +729,7 @@ console.log("guide-detail.js 已載入");
     document.head.appendChild(style);
   }
 
-  function renderGuide() {
+  function renderGuide(body) {
     const guideDetail = document.getElementById("guideDetail");
 
     if (!guideDetail || !currentGuideData) return;
@@ -753,7 +753,9 @@ console.log("guide-detail.js 已載入");
 
     let rawHtml = "";
 
-    if (window.marked) {
+    if (data.richVersion) {
+      rawHtml = "";
+    } else if (window.marked) {
       rawHtml = window.marked.parse(data.contentMarkdown || "");
     } else {
       rawHtml = "<p>" + escapeHtml(data.contentMarkdown || "").replaceAll("\n", "<br>") + "</p>";
@@ -763,7 +765,7 @@ console.log("guide-detail.js 已載入");
       ? window.DOMPurify.sanitize(rawHtml, {
           ADD_ATTR: ["style"]
         })
-      : rawHtml;
+      : "<p>" + escapeHtml(data.contentMarkdown || "").replaceAll("\n", "<br>") + "</p>";
 
     document.title = (data.title || "社員論壇文章") + " | " + pageTitle;
 
@@ -778,7 +780,7 @@ console.log("guide-detail.js 已載入");
           : ""
       }
 
-      ${coverImage ? `<img class="guide-detail-cover" src="${escapeHtml(coverImage)}" alt="${escapeHtml(data.title || "文章封面")}">` : ""}
+      ${coverImage && !(data.richVersion && coverImage.startsWith("data:image/")) ? `<img class="guide-detail-cover" src="${escapeHtml(coverImage)}" alt="${escapeHtml(data.title || "文章封面")}">` : ""}
 
       <div class="guide-detail-top-row">
         <div class="guide-detail-title-wrap">
@@ -835,7 +837,16 @@ console.log("guide-detail.js 已載入");
       </div>
     `;
 
-    window.BGCDiscussion.markText(guideDetail.querySelector(".guide-detail-content"),data.mentions);
+    const article = guideDetail.querySelector(".guide-detail-content");
+    if (data.richVersion) {
+      try {
+        if (!body) throw Error();
+        body.display(article,body.html);
+      } catch {
+        article.textContent = (data.contentMarkdown || "") + "\n（圖文暫時無法載入，請重新整理。）";
+      }
+    }
+    window.BGCDiscussion.markText(article,data.mentions);
     const deleteBtn = document.getElementById("guideDetailDeleteBtn");
     const likeBtn = document.getElementById("guideLikeBtn");
     window.BGCDiscussion.splitLike(likeBtn,data);
@@ -854,7 +865,19 @@ console.log("guide-detail.js 已載入");
     }
   }
 
-  let revision = 0;
+  let revision = 0, cachedBody;
+  function loadBody(version) {
+    if (!version) return null;
+    if (cachedBody?.version === version) return cachedBody.result;
+    const result = import("/guides/rich.mjs").then(async mod => ({
+      display:mod.displayBody, html:await mod.readBody(db,currentGuideId,version)
+    })).catch(() => {
+      if (cachedBody?.result === result) cachedBody = null;
+      return null;
+    });
+    cachedBody = {version,result};
+    return result;
+  }
   function listenGuide() {
     return db.collection("guides").doc(currentGuideId).onSnapshot(async function (doc) {
       const version = ++revision;
@@ -876,14 +899,15 @@ console.log("guide-detail.js 已載入");
         return;
       }
 
-      const count = currentGuideData.status === "published"
-        ? await getCommentCount(currentGuideId)
-        : 0;
+      const [count,body] = await Promise.all([
+        currentGuideData.status === "published" ? getCommentCount(currentGuideId) : 0,
+        loadBody(currentGuideData.richVersion)
+      ]);
       if (version !== revision) return;
       currentCommentCount = count;
 
       injectDetailStyle();
-      renderGuide();
+      renderGuide(body);
 
       await increaseViewCountOnce();
     }, function (error) {
@@ -910,6 +934,7 @@ console.log("guide-detail.js 已載入");
     let stop;
     window.BGCDiscussion.watch(user => {
       ++revision;
+      cachedBody = null;
       stop?.(); stop = null;
       currentUser = user;
       currentGuideData = null;

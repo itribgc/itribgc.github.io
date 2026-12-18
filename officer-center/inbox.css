@@ -32,6 +32,11 @@ body.dark-mode #officer-inbox .inbox-panel {border-color:#fff}
 #officer-inbox .broadcasts label {display:grid;gap:.25rem}
 #officer-inbox .broadcasts [hidden] {display:none!important}
 #officer-inbox .broadcasts textarea {width:100%;box-sizing:border-box;font:inherit}
+#officer-inbox .broadcasts :is(form,label,input,select,.promotion){min-width:0;max-width:100%;box-sizing:border-box}
+#officer-inbox .broadcasts :is(select,input,textarea){width:100%;min-height:44px;padding:.48rem;font-size:max(16px,1rem)}
+#officer-inbox .broadcasts .promotion{display:grid;gap:.65rem}
+#officer-inbox .broadcasts .promotion small:empty{display:none}
+#officer-inbox .broadcasts .promotion-preview{overflow-wrap:anywhere}
 #officer-inbox .broadcasts .copy {white-space:pre-wrap;overflow-wrap:anywhere}
 #officer-inbox .broadcasts .history article {border-top:1px solid currentColor;padding:1rem 0}
 

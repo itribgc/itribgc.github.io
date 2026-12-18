@@ -142,10 +142,17 @@ async function coverTest(next){
  check(other.q(submit).disabled&&other.q(message).classList.contains('form-error'),'另一個編輯視窗的舊草稿不會覆蓋新版');
  other.frame.remove();
  check(staff.q('[name=description]')===editing&&editing.value==='未儲存的備註','儲存共用封面不重建桌次或清除編輯中欄位');
- const second=await panel('seat','dark','.table-pick',next);
+ const originalArt=src(me,3);
+ check(src(me,2)===untouched,'切換前同桌其他遊戲封面未被變更');
+ await fetch('/test-current?id='+next,{method:'POST'});
+ await until(()=>tile(me)?.textContent.includes('BGG:3.1'),'原視窗自動切到新一場');
+ const second=await panel('seat','dark','.table-pick',id);
+ check(!second.q('#pick')&&!me.q('#pick'),'舊網址也只能檢視最新開放的場次');
  await until(()=>src(second)===preview,'下一場套用');
+ // A new event replaces the old guide. Open this event's guide before refreshing.
+ me.q('#table-guide').open=true;
  check(tile(second).textContent.includes('BGG:3.1')&&src(second)===preview,'不同場次相同遊戲、額外的 BGG 難度均共用封面');
- check(src(me,3)===src(second,2),'新收錄的中文名與英文名跨場次共用同一張外盒圖');
+ check(originalArt===src(second,2),'新收錄的中文名與英文名跨場次共用同一張外盒圖');
  box(staff,1);await until(()=>ready(staff),'內建圖已有資料');
  // The shared upload from a previous run intentionally survives across meetings.
  const previous=staff.q('[data-preview] img').src;
@@ -161,7 +168,7 @@ async function coverTest(next){
  check(previous!==mars&&mars.startsWith('data:image/'),'本次確實更換不同的圖片');
  staff.q(submit).click();
  await until(()=>src(second,1)===mars&&src(me,1)===mars&&staff.q(message).textContent.includes('已儲存'),'套用手動圖');
- check(src(me)===preview&&src(me,2)===untouched&&tile(second,1).textContent.includes('Terraforming Mars'),'上傳圖優先於現有圖片，中英文共用，不影響同桌其他款');
+ check(src(me)===preview&&src(me,2)===originalArt&&tile(second,1).textContent.includes('Terraforming Mars'),'上傳圖優先於現有圖片，中英文共用，不影響同桌其他款');
  box(staff);await until(()=>ready(staff),'更換前讀取');
  await upload(staff,replacement);staff.q(submit).click();
  await until(()=>src(me)===mars&&src(second)===mars&&staff.q(message).textContent.includes('已儲存'),'更換既有圖');

@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=7';
-import {setCabinAccess} from '../cabin/entry.mjs?v=4';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=20261218r';
+import {setCabinAccess} from '../cabin/entry.mjs?v=20261218r';
 import {seatTesters} from '../meetings/config.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -37,7 +37,7 @@ function syncNotices(user,staff) {
     // The meeting pilot still has device settings on Home, independent of the staff bell.
     const anchor=document.querySelector('#pwa-entry');
     if(anchor&&Object.hasOwn(seatTesters,user.uid)){
-      import('../pwa-test/phone.mjs?v=2').then(({mountPhone})=>{
+      import('../pwa-test/phone.mjs?v=20261218r').then(({mountPhone})=>{
         if(current!==noticeVersion||auth.currentUser?.uid!==user.uid)return;
         const settings=document.createElement('div');anchor.after(settings);
         const stop=mountPhone({db:firebase.firestore(),user,staff:false,tester:true,settings,closeList(){}});
@@ -46,7 +46,7 @@ function syncNotices(user,staff) {
     }
     return;
   }
-  import('../site-notices/bell.mjs?v=3').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=20261218r').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -75,6 +75,15 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
+let stopHomepage=()=>{},homeVersion=0;
+function homepage(user,staff){
+  const version=++homeVersion;
+  stopHomepage();stopHomepage=()=>{};
+  if(!staff||!(document.querySelector('#homeCarousel,#carousel')||location.pathname==='/example/'))return;
+  import('../news/home.mjs?v=20261218r').then(({staffHome})=>{
+    if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=staffHome(firebase.firestore(),user);
+  }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
+}
 function session(user) {
   const staff=!!user && window.BGCEnrollment.staff(user.uid);
   clearCounts();
@@ -83,6 +92,7 @@ function session(user) {
   updateClubNavigation(user,staff);
   setCabinAccess(user,staff);
   syncNotices(user,staff);
+  homepage(user,staff);
   if(staff)stopCounts=watchCounts(firebase.firestore(),user.uid);
 }
 window.BGCEnrollment?.watch(session);

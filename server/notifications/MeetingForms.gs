@@ -15,9 +15,10 @@ function roundDocs_(collection,filter,parent){
   }
 }
 function roundInt_(n){if(!Number.isSafeInteger(n))throw Error('整數超出範圍');return {integerValue:String(n)};}
+const ROUND_TESTERS_=['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'];
 function roundPilot_(uid){
   if(getDoc_('clubAccess/'+uid)?.fields.enabled.booleanValue===false)return null;
-  return ['jYcMYuQPMgMiWNaMB25xYDaY5Cm2','EqvI6oCBBAcqen3h9674TMg9OdX2','IyV8qPfu5DN4iFVor0xIvPTwzVV2'].includes(uid)?[]:staffProof_(uid);}
+  return ROUND_TESTERS_.includes(uid)?[]:staffProof_(uid);}
 function roundVerify_(d){return {verify:d.name,currentDocument:{updateTime:d.updateTime}};}
 // Only the existing trusted publisher advances this pointer. A scheduled form,
 // an expired job, a reminder and an archive must never select another round.
@@ -41,7 +42,133 @@ function initializeCheckin_(){
   }
   properties.setProperty(key,'ready');
 }
+// Write one bell entry for each eligible officer even when that person has
+// no device. The existing seat-test accounts can receive only meeting pushes.
+function meetingAlerts_(options){
+  const {job,kind,sid,title,body,proof,root,until,reminder}=options;
+  let people=options.people;
+  const ignore=options.ignore||new Set();
+  if(!people){
+    const roles=roundDocs_('clubRoles',{field:{fieldPath:'active'},op:'EQUAL',value:{booleanValue:true}});
+    people=new Set([ADMIN,...roles.map(d=>d.name.split('/').pop()),...ROUND_TESTERS_]);
+  }
+  for(const uid of people){
+    if(Date.now()>=until)break;
+    if(ignore.has(uid)||typeof uid!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))continue;
+    const pilot=ROUND_TESTERS_.includes(uid);
+    const staff=staffProof_(uid);
+    if(!staff&&!pilot)continue;
+    const role=staff||roundPilot_(uid);
+    if(!role||!getDoc_('users/'+uid))continue;
+    const id=identifier_(options.key+'|'+uid),path=root+'/notices/'+id;
+    if(getDoc_(path))continue;
+    const phone=getDoc_('pilotBroadcastPhones/'+uid);
+    const push=phone&&Date.parse(phone.fields.since.timestampValue)<=Date.now();
+    if(!staff&&!push)continue;
+    const claim=newDoc_(path,{uid:textField_(uid),state:textField_(push?'attempted':'not-registered')});
+    const checks=[roundVerify_(job),...proof,...role];
+    if(push)checks.push(roundVerify_(phone));
+    if(kind==='meeting-checkin'){
+      const signed=root+'/arrivals/'+uid;
+      if(getDoc_(signed))continue;
+      checks.push({verify:DB_NAME_+signed,currentDocument:{exists:false}});
+    }
+    const writes=Array.from(new Map(checks.map(w=>[w.verify,w])).values());
+    if(staff){
+      const bell=newDoc_('pilotOfficialChats/'+uid+'/notices/'+id,{
+        title:textField_(title),body:textField_(body),sid:textField_(sid),kind:textField_(kind)
+      });
+      bell.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];
+      writes.push(bell);
+    }
+    commit_(writes.concat(claim));
+    if(!push)continue;
+    let result;
+    try{
+      result=sendPhone_(phone,{kind,uid,sid,...(kind==='meeting-registration'?{reminder:reminder?'1':'0'}:{})});
+    }catch{result=textField_('unconfirmed');}
+    commit_([change_(getDoc_(path),{state:result})]);
+  }
+}
+
+function timedMeetingAlert_(job){
+  const f=job.fields,sid=f.sid.stringValue;
+  const finish=()=>commit_([change_(job,{finishedAt:stamp_(Date.now())},['due'])]);
+  const wait=when=>commit_([change_(job,{due:stamp_(when)})]);
+  if(f.kind.stringValue==='seat'){
+    const seatHead=getDoc_('clubMeetingState/seating');
+    if(seatHead?.fields.sid?.stringValue!==sid){finish();return;}
+    const root='meetingAdminPilot/'+sid,doc=getDoc_(root),m=doc?.fields;
+    const opens=Number(m?.opens?.integerValue),closes=Number(m?.closes?.integerValue);
+    if(m?.status?.stringValue!=='開放選位'||!m.pilotSeats?.booleanValue||!m.tables?.arrayValue?.values?.length||
+       !(opens<closes)||Date.now()>=closes){finish();return;}
+    if(Date.now()<opens){wait(opens);return;}
+    const roster=new Set(Object.keys(m.roster?.mapValue?.fields||{}));
+    const proof=[roundVerify_(seatHead)];
+    const registration=m.registrationId?.stringValue;
+    if(registration){
+      const latest=getDoc_(CHECKIN_HEAD_);
+      if(latest?.fields.sid?.stringValue!==registration){finish();return;}
+      proof.push(roundVerify_(latest));
+      const link=getDoc_('clubMeetingRounds/'+registration);
+      if(link?.fields.state.stringValue!=='closed'||link.fields.seatingId?.stringValue!==sid){finish();return;}
+      proof.push(roundVerify_(link));
+      const entries=new Set(roundDocs_('participants',null,'clubMeetingRounds/'+registration).map(d=>d.name.split('/').pop()));
+      for(const uid of roster)if(!entries.has(uid))roster.delete(uid);
+    }
+    // Only a settings change queues the job. Do not take a lock on the live
+    // seating revision while members are choosing chairs.
+    meetingAlerts_({job,kind:'meeting-seat',sid,title:m.name.stringValue,body:'已開放選位，點這裡選擇桌次。',
+      proof,root,until:closes,people:roster,key:'seat|'+sid+'|'+opens});
+  }else{
+    const head=getDoc_(CHECKIN_HEAD_),root='clubMeetingRounds/'+sid,round=getDoc_(root),r=round?.fields;
+    const start=Date.parse(r?.starts?.timestampValue);
+    if(head?.fields.sid.stringValue!==sid||!['closed','open'].includes(r?.state.stringValue)||
+       !Number.isFinite(start)||Date.now()>=start+3600000){finish();return;}
+    if(Date.now()<start){wait(start);return;}
+    const people=new Set(roundDocs_('participants',null,root).map(d=>d.name.split('/').pop()));
+    meetingAlerts_({job,kind:'meeting-checkin',sid,title:r.title.stringValue,body:'例會開始了，記得簽到。',
+      proof:[roundVerify_(head),roundVerify_(round)],root,until:start+3600000,people,key:'checkin|'+sid});
+  }
+  finish();
+}
+
+function checkinJob_(sid,starts){
+  return newDoc_('clubMeetingJobs/checkin-'+sid,{kind:textField_('checkin'),sid:textField_(sid),due:starts});
+}
+// Seed only upcoming openings for meetings created before the new job types.
+// No scan per clock tick and no retroactive notifications on rollout.
+function seedMeetingAlerts_(){
+  const props=PropertiesService.getScriptProperties(),key='meetingAlertJobs.v2';
+  if(props.getProperty(key))return;
+  const head=getDoc_(CHECKIN_HEAD_),sid=head?.fields.sid.stringValue;
+  if(sid){
+    const r=getDoc_('clubMeetingRounds/'+sid);
+    if(r&&['open','closed'].includes(r.fields.state.stringValue)&&Date.parse(r.fields.starts.timestampValue)>Date.now()&&
+      !getDoc_('clubMeetingJobs/checkin-'+sid))commit_([checkinJob_(sid,r.fields.starts)]);
+  }
+  let latest;
+  for(const doc of roundDocs_('meetingAdminPilot',{field:{fieldPath:'status'},op:'EQUAL',value:textField_('開放選位')})){
+    const m=doc.fields,opens=Number(m.opens?.integerValue),id=doc.name.split('/').pop();
+    if(!m.pilotSeats?.booleanValue||!m.tables?.arrayValue?.values?.length||!(Number(m.closes?.integerValue)>Date.now())||
+       (m.registrationId&&m.registrationId.stringValue!==sid))continue;
+    if(!latest||opens>latest.opens)latest={id,m,opens};
+    if(!(opens>Date.now()))continue;
+    const path='clubMeetingJobs/seat-'+id+'-'+m.rev.integerValue;
+    if(!getDoc_(path))commit_([newDoc_(path,{kind:textField_('seat'),sid:textField_(id),due:stamp_(opens)})]);
+  }
+  if(latest&&!getDoc_('clubMeetingState/seating')){
+    const m=latest.m;
+    commit_([newDoc_('clubMeetingState/seating',{sid:textField_(latest.id),registrationId:m.registrationId||textField_(''),
+      rev:m.rev,at:stamp_(Date.now())})]);
+  }
+  props.setProperty(key,'ready');
+}
+
 function roundJob_(job){
+  const kind=job.fields.kind.stringValue;
+  if(kind==='announcement')return announcementJob_(job);
+  if(kind==='checkin'||kind==='seat')return timedMeetingAlert_(job);
   const f=job.fields,sid=f.sid.stringValue,root='clubMeetingRounds/'+sid;
   if(f.kind.stringValue==='makeup'){settleMakeup_(job,root);return;}
   const due=Date.parse(f.due.timestampValue),notice=identifier_(job.name+'|'+due);
@@ -58,23 +185,19 @@ function roundJob_(job){
   if(round.fields.state.stringValue==='scheduled'){
     if(f.kind.stringValue!=='publish')return;
     const publishedAt=stamp_(Date.now());
-    commit_(proof.concat([change_(round,{state:textField_('open'),publishedAt}),roundVerify_(job),
+    commit_(proof.concat([change_(round,{state:textField_('open'),publishedAt}),roundVerify_(job),checkinJob_(sid,round.fields.starts),
       {update:{name:DB_NAME_+CHECKIN_HEAD_,fields:{sid:f.sid,publishedAt}}}]));
     round=getDoc_(root);
   }
+  // A weekly reminder for a past form must not lead to the new registration page.
+  const current=getDoc_(CHECKIN_HEAD_);
+  if(current?.fields.sid.stringValue!==sid){finish();return;}
   const reminder=f.kind.stringValue==='remind'||!!f.lastRun;
   const members=reminder?new Set(roundDocs_('participants',null,root).map(d=>d.name.split('/').pop())):new Set();
-  for(const phone of roundDocs_('pilotBroadcastPhones')){
-    const uid=phone.name.split('/').pop(),recipient=roundPilot_(uid);
-    if(!recipient||members.has(uid)||Date.parse(phone.fields.since.timestampValue)>Date.now()||!getDoc_('users/'+uid))continue;
-    const receipt=root+'/notices/'+identifier_(notice+'|'+uid);
-    if(getDoc_(receipt))continue;
-    if(Date.now()>=Date.parse(round.fields.deadline.timestampValue))break;
-    const claim=newDoc_(receipt,{uid:textField_(uid),state:textField_('attempted')});
-    commit_([roundVerify_(round),roundVerify_(job),roundVerify_(phone),claim].concat(proof,uid===f.by.stringValue?[]:recipient));
-    const result=sendPhone_(phone,{kind:'meeting-registration',uid,sid,reminder:reminder?'1':'0'});
-    commit_([change_(getDoc_(receipt),{state:result})]);
-  }
+  meetingAlerts_({job,kind:'meeting-registration',sid,root,title:round.fields.title.stringValue,
+    body:reminder?'報名即將截止，記得填寫例會報名單。':'例會報名已開放，點這裡填寫報名單。',
+    proof:proof.concat(roundVerify_(round),roundVerify_(current)),until:Date.parse(round.fields.deadline.timestampValue),
+    reminder,ignore:members,key:notice});
   const next=due+Math.max(1,Math.floor((Date.now()-due)/WEEK_MS_)+1)*WEEK_MS_;
   if(f.weekly.booleanValue && next<Date.parse(round.fields.deadline.timestampValue)){
     commit_([change_(job,{lastRun:textField_(notice),due:stamp_(next)})]);
@@ -205,6 +328,7 @@ function prepareSeating_(round){
 }
 function processMeetingForms_(){
   try{initializeCheckin_();}catch(e){console.warn('簽到場次初始化待重試 '+e.message);}
+  try{seedMeetingAlerts_();}catch(e){console.warn('例會提醒初始化待重試 '+e.message);}
   const pending=roundDocs_('clubMeetingRounds',{field:{fieldPath:'state'},op:'IN',
     value:{arrayValue:{values:['open','closed','settling'].map(textField_)}}});
   for(const round of pending){

@@ -39,8 +39,8 @@ function processDeviceTests() {
   const lock=LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
-    try { processMeetingForms_(); } catch (error) { console.warn('例會任務待重試 '+error.message); }
-    try { processSchedules_(); } catch (error) { console.warn('聊天室排程查詢失敗 '+error.message); }
+    try { processSchedules_(); } catch (error) { console.warn('廣播排程查詢失敗 '+error.message); }
+    try { processMeetingForms_(); } catch (error) { console.warn('通知或例會任務待重試 '+error.message); }
     try { processChatNotices_(); } catch (error) { console.warn('聊天室通知待重試 '+error.message); }
     const query={structuredQuery:{from:[{collectionId:'pilotPushDeviceTests'}],where:{fieldFilter:{
       field:{fieldPath:'state'},op:'EQUAL',value:{stringValue:'pending'}}},limit:10}};
@@ -183,27 +183,64 @@ function sendScheduled_(job, runId, uid, actorProof) {
   const recipientProof=staffProof_(uid);
   if(!recipientProof)return false;
   const receiptPath=root+'/deliveries/'+uid;
-  if(getDoc_(receiptPath)){notifyScheduled_(receiptPath,runId,uid);return true;}
-  const chatPath='pilotOfficialChats/'+uid, chat=getDoc_(chatPath), f=job.fields;
+  const f=job.fields,all=f.group?.stringValue==='all',chatPath='pilotOfficialChats/'+uid;
+  if(getDoc_(receiptPath)){if(!all)notifyScheduled_(receiptPath,runId,uid);return true;}
+  const proofs=actorProof.concat(uid===f.senderUid.stringValue?[]:recipientProof);
+  if(all){
+    const notice=newDoc_(chatPath+'/notices/'+runId,{title:f.title,body:f.body,target:f.target||textField_('')});
+    const receipt=newDoc_(receiptPath,{by:f.senderUid});
+    const queued=newDoc_('clubMeetingJobs/notice-'+runId+'-'+uid,{kind:textField_('announcement'),bid:textField_(runId),uid:textField_(uid)});
+    for(const [write,fieldPath] of [[notice,'at'],[receipt,'at'],[queued,'due']])
+      write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
+    commit_(proofs.concat([notice,receipt,queued]));
+    return true;
+  }
+  const chat=getDoc_(chatPath);
   const text=textField_(f.title.stringValue+'\n'+f.body.stringValue);
   const summary={lastId:textField_(runId),lastMode:textField_('official'),lastText:text,
     lastMemberId:chat?.fields.lastMode?.stringValue==='member'?chat.fields.lastId:chat?.fields.lastMemberId||{nullValue:null}};
   const head=chat?change_(chat,summary):newDoc_(chatPath,summary);
   const message=newDoc_(chatPath+'/messages/'+runId,{text,senderMode:textField_('official'),read:{booleanValue:false}});
+  if(f.target?.stringValue)message.update.fields.target=f.target;
   const audit=newDoc_(chatPath+'/replyAudit/'+runId,{senderUid:f.senderUid,scheduled:{booleanValue:true}});
   const receipt=newDoc_(root+'/deliveries/'+uid,{by:f.senderUid});
   for(const [write,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt'],[receipt,'at']])
     write.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
-  const proofs=actorProof.concat(uid===f.senderUid.stringValue?[]:recipientProof);
-  const writes=[head,message,audit,receipt];
-  if(f.group?.stringValue==='all'){
-    const notice=newDoc_(chatPath+'/notices/'+runId,{title:f.title});
-    notice.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}];
-    writes.push(notice);
-  }
-  commit_(proofs.concat(writes));
+  commit_(proofs.concat([head,message,audit,receipt]));
   notifyScheduled_(receiptPath,runId,uid);
   return true;
+}
+
+// Reuse the existing clock query. A phone never receives the message body or a URL
+// via FCM: the signed-in worker reads its own authorised notice when the push arrives.
+function announcementJob_(job) {
+  const f=job.fields,uid=f.uid.stringValue,bid=f.bid.stringValue,root='pilotOfficialBroadcasts/'+bid;
+  const path=root+'/deliveries/'+uid,delivery=getDoc_(path);
+  const finish=state=>commit_([change_(job,{finishedAt:stamp_(Date.now()),state:textField_(state)},['due'])]);
+  if(!delivery||delivery.fields.push){finish(delivery?.fields.push?.stringValue||'skipped');return;}
+  const sender=staffProof_(delivery.fields.by.stringValue),recipient=staffProof_(uid);
+  if(!sender||!recipient||Date.now()-Date.parse(delivery.fields.at.timestampValue)>3600000){finish('skipped');return;}
+  const phone=getDoc_('pilotBroadcastPhones/'+uid);
+  if(!phone||Date.parse(phone.fields.since.timestampValue)>Date.parse(delivery.fields.at.timestampValue)){
+    finish('not-registered');return;
+  }
+  const notice=getDoc_('pilotOfficialChats/'+uid+'/notices/'+bid);
+  if(!notice?.fields.body||notice.fields.at.timestampValue!==delivery.fields.at.timestampValue){finish('skipped');return;}
+  // Claim before the external call. Never automatically resend after an ambiguous timeout.
+  const proof=sender.concat(uid===delivery.fields.by.stringValue?[]:recipient);
+  commit_(proof.concat([roundVerify_(phone),roundVerify_(notice),roundVerify_(job),change_(delivery,{push:textField_('attempted')})]));
+  let state;
+  try{
+    state=sendPhone_(phone,{kind:'site-announcement',runId:bid,uid}).stringValue;
+  }catch(err){
+    const attempts=Number(f.attempts?.integerValue||0)+1;
+    if(/HTTP (429|5[0-9]{2})$/.test(err.message)&&attempts<4){
+      commit_([change_(getDoc_(path),{},['push']),change_(job,{attempts:roundInt_(attempts),due:stamp_(Date.now()+attempts*60000)})]);
+      return;
+    }
+    state='unconfirmed';
+  }
+  commit_([change_(getDoc_(path),{push:textField_(state)}),change_(job,{finishedAt:stamp_(Date.now()),state:textField_(state)},['due'])]);
 }
 
 function executeSchedule_(job) {
@@ -216,6 +253,7 @@ function executeSchedule_(job) {
   if(f.state.stringValue==='pending'){
     const record=newDoc_(root,{title:f.title,body:f.body,audience:f.audience,recipients:f.recipients,senderUid:f.senderUid});
     if(f.group)record.update.fields.group=f.group;
+    if(f.target)record.update.fields.target=f.target;
     record.updateTransforms=[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}];
     commit_(actorProof.concat([record,change_(job,{state:textField_('running'),occurrenceAt:stamp_(due)})]));
     job=getDoc_(job.name.slice(DB_NAME_.length));f=job.fields;

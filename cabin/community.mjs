@@ -1,12 +1,12 @@
-import {fallback,starter,starters,faceData,roomURL,publicName} from './starters.mjs';
-import {articleInfo,guideMeta,threadLink,validId,showCover} from '../site-notices/articles.mjs';
+import {fallback,starter,starters,colors,titles,faceData,roomURL,publicName} from './starters.mjs?v=20261218r';
+import {articleInfo,guideMeta,threadLink,validId,showCover} from '../site-notices/articles.mjs?v=20261218r';
 
 const server={source:'server'};
 const el=(tag,text='',css='')=>{
   const node=document.createElement(tag);
   node.textContent=text;if(css)node.className=css;return node;
 };
-const iconName='官方幹部群';
+const iconName='守夜人-官方';
 export function officialPortrait(){
   const img=new Image();img.src='/cabin/avatars/official.webp';img.className='club-chat-img';img.alt='';
   return [img,document.createTextNode(iconName)];
@@ -40,8 +40,9 @@ function cacheFor(uid,suffix,age=0){
 }
 export function chooseStarter(db,user,signal,selected,onSave,auto=false,pilot=false){
   const uid=user.uid;
-  const box=modal('選擇你的頭像',signal);box.classList.add('club-starters');
-  const grid=el('div','','club-face-grid'),save=el('button','套用頭像','club-primary'),later=el('button',auto?'稍後再選':'取消');
+  const decorate=auto&&pilot,lookChoice={banner:colors[0].id,title:titles[0].id};
+  const box=modal(decorate?'選擇你的初始造型':'選擇你的頭像',signal);box.classList.add('club-starters');
+  const grid=el('div','','club-face-grid'),save=el('button',decorate?'儲存造型':'套用頭像','club-primary'),later=el('button',auto?'稍後再選':'取消');
   const error=el('p','','club-form-error');error.setAttribute('role','alert');
   const footer=el('div','','club-footer');
   for(const p of starters){
@@ -55,13 +56,34 @@ export function chooseStarter(db,user,signal,selected,onSave,auto=false,pilot=fa
     grid.append(b);
   }
   footer.append(later,save);save.disabled=!starter(selected);
-  box.append(el('p','頭像會顯示在小屋、文章、留言和按讚名單。之後可以在個人小屋更換。'),grid,error,footer);
+  const choices=el('div');
+  choices.append(el('p',decorate?'請選一款頭像。背景與稱號已預選，都可以在個人小屋免費更換。':'頭像會顯示在小屋、文章、留言和按讚名單。之後可以在個人小屋更換。'),grid);
+  if(decorate)for(const [label,options] of [['小屋背景',colors],['稱號',titles]]){
+    const group=el('div','','club-free-options club-free-'+options[0].slot);
+    group.setAttribute('role','group');group.setAttribute('aria-label',label);
+    for(const item of options){
+      const b=el('button');b.type='button';
+      if(item.color){
+        const chip=el('span','','club-color-chip');
+        chip.style.backgroundColor=item.color;b.append(chip);
+      }
+      b.append(el('span',item.name));
+      b.setAttribute('aria-pressed',String(lookChoice[item.slot]===item.id));
+      b.onclick=()=>{
+        lookChoice[item.slot]=item.id;
+        for(const other of group.children)other.setAttribute('aria-pressed',String(other===b));
+      };
+      group.append(b);
+    }
+    choices.append(el('h3',label),group);
+  }
+  box.append(choices,error,footer);
   box.addEventListener('close',()=>{if(auto&&!signal.aborted)cacheFor(uid,'later',24*3600000);});
   later.onclick=()=>box.close();
   save.onclick=async()=>{
     if(!starter(selected)||signal.aborted)return;
     const choice=selected,ref=db.collection('memberFaces').doc(uid);
-    save.disabled=later.disabled=grid.inert=true;error.textContent='儲存中…';
+    save.disabled=later.disabled=choices.inert=true;error.textContent='儲存中…';
     try{
       await db.runTransaction(async tx=>{
         const current=await tx.get(ref);
@@ -69,26 +91,27 @@ export function chooseStarter(db,user,signal,selected,onSave,auto=false,pilot=fa
         if(signal.aborted||firebase.auth().currentUser?.uid!==uid)throw Error('stale');
         if(auto&&(current.exists||look?.exists))throw Error('changed');
         tx.set(ref,faceData(choice));
+        if(decorate)tx.set(look.ref,{avatar:choice,...lookChoice,bio:'',at:firebase.firestore.FieldValue.serverTimestamp()});
       });
       if(signal.aborted)return;
       cacheFor(uid,'chosen',86400000);box.close();onSave(choice);
       window.dispatchEvent(new CustomEvent('club-avatar-change',{detail:{uid}}));
     }catch(e){
       error.textContent=e.message==='changed'?'其他裝置已選好頭像，請重新整理。':'儲存失敗，請確認登入狀態及網路。';
-      save.disabled=later.disabled=grid.inert=false;
+      save.disabled=later.disabled=choices.inert=false;
     }
   };
   box.showModal();
 }
 export async function offerStarter(db,user,pilot,signal){
   const uid=user.uid;
-  if(cacheFor(uid,'later')||cacheFor(uid,'chosen')||location.pathname==='/change-password/')return;
+  if(document.querySelector('#club-alerts:not([hidden])')||cacheFor(uid,'later')||cacheFor(uid,'chosen')||location.pathname==='/change-password/')return;
   try{
     const [face,look]=await Promise.all([db.collection('memberFaces').doc(uid).get(server),
       pilot?db.collection('nightLooks').doc(uid).get(server):null]);
     if(signal.aborted||firebase.auth().currentUser?.uid!==uid)return;
     if(face.exists||look?.exists){cacheFor(uid,'chosen',86400000);return;}
-    if(document.querySelector('dialog[open]'))return;
+    if(document.querySelector('dialog[open],#club-alerts:not([hidden])'))return;
     chooseStarter(db,user,signal,null,()=>{},true,pilot);
   }catch{/* A transient failure must not interrupt reading. */}
 }
@@ -189,7 +212,9 @@ export function activities(db,uid,signal){
     const rows=await db.collection('comments').where('uid','==',uid).orderBy('createdAt','desc').limit(5).get(server);
     if(signal.aborted)return [];
     return Promise.all(rows.docs.map(async row=>{
-      const data=row.data(),meta=await info(data.postPath),href=threadLink(data.postPath,row.id);
+      const data=row.data();
+      if(Object.hasOwn(data,'deletedAt'))return null;
+      const meta=await info(data.postPath),href=threadLink(data.postPath,row.id);
       return meta&&href?{...meta,href,at:data.createdAt,excerpt:String(data.content||'').slice(0,100)}:null;
     }));
   });

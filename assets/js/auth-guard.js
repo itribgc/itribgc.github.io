@@ -23,7 +23,7 @@ console.log("auth-guard.js 已載入");
       window.location.replace(fallback);
       return;
     }
-    import('/pwa-test/notification-route.mjs')
+    import('/pwa-test/notification-route.mjs?v=20261218r')
       .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
       .catch(() => window.location.replace(fallback));
   }

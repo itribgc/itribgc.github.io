@@ -1,6 +1,6 @@
-import {art,artLoader,stock} from './catalog.mjs?v=2';
-import {starter,fallback} from './starters.mjs';
-import {validId} from '../site-notices/articles.mjs';
+import {art,artLoader,stock} from './catalog.mjs?v=20261218r';
+import {starter,gift,fallback} from './starters.mjs?v=20261218r';
+import {validId} from '../site-notices/articles.mjs?v=20261218r';
 
 // Server-authorized, read-only probe. Only an in-term officer has permission
 // to read this empty path. A network error or a cached result never grants a ring.
@@ -45,7 +45,7 @@ export function authors(db,pilot){
   }
   const redraw=group=>group.nodes.forEach(node=>render(node,group));
   function product(id){
-    const builtIn=starter(id)||stock.find(p=>p.id===id);
+    const builtIn=starter(id)||gift(id)||stock.find(p=>p.id===id);
     if(builtIn)return builtIn;
     if(!id||!validId(id))return null;
     if(!products.has(id))products.set(id,db.collection('nightItems').doc(id).get({source:'server'})

@@ -1,3 +1,5 @@
+import {articlePicker,articleAnchor} from './promotions.mjs?v=20261218r';
+import {articleInfo} from '../site-notices/articles.mjs?v=20261218r';
 async function activeRecipients(db){
   const [roles,disabled]=await Promise.all([
     db.collection('clubRoles').where('active','==',true).get({source:'server'}),
@@ -6,7 +8,7 @@ async function activeRecipients(db){
   const blocked=new Set(disabled.docs.map(doc=>doc.id));
   return {docs:roles.docs.filter(doc=>!blocked.has(doc.id))};
 }
-import {scheduleCenter, readSchedule} from './schedules.mjs?v=2';
+import {scheduleCenter, readSchedule} from './schedules.mjs?v=20261218r';
 export function broadcastText({title, body}) {
   return title + '\n' + body;
 }
@@ -18,31 +20,43 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
   const text = broadcastText(job.data());
   return db.runTransaction(async tx => {
     if ((await tx.get(receipt)).exists) return;
-    const previous = (await tx.get(chat)).data();
     const now = firebase.firestore.FieldValue.serverTimestamp();
+    const {group,title,body,target=''}=job.data();
+    if(group==='all'){
+      // A notice, its delivery receipt and a durable push job are one transaction.
+      // Do not edit the conversation or its unread counter.
+      tx.set(chat.collection('notices').doc(job.id),{title,body,target,at:now});
+      tx.set(receipt,{by:actorUid,at:now});
+      tx.set(db.collection('clubMeetingJobs').doc('notice-'+job.id+'-'+uid),
+        {kind:'announcement',bid:job.id,uid,due:now});
+      return;
+    }
+    const previous = (await tx.get(chat)).data();
     tx.set(chat, {
       lastId: job.id, lastMode: 'official', lastText: text, lastAt: now,
       lastMemberId: previous?.lastMode === 'member' ? previous.lastId : previous?.lastMemberId ?? null
     }, {merge: true});
-    tx.set(message, {senderMode:'official', text, sentAt:now, read:false});
+    tx.set(message, {senderMode:'official', text, sentAt:now, read:false,...(target?{target}:{})});
     tx.set(chat.collection('replyAudit').doc(job.id), {senderUid:actorUid, sentAt:now});
     tx.set(receipt, {by:actorUid, at:now});
-    if (job.data().group === 'all') {
-      tx.set(chat.collection('notices').doc(job.id), {title: job.data().title, at:now});
-    }
+  }).catch(async error=>{
+    // Two operators can retry the same row. The winning write can cause the
+    // other transaction to be rejected by create-only rules before a retry.
+    const committed=await receipt.get({source:'server'}).catch(()=>null);
+    if(!committed?.exists||committed.metadata.hasPendingWrites||!committed.data()?.at)throw error;
   });
 }
 
 export function broadcastCenter(root, db, user) {
   root.innerHTML = `<details><summary>訊息與通知中心</summary><h3>官方廣播</h3>
-    <p><a href="/pwa-test/#scheduled-notices">設定這支手機的官方聊天室通知</a></p>
+    <p>測試期間僅寄給幹部與管理員。全體廣播會出現在通知鈴鐺，指定社員則收到私人訊息。已開啟手機通知的收件人會一併收到推播。</p>
     <form><label>接收對象 <select name="group"><option value="all">全體社員</option><option value="selected">指定社員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
     <label>訊息內容 <textarea name="body" rows="4" required maxlength="1899"></textarea></label>
     <label>發送時間 <select name="period"><option value="now">立即發送</option><option value="once">指定日期時間</option><option value="weekly">每週重複</option></select></label>
     <label class="when" hidden>首次發送（臺灣時間）<input name="when" type="datetime-local"></label>
     <button type="submit">預覽廣播</button></form>
-    <section class="broadcast-preview" hidden><h4>發送前確認</h4><p class="delivery-channels"></p><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p>
+    <section class="broadcast-preview" hidden><h4>發送前確認</h4><p class="delivery-channels"></p><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p><p class="promotion-preview"></p>
     <button type="button" class="confirm">確認發送</button> <button type="button" class="back">返回編輯</button></section>
     <p role="status"></p><section class="schedule-list"></section><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
   const find = s => root.querySelector(s);
@@ -58,6 +72,7 @@ export function broadcastCenter(root, db, user) {
     picker.disabled = value;
     confirmButton.disabled = value || !draft?.data.recipients.length;
   };
+  const promotion=articlePicker(form,db),lookup=articleInfo(db);
   const schedules = scheduleCenter(find('.schedule-list'),db,user,say);
   form.elements.period.onchange = () => { find('.when').hidden = form.elements.period.value === 'now'; };
   function addRecord(job, prepend = false) {
@@ -73,6 +88,11 @@ export function broadcastCenter(root, db, user) {
     summary.textContent = '查看發送內容';
     const copy = document.createElement('p'), author = document.createElement('small');
     copy.className = 'copy'; copy.textContent = data.body;
+    if(data.target)audit.addEventListener('toggle',async()=>{
+      if(!audit.open||copy.querySelector('a'))return;
+      const meta=await lookup(data.target);
+      if(live&&meta&&!copy.querySelector('a'))copy.append(document.createElement('br'),articleAnchor(meta));
+    });
     author.textContent = '建立廣播的幹部 UID：' + data.senderUid;
     const addresses = document.createElement('details'), recipientsTitle = document.createElement('summary');
     recipientsTitle.textContent = '查看原始收件名單（'+data.recipients.length+' 人）';
@@ -125,16 +145,16 @@ export function broadcastCenter(root, db, user) {
     const missing = recipients.filter(uid => !sent.has(uid) && eligible.has(uid));
     const skipped = recipients.length - sent.size - missing.length;
     const note = skipped ? ' 已略過 '+skipped+' 位卸任帳號。' : '';
-    say('「'+job.data().title+'」已送達 '+sent.size+'／'+recipients.length+' 人。'+note);
+    say('「'+job.data().title+'」已送達 '+sent.size+'／'+recipients.length+' 人（站內送達，不代表手機已收到）。'+note);
     if (!missing.length || (ask && !window.confirm('補送「'+job.data().title+'」給尚未送達的 '+missing.length+' 位社員？'))) return;
     let delivered = sent.size;
     for (const uid of missing) {
       if (!live) return;
       try { await deliverBroadcast(db, job, uid, user.uid); delivered++; }
       catch (error) { if (error.code === 'unavailable') break; }
-      say('已送達 '+delivered+'／'+recipients.length+' 人。'+note);
+      say('已送達 '+delivered+'／'+recipients.length+' 人（站內送達，不代表手機已收到）。'+note);
     }
-    say('「'+job.data().title+'」已送達 '+delivered+'／'+recipients.length+' 人。'+
+    say('「'+job.data().title+'」已送達 '+delivered+'／'+recipients.length+' 人（站內送達，不代表手機已收到）。'+
       note + (delivered + skipped < recipients.length ? '可從發送紀錄重試。' : ''));
   }
   async function process(job, ask) {
@@ -149,17 +169,19 @@ export function broadcastCenter(root, db, user) {
     if (busy || !live) return;
     const title = form.elements.title.value.trim(), body = form.elements.body.value.trim();
     if (!title || !body) { say('請填寫標題及內容。'); return; }
-    let timing;
-    try { timing = readSchedule(form.elements.period.value,form.elements.when.value); }
-    catch (error) { say(error.message); return; }
-    setBusy(true);
+    let timing,link;
+    try { timing = readSchedule(form.elements.period.value,form.elements.when.value);
+      setBusy(true);link=await promotion.read();
+      if(!live)return;
+    }
+    catch (error) { say(error.message); if(live)setBusy(false);return; }
     try {
       const roles = await activeRecipients(db);
       const recipients = [...new Set([window.BGCMemberLabPolicy.ADMIN_UID, ...roles.docs.map(doc => doc.id)])];
       const profiles = await Promise.all(recipients.map(uid => db.collection('users').doc(uid).get({source:'server'})));
       if (!live) return;
       const selectedMode = form.elements.group.value === 'selected';
-      draft = {timing,ref:timing ? schedules.jobs.doc() : jobs.doc(), data:{title,body,group:selectedMode?'selected':'all',audience:'staffPilot',recipients:[],senderUid:user.uid}};
+      draft = {timing,ref:timing ? schedules.jobs.doc() : jobs.doc(), data:{title,body,target:link.target,group:selectedMode?'selected':'all',audience:'staffPilot',recipients:[],senderUid:user.uid}};
       const choices = picker.querySelector('div');
       choices.replaceChildren();
       picker.hidden = !selectedMode;
@@ -185,9 +207,14 @@ export function broadcastCenter(root, db, user) {
       updateRecipients();
       find('.timing').textContent = timing ? (timing.repeat ? '每週，首次 ' : '單次，') + form.elements.when.value.replace('T',' ')+'（臺灣時間）' : '立即發送';
       confirmButton.textContent = timing ? '確認建立排程' : '確認發送';
+      const page=find('.promotion-preview');
+      page.replaceChildren();
+      if(link.meta){
+        const a=articleAnchor(link.meta);a.target='_blank';a.rel='noopener';page.append(a);
+      }else page.textContent='純文字提醒';
       find('.copy').textContent = broadcastText(draft.data);
       find('.delivery-channels').textContent = selectedMode ? '指定社員只收到聊天室訊息與已啟用的手機通知。' :
-        '全體社員廣播也會顯示在站內鈴鐺。目前僅發送給具測試權限的幹部與管理員。';
+        '全體廣播會送到通知鈴鐺及已啟用的手機，不會新增聊天室訊息。目前僅發送給幹部與管理員。';
       form.hidden = true; preview.hidden = false; say('');
     } catch { say('讀取社員名單失敗，請重新預覽。'); }
     finally { if (live) setBusy(false); }
@@ -198,17 +225,21 @@ export function broadcastCenter(root, db, user) {
     setBusy(true);
     try {
       const {ref,data,timing} = draft;
+      if(data.target && !await articleInfo(db)(data.target)){
+        say('文章已下架或無法讀取，請返回編輯重新選擇。');return;
+      }
+      if(!live)return;
       if (timing) {
         await schedules.create(ref,data,timing);
         if (!live) return;
-        draft=null; preview.hidden=true; form.reset(); form.hidden=false; form.elements.period.onchange();
+        draft=null; preview.hidden=true; form.reset(); promotion.reset(); form.hidden=false; form.elements.period.onchange();
         say('排程已建立，可展開「管理廣播排程」查看。'); return;
       }
       await db.runTransaction(async tx => {
         const previous = await tx.get(ref);
         if (previous.exists) {
           const saved = previous.data();
-          if (saved.group !== data.group || saved.title !== data.title || saved.body !== data.body ||
+          if (saved.group !== data.group || saved.title !== data.title || saved.body !== data.body || (saved.target||'')!==data.target ||
               saved.recipients.length !== data.recipients.length ||
               !data.recipients.every(uid => saved.recipients.includes(uid))) {
             throw new Error('broadcast-preview-changed');
@@ -219,7 +250,7 @@ export function broadcastCenter(root, db, user) {
       });
       const job = await ref.get({source:'server'});
       if (!live) return;
-      addRecord(job,true); draft=null; preview.hidden=true; form.reset(); form.hidden=false;
+      addRecord(job,true); draft=null; preview.hidden=true; form.reset(); promotion.reset(); form.hidden=false;
       await sendMissing(job,false);
     } catch (error) {
       if (error.message === 'broadcast-preview-changed') {

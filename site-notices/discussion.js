@@ -62,8 +62,6 @@
     ]);
     if(!current())return [];
     const matches=new Map(),names=new Map(),uids=new Set();
-    const byAdminName=['管理員','網站管理員'].some(name=>name.startsWith(term));
-    if(byAdminName)uids.add(admin);
     for(const snap of [personal,imported]){
       for(const doc of snap?.docs||[]){
         const name=doc.data().realName;
@@ -83,15 +81,15 @@
       for(const doc of people.docs)nicknames.set(doc.id,doc.data().displayName);
     }
     for(const uid of new Set([...uids,...nicknames.keys()])){
-      const name=uid===admin?'管理員':nicknames.get(uid);
-      if(!safeName(name)||(uid!==admin&&(uid===user.uid||name==='管理員')))continue;
+      const name=nicknames.get(uid);
+      if(uid===admin||uid===user.uid||!safeName(name)||name==='管理員')continue;
       matches.set(uid,{uid,name,real:names.get(uid)});
     }
-    const exact=p=>Number(p.name===term||p.real===term||p.uid===admin&&byAdminName);
+    const exact=p=>Number(p.name===term||p.real===term);
     return [...matches.values()].sort((a,b)=>exact(b)-exact(a)).slice(0,6);
   }
 
-  function picker(input,db,user,initial={}) {
+  function picker(input,db,user,initial={},rich=null) {
     pickers.get(input)?.remove();
     if(!input || !user || user.isAnonymous || !enabled(user.uid)) return;
     const box=el('div','club-mention-tools');
@@ -99,11 +97,16 @@
     const search=el('div','club-mention-options');
     const note=el('small','club-mention-hint');
     note.setAttribute('role','status');
+    const text=()=>rich?input.textContent:input.value;
+    const insert=(value,start,end)=>{
+      if(rich)return rich.insert(value,start,end);
+      input.focus();
+      input.setRangeText(value,start??input.selectionStart,end??input.selectionEnd,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
     const add=button('club-mention-add','@ 標記',()=>{
       if(input.disabled || input.readOnly) return;
-      input.focus();
-      input.setRangeText('@',input.selectionStart,input.selectionEnd,'end');
-      input.dispatchEvent(new Event('input',{bubbles:true}));
+      insert('@');
     });
     search.hidden=true;
     box.append(add,help,note,search);
@@ -116,11 +119,12 @@
       search.hidden=true;search.replaceChildren();active=-1;note.textContent='';
     }
     function retained() {
-      return Object.fromEntries([...selected].filter(([,name])=>input.value.includes(token(name))));
+      return Object.fromEntries([...selected].filter(([,name])=>text().includes(token(name))));
     }
     function query() {
-      if(input.selectionStart!==input.selectionEnd) return null;
-      const before=input.value.slice(0,input.selectionStart);
+      if(!rich && input.selectionStart!==input.selectionEnd) return null;
+      const before=rich?rich.beforeCaret():input.value.slice(0,input.selectionStart);
+      if(before==null)return null;
       const m=/@([^@【】\r\n]{0,20})$/.exec(before);
       return m && {start:m.index,end:before.length,term:m[1]};
     }
@@ -138,9 +142,7 @@
         close();note.textContent='字數不足，請先縮短內容。';return;
       }
       selected.set(member.uid,member.name);
-      input.focus();
-      input.setRangeText(replacement,q.start,q.end,'end');
-      input.dispatchEvent(new Event('input',{bubbles:true}));
+      insert(replacement,q.start,q.end);
       close();
     }
     function highlight(i) {
@@ -233,6 +235,13 @@
     return addresses(mentions,old.threadUids);
   }
 
+  // Keep the document identity, timestamp and thread links. Erase the text
+  // and notification recipients in the same write, including on older posts.
+  const removed=data=>!!data&&Object.hasOwn(data,'deletedAt');
+  function removeComment(ref) {
+    const drop=firebase.firestore.FieldValue.delete();
+    return ref.update({content:'',mentions:drop,notifyUids:drop,deletedAt:stamp(),updatedAt:stamp()});
+  }
   // A fresh reply and its thread roster are one atomic update. On contention,
   // Firestore reruns the read, so a simultaneous participant is never lost.
   async function post(db,user,displayName,postPath,input,parent=null) {
@@ -249,7 +258,7 @@
       const thread=db.collection('webThreads').doc(threadId);
       await db.runTransaction(async tx=>{
         const original=(await tx.get(target)).data();
-        if(!original || original.postPath!==postPath || original.uid!==parent.data.uid ||
+        if(!original || removed(original) || original.postPath!==postPath || original.uid!==parent.data.uid ||
           (original.threadId || parent.id)!==threadId) throw Error('missing');
         const prev=(await tx.get(thread)).data();
         if(prev && prev.postPath!==postPath) throw Error('missing');
@@ -388,12 +397,18 @@
         card.id='comment-'+id;card.tabIndex=-1;
         card.classList.add('club-comment');
         if(id===highlighted)card.classList.add('club-comment-target');
+        if(removed(data)){
+          card.classList.add('club-removed');
+          if(depth && enabled())card.classList.add('club-nested');
+          card.textContent='該留言已被作者刪除';
+          return;
+        }
         const body=card.querySelector('.firebase-comment-content, .post-comment-content');
         markText(body,data.mentions);
         if(!enabled())return;
         if(depth) {
           card.classList.add('club-nested');
-          const target=parent?button('club-parent','↳ 回覆 '+label(parent.data.displayName),()=>pointTo(parent.id,true)):
+          const target=parent&&!removed(parent.data)?button('club-parent','↳ 回覆 '+label(parent.data.displayName),()=>pointTo(parent.id,true)):
             el('small','club-parent','↳ 原留言已刪除');
           body.before(target);
         }
@@ -405,7 +420,7 @@
         like.nextElementSibling.after(toggle);
         if(open?.id===id)card.append(open.form);
       });
-      if(open && !byId.has(open.id)) {
+      if(open && (!byId.has(open.id)||removed(item(open.id)))) {
         list.append(open.form);
         open.form.querySelector('small[role=status]').textContent='原留言已被刪除，請複製內容後取消回覆。';
         open.form.querySelector('.club-send').disabled=true;
@@ -419,5 +434,5 @@
     }
     return {beforeRender,afterRender,reset,item};
   }
-  window.BGCDiscussion={watch,enabled,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
+  window.BGCDiscussion={watch,enabled,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
 })();

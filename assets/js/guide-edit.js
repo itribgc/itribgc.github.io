@@ -242,7 +242,8 @@ console.log("guide-edit.js 已載入");
     return "";
   }
 
-  async function loadGuide() {
+  let composer = null, editingSession = 0;
+  async function loadGuide(session) {
     if (!validateRequiredElements()) {
       disableForm();
       return;
@@ -261,6 +262,7 @@ console.log("guide-edit.js 已載入");
 
       const doc = await db.collection("guides").doc(currentGuideId).get();
 
+      if (session !== editingSession) return;
       if (!doc.exists) {
         setMsg("找不到這篇文章。");
         disableForm();
@@ -292,7 +294,20 @@ console.log("guide-edit.js 已載入");
       coverInput.value = currentGuideData.coverImage || "";
       summaryInput.value = currentGuideData.summary || "";
       contentInput.value = currentGuideData.contentMarkdown || "";
-      window.BGCDiscussion.picker(contentInput,db,currentUser,currentGuideData.mentions);
+      if (currentGuideData.richVersion) {
+        if (!window.BGCDiscussion.enabled(currentUser.uid)) {
+          contentInput.value = "";
+          setMsg("這篇文章使用幹部測試中的圖文編輯器，請聯絡管理員協助修改。");
+          return;
+        }
+        const {compose} = await import("/guides/compose.mjs?v=20261218r");
+        if (session !== editingSession) return;
+        const binding = await compose({db,user:currentUser,input:contentInput,id:currentGuideId,old:currentGuideData});
+        if (session !== editingSession) { binding.cleanup(); return; }
+        composer = binding;
+      } else {
+        window.BGCDiscussion.picker(contentInput,db,currentUser,currentGuideData.mentions);
+      }
 
       if (
         coverInput.value.trim() &&
@@ -355,6 +370,8 @@ console.log("guide-edit.js 已載入");
   }
 
   async function saveGuide() {
+    if (saveBtn.disabled || composer?.busy()) return;
+    composer?.sync();
     const error = validateGuide();
 
     if (error) {
@@ -375,7 +392,7 @@ console.log("guide-edit.js 已載入");
         coverImage: normalizeImageUrl(coverInput.value),
         summary: summaryInput.value.trim(),
         contentMarkdown: contentInput.value.trim(),
-        ...window.BGCDiscussion.guideTags(contentInput,currentGuideData,isAdmin() && currentGuideData.status==="published"),
+        ...window.BGCDiscussion.guideTags(composer?.paper || contentInput,currentGuideData,isAdmin() && currentGuideData.status==="published"),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -388,7 +405,9 @@ console.log("guide-edit.js 已載入");
         updateData.reviewedByEmail = "";
       }
 
-      await db.collection("guides").doc(currentGuideId).update(updateData);
+      const ref = db.collection("guides").doc(currentGuideId);
+      if (composer) await composer.save(ref,updateData);
+      else await ref.update(updateData);
 
       setMsg(
         isAdmin()
@@ -410,6 +429,7 @@ console.log("guide-edit.js 已載入");
   }
 
   function renderPreview() {
+    if (composer) return composer.preview(previewBox, previewContent);
     const content = contentInput.value.trim();
 
     if (!content) {
@@ -690,6 +710,17 @@ console.log("guide-edit.js 已載入");
   disableForm();
 
   window.BGCDiscussion.watch(function (user) {
+    const session = ++editingSession;
+    disableForm();
+    composer?.cleanup();
+    composer = null;
+    if (currentUser && currentUser.uid !== user?.uid) {
+      for (const field of [titleInput,gameInput,coverInput,summaryInput,contentInput]) field.value = '';
+      previewContent.replaceChildren();
+      previewBox.style.display = 'none';
+      coverPreviewWrap.style.display = 'none';
+      currentGuideData = null;
+    }
     currentUser = user;
 
     if (!user) {
@@ -698,7 +729,7 @@ console.log("guide-edit.js 已載入");
       return;
     }
 
-    loadGuide();
+    loadGuide(session);
   });
 
   bindCoverPreview();

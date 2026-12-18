@@ -50,7 +50,8 @@ firebase.auth().onAuthStateChanged(user=>{
       };
       return b;
     }
-    async function member(r,ref,active,readPeople){
+    async function member(r,ref,active,reload){
+      const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
       const {surveyForm,showResponse}=await import('./survey-form.mjs');
       const [people,a]=await Promise.all([readPeople(),ref.collection('arrivals').doc(user.uid).get({source:'server'})]);
       if(!active())return;
@@ -60,7 +61,6 @@ firebase.auth().onAuthStateChanged(user=>{
         showResponse(personal,p);
         personal.append(node('small','最後修改時間 '+time(p.modified)+'（臺灣時間）'));
         const links=node('div','','round-controls');
-        if(r.state==='closed'&&r.seatingId)links.append(link('前往本場例會選位','/meetings/?id='+encodeURIComponent(r.seatingId)));
         if(!a.exists)links.append(link('查看最新例會簽到',paths.checkin));
         personal.append(links);
       }
@@ -76,8 +76,7 @@ firebase.auth().onAuthStateChanged(user=>{
           if(!active())return;
           const result=p?'已更新報名資料。':'報名成功，已列入本場參與名單。';
           say(result);
-          try{await show();}
-          catch(err){say(result+' 目前無法重新讀取，請按「更新場次」。');}
+          reload();
         }finally{busy=false;}
       });
       const registration=block(detail,p?'管理本場報名':'填寫報名資料');
@@ -87,7 +86,7 @@ firebase.auth().onAuthStateChanged(user=>{
         registration.append(details,button('取消本場報名',async()=>{
           if(confirm('確定取消本場報名？')){
             await parts.doc(user.uid).delete();
-            if(active()){say('已取消本場報名。');await show();}
+            if(active()){say('已取消本場報名。');reload();}
           }
         }));
       }else registration.append(survey);
@@ -101,7 +100,6 @@ firebase.auth().onAuthStateChanged(user=>{
       const ref=rounds.doc(r.id);
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,staffView);
       const ctx={...common,r,ref,members,active,readMembers,readPeople,refresh,button};
-      if(view==='member')return member(r,ref,active,readPeople);
       const info=meetingInfo(detail,r);
       if(view==='overview'){
         const {watchBoard}=await import('../attendance/board.mjs');
@@ -133,7 +131,6 @@ firebase.auth().onAuthStateChanged(user=>{
     async function refresh(wanted=selector.value){
       const ticket=++listVersion;
       const query=view==='history'?rounds.where('state','==','archived'):
-        view==='member'?rounds.where('state','in',['open','closed','settling']):
         view==='overview'?rounds.where('state','in',['open','closed','settling','archived']):rounds;
       const [snapshot,profiles,latest]=await Promise.all([
         query.get({source:'server'}),staffView?readMembers():null,
@@ -158,6 +155,9 @@ firebase.auth().onAuthStateChanged(user=>{
       if(view==='publish'){
         const {publication}=await import('./manage.mjs');
         if(alive())publication(common);
+      }else if(view==='member'){
+        const {watchRegistration}=await import('./current.mjs');
+        if(alive())stopRoster=watchRegistration(common,member);
       }else if(view==='checkin'){
         const {watchCheckin}=await import('../attendance/checkin.mjs');
         if(alive())stopRoster=watchCheckin(common);

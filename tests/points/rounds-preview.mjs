@@ -13,6 +13,7 @@ const sid='previewRound';
 const createSurvey=async()=>{
   const surveyId='previewSurvey'+Date.now();
   await write('/clubMeetingRounds/'+surveyId,{title:str('開桌意願驗收例會'),state:str('open'),opens:ts(-60000),deadline:ts(86400000),starts:ts(90000000),reward:{integerValue:'0'}});
+  await write('/clubMeetingState/current',{sid:str(surveyId),publishedAt:ts(-1000)});
   return surveyId;
 };
 const base='/clubMeetingRounds/'+sid;
@@ -25,7 +26,7 @@ await write(base+'/participants/'+member,{choice:str('主動開桌'),game:str('�
 const sampleId=await createSurvey();
 const theme=process.env.ROUNDS_TEST_CSS?await readFile(process.env.ROUNDS_TEST_CSS,'utf8'):'';
 const root=new URL('../../',import.meta.url);
-const files=['/registrations/app.mjs','/registrations/reports.mjs','/registrations/survey.mjs','/registrations/survey-form.mjs','/officer-center/role.mjs','/attendance/access.mjs','/attendance/session.css','/meetings/config.mjs',
+const files=['/registrations/app.mjs','/registrations/current.mjs','/registrations/reports.mjs','/registrations/survey.mjs','/registrations/survey-form.mjs','/officer-center/role.mjs','/attendance/access.mjs','/attendance/session.css','/meetings/config.mjs',
  '/registrations/round-ui.mjs','/registrations/manage.mjs','/registrations/results.mjs','/attendance/board.mjs','/attendance/checkin.mjs','/attendance/record.mjs'];
 const fixture=async()=>{
   const current=id(),old=id();
@@ -78,13 +79,13 @@ http.createServer(async(req,res)=>{
   }
   const view=url.pathname.slice(1);
   if(!['admin','publish','overview','member','checkin','history','manager','seat'].includes(view)){res.writeHead(404);return res.end();}
-  const uid=['admin','publish','overview','history','manager'].includes(view)&&!url.searchParams.has('tester')?admin:member;
+  const uid=(url.searchParams.has('asAdmin')||['admin','publish','overview','history','manager'].includes(view))&&!url.searchParams.has('tester')?admin:member;
   res.setHeader('Content-Type','text/html;charset=utf-8');
   const desk=['seat','manager'].includes(view);
   const panel=desk?(await readFile(new URL(view==='seat'?'meetings/index.html':'meetings/admin/index.html',root),'utf8')).split('---').at(-1):
     (await readFile(new URL('_includes/rounds.html',root),'utf8')).replace('{{ include.view }}',view)
     .replace(/{% if include.view == "publish" %}([\s\S]+?){% else %}([\s\S]+?){% endif %}/,(_,first,other)=>view==='publish'?first:other)
-    .replace(/{% unless include.view == "checkin" %}([\s\S]+?){% endunless %}/,(_,picker)=>view==='checkin'?'':picker);
+    .replace(/{% unless include.view == "checkin" or include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>['checkin','member'].includes(view)?'':picker);
   res.end('<!doctype html><html lang="zh-Hant" data-service-role="staff"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>本機驗收</title>'+
     '<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="https://itribgc.github.io/assets/css/hydejack-9.2.1.css"><link rel="stylesheet" href="https://itribgc.github.io/assets/css/custom.css">'+
     '<body class="'+(url.searchParams.has('dark')?'dark-mode':'light-mode')+'"><main style="padding:12px;max-width:56rem;margin:auto">'+

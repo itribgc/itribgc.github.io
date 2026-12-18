@@ -12,7 +12,7 @@ const zero={integerValue:'0'};
 const write=(path,fields,...timestamps)=>({update:{name:base+'/'+path,fields},
   updateTransforms:timestamps.map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))});
 const patch=(path,fields,...ts)=>({...write(path,fields,...ts),updateMask:{fieldPaths:Object.keys(fields)}});
-function commit(uid,writes) {
+function bearerFor(uid) {
   let bearer='owner';
   if(uid!=='owner'){
     const payload=token(uid).split('.');
@@ -21,6 +21,10 @@ function commit(uid,writes) {
     payload[1]=Buffer.from(JSON.stringify({...data,email})).toString('base64url');
     bearer=payload.join('.');
   }
+  return bearer;
+}
+function commit(uid,writes) {
+  const bearer=bearerFor(uid);
   return fetch('http://127.0.0.1:'+port+'/v1/'+base+':commit',{method:'POST',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({writes})});
 }
 let checks=0;
@@ -76,9 +80,9 @@ await ok('ordinary top-level comments',ordinary,[note(basic,ordinary,'一般留�
 await ok('ordinary editing',ordinary,[patch('comments/'+basic,{content:str('修正一般留言')},'updatedAt')]);
 await deny('ordinary cannot tag on edit',ordinary,[patch('comments/'+basic,{content:str(mark(b)),...mentions(b)},'updatedAt')]);
 await deny('ordinary cannot tag on create',ordinary,[note(id(),ordinary,mark(b),mentions(b))]);
-await ok('admin can select own label without alerting self',staff,[note(id(),staff,mark(staff),{mentions:map({[staff]:str('管理員')}),notifyUids:list([])})]);
+await deny('admin cannot tag self',staff,[note(id(),staff,mark(staff),{mentions:map({[staff]:str('管理員')}),notifyUids:list([])})]);
 await deny('admin cannot send self notice',staff,[note(id(),staff,mark(staff),mentions(staff))]);
-await ok('officer can address admin',b,[note(id(),b,mark(staff),mentions(staff))]);
+await deny('officer cannot tag admin',b,[note(id(),b,mark(staff),mentions(staff))]);
 await deny('admin label cannot target a different UID',b,[note(id(),b,mark(staff),{mentions:map({[a]:str('管理員')}),notifyUids:list([a])})]);
 await ok('old top comment',a,[note(root,a,'舊留言')]);
 await ok('second thread',m,[note(second,m,'別串')]);
@@ -119,10 +123,26 @@ await deny('cannot rewrite reply target',c,[patch('comments/'+r2,{replyTo:str(se
 await deny('cannot drop thread audience',c,[patch('comments/'+r2,{content:str('更新'),notifyUids:list([a])})]);
 await deny('other cannot edit',a,[patch('comments/'+r2,{content:str('更新')})]);
 await ok('author edit removes mention',b,[patch('comments/'+r1,{content:str('編輯'),mentions:map({}),notifyUids:list([a])},'editedAt','updatedAt')]);
-await expect('delete root',call(a,'/comments/'+root,'DELETE'));
+const tombstone=mid=>({...patch('comments/'+mid,{content:str('')},'deletedAt','updatedAt'),
+  updateMask:{fieldPaths:['content','mentions','notifyUids']}});
+await expect('cannot erase thread anchor',call(a,'/comments/'+root,'DELETE'),403);
+await deny('other user cannot delete author text',b,[tombstone(root)]);
+await deny('no tombstone on create',a,[note(id(),a,'偽造',{deletedAt:bool(true)})]);
+await deny('cannot retain body in tombstone',a,[patch('comments/'+root,{content:str('殘留')},'updatedAt','deletedAt')]);
+await ok('author removes root',a,[tombstone(root)]);
+const savedRoot=await expect('thread anchor survives',call(a,'/comments/'+root));
+assert.equal(savedRoot.fields.content.stringValue,'');assert.ok(savedRoot.fields.deletedAt.timestampValue);
+await deny('cannot restore deleted post',a,[patch('comments/'+root,{content:str('還原')},'updatedAt')]);
+await deny('cannot like deleted comment',b,[patch('comments/'+root,{likeCount:{integerValue:'1'},likedBy:map({[b]:bool(true)})},'updatedAt')]);
 await deny('deleted parent',m,reply(id(),m,root,a,[a,b,c,m]));
 await ok('reply to surviving child',m,reply(id(),m,r1,b,[a,b,c,m]));
 await deny('reuse deleted thread root',b,[note(root,b,'假冒舊串')]);
+await deny('must remove mentions on delete',b,[patch('comments/'+r3,{content:str('')},'updatedAt','deletedAt')]);
+await ok('remove child retaining links',b,[tombstone(r3)]);
+const child=(await expect('child preserved',call(a,'/comments/'+r3))).fields;
+assert.equal(child.threadId.stringValue,root);assert.equal(child.replyTo.stringValue,root);
+assert.ok(!child.notifyUids&&!child.mentions);
+await deny('cannot reply directly to removed child',m,reply(id(),m,r3,b,[a,b,c,m]));
 await expect('no thread scan',call(m,'/webThreads'),403);
 await expect('disabled thread access',call(x,'/webThreads/'+root),403);
 const read=write('webNoticeReads/'+a,{seen:list(['c:'+r1])});
@@ -154,23 +174,64 @@ const approve=patch(gpath,{status:str('published'),reviewStatus:str('approved'),
 await ok('admin approval sets publish time',staff,[approve]);
 await ok('admin edits published guide mentioning three',staff,[patch(gpath,{...full,title:str('修正標題')},'updatedAt','noticeAt')]);
 await expect('published accessible',call(b,'/'+gpath));
+const richId=id(),richPath='guides/'+richId,richBody='guideRichBodies/'+richId;
+const rev=n=>({integerValue:String(n)});
+const articleWrite=(fields=guide)=>write(richPath,{...fields,richVersion:rev(1)},'createdAt','updatedAt','submittedAt');
+const bodyWrite=(v=1,html='<p>文章</p>')=>write(richBody,{version:rev(v),html:str(html)},'at');
+await deny('ordinary cannot create rich post',ordinary,[articleWrite(regularGuide),bodyWrite()]);
+await deny('officer cannot leave rich card without body',a,[articleWrite()]);
+await deny('no detached body',a,[bodyWrite()]);
+await deny('body version follows post',a,[articleWrite(),bodyWrite(2)]);
+await deny('reject oversized forum body in bytes',a,[articleWrite(),bodyWrite(1,'字'.repeat(240001))]);
+await ok('officer submits rich post with mention for review',a,[articleWrite(),bodyWrite()]);
+await expect('no other officer can read pending body',call(b,'/'+richBody),403);
+await expect('admin can review rich post',fetch('http://127.0.0.1:'+port+'/v1/'+base+'/'+richBody,{headers:{Authorization:'Bearer '+bearerFor(staff)}}));
+await expect('author sees own draft',call(a,'/'+richBody));
+await deny('cannot replace unreviewed body alone',a,[bodyWrite(2)]);
+await deny('cannot edit rich post from stale Markdown editor',a,[patch(richPath,{title:str('舊版')},'updatedAt')]);
+const changePost=patch(richPath,{title:str('新版'),richVersion:rev(2)},'updatedAt','submittedAt');
+await deny('officer cannot edit another officer post',b,[changePost,bodyWrite(2)]);
+await ok('author edits rich article atomically',a,[changePost,bodyWrite(2)]);
+await deny('stale version rejected',a,[changePost,bodyWrite(2)]);
+await ok('reviewer can approve rich post',staff,[patch(richPath,{status:str('published'),reviewStatus:str('approved'),
+ reviewedBy:str(staff),reviewedByEmail:str('itribgc@gmail.com')},'reviewedAt','updatedAt','noticeAt')]);
+await expect('member reads approved forum body',call(ordinary,'/'+richBody));
+await deny('cannot write after approval without review',a,[patch(richPath,{richVersion:rev(3)},'updatedAt'),bodyWrite(3)]);
+const removePost={delete:base+'/'+richPath},removeBody={delete:base+'/'+richBody};
+await deny('author cannot orphan pictures',a,[removePost]);
+await deny('author cannot orphan rich card',a,[removeBody]);
+await deny('other officers cannot delete',b,[removePost,removeBody]);
+await ok('author removes guide and body together',a,[removePost,removeBody]);
 await ok('guide comment',m,[note(id(),m,mark(c),{...mentions(c),postPath:str('guide:'+gid)})]);
 const title='公告',body='全員活動',chat='pilotOfficialChats/'+b;
-for(const group of ['all','selected',null]){
+const createPromotion=(who,link)=>write('pilotOfficialBroadcasts/'+id(),{senderUid:str(who),title:str(title),body:str(body),audience:str('staffPilot'),recipients:list([b]),group:str('all'),target:str(link)},'createdAt');
+for(const link of ['https://example.invalid','//invalid','/admin/','/other/../2026-01-01-page/','guide:'+id()])await deny('reject unverified page '+link,staff,[createPromotion(staff,link)]);
+for(const link of ['',post,'guide:'+gid])await ok('allow published target',a,[createPromotion(a,link)]);
+for(const [group,link] of [['all',post],['all','guide:'+gid],['all',''],['selected',post],[null,null]]){
   const mid=id(),broadcast='pilotOfficialBroadcasts/'+mid;
-  const job=write(broadcast,{senderUid:str(staff),title:str(title),body:str(body),audience:str('staffPilot'),recipients:list([b]),...(group?{group:str(group)}:{})},'createdAt');
+  const job=write(broadcast,{senderUid:str(staff),title:str(title),body:str(body),audience:str('staffPilot'),recipients:list([b]),...(group?{group:str(group),target:str(link)}:{})},'createdAt');
   await deny('ordinary broadcast',ordinary,[job]);
   await ok('staff job',staff,[job]);
   const delivery=[write(chat,{lastMode:str('official'),lastText:str(title+'\n'+body),lastId:str(mid),lastMemberId:{nullValue:null}},'lastAt'),
-    write(chat+'/messages/'+mid,{senderMode:str('official'),text:str(title+'\n'+body),read:bool(false)},'sentAt'),
+    write(chat+'/messages/'+mid,{senderMode:str('official'),text:str(title+'\n'+body),read:bool(false),...(link?{target:str(link)}:{})},'sentAt'),
     write(chat+'/replyAudit/'+mid,{senderUid:str(staff)},'sentAt'),
     write(broadcast+'/deliveries/'+b,{by:str(staff)},'at')];
-  const target=chat+'/notices/'+mid,alert=write(target,{title:str(title)},'at');
+  const target=chat+'/notices/'+mid,fields={title:str(title),body:str(body),target:str(link||'')},alert=write(target,fields,'at');
+  const push=write('clubMeetingJobs/notice-'+mid+'-'+b,{kind:str('announcement'),uid:str(b),bid:str(mid)},'due');
+  const receipt=delivery[3];
   await deny('no fake staff notices',staff,[alert]);
   if(group==='all'){
     await deny('must include notice',staff,delivery);
     await deny('cannot alter title',staff,[...delivery,write(target,{title:str('other')},'at')]);
-    await ok('actual all',staff,[...delivery,alert]);
+    await deny('no chat copy on all',staff,[...delivery,alert,push]);
+    await deny('no unverified body',staff,[receipt,write(target,{...fields,body:str('fake')},'at'),push]);
+    await deny('cannot swap target',staff,[receipt,write(target,{...fields,target:str('bad')},'at'),push]);
+    await deny('no missing queue for all',staff,[receipt,alert]);
+    await deny('no missing notification',staff,[receipt,push]);
+    await deny('push cannot be forged',staff,[push]);
+    await ok('all notice and queue without chat',staff,[receipt,alert,push]);
+    await expect('no chat copy',call(b,'/'+chat+'/messages/'+mid),404);
+    await deny('no duplicate delivery',staff,[receipt,alert,push]);
     await expect('own notice',call(b,'/'+target));
     await expect('another officer cannot read personal feed',call(staff,'/'+target),403);
     await expect('no member access',call(a,'/'+target),403);
@@ -200,6 +261,10 @@ await deny('no shop access',ordinary,[write('nightLooks/'+ordinary,{avatar:str('
 const look=avatar=>write('nightLooks/'+b,{avatar:str(avatar),title:str('p-title-0'),banner:str('p-banner-0'),bio:str('')},'at');
 await deny('free choice must be paired',b,[look('starter-cat')]);
 await ok('free paired style',b,[choose(b,'starter-cat'),look('starter-cat')]);
+const decor=(banner,title)=>write('nightLooks/'+b,{avatar:str('starter-cat'),title:str(title),banner:str(banner),bio:str('')},'at');
+for(let i=0;i<8;i++)await ok('free background and title '+i,b,[decor('starter-color-'+i,'starter-title-'+(i%2))]);
+for(const pair of [['starter-color-8','starter-title-0'],['starter-color-1','starter-title-2'],['starter-title-1','starter-color-0'],['p-banner-6','starter-title-0'],['starter-color-0','p-title-1']])
+  await deny('invalid free look '+pair.join('/'),b,[decor(...pair)]);
 await deny('no paid choice',b,[look('p-avatar-4')]);
 const like=(path,who,count=1)=>patch(path,{likeCount:{integerValue:String(count)},likedBy:map(who?{[who]:bool(true)}:{})},'updatedAt');
 const article='postStats/'+id();
@@ -214,6 +279,52 @@ for(const path of ['comments/'+r1,gpath,article]){
   await deny('cannot remove someone else',c,[like(path,null,0)]);
   await ok('unlike',a,[like(path,null,0)]);
 }
+// A page or a direct URL must not expose the staff trial to a member.
+const newsKeys=Array.from({length:6},id);
+const publication=(uid,key,rev,published=true,overrides={},html='<p>最新消息</p>')=>[
+  write('clubNews/'+key,{title:str('本週選桌快訊'),summary:str('三款新遊戲'),cover:str(''),status:str(published?'published':'draft'),
+    rev:{integerValue:String(rev)},editor:str(uid),...overrides},'updatedAt',...(published&&!overrides.publishedAt?['publishedAt']:[])),
+  write('clubNewsBodies/'+key,{html:str(html),rev:{integerValue:String(rev)}},'updatedAt')
+];
+const slides=(uid,items,rev=1)=>write('clubNewsSettings/home',{items:list(items),rev:{integerValue:String(rev)},editor:str(uid)},'updatedAt');
+const key=newsKeys[0],items=()=>newsKeys.map(k=>'news:'+k);
+const cur=await (await call('owner','/clubNewsSettings/home')).json();
+const next=Number(cur.fields?.rev.integerValue||0)+1;
+await deny('staff only publication',ordinary,publication(ordinary,key,1));
+await deny('suspended cannot publish',x,publication(x,key,1));
+await deny('missing body',a,[publication(a,key,1)[0]]);
+await deny('missing card',a,[publication(a,key,1)[1]]);
+await deny('unsafe cover',a,publication(a,key,1,true,{cover:str('https://site.invalid/track')}));
+await deny('wrong editor',a,publication(b,key,1));
+await deny('no oversized body',a,publication(a,key,1,true,{},'圖'.repeat(240001)));
+await ok('officer saves draft',a,publication(a,key,1,false));
+await deny('draft promotion',a,[createPromotion(a,'news:'+key)]);
+await deny('draft in carousel',a,[slides(a,['news:'+key],next)]);
+await ok('admin publishes draft',staff,publication(staff,key,2));
+const card=(await expect('staff card',call(b,'/clubNews/'+key))).fields;
+await deny('cannot backdate or refresh a published date',a,publication(a,key,3,true,{publishedAt:{timestampValue:'2025-05-01T12:00:00Z'}}));
+await deny('cannot edit body on its own',a,[publication(a,key,3)[1]]);
+const edit=who=>commit(who,publication(who,key,3,true,{publishedAt:card.publishedAt}));
+assert.deepEqual((await Promise.all([edit(b),edit(a)])).map(r=>r.status).sort(),[200,403]);
+for(const k of newsKeys.slice(1))await ok('new story',a,publication(a,k,1));
+await ok('promote live story',a,[createPromotion(a,'news:'+key)]);
+await deny('ordinary cannot curate',ordinary,[slides(ordinary,[],next)]);
+await deny('no duplicate carousel',a,[slides(a,[post,post],next)]);
+await deny('no more than six',a,[slides(a,[...items(),post],next)]);
+await deny('no external address',a,[slides(a,['//example.org/book'],next)]);
+await deny('no unapproved forum article',a,[slides(a,['guide:'+normalPath.slice(7)],next)]);
+await ok('mixed published posts, guides and Jekyll links',a,[slides(a,[post,'guide:'+gid,items()[0]],next)]);
+await ok('reinstated officer, six validated links',a,[slides(a,items(),next+1)]);
+await deny('stale carousel',b,[slides(b,[],next+1)]);
+for(const endpoint of ['clubNews/'+key,'clubNewsBodies/'+key,'clubNewsSettings/home','clubNews?pageSize=8']){
+  for(const who of [null,ordinary,x])await expect('no pilot content '+endpoint,call(who,'/'+endpoint),403);
+}
+await expect('full article listing forbidden',call(a,'/clubNewsBodies'),403);
+await expect('no unbounded news scan',call(a,'/clubNews'),403);
+await expect('no permanent deletion',call(a,'/clubNews/'+key,'DELETE'),403);
+await ok('unpublish without erasing content',b,publication(b,key,4,false));
+await deny('unpublished promotion',a,[createPromotion(a,'news:'+key)]);
+await ok('empty lineup disables rotation',a,[slides(a,[],next+2)]);
 await ok('revoke','owner',[write('clubRoles/'+b,{active:bool(false)})]);
 await expect('revoked cannot search private names',call(b,'/memberNames?pageSize=6'),403);
 await expect('revoked cannot read personal notice state',call(b,'/webNoticeReads/'+b),403);

@@ -1,15 +1,17 @@
-import {memberRealName,officialPortrait} from '../cabin/community.mjs';
+import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=20261218r';
+import {articleInfo} from '../site-notices/articles.mjs?v=20261218r';
 const limit=25;
 const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
 export function conversation(root,db,user,memberUid,{staff=false,memberName='社員',countIncoming=true}={}){
  let active=true;
+ const lookup=articleInfo(db);
  if(!staff)memberRealName(db,memberUid).then(name=>{
    if(!active)return;
    memberName=name;
    for(const label of root.querySelectorAll('[data-member-real]'))label.textContent=name;
  }).catch(()=>{});
- root.innerHTML='<p>這是你與官方幹部群的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form class="chat-composer"><label><span class="composer-label">訊息</span><textarea aria-label="訊息" required maxlength="2000" rows="3"></textarea></label><button type="submit" aria-label="送出訊息"><span class="send-label">送出訊息</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3.5 22 12 3 20.5 5 13l10-1-10-1z"/></svg></button></form><p role="alert"></p>';
- if(staff)root.firstElementChild.textContent='以官方幹部群身分回覆 '+memberName;
+ root.innerHTML='<p>這是你與守夜人-官方的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form class="chat-composer"><label><span class="composer-label">訊息</span><textarea aria-label="訊息" required maxlength="2000" rows="3"></textarea></label><button type="submit" aria-label="送出訊息"><span class="send-label">送出訊息</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3.5 22 12 3 20.5 5 13l10-1-10-1z"/></svg></button></form><p role="alert"></p>';
+ if(staff)root.firstElementChild.textContent='以守夜人-官方身分回覆 '+memberName;
  const find=s=>root.querySelector(s),list=find('ol'),older=find('#older'),status=find('[role=status]'),error=find('[role=alert]'),form=find('form'),input=find('textarea'),send=find('form button');
  const chat=db.collection('pilotOfficialChats').doc(memberUid),messages=chat.collection('messages'),query=messages.orderBy('sentAt','desc');
  let docs=[],more=false,loading=false,pending=null,windowIds=new Set(),version=0;
@@ -67,6 +69,11 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
     who.append(icon,label);
    }
    p.textContent=m.text;
+   if(m.senderMode==='official'&&m.target)lookup(m.target).then(meta=>{
+     if(!active||!p.isConnected||!meta)return;
+     const a=document.createElement('a');a.href=meta.href;a.textContent='閱讀文章 · '+meta.title;
+     p.append(document.createElement('br'),a);
+   });
    meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間）';
    if(mine)meta.textContent+=m.read?' · 已讀':' · 未讀';
    li.append(who,p,meta);

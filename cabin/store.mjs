@@ -1,5 +1,5 @@
-import {awards,defaults,stock,slots} from './catalog.mjs?v=2';
-import {starters,starter,faceData,fallback,publicName} from './starters.mjs';
+import {awards,defaults,stock,slots} from './catalog.mjs?v=20261218r';
+import {starters,gifts,starter,faceData,fallback,publicName} from './starters.mjs?v=20261218r';
 const server={source:'server'};
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const amount=v=>{
@@ -77,9 +77,9 @@ export function cabinStore(db,uid){
     current();
     if(!adminPage&&!identity.exists)throw Error('找不到這位社員。');
     const face=!adminPage&&!profile.exists?(await db.collection('memberFaces').doc(target).get(server)).data():null;
-    const items=[...stock,...(adminPage?[]:starters),...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
+    const items=[...stock,...(adminPage?[]:[...starters,...gifts]),...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
     const history=receipts?.docs.map(d=>d.data())||[];
-    const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...starters.map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
+    const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...starters.map(p=>p.id),...gifts.map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
     const look=profile.data()||{...defaults,avatar:(starter(face?.avatar)||fallback(target)).id};
     const needed=new Set([...owned,...Object.keys(slots).map(slot=>look[slot])]);
     for(const item of items)needed.delete(item.id);

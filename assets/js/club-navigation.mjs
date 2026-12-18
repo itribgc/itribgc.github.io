@@ -18,9 +18,11 @@ export function directoryGroups({staff,admin,tester,cabin,games}) {
     management.push(['社員行政',[['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
-  if(admin) management.push(['網站管理',[
-    ['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/']
-  ]]);
+  if(staff) {
+    const links=[['首頁貼文管理','/news/admin/'],['首頁輪播','/news/admin/#carousel']];
+    if(admin)links.push(['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/']);
+    management.push(['網站管理',links]);
+  }
   if(management.length) sidebar.push(['後端管理','/club-admin/']);
   return {weekly,sidebar,'club-admin':management};
 }

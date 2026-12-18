@@ -194,7 +194,7 @@ console.log("guide-admin.js 已載入");
     if (!ok) return;
 
     try {
-      await db.collection("guides").doc(guideId).delete();
+      await (await import("/guides/rich.mjs")).deleteGuide(db,guideId);
       setMsg("文章已刪除。", "success");
     } catch (error) {
       console.error("刪除文章失敗：", error);
@@ -556,7 +556,7 @@ console.log("guide-admin.js 已載入");
     if (!ok) return;
 
     try {
-      await db.collection("guides").doc(guideId).delete();
+      await (await import("/guides/rich.mjs")).deleteGuide(db,guideId);
 
       await db.collection("reports").doc(reportId).update({
         status: "deleted",

@@ -1,7 +1,7 @@
-import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=2';
-import {activities} from './community.mjs?v=pilot2';
-import {currentOfficer} from './authors.mjs?v=2';
-import {cabinStore} from './store.mjs?v=3';
+import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=20261218r';
+import {activities} from './community.mjs?v=20261218r';
+import {currentOfficer} from './authors.mjs?v=20261218r';
+import {cabinStore} from './store.mjs?v=20261218r';
 
 const tabs={closet:'我的收藏',shop:'造型商店',ledger:'守夜幣紀錄'};
 const when=date=>date?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})||'';

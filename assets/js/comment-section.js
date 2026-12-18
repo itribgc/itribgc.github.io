@@ -805,7 +805,7 @@ console.log("comment-section.js 已載入");
       <div id="deleteCommentModal" class="comment-modal">
         <div class="comment-modal-card">
           <h3>刪除留言</h3>
-          <p>是否確定刪除留言？刪除後將無法復原。</p>
+          <p>確定刪除這則留言？內文無法復原，原位置會留下刪除提示，其他回覆會保留。</p>
           <div id="deleteCommentMsg" class="comment-modal-msg"></div>
           <div class="comment-modal-actions">
             <button id="deleteCommentCancelBtn" class="comment-modal-cancel" type="button">取消</button>
@@ -879,7 +879,7 @@ console.log("comment-section.js 已載入");
       };
     });
 
-    await preloadCommentAuthorLevels(docs);
+    await preloadCommentAuthorLevels(docs.filter(item=>!discussion.removed(item.data)));
     if (version !== renderVersion || !commentList.isConnected) return;
     const rows = discussion.arrange(docs);
 
@@ -887,6 +887,10 @@ console.log("comment-section.js 已載入");
 
     rows.forEach(function (item) {
       const data = item.data || {};
+      if (discussion.removed(data)) {
+        html += '<div class="firebase-comment-item"></div>';
+        return;
+      }
       const likedBy = data.likedBy || {};
       const uid = currentUser ? currentUser.uid : "";
       const isOwner = uid && data.uid === uid;
@@ -1277,7 +1281,7 @@ console.log("comment-section.js 已載入");
         return;
       }
 
-      await ref.delete();
+      await discussion.removeComment(ref);
 
       if (memberLevelCache[currentUser.uid]) {
         delete memberLevelCache[currentUser.uid];

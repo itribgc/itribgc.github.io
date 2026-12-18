@@ -396,9 +396,9 @@ console.log("post-interactions.js 已載入");
         <h2>留言區</h2>
 
         <div class="post-comment-form">
-          <textarea id="postCommentInput" maxlength="500" placeholder="寫下你的留言吧！"></textarea>
+          <textarea id="postCommentInput" disabled maxlength="500" placeholder="寫下你的留言吧！"></textarea>
           <br>
-          <button id="postCommentSubmitBtn" type="button">送出留言</button>
+          <button id="postCommentSubmitBtn" type="button" disabled>送出留言</button>
           <div id="postCommentMsg" class="post-comment-msg"></div>
         </div>
 
@@ -425,7 +425,7 @@ console.log("post-interactions.js 已載入");
     modal.innerHTML = `
       <div class="post-comment-delete-card">
         <h3>刪除留言</h3>
-        <p>是否確定刪除留言？刪除後無法復原。</p>
+        <p>確定刪除這則留言？內文無法復原，原位置會留下刪除提示，其他回覆會保留。</p>
         <div class="post-comment-delete-actions">
           <button id="postCommentDeleteCancelBtn" type="button">取消</button>
           <button id="postCommentDeleteConfirmBtn" type="button">確定</button>
@@ -632,7 +632,7 @@ console.log("post-interactions.js 已載入");
       console.error("送出留言失敗：", error);
       setCommentMsg("留言送出失敗，請稍後再試。");
     } finally {
-      submitBtn.disabled = false;
+      submitBtn.disabled = !currentUser;
       submitBtn.innerText = "送出留言";
     }
   }
@@ -703,6 +703,10 @@ console.log("post-interactions.js 已載入");
     const rows = discussion.arrange(currentComments);
     rows.forEach(function (item) {
       const data = item.data;
+      if (discussion.removed(data)) {
+        html += '<div class="post-comment-card"></div>';
+        return;
+      }
       const isOwner = currentUser && data.uid === currentUser.uid;
       const liked = currentUser && data.likedBy && data.likedBy[currentUser.uid] === true;
 
@@ -877,7 +881,8 @@ console.log("post-interactions.js 已載入");
 
   async function deleteComment(commentId) {
     try {
-      await db.collection("comments").doc(commentId).delete();
+      await discussion.removeComment(db.collection("comments").doc(commentId));
+      window.dispatchEvent(new CustomEvent("bgc-xp-refresh"));
       closeDeleteModal();
     } catch (error) {
       console.error("刪除留言失敗：", error);
@@ -906,6 +911,7 @@ console.log("post-interactions.js 已載入");
       const input = document.getElementById("postCommentInput");
       input.value = "";
       input.disabled = !currentUser;
+      document.getElementById("postCommentSubmitBtn").disabled = !currentUser;
       renderPostStats();
       renderComments();
       if (!currentUser) return;

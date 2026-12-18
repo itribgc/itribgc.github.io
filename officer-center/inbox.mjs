@@ -1,7 +1,7 @@
-import {conversation} from '../official-chat/conversation.mjs?v=2';
-import {memberRealName} from '../cabin/community.mjs';
+import {conversation} from '../official-chat/conversation.mjs?v=20261218r';
+import {memberRealName} from '../cabin/community.mjs?v=20261218r';
 import {watchStaff} from './role.mjs?v=2';
-import {broadcastCenter} from './broadcasts.mjs?v=2';
+import {broadcastCenter} from './broadcasts.mjs?v=20261218r';
 const root=document.querySelector('#officer-inbox');
 function inbox(db,user){
  root.innerHTML='<section class="broadcasts inbox-panel"></section><section class="inbox-panel" aria-labelledby="inbox-title"><h2 id="inbox-title">服務收件匣</h2><label>搜尋社員或最近訊息 <input type="search"></label><div class="tickets"></div></section><section class="case inbox-panel" aria-label="社員對話" hidden></section>';

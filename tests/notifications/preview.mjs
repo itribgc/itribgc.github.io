@@ -7,7 +7,8 @@ import {project,port,call} from '../chat/emulator.mjs';
 if(project!=='demo-club-chat'||port!==8277)throw Error('Use CHAT_EMULATOR_PORT=8277');
 const base=new URL('../../',import.meta.url);
 const file=(path,enc='utf8')=>readFile(new URL(path,base),enc);
-const partial=async path=>(await file(path)).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'');
+const partial=async path=>(await file(path)).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'')
+  .replace(/<script[^>]+emailjs[^>]*><\/script>/gi,'');
 const uid='localReed',other='localFawn',gm='localOwl',third='localMoss',fresh='localNew';
 const admin=policy.ADMIN_UID,tester=Object.keys(seatTesters)[0],blank='localBlank';
 const email=id=>id===admin?'itribgc@gmail.com':id+'@example.invalid';
@@ -56,11 +57,11 @@ async function body(path,u) {
   const issue=docs[Number(u.searchParams.get('issue'))]||docs[0];
   return (await file('_includes/newsletter-reader.html')).replaceAll('{{ page.pdf_url | escape }}','/assets/newsletter/'+issue+'.pdf').replaceAll('{{ page.title | escape }}','社團電子報');
  }
- if(path==='/guides/post/'||path==='/cabin/'||path==='/cabin/admin/')return partial(path.slice(1)+'index.html');
+ if(path==='/news/'||path==='/news/admin/'||path==='/club-admin/'||/^\/guides\/(?:post|new|edit|admin|my-posts)\/$/.test(path)||path==='/cabin/'||path==='/cabin/admin/')return partial(path.slice(1)+'index.html');
  if(path==='/official-chat/'||path==='/officer-center/')return file('_includes/'+(path==='/official-chat/'?'official-chat-thread':'officer-inbox')+'.html');
  if(path.startsWith('/meetings/'))return '<link href="/attendance/session.css" rel="stylesheet"><link href="/meetings/meeting.css" rel="stylesheet"><div class="meeting-office">'+await tabs(path.includes('admin')?'admin':'history')+'<p>例會場次</p><hr><p>測試例會</p></div>';
  if(path==='/post/')return '<article><h1>本機桌遊記事</h1><p>社團遊戲</p></article><script>window.BGC_POST_PAGE=true;window.BGC_POST_URL="/post/"</script><script src="/assets/js/post-interactions.js"></script>';
- return '<div id="pwa-entry"></div><h1>本機檢查</h1><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
+ return '<div id="pwa-entry"></div><h1>本機檢查</h1><section class="home-carousel" id="homeCarousel">舊版輪播</section><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
 }
 const local='http://127.0.0.1:8278';
 http.createServer(async(req,res)=>{
@@ -71,8 +72,8 @@ http.createServer(async(req,res)=>{
   if(path==='/theme.css'){
     res.setHeader('Content-Type','text/css');return res.end(await file('../meeting-survey-theme-20261217.css').catch(()=>''));
   }
-  if(path==='/site-notices/posts.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify([{path:'/post/',title:'本機桌遊記事',cover:'/cabin/avatars/owl.webp'}]));}
-  if(/^\/(?:official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp)$/.test(path)){
+  if(path==='/site-notices/posts.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify([{path:'/post/2026-12-18-promo/',title:'本機桌遊記事',cover:'/cabin/avatars/owl.webp'}]));}
+  if(/^\/(?:guides|news|official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp)$/.test(path)){
     if(path.includes('..'))throw Error('path');
     res.setHeader('Content-Type',({png:'image/png',pdf:'application/pdf',webp:'image/webp',css:'text/css'})[path.split('.').at(-1)]||'text/javascript');
     const bytes=await file(path.slice(1),null);
@@ -85,7 +86,7 @@ http.createServer(async(req,res)=>{
     }
     return res.end(bytes);
   }
-  if(!/^\/(guides\/post\/|meetings\/(admin|history)\/|cabin\/(admin\/)?|reader\/|post\/|official-chat\/|officer-center\/)?$/.test(path)){res.writeHead(404);return res.end();}
+  if(!/^\/(pwa-test\/|news\/(admin\/)?|club-admin\/|guides\/(post|new|edit|admin|my-posts)\/|meetings\/(admin|history)\/|cabin\/(admin\/)?|reader\/|post\/|official-chat\/|officer-center\/)?$/.test(path)){res.writeHead(404);return res.end();}
   res.setHeader('Content-Type','text/html;charset=utf-8');
   if(u.searchParams.has('phone')){
     u.searchParams.delete('phone');

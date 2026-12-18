@@ -4,7 +4,43 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {pagesFor,turnTo,fitPage,pinchAt} from '../../assets/js/newsletter-reader.mjs';
 import {toNotice,addSeen,newest,threadLink} from '../../site-notices/bell.mjs';
-import {guideMeta,safeCover} from '../../site-notices/articles.mjs';
+import {guideMeta,safeCover,newsMeta} from '../../site-notices/articles.mjs';
+import {currentBoard} from '../../meetings/store.mjs';
+import {openRegistration} from '../../registrations/current.mjs';
+import {starters,colors,titles,gift} from '../../cabin/starters.mjs';
+
+test('latest registration uses its publication window, even over a weekend',()=>{
+  const r={state:'open',opens:{toMillis:()=>11},deadline:{toMillis:()=>21}};
+  assert.equal(openRegistration(r,10),false);
+  assert.equal(openRegistration(r,11),true);
+  assert.equal(openRegistration(r,20),true);
+  assert.equal(openRegistration(r,21),false);
+  for(const state of ['scheduled','closed','archived'])assert.equal(openRegistration({...r,state},13),false);
+  const m={status:'開放選位',pilotSeats:true,tables:[{}],registrationId:'b',closes:45};
+  assert.ok(currentBoard(m,'b',44));assert.ok(!currentBoard(m,'c',44));
+  assert.ok(!currentBoard(m,'b',45));assert.ok(!currentBoard({...m,status:'草稿'},'b',25));
+  assert.ok(!currentBoard({...m,tables:[]},'b',25));assert.ok(!currentBoard({...m,pilotSeats:false},'b',25));
+  assert.ok(currentBoard({...m,registrationId:undefined},null,44));
+});
+test('starter profiles include free decor, separate from paid goods',()=>{
+  assert.equal(starters.length,10);
+  assert.equal(new Set(colors.map(c=>c.color)).size,8);
+  assert.deepEqual(titles.map(t=>t.name),['初心守夜人','首次守夜']);
+  for(const item of [...colors,...titles]){assert.equal(gift(item.id).price,0);assert.equal(item.active,false);}
+});
+test('published news and meeting notifications point only to their respective pages',()=>{
+  const id='r'.repeat(20);
+  assert.equal(newsMeta(id,{status:'draft'}),null);
+  assert.equal(newsMeta('../admin',{status:'published'}),null);
+  assert.equal(newsMeta(id,{status:'published'}).href,'/news/?id='+id);
+  const target='news:'+id;
+  assert.equal(toNotice('b',id,{target},'reader').postPath,target);
+  for(const [kind,path] of [['meeting-seat','/meetings/?id='+id],['meeting-registration','/registrations/?id='+id],['meeting-checkin','/attendance/check-in/']]){
+    assert.equal(toNotice('b',id,{kind,sid:id},'reader').href,path);
+    assert.equal(toNotice('b',id,{kind,sid:'../other'},'reader'),null);
+  }
+  assert.equal(toNotice('c',id,{deletedAt:1,notifyUids:['a'],postPath:'guide:x'},'a'),null);
+});
 
 const window={};
 runInNewContext(readFileSync(new URL('../../site-notices/discussion.js',import.meta.url),'utf8'),{window});

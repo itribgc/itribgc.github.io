@@ -58,10 +58,10 @@
     function clubMention(m,k,body,author) {
       let name=m[k];
       let admin=k=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';
-      return siteId(k) && (k!=author || admin) && name is string && name.size()>0 && name.size()<=20
+      return siteId(k) && k!=author && !admin && name is string && name.size()>0 && name.size()<=20
         && !name.matches('(?s).*[\\\\@【】\\r\\n].*')
         && body.matches('(?s).*@【\\Q'+name+'\\E】.*')
-        && (name=='管理員' ? admin : get(/databases/$(database)/documents/users/$(k)).data.displayName==name);
+        && name!='管理員' && get(/databases/$(database)/documents/users/$(k)).data.displayName==name;
     }
     function siteTargets(d,text,author,thread) {
       let m=d.get('mentions',{});
@@ -102,7 +102,7 @@
     }
     function siteComment(id,d) {
       let reply=d.keys().hasAny(['replyTo','replyToUid','threadId','threadUids']);
-      return (!reply && !d.keys().hasAny(['mentions','notifyUids']) ||
+      return !d.keys().hasAny(['deletedAt']) && (!reply && !d.keys().hasAny(['mentions','notifyUids']) ||
         (tagActor() && siteId(id) && d.createdAt==request.time && sitePost(d.postPath)
           && d.displayName==get(/databases/$(database)/documents/users/$(d.uid)).data.displayName
           && (!reply || siteReply(id,d))
@@ -119,11 +119,11 @@
       function validThread(t,old) {
         let path=/databases/$(database)/documents/comments/$(t.last);
         let d=getAfter(path).data;
-        let parent=get(/databases/$(database)/documents/comments/$(d.replyTo)).data;
+        let parent=getAfter(/databases/$(database)/documents/comments/$(d.replyTo)).data;
         return siteId(root) && siteId(t.last) && !exists(path) && t.last!=root && t.last!=d.replyTo
           && t.keys().hasOnly(['members','postPath','last','at']) && t.at==request.time && d.uid==request.auth.uid
           && d.threadId==root && d.postPath==t.postPath && d.createdAt==request.time
-          && parent.get('threadId',d.replyTo)==root && parent.uid==d.replyToUid
+          && !parent.keys().hasAny(['deletedAt']) && parent.get('threadId',d.replyTo)==root && parent.uid==d.replyToUid
           && parent.postPath==d.postPath && t.members is list
           && t.members.size()==t.members.toSet().size()
           && t.members.toSet()==old.toSet().union([d.uid,parent.uid].toSet());
@@ -140,12 +140,145 @@
         && request.resource.data.seen is list && request.resource.data.seen.size()<=100
         && request.resource.data.seen.toSet().size()==request.resource.data.seen.size();
     }
+    function promotion(d) {
+      let path=d.get('target','');
+      return path is string && (path=='' ||
+        (path.matches('^news:[a-zA-Z0-9]{20}$') && get(/databases/$(database)/documents/clubNews/$(path.split(':')[1])).data.status=='published') ||
+        (sitePost(path) && (path.matches('^guide:.*') ||
+        (path.matches('^/([^/]+/)*[0-9]{4}-[0-9]{2}-[0-9]{2}-[^/]+/$') && !path.matches('.*%[25][FfCc].*')))));
+    }
+    // Staff pilot. Only small cards are listed. Each body is paired with a
+    // specific revision of its card in one atomic write.
+    function newsEditor() {
+      return signed() && (cabinAdmin() || activeRole(request.auth.uid));
+    }
+    // Only the pilot author or the reviewing administrator can write the rich
+    // body. Once published, readership matches the original forum article.
+    function guideFormat(id,d,old) {
+      return (!old.keys().hasAny(['richVersion']) && !d.keys().hasAny(['richVersion'])) ||
+        (newsEditor() && d.richVersion is int && d.richVersion==old.get('richVersion',0)+1 &&
+          d.updatedAt==request.time && d.coverImage.size()<=48000 &&
+          getAfter(/databases/$(database)/documents/guideRichBodies/$(id)).data.version==d.richVersion &&
+          getAfter(/databases/$(database)/documents/guideRichBodies/$(id)).data.at==request.time);
+    }
+    match /guideRichBodies/{id} {
+      function forumPath() {return /databases/$(database)/documents/guides/$(id);}
+      function ownerOrAdmin(g) {return request.auth.uid==g.authorUid || isAdmin();}
+      function canReadBody(g) {
+        return g.richVersion==resource.data.version && (g.status=='published'||ownerOrAdmin(g));
+      }
+      function paired(old) {
+        let d=request.resource.data;
+        let g=getAfter(forumPath()).data;
+        return d.keys().hasOnly(['version','at','html']) &&
+          d.version is int && d.version==old+1 && d.at==request.time &&
+          d.html is string && d.html.size()>0 && d.html.toUtf8().size()<=720000 &&
+          ownerOrAdmin(g) && g.updatedAt==request.time && g.richVersion==d.version;
+      }
+      allow get: if isSignedIn() && canReadBody(get(forumPath()).data);
+      allow create: if newsEditor() && paired(0);
+      allow update: if newsEditor() && paired(resource.data.version);
+      allow delete: if isSignedIn() && ownerOrAdmin(get(forumPath()).data) && !existsAfter(forumPath());
+    }
+    function newsChange(d,old) {
+      return d.rev is int && d.rev==old+1 && d.updatedAt==request.time && d.editor==request.auth.uid;
+    }
+    match /clubNews/{id} {
+      function validCard(old) {
+        let d=request.resource.data;
+        let body=getAfter(/databases/$(database)/documents/clubNewsBodies/$(id)).data;
+        return id.matches('^[a-zA-Z0-9]{20}$') && newsChange(d,old.get('rev',0))
+          && d.keys().hasOnly(['title','summary','cover','status','rev','editor','updatedAt','publishedAt'])
+          && d.title is string && d.title.size()<=80 && d.title.matches('.*[^[:space:]　].*')
+          && d.summary is string && d.summary.size()<=150
+          && d.cover is string && d.cover.size()<=48000
+          && (d.cover=='' || d.cover.matches('^data:image/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*'))
+          && (d.status=='draft' && !d.keys().hasAny(['publishedAt'])
+            || d.status=='published' && d.publishedAt==old.get('publishedAt',request.time))
+          && body.rev==d.rev && body.updatedAt==request.time;
+      }
+      allow get: if newsEditor();
+      allow list: if newsEditor() && request.query.limit<=12;
+      allow create: if newsEditor() && validCard({});
+      allow update: if newsEditor() && validCard(resource.data);
+    }
+    match /clubNewsBodies/{id} {
+      function validStory() {
+        let d=request.resource.data;
+        let card=getAfter(/databases/$(database)/documents/clubNews/$(id)).data;
+        return d.keys().hasOnly(['html','rev','updatedAt']) && d.html is string
+          && d.html.size()>0 && d.html.toUtf8().size()<=720000 && d.updatedAt==request.time
+          && card.updatedAt==request.time && card.rev==d.rev && card.editor==request.auth.uid;
+      }
+      allow get: if newsEditor();
+      allow create,update: if newsEditor() && validStory();
+    }
+    match /clubNewsSettings/home {
+      function slide(items,n) {
+        return items.size()<=n || (items[n]!='' && promotion({'target':items[n]}));
+      }
+      function validSlides(old) {
+        let d=request.resource.data;
+        let a=d.items;
+        return d.keys().hasOnly(['items','rev','updatedAt','editor']) && newsChange(d,old)
+          && a is list && a.size()<=6 && a.toSet().size()==a.size()
+          && slide(a,0) && slide(a,1) && slide(a,2) && slide(a,3) && slide(a,4) && slide(a,5);
+      }
+      allow get: if newsEditor();
+      allow create: if newsEditor() && validSlides(0);
+      allow update: if newsEditor() && validSlides(resource.data.rev);
+    }
+    function deliveredMessage(message,job) {
+      return message.senderMode=='official' && message.sentAt==request.time
+        && message.text==job.title+'\n'+job.body && message.get('target','')==job.get('target','');
+    }
+    function validAnnouncement(id,d) {
+      let path=/databases/$(database)/documents/pilotOfficialBroadcasts/$(d.bid)/deliveries/$(d.uid);
+      return d.keys().hasOnly(['kind','uid','bid','due']) && siteId(d.uid) && d.bid.matches('^[a-zA-Z0-9]{20}$')
+        && id=='notice-'+d.bid+'-'+d.uid && d.due==request.time && !exists(path)
+        && getAfter(path).data.at==request.time
+        && getAfter(/databases/$(database)/documents/pilotOfficialChats/$(d.uid)/notices/$(d.bid)).data.at==request.time;
+    }
+    function activeRole(uid) {
+      let r=get(/databases/$(database)/documents/clubRoles/$(uid));
+      return r!=null && r.data.active==true;
+    }
+    function currentSeat(m,id) {
+      return get(/databases/$(database)/documents/clubMeetingState/seating).data.sid==id &&
+        (!('registrationId' in m) || get(/databases/$(database)/documents/clubMeetingState/current).data.sid==m.registrationId);
+    }
+    match /clubMeetingState/seating {
+      function publishing(d) {
+        let path=/databases/$(database)/documents/meetingAdminPilot/$(d.sid);
+        let m=getAfter(path).data;
+        let job=/databases/$(database)/documents/clubMeetingJobs/$('seat-'+d.sid+'-'+string(d.rev));
+        return d.keys().hasOnly(['sid','registrationId','by','at','rev']) && d.at==request.time && d.by==request.auth.uid
+          && siteId(d.sid) && d.rev is int && m.rev==d.rev && m.rev!=get(path).data.rev && m.id==d.sid
+          && d.registrationId==m.get('registrationId','')
+          && (d.registrationId=='' || get(/databases/$(database)/documents/clubMeetingState/current).data.sid==d.registrationId)
+          && m.status=='開放選位' && m.pilotSeats==true && m.tables.size()>0
+          && getAfter(job).data.due==request.time;
+      }
+      allow get: if roundUser();
+      allow create,update: if attStaff() && attUser() && publishing(request.resource.data);
+    }
+    function validSeatJob(id,d) {
+      let p=/databases/$(database)/documents/meetingAdminPilot/$(d.sid);
+      let m=getAfter(p).data;
+      return d.keys().hasOnly(['kind','sid','rev','due','by']) && siteId(d.sid)
+        && d.by==request.auth.uid && d.due==request.time && d.rev is int
+        && id=='seat-'+d.sid+'-'+string(d.rev) && m.rev==d.rev && m.rev!=get(p).data.rev
+        && m.status=='開放選位' && m.pilotSeats==true
+        && getAfter(/databases/$(database)/documents/clubMeetingState/seating).data.sid==d.sid
+        && getAfter(/databases/$(database)/documents/clubMeetingState/seating).data.at==request.time;
+    }
     match /pilotOfficialChats/{uid}/notices/{bid} {
       function deliveredToOwner() {
         let job=get(/databases/$(database)/documents/pilotOfficialBroadcasts/$(bid)).data;
         let path=/databases/$(database)/documents/pilotOfficialBroadcasts/$(bid)/deliveries/$(uid);
         return job.group=='all' && job.audience=='staffPilot' && uid in job.recipients
-          && request.resource.data.keys().hasOnly(['title','at'])
+          && request.resource.data.keys().hasOnly(['title','body','target','at'])
+          && request.resource.data.body==job.body && request.resource.data.target==job.get('target','')
           && request.resource.data.title==job.title && request.resource.data.at==request.time
           && !exists(path) && getAfter(path).data.at==request.time
           && (!exists(membershipPath(uid)) || get(membershipPath(uid)).data.enabled==true);

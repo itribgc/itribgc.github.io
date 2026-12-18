@@ -22,6 +22,8 @@ async function fixture({admin,member,write,ts},live,games){
  await write(mpath,encode({id:key,registrationId:sid,rev:1,name:'週三例會・春日聚會',when:now+3600000,location:'會議一室',opens:now-5000,closes:now+3500000,
   status:live?'開放選位':'草稿',pilotSeats:live,roster,cancel:true,swap:true,seatReaders:live?Object.keys(roster):[],places:live?{[admin]:{seat:'1',table:'a'}}:{},tables:live?[table]:[]}).mapValue.fields);
  await write(mpath+'/guides/offers',encode({titles:games?[...games,'風聲','未收錄的測試桌遊']:gamesList}).mapValue.fields);
+ await write('/clubMeetingState/current',{sid:str(sid),publishedAt:ts(-50000)});
+ if(live)await write('/clubMeetingState/seating',{sid:str(key),registrationId:str(sid),at:ts(-5000)});
  testId.add(key);
  return key;
 }
@@ -40,6 +42,8 @@ export async function gamesPreview(url,req,res,ctx){
   const game='模擬桌遊'+id();
   const key=await fixture(ctx,true,[game,'殖民火星','種豆得豆','幽港迷城','Air, Land, & Sea']);
   const next=await fixture(ctx,true,[game+' BGG:3.1','Terraforming Mars','Gloomhaven']);
+  await ctx.write('/clubMeetingState/current',{sid:str(key.slice(6)),publishedAt:ctx.ts(-50000)});
+  await ctx.write('/clubMeetingState/seating',{sid:str(key),registrationId:str(key.slice(6)),at:ctx.ts(-5000)});
   return send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會封面驗收</title><body><pre>準備測試…</pre><script type="module" src="/games-browser.mjs?id='+key+'&next='+next+'"></script></body></html>');
  }
  if(pathname==='/games-test'){
@@ -56,6 +60,12 @@ export async function gamesPreview(url,req,res,ctx){
  if(pathname==='/source-browser.mjs'){
   res.setHeader('Content-Type','text/javascript');
   res.end(await readFile(new URL('source-browser.mjs',import.meta.url)));return true;
+ }
+ if(pathname==='/test-current'&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:8271'&&testId.has(url.searchParams.get('id'))){
+  const key=url.searchParams.get('id');
+  await ctx.write('/clubMeetingState/current',{sid:str(key.slice(6)),publishedAt:ctx.ts(-1000)});
+  await ctx.write('/clubMeetingState/seating',{sid:str(key),registrationId:str(key.slice(6)),at:ctx.ts(-1000)});
+  res.end('ok');return true;
  }
  if(pathname==='/test-opening'&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:8271'&&testId.has(url.searchParams.get('id'))){
   const path='/meetingAdminPilot/'+url.searchParams.get('id');

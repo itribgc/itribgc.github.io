@@ -8,6 +8,7 @@ export function readSchedule(period, value, now=Date.now()) {
   return {due,repeat:period==='weekly'};
 }
 
+import {articlePicker} from './promotions.mjs?v=20261218r';
 export function scheduleCenter(root,db,user,say) {
   const jobs=db.collection('pilotBroadcastSchedules');
   root.innerHTML='<details><summary>管理廣播排程</summary><p role="status"></p><div></div><button type="button" hidden>載入更多排程</button></details>';
@@ -18,7 +19,7 @@ export function scheduleCenter(root,db,user,say) {
       const old=await tx.get(ref);
       if(old.exists){
         const saved=old.data();
-        if(saved.group!==data.group || saved.senderUid!==user.uid || saved.title!==data.title || saved.body!==data.body ||
+        if(saved.group!==data.group || saved.senderUid!==user.uid || saved.title!==data.title || saved.body!==data.body || (saved.target||'')!==data.target ||
           saved.recipients.join()!==data.recipients.join() || saved.firstAt.toMillis()!==timing.due || saved.repeat!==timing.repeat)throw Error('排程已存在，請檢查紀錄。');
         return;
       }
@@ -42,6 +43,8 @@ export function scheduleCenter(root,db,user,say) {
     const edit=document.createElement('details');
     edit.innerHTML='<summary>編輯或取消</summary><form><label>標題<input name="title" required maxlength="100"></label><label>內容<textarea name="body" required maxlength="1899"></textarea></label><label>下次發送（臺灣時間）<input name="when" type="datetime-local" required></label><label>重複方式<select name="period"><option value="once">單次</option><option value="weekly">每週</option></select></label><button>儲存修改</button><button type="button" class="cancel">取消排程</button></form>';
     const f=edit.querySelector('form');
+    let promotion;
+    edit.addEventListener('toggle',()=>{if(edit.open&&!promotion)promotion=articlePicker(f,db,data.target);});
     f.elements.title.value=data.title;f.elements.body.value=data.body;
     f.elements.when.value=taipei.format(data.dueAt.toDate()).replace(' ','T');
     f.elements.period.value=data.repeat?'weekly':'once';
@@ -51,6 +54,7 @@ export function scheduleCenter(root,db,user,say) {
         const changes=cancel?{state:'cancelled',dueAt:firebase.firestore.FieldValue.delete()}:{title:f.elements.title.value.trim(),body:f.elements.body.value.trim()};
         if(!cancel){
           if(!changes.title||!changes.body)throw Error('請填寫標題及內容。');
+          changes.target=(await (promotion??=articlePicker(f,db,data.target)).read()).target;
           const t=readSchedule(f.elements.period.value,f.elements.when.value);
           changes.dueAt=firebase.firestore.Timestamp.fromMillis(t.due);changes.repeat=t.repeat;
         }

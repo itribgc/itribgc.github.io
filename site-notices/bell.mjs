@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {mountPhone} from '../pwa-test/phone.mjs?v=2';
+import {mountPhone} from '../pwa-test/phone.mjs?v=20261218r';
 
 const LIMIT=5;
 const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -9,8 +9,8 @@ const element=(tag,cls,text)=>{
   if(text)n.textContent=text;
   return n;
 };
-export {threadLink} from './articles.mjs';
-import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs';
+export {threadLink} from './articles.mjs?v=20261218r';
+import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs?v=20261218r';
 function member(name) {
   return typeof name==='string' && !name.includes('@')?name:'社員';
 }
@@ -18,8 +18,19 @@ const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'$1').replace(
 export function toNotice(source,id,d,uid) {
   if(!validId(id))return null;
   const key=source+':'+id;
-  if(source==='b') return {key,id,at:d.at,kind:'官方廣播',mark:'◆',title:d.title};
-  if(!d.notifyUids?.includes(uid))return null;
+  if(source==='b'){
+    const meta={key,id,at:d.at,mark:'◆',title:d.title,body:d.body};
+    if(d.kind){
+      if(!validId(d.sid))return null;
+      if(d.kind==='meeting-seat')return {...meta,kind:'例會選位',href:'/meetings/?id='+d.sid};
+      if(!/^[A-Za-z0-9]{20}$/.test(d.sid))return null;
+      if(d.kind==='meeting-registration')return {...meta,kind:'例會報名',href:'/registrations/?id='+d.sid};
+      if(d.kind==='meeting-checkin')return {...meta,kind:'例會簽到',href:'/attendance/check-in/'};
+      return null;
+    }
+    return {...meta,kind:'官方廣播',postPath:d.target||null};
+  }
+  if(Object.hasOwn(d,'deletedAt')||!d.notifyUids?.includes(uid))return null;
   if(source==='g')return d.status==='published' && d.authorUid!==uid ? {
     key,article:guideMeta(id,d),at:d.noticeAt,kind:member(d.authorName)+' 在文章中標記了你',mark:'@',title:d.title,
     href:'/guides/post/?id='+id
@@ -78,14 +89,17 @@ export function mountBell(db,user,staff) {
     panel.style.maxHeight=Math.max(90,innerHeight-y-10)+'px';
   }
   function close(focus=false) {
-    panel.hidden=true;button.setAttribute('aria-expanded','false');details=null;visit++;busy=false;
+    launchId='';panel.hidden=true;button.setAttribute('aria-expanded','false');details=null;visit++;busy=false;
     list.replaceChildren();status.textContent='';
     if(focus)button.focus({preventScroll:true});
   }
+  let launchId='';
   function remount() {
-    close();
+    const sameLaunch=launchId&&!panel.hidden&&location.pathname==='/pwa-test/';
+    if(!sameLaunch)close();
     const bar=document.querySelector('#_navbar .nav-btn-bar');
     if(bar)bar.append(button);
+    if(sameLaunch)place();
   }
   remount();
   const stopPhone=mountPhone({db,user,staff,tester:Object.hasOwn(seatTesters,uid),settings,closeList:close});
@@ -108,6 +122,7 @@ export function mountBell(db,user,staff) {
         row.type='button';row.dataset.key=item.key;
         const read=seen.has(item.key);
         row.classList.toggle('is-read',read);
+        if(item.id===launchId)row.classList.add('from-phone');
         const glyph=element('i','club-notice-thumb');
         glyph.setAttribute('aria-hidden','true');
         const icon=element('span');
@@ -118,7 +133,9 @@ export function mountBell(db,user,staff) {
         const copy=element('span','club-notice-text'), title=element('b',null,item.kind);
         const date=item.at.toDate(),time=element('time',null,fmt.format(date));
         time.dateTime=date.toISOString();
-        copy.append(title,element('span',null,item.title),time);
+        copy.append(title,element('span',null,item.title));
+        if(item.body)copy.append(element('span','club-alert-excerpt',plain(item.body)));
+        copy.append(time);
         row.append(glyph,copy);row.title=read?'已讀':'未讀';
         const update=meta=>{
           if(meta) {
@@ -142,8 +159,11 @@ export function mountBell(db,user,staff) {
     const view=++visit;
     busy=true;status.textContent='正在開啟…';
     try {
-      let message;
-      if(item.id) {
+      let message,href=item.href;
+      if(item.id&&href&&location.pathname.startsWith('/pwa-test/'))href='/pwa-test'+href;
+      if(item.id&&item.postPath)href=(await articleInfo(db)(item.postPath))?.href;
+      // Only historic broadcasts need a conversation lookup.
+      if(item.id && typeof item.body!=='string' && !href) {
         const row=await chat.collection('messages').doc(item.id).get({source:'server'});
         message=row.data();
         if(!row.exists || message.senderMode!=='official')throw Error('missing');
@@ -159,9 +179,9 @@ export function mountBell(db,user,staff) {
       }
       if(!current() || view!==visit)return;
       seen.add(item.key);status.textContent='';redraw();
-      if(item.href) {
+      if(href) {
         // A full navigate also remounts asynchronous comments for same-page links.
-        const url=new URL(item.href,location.origin);
+        const url=new URL(href,location.origin);
         if(location.pathname===url.pathname && location.search===url.search && url.hash) {
           const node=document.getElementById(url.hash.slice(1));
           if(node){
@@ -177,8 +197,9 @@ export function mountBell(db,user,staff) {
       const back=element('button','club-alert-back','← 返回通知');
       back.type='button';
       back.onclick=()=>{details=null;redraw();[...list.children].find(row=>row.dataset.key===item.key)?.focus();};
-      const copy=element('article'), text=message.text||'';
-      copy.append(element('strong','',item.title),element('p','',text.startsWith(item.title+'\n')?text.slice(item.title.length+1):text));
+      const copy=element('article'), text=message?.text||'';
+      if(item.postPath)status.textContent='推廣文章目前無法閱讀，仍可查看通知內容。';
+      copy.append(element('strong','',item.title),element('p','',item.body??(text.startsWith(item.title+'\n')?text.slice(item.title.length+1):text)));
       list.replaceChildren(back,copy);back.focus();place();
     } catch {
       if(current() && view===visit) status.textContent='開啟失敗，請確認網路或重新整理後再試。';
@@ -191,6 +212,14 @@ export function mountBell(db,user,staff) {
     redraw();place();
     (list.querySelector('button')||closeButton).focus({preventScroll:true});
   };
+  const landing=new URL(location.href);
+  const requested=landing.searchParams.get('alerts');
+  if(location.pathname==='/pwa-test/' && /^[a-zA-Z0-9]{20}$/.test(requested||'')){
+    launchId=requested;
+    landing.searchParams.delete('alerts');landing.searchParams.delete('from');
+    history.replaceState(history.state,'',landing.href);
+    button.click();
+  }
   closeButton.onclick=()=>close(true);
   const abort=new AbortController(),opt={signal:abort.signal};
   document.addEventListener('pointerdown',e=>{

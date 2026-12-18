@@ -78,6 +78,8 @@ body.dark-mode :where(.club-alerts,.club-phone,.club-comment,.club-mention-tools
 }
 .club-alerts .club-notice-text span {margin-top:.12em;-webkit-line-clamp:1;font-size:.94em}
 .club-alerts time {display:block;margin-top:.25em;font-size:.8em;color:var(--club-muted);white-space:nowrap}
+.club-alerts .club-alert-item.from-phone{border-color:var(--club-accent);box-shadow:inset 3px 0 var(--club-accent)}
+.club-alerts .club-notice-text .club-alert-excerpt{font-size:.85em;-webkit-line-clamp:2;font-weight:normal}
 .club-alerts .club-alert-item.is-read {color:var(--club-muted)}
 .club-alerts .club-alert-item.is-read b {font-weight:normal}
 .club-alerts .club-alert-item.is-read i {filter:grayscale(.75)}
@@ -127,3 +129,6 @@ dialog.club-phone::backdrop {background:#07161899}
 .club-tag {padding:0 .18rem}
 .club-mention-options {flex-basis:100%;display:flex;flex-wrap:wrap;gap:.25rem;padding:.35rem;border:1px solid var(--club-rule);border-radius:.6rem}
 .club-mention-options button:is(:hover,.is-current) {background:#16635f;color:#fff}
+/* A removed post still anchors its replies and old deep links. */
+.club-comment.club-removed{padding:.8rem 1rem!important;color:#565c63!important;background:#e5e7e9!important;border:1px solid #afb4b9!important;font-size:.94rem;line-height:1.6;box-shadow:none!important}
+body.dark-mode .club-comment.club-removed{background:#383c3e!important;color:#c3c8cb!important;border-color:#555b5e!important}

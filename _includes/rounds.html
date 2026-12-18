@@ -15,7 +15,7 @@
       <button type="submit" class="primary-action">發布報名單</button>
     </form>
     {% else %}
-    {% unless include.view == "checkin" %}
+    {% unless include.view == "checkin" or include.view == "member" %}
     <div class="round-picker">
       <label>例會場次<select data-round aria-label="例會場次"></select></label>
       <button type="button" data-refresh>更新場次</button>
@@ -25,4 +25,4 @@
     <div data-detail></div>
   </div>
 </section>
-<script type="module" src="/registrations/app.mjs?v=roll1"></script>
+<script type="module" src="/registrations/app.mjs?v=20261218r"></script>

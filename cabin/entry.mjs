@@ -1,6 +1,6 @@
 import {cabinRole} from './access.mjs?v=pilot2';
-import {offerStarter,likeDirectory} from './community.mjs?v=pilot2';
-import {validId} from '../site-notices/articles.mjs';
+import {offerStarter,likeDirectory} from './community.mjs?v=20261218r';
+import {validId} from '../site-notices/articles.mjs?v=20261218r';
 let viewer, role, closeRoom, watchers, session, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
 function updateRoom(){
@@ -18,7 +18,7 @@ function updateRoom(){
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs?v=4').then(module=>{
+  import('./app.mjs?v=20261218r').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }
@@ -47,7 +47,7 @@ class Author extends HTMLElement{
     const user=viewer;
     if(!user||!validId(this.dataset.uid))return;
     try{
-      const mod=await import('./authors.mjs?v=2');
+      const mod=await import('./authors.mjs?v=20261218r');
       if(user!==viewer||!this.isConnected)return;
       watchers??=mod.authors(firebase.firestore(),!!role);
       watchers.add(this);

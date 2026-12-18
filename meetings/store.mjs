@@ -22,11 +22,52 @@ export function localStore(uid){
  };
 }
 // Keep a single live subscription. The transaction reads the server version on every retry.
-export function firestoreStore(db,seatOnly=false,uid){
+// Staff use the same single public entry as the players. Only the separate
+// admin and archive views load a collection of meetings.
+export function currentBoard(m,published,now=Date.now()){
+ return m?.status==='開放選位'&&m.pilotSeats&&m.tables?.length&&m.closes>now&&
+    (!m.registrationId||m.registrationId===published);
+}
+export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
  const collection=db.collection('meetingAdminPilot');
- const visible=seatOnly?collection.where('seatReaders','array-contains',uid):collection;
+ const state=db.collection('clubMeetingState'),seat=state.doc('seating'),head=state.doc('current');
+ const server={source:'server'};
+ async function latest(){
+   const marker=(await seat.get(server)).data();
+   if(!marker?.sid)return [];
+   const published=marker.registrationId?(await head.get(server)).data()?.sid:null;
+   if(marker.registrationId&&marker.registrationId!==published)return [];
+   try{
+     const m=(await collection.doc(marker.sid).get(server)).data();
+     return currentBoard(m,published)?[m]:[];
+   }catch(e){if(e.code==='permission-denied')return [];throw e;}
+ }
+ function watchLatest(fn,onError){
+   const options={includeMetadataChanges:true};
+   let cancel=()=>{},stopBoard=()=>{},key=0,live=true;
+   const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+   const off=seat.onSnapshot(options,s=>{
+     if(!live||!fresh(s))return;
+     cancel();stopBoard();const token=++key;
+     const marker=s.data();
+     if(!marker?.sid){fn([]);return;}
+     const listen=published=>{
+       if(!live||key!==token)return;
+       stopBoard();
+       if(marker.registrationId&&marker.registrationId!==published){fn([]);return;}
+       stopBoard=collection.doc(marker.sid).onSnapshot(options,row=>{
+         if(!live||key!==token||!fresh(row))return;
+         const m=row.data();
+         fn(currentBoard(m,published)?[m]:[]);
+       },error=>{if(live&&key===token){if(error.code==='permission-denied')fn([]);else onError(error);}});
+     };
+     if(marker.registrationId)cancel=head.onSnapshot(options,h=>{if(fresh(h))listen(h.data()?.sid);},onError);
+     else listen(null);
+   },onError);
+   return ()=>{live=false;off();cancel();stopBoard();};
+ }
  return {
-  async all(){return (await visible.get({source:'server'})).docs.map(d=>d.data());},
+  async all(){return single?latest():(await collection.get(server)).docs.map(d=>d.data());},
   async material(id,key){
    const snap=await collection.doc(id).collection('guides').doc(key).get({source:'server'});
    return snap.data();
@@ -35,13 +76,27 @@ export function firestoreStore(db,seatOnly=false,uid){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
     const snap=await tx.get(ref),m=snap.data();
+    if(single&&player){
+      const pointer=await tx.get(seat);
+      if(pointer.data()?.sid!==id||!currentBoard(m,m?.registrationId))throw Error('選位場次已更新，請重新整理。');
+    }
     if(m?.registrationId && player){
      const round=db.collection('clubMeetingRounds').doc(m.registrationId);
      const [link,entry]=await Promise.all([tx.get(round),tx.get(round.collection('participants').doc(player))]);
      if(!entry.exists || !Object.hasOwn(m.roster,player))throw Error('請先完成本場例會報名。');
+     if(single&&(await tx.get(head)).data()?.sid!==m.registrationId)throw Error('本場例會已結束。');
      if(link.data()?.state!=='closed'||link.data()?.seatingId!==id||!m.pilotSeats)throw Error('本場尚未開放選位或已結束。');
     }
+    const openTime=x=>x?.status==='開放選位'&&x.pilotSeats&&x.tables?.length?x.opens:null;
+    // Capture the old opening time before change mutates the meeting.
+    const previous=openTime(m);
     const next=change(m);
+    if(!player&&m&&uid&&openTime(next)!=null&&previous!==openTime(next)){
+      tx.set(seat,{sid:id,by:uid,rev:next.rev,registrationId:next.registrationId||'',at:firebase.firestore.FieldValue.serverTimestamp()});
+      tx.set(db.collection('clubMeetingJobs').doc('seat-'+id+'-'+next.rev),{
+        kind:'seat',sid:id,by:uid,rev:next.rev,due:firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
     if(cards){
      if(!next?.registrationId||player)throw Error('本場無法調整桌遊圖文。');
      next.guideRev=next.rev;
@@ -53,7 +108,7 @@ export function firestoreStore(db,seatOnly=false,uid){
     return next;
    });
   },
-  listen(fn,onError){this.stop=visible.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
+  listen(fn,onError){this.stop=single?watchLatest(fn,onError):collection.onSnapshot(snap=>fn(snap.docs.map(d=>d.data())),onError);},close(){this.stop?.();}
  };
 }
 // A null result removes the selected document in the same transaction as the checks.

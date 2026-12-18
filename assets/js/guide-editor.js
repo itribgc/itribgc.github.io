@@ -28,6 +28,7 @@ console.log("guide-editor.js 已載入");
   let currentUser = null;
   let currentDisplayName = "";
   let hasAcceptedPostRules = false;
+  let composer = null, editingSession = 0;
   let emailJsReady = false;
 
   const categoryInput = document.getElementById("guideCategory");
@@ -184,6 +185,7 @@ console.log("guide-editor.js 已載入");
   }
 
   function setEditorDisabled(disabled) {
+    composer?.lock(disabled);
     [
       categoryInput,
       titleInput,
@@ -458,6 +460,7 @@ console.log("guide-editor.js 已載入");
   }
 
   function renderPreview() {
+    if (composer && canUseEditorNow()) return composer.preview(previewBox, previewContent);
     const content = contentInput.value.trim();
 
     if (!canUseEditorNow()) {
@@ -489,6 +492,8 @@ console.log("guide-editor.js 已載入");
   }
 
   async function publishGuide() {
+    if (publishBtn.disabled || composer?.busy()) return;
+    composer?.sync();
     const error = validateGuide();
 
     if (error) {
@@ -517,7 +522,7 @@ console.log("guide-editor.js 已載入");
         coverImage: normalizeImageUrl(coverInput.value),
         summary: summaryInput.value.trim(),
         contentMarkdown: contentInput.value.trim(),
-        ...window.BGCDiscussion.guideTags(contentInput,{},adminMode),
+        ...window.BGCDiscussion.guideTags(composer?.paper || contentInput,{},adminMode),
 
         authorUid: currentUser.uid,
         authorName: currentDisplayName,
@@ -539,7 +544,9 @@ console.log("guide-editor.js 已載入");
         reviewedByEmail: adminMode ? currentUser.email : ""
       };
 
-      const docRef = await db.collection("guides").add(payload);
+      const docRef = db.collection("guides").doc();
+      if (composer) await composer.save(docRef, payload);
+      else await docRef.set(payload);
 
       if (!adminMode) {
         await sendReviewNotificationEmail(payload, docRef.id);
@@ -849,8 +856,18 @@ console.log("guide-editor.js 已載入");
   createPostRulesModal();
 
   window.BGCDiscussion.watch(async function (user) {
+    const session = ++editingSession;
+    setEditorDisabled(true);
+    composer?.cleanup();
+    composer = null;
+    if (currentUser && currentUser.uid !== user?.uid) {
+      hasAcceptedPostRules = false;
+      for (const field of [titleInput,gameInput,coverInput,summaryInput,contentInput]) field.value = '';
+      previewContent.replaceChildren();
+      previewBox.style.display = 'none';
+      coverPreviewWrap.style.display = 'none';
+    }
     currentUser = user;
-    window.BGCDiscussion.picker(contentInput,db,user);
 
     if (!user) {
       currentDisplayName = "";
@@ -858,8 +875,19 @@ console.log("guide-editor.js 已載入");
       return;
     }
 
-    currentDisplayName = await getDisplayName(user);
-    refreshEditorState();
+    try {
+      const name = await getDisplayName(user);
+      if (session !== editingSession) return;
+      currentDisplayName = name;
+      if (window.BGCDiscussion.enabled(user.uid)) {
+        const {compose} = await import("/guides/compose.mjs?v=20261218r");
+        if (session !== editingSession) return;
+        composer = await compose({db, user, input:contentInput});
+      }
+      refreshEditorState();
+    } catch {
+      if (session === editingSession) setMsg("暫時無法載入編輯器，請確認連線後重新整理。");
+    }
   });
 
   bindCoverPreview();

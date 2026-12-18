@@ -22,6 +22,7 @@ async function page(view,width,dark=false,id=sid){
   const ready=()=>query('[data-detail] .round-block')&&!query('[data-body]').hidden&&
     (view!=='admin'||query('.round-people li'));
   await until(ready,'載入 '+view);
+  if(view==='member')ok(!query('[data-round]'),'社員入口沒有場次選單');
   const input=(name,value)=>{
     const e=query('[name="'+name+'"]');
     e.value=value;

@@ -1,5 +1,5 @@
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=games1';
-import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=games1';
+import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=20261218r';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=rank2';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
@@ -95,7 +95,7 @@ const options=(pairs,selected)=>pairs.map(([v,label])=>`<option value="${esc(v)}
 const field=(label,name,value,type='text')=>`<label>${label}<input required type="${type}" name="${name}" value="${esc(value)}"></label>`;
 const btn=(key,label)=>`<button type="button" data-action="${key}">${label}</button>`;
 let seatOnly=false,officer=false;
-let requested=new URLSearchParams(location.search).get('id');
+let requested=page==='seat'?null:new URLSearchParams(location.search).get('id');
 let store,admin,actor,current,items=[],generation=0,msg='',readVersion=0;
 const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
@@ -181,7 +181,7 @@ function results(m){
 function render(){
  ++rebuiltAt;
  const guideOpen=root.querySelector('#table-guide')?.open;
- const list=items.filter(m=>page!=='history'||m.status==='已結束');
+ const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&m.closes>Date.now()&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
@@ -189,7 +189,7 @@ function render(){
  root.innerHTML=`
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
- ${list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有可顯示的例會。請確認已完成<a href="/registrations/">例會報名</a>，並等候幹部開放選位。</p>'}</div>
+ ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p>目前沒有可顯示的例會。請確認已完成<a href="/registrations/">例會報名</a>，並等候幹部開放選位。</p>'}</div>
  ${page==='admin'&&CLOUD_PILOT?'<div data-cover-panel></div>':''}
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · ${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.opens)}<br>選位截止　${stamp(m.closes)}</p>`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested?'<p>尚未取得指定例會，請確認已完成報名且本場已開放選位。</p>':''}
@@ -231,7 +231,7 @@ async function refresh(draw=true){
 async function update(id,change,text,player,cards){
  const version=generation;
  const saved=await store.update(id,old=>{if(version!==generation||!authorized())throw Error('請重新登入');const next=change(old);next.rev=(old?.rev||0)+1;return next;},player,cards);
- if(version!==generation||!authorized())return;
+ if(version!==generation||!authorized()||(page==='seat'&&current!==id))return;
  requested=null;current=id;msg=text;
  if(!saved)return refresh();
  ++readVersion;
@@ -401,7 +401,7 @@ firebase.auth().onAuthStateChanged(async user=>{
     seatOnly=true;
    }
   }
-  admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly,admin):localStore(admin);
+  admin=user.uid;actor=admin;store=CLOUD_PILOT?firestoreStore(firebase.firestore(),seatOnly,admin,page==='seat'):localStore(admin);
   if(CLOUD_PILOT){
    if(page!=='history')covers=createCoverStore(firebase.firestore(),()=>epoch===generation&&authorized(),coverChanged);
    if(page==='admin'&&!seatOnly){
