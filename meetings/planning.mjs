@@ -2,7 +2,7 @@
 // The alternatives, willingness and any borrowed-game details stay private.
 import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs';
 import {identify,submittedTitle} from './library.mjs?v=rank2';
-import {saveTable,removeTable} from './model.mjs?v=planner1';
+import {saveTable,removeTable} from './model.mjs?v=g1';
 import {checkMeetingSize} from './table-info.mjs?v=games1';
 
 export const gameKey=name=>identify(name).id;
@@ -67,12 +67,12 @@ function seats(t,capacity){
  if(!whole(capacity,40)||t?.closed)return 0;
  return Number(capacity)-new Set((t?.locked||[]).filter(n=>Number(n)<=Number(capacity))).size;
 }
-export function totals(m,rows){
+export function totals(m,rows,approvedGuests=0){
  const fixed=unchangedTables(m,rows);
  const selected=rows.filter(r=>r.selected);
  const count=fixed.reduce((n,t)=>n+seats(t,t.capacity),0)+
   selected.reduce((n,r)=>n+seats(m.tables.find(t=>t.id===r.id),r.capacity),0);
- const registered=Object.keys(m.roster).length;
+ const registered=Object.keys(m.roster).length+approvedGuests;
  return {registered,count,remaining:Math.max(0,registered-count),extra:Math.max(0,count-registered),
   tables:fixed.length+selected.length};
 }

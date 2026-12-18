@@ -73,6 +73,7 @@ try{
   input('plan1-minimum','1');input('plan1-maximum','5');input('plan1-minutes','45');
   input('notes','<b>不要轉成 HTML</b>\n第二行回饋');
   q('[name="guest"]').click();
+  input('guestName','測試朋友');
   for(const size of [320,390,768,1100])await widthCheck(size,'表單亮色');
   await widthCheck(390,'手機雙劇本');
   const f=q('.survey-form');
@@ -86,7 +87,7 @@ try{
   ok(panel.textContent.includes('阿瓦隆；風聲')&&panel.textContent.includes('花磚物語；殖民火星')&&
     panel.textContent.includes('希望帶一位朋友')&&panel.textContent.includes('第二行回饋')&&!panel.querySelector('b'),'幹部明細及純文字回饋');
   for(const size of [320,375,820,1100])await staff.widthCheck(size,'後台暗色');
-  const search=staff.query('[placeholder="搜尋姓名或桌遊"]');
+  const search=staff.query('[placeholder="搜尋社員、朋友或桌遊"]');
   search.value='殖民火星';search.dispatchEvent(new Event('input'));
   ok(staff.query('.attendance-person'),'用第二套搜尋');
   const filter=staff.query('[aria-label="篩選開桌意願"]');

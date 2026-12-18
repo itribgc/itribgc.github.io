@@ -1,4 +1,5 @@
-import {time,registrations,directory} from './reports.mjs?v=plan1';
+import {time,registrations,directory} from './reports.mjs?v=g1';
+import {registrationWrite,sameEntry,guestApproved} from './guest.mjs?v=g1';
 import {node,block,link,managementTabs,meetingInfo,roundUrl,paths} from './round-ui.mjs?v=plan1';
 import {watchAttendance} from '../attendance/access.mjs';
 
@@ -52,13 +53,16 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=g1');
       const [people,a]=await Promise.all([readPeople(),ref.collection('arrivals').doc(user.uid).get({source:'server'})]);
       if(!active())return;
       const p=people[0];
       const personal=meetingInfo(detail,r,{p,a:a.data()});
       if(p){
         showResponse(personal,p);
+        if(p.guest)personal.append(node('small',guestApproved(p)?'開放選位後，請切換「本人」和「朋友」分別選位。':
+          p.guestDecision?.status==='rejected'?'這次只保留你的報名，沒有朋友名額。':
+          p.guestName?'等待幹部審核，核准後才會增加一個名額。':'你的報名已保留，請展開「修改報名與開桌意願」補填朋友姓名。'));
         personal.append(node('small','最後修改時間 '+time(p.modified)+'（臺灣時間）'));
         const links=node('div','','round-controls');
         if(!a.exists)links.append(link('查看最新例會簽到',paths.checkin));
@@ -71,7 +75,11 @@ firebase.auth().onAuthStateChanged(user=>{
         if(Date.now()>=r.deadline.toMillis())throw Error('本場報名已截止，無法再修改。');
         busy=true;
         try{
-          try{await parts.doc(user.uid).set({...data,at:stamp()});}
+          try{await db.runTransaction(async tx=>{
+            const entry=parts.doc(user.uid),old=(await tx.get(entry)).data();
+            if(!active()||!sameEntry(old,p))throw Error('報名資料已變更，請重新載入後再確認。');
+            tx.set(entry,registrationWrite(data,old,stamp()));
+          });}
           catch(err){throw Error(error(err));}
           if(!active())return;
           const result=p?'已更新報名資料。':'報名成功，已列入本場參與名單。';
@@ -106,7 +114,7 @@ firebase.auth().onAuthStateChanged(user=>{
         if(!active())return;
         stopRoster=watchBoard(ctx);
       }else{
-        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=plan1')]);
+        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=g1')]);
         if(!active())return;
         if(view==='admin'){
           const {adminTools}=await import('./manage.mjs?v=plan1');

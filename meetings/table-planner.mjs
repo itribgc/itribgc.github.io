@@ -1,6 +1,6 @@
 import {esc,levelTag} from './game-view.mjs?v=club19';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=planner1';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=g1';
 import {gameNotes,gamePicker} from './plan-games.mjs?v=club19';
 import {gameCatalog,prepareSteps} from './plan-store.mjs?v=club19';
 
@@ -30,7 +30,7 @@ function infoRow(row,m){
  return tr;
 }
 
-export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCovers,save,done,reload}){
+export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCovers,save,done,reload,guests=0}){
  let m=meeting,weekly=cards;
  const rows=planRows(m,people,offers),fixed=unchangedTables(m,rows);
  const catalog=gameCatalog(db),controls=new Map();
@@ -45,6 +45,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
     ${fixed.map(t=>`<p>${esc(t.name)} · ${esc(m.roster[t.host]||'桌長待定')} · ${esc(titles(t).join('、'))} · ${t.closed?'關桌':t.capacity+' 人'}</p>`).join('')}</div>`:''}
   <div class="plan-totals" aria-live="polite" aria-atomic="true">
    <span>本場報名 <b data-total="registered"></b> 人</span>
+   <span data-guests></span>
    <span>已選人數 <b data-total="count"></b> 人</span>
    <span>未選人數 <b data-total="remaining"></b> 人</span>
    <span data-extra hidden>多開 <b data-total="extra"></b> 席</span>
@@ -69,7 +70,8 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   submit.disabled=state.busy||state.stale;
  }
  function count(){
-  const values=totals(m,rows);
+  const values=totals(m,rows,guests??0);
+  q('[data-guests]').textContent=guests===null?'攜伴人數確認中':('社員 '+Object.keys(m.roster).length+' 人、核准攜伴 '+guests+' 人');
   for(const b of slot.querySelectorAll('[data-total]'))b.textContent=values[b.dataset.total];
   q('[data-extra]').hidden=!values.extra;
  }
@@ -187,7 +189,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  submit.disabled=true;
  if(add.disabled)say('本次沒有報名社員，無法指定桌長。');
  update();
- return {state,listedGames,paint(key){
+ return {state,listedGames,setGuests(n){guests=n;count();},paint(key){
    notes.paint(key);
    for(const row of rows)if(row.games.some(n=>gameKey(n)===key))paintRow(row);
   },stale,

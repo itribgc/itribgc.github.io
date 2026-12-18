@@ -1,7 +1,8 @@
 import {node,block,link,roundUrl,optionList,searchBox} from './round-ui.mjs?v=plan1';
-import {time,report,download} from './reports.mjs?v=plan1';
+import {time,report,download} from './reports.mjs?v=g1';
+import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=g1';
 import {choiceLabel,choices,sources} from './survey.mjs';
-import {showResponse} from './survey-form.mjs';
+import {showResponse} from './survey-form.mjs?v=g1';
 import {canMakeUp,makeUpForm} from '../attendance/board.mjs';
 
 export function results(ctx,entries){
@@ -11,8 +12,10 @@ export function results(ctx,entries){
   const controls=node('div','','round-controls');
   const filter=optionList('篩選簽到狀況',['全部狀態','未簽到','已簽到','幹部補簽']);
   const choice=optionList('篩選開桌意願',['全部意願',...Object.values(choices)]);
-  const search=searchBox('搜尋姓名或桌遊'),ul=node('ul','','round-people');
-  controls.append(search,choice,filter);
+  const search=searchBox('搜尋社員、朋友或桌遊'),ul=node('ul','','round-people');
+  const review=optionList('篩選攜伴狀態',['全部攜伴狀態','有攜伴申請','姓名待補','待審核','已同意','已拒絕']);
+  const names=new Map();
+  controls.append(search,choice,filter,review);
   const totals=node('div','','survey-totals');
   const exports=node('div','','round-controls');
   roster.append(counts,totals,controls,exports);
@@ -43,6 +46,36 @@ export function results(ctx,entries){
   exports.append(exportButton('報名結果'),exportButton('簽到名單'),link('即時簽到看板',roundUrl('overview',r.id)),
     node('small','匯出本場全部報名者，不受搜尋與篩選影響。時間採臺灣時間。'));
   missingTools.append(exportButton('未報名社員'));
+  function actions(body,m){
+    if(!m.guest)return;
+    if(m.guestDecision?.at)body.append(node('small','審核時間 '+time(m.guestDecision.at)));
+    if(!['open','closed'].includes(r.state)||r.deletedAt)return;
+    const row=node('div','','guest-review');
+    let name;
+    if(!m.guestName){
+      const label=node('label','朋友姓名（可代補）');
+      name=node('input');name.type='text';name.maxLength=50;name.autocomplete='off';
+      name.placeholder='確認姓名後可同意';name.value=names.get(m.uid)||'';
+      name.oninput=()=>names.set(m.uid,name.value);
+      label.append(name);row.append(label);
+    }
+    const decide=approve=>async()=>{
+      if(!active())return;
+      const who=m.name+' 的朋友'+(m.guestName?'「'+m.guestName+'」':'');
+      if(approve&&name&&!name.value.trim()){name.focus();throw Error('請先確認並填寫朋友姓名。');}
+      if(!approve&&!confirm('確定拒絕'+who+'的攜伴申請？'+(guestApproved(m)?'若朋友已選位，將一併釋出該席。':'')+'社員本人的報名與座位不受影響。'))return;
+      await reviewGuest(ctx,m,approve,name?.value);
+      names.delete(m.uid);
+      if(active())say(approve?'已同意攜伴，朋友已計入開桌人數。':'已拒絕攜伴，保留社員本人的報名。');
+    };
+    if(!guestApproved(m)){
+      const accept=button('同意攜伴',decide(true));accept.className='guest-accept';row.append(accept);
+    }
+    if(m.guestDecision?.status!=='rejected'){
+      const deny=button('拒絕攜伴',decide(false));deny.className='guest-deny';row.append(deny);
+    }
+    body.append(row);
+  }
   function draw(){
     if(!active()||!connected)return;
     makeup.sync(signed);
@@ -51,8 +84,15 @@ export function results(ctx,entries){
     counts.textContent='已報名 '+registered.length+' 人 · 已簽到 '+checked+' 人 · 未簽到 '+(registered.length-checked)+' 人';
     totals.replaceChildren(...Object.entries(choices).map(([value,title])=>
       node('span',title+' '+registered.filter(m=>m.choice===value).length+' 人')));
-    const guests=registered.filter(m=>m.guest).length;
-    if(guests)totals.append(node('span','希望帶朋友 '+guests+' 人（待確認）'));
+    const guests=registered.filter(m=>m.guest);
+    if(guests.length){
+      const approved=guests.filter(guestApproved).length;
+      totals.append(node('strong','開桌共 '+(registered.length+approved)+' 人（社員 '+registered.length+' 人、核准攜伴 '+approved+' 人）'));
+      for(const status of ['姓名待補','待審核','已同意','已拒絕']){
+        const n=guests.filter(m=>guestStatus(m)===status).length;
+        if(n)totals.append(node('span','攜伴'+status+' '+n+' 人'));
+      }
+    }
     summary.textContent='未報名社員 · 本場 '+pending+' 人（尚未開放 '+(missing.length-pending)+' 人）';
     missingList.replaceChildren();
     for(const m of byScope(missing)){
@@ -63,7 +103,8 @@ export function results(ctx,entries){
     const term=search.value.trim().toLowerCase();
     for(const m of registered){
       const state=m.arrival?'已簽到':'未簽到';
-      const matched=m.name.toLowerCase().includes(term)||m.plans.some(plan=>
+      if(review.selectedIndex>0&&(!m.guest||(review.selectedIndex>1&&guestStatus(m)!==review.value)))continue;
+      const matched=m.name.toLowerCase().includes(term)||m.guestName?.toLowerCase().includes(term)||m.plans.some(plan=>
         [...Object.keys(sources),'legacyGame'].some(k=>plan[k]?.toLowerCase().includes(term)));
       if(!matched||!['全部狀態',state,m.method].includes(filter.value)||
         !['全部意願',choiceLabel(m.choice)].includes(choice.value))continue;
@@ -71,6 +112,7 @@ export function results(ctx,entries){
       const body=node('div','','round-record');
       body.append(node('strong',m.name+' · '+(m.arrival?'已簽到（'+m.method+'）':state)+(m.access==='本場範圍'?'':' · '+m.access)));
       showResponse(body,m);
+      actions(body,m);
       body.append(node('small','報名時間 '+time(m.created)),node('small','最後修改時間 '+time(m.modified)));
       if(m.arrival)body.append(node('small','簽到時間 '+time(m.arrival.at)+(m.method==='幹部補簽'?' · '+m.actor+' · '+m.arrival.reason:'')+
         (r.state==='archived'&&!m.arrival.settledAt?' · 等待補算':'')));
@@ -80,7 +122,7 @@ export function results(ctx,entries){
     }
     if(!ul.children.length)ul.append(node('li','沒有符合條件的報名社員。'));
   }
-  scope.onchange=filter.onchange=choice.onchange=search.oninput=findMissing.oninput=draw;
+  review.onchange=scope.onchange=filter.onchange=choice.onchange=search.oninput=findMissing.oninput=draw;
   const fail=err=>{
     if(!active())return;
     if(err.code==='permission-denied')detail.replaceChildren();
@@ -92,12 +134,16 @@ export function results(ctx,entries){
   },fail)];
   // Preserve original createTime from REST. Only re-fetch when a submission
   // actually changed, not for every check-in or local filter operation.
-  if(r.state==='open'&&Date.now()<r.deadline.toMillis()){
+  if(['open','closed'].includes(r.state)){
     listeners.push(ref.collection('participants').onSnapshot({includeMetadataChanges:true},async snap=>{
-      if(!active()||snap.metadata.fromCache)return;
+      if(!active()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
       const token=++revision;
-      const stored=new Map(people.map(p=>[p.uid,Date.parse(p.modified)]));
-      if(stored.size===snap.size&&snap.docs.every(d=>stored.get(d.id)===d.data().at?.toMillis()))return;
+      const stored=new Map(people.map(p=>[p.uid,p]));
+      if(stored.size===snap.size&&snap.docs.every(d=>{
+        const p=stored.get(d.id),v=d.data();
+        return p&&Date.parse(p.modified)===Math.floor(v.at?.toMillis())&&
+          p.guestName===(v.guestName||'')&&p.guestDecision?.status===v.guestDecision?.status;
+      }))return;
       try{const rows=await readPeople();if(active()&&token===revision){people=rows;draw();}}catch(err){fail(err);}
     },fail));
   }

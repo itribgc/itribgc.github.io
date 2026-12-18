@@ -1,3 +1,4 @@
+import {guestKey} from '../registrations/guest.mjs?v=g1';
 export const states=['草稿','開放選位','已結束'];
 export const seats=t=>Array.from({length:t.chairs},(_,i)=>String(i+1));
 export function position(m,uid){return uid && m.places[uid];}
@@ -11,8 +12,9 @@ export function availability(m,t,n,uid){
  if(t.holds[n] && t.holds[n]!==uid)return '保留';
  return '';
 }
-export function transfer(m,uid,target,{admin=false,now=Date.now()}={}){
- if(!Object.hasOwn(m.roster,uid))throw Error('請先加入本屆名單');
+export function transfer(m,uid,target,{admin=false,now=Date.now(),guestOf}={}){
+ const proxy=guestOf&&m.registrationId&&uid===guestKey(guestOf)&&Object.hasOwn(m.roster,guestOf);
+ if(!Object.hasOwn(m.roster,uid)&&!proxy)throw Error('請先加入本屆名單');
  if(m.status==='已結束')throw Error('例會已結束');
  if(!admin && (m.status!=='開放選位'||now<m.opens||(!m.untilEnded&&now>=m.closes)))throw Error('目前不在選位時間內');
  const old=position(m,uid);

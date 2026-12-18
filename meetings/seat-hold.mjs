@@ -29,7 +29,7 @@ export function tapToRelease(root,release){
   if(!button||button.disabled||!button.isConnected||document.hidden)return;
   if(e.detail&&previous&&(previous.cancelled||button!==previous.button))return;
   const {table,seat}=button.dataset;
-  release({table,seat});
+  release({table,seat},button.hasAttribute?.('data-friend')===true);
  });
 }
 

@@ -1,5 +1,6 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../meetings/config.mjs';
-import {sources,planNames,choiceLabel,range} from './survey.mjs';
+import {sources,planNames,choiceLabel,range} from './survey.mjs?v=g1';
+import {guestStatus} from './guest.mjs?v=g1';
 
 // Taiwan does not observe DST. Use a fixed sortable format in both the UI and Excel.
 export function time(value){
@@ -22,7 +23,10 @@ export function participant(doc){
   // Old registrations did not distinguish ownership. Never attribute a loan
   // to the club or a member when displaying or exporting an old response.
   if(!f.plans&&f.game?.stringValue)plans.push({...numbers(f),legacyGame:f.game.stringValue});
-  return {uid:doc.name.split('/').pop(),created:doc.createTime,modified:doc.updateTime,
+  const decision=f.guestDecision?.mapValue?.fields;
+  return {uid:doc.name.split('/').pop(),created:doc.createTime,modified:f.at?.timestampValue||doc.updateTime,
+    guestName:f.guestName?.stringValue||'',
+    guestDecision:decision?{status:decision.status?.stringValue,at:decision.at?.timestampValue}:null,
     choice:f.choice?.stringValue||'',notes:f.notes?.stringValue||'',guest:f.guest?.booleanValue===true,plans};
 }
 
@@ -83,12 +87,12 @@ export function csv(round,data,kind){
   }else if(kind==='報名結果'){
     columns.push('報名時間（臺灣時間）','最後修改時間（臺灣時間）','開桌意願','希望帶一位朋友',
       ...planNames.flatMap(title=>[...Object.values(sources),'最少人數','最多人數','遊玩分鐘'].map(label=>title+'－'+label)),
-      '舊報名桌遊（來源未註明）','意見回饋','目前帳號範圍');
+      '舊報名桌遊（來源未註明）','意見回饋','目前帳號範圍','朋友姓名','攜伴審核','審核時間（臺灣時間）');
     rows=registered.map(p=>[p.name,time(p.created),time(p.modified),choiceLabel(p.choice),p.guest?'是':'',
       ...planNames.flatMap((_,i)=>{
         const plan=p.plans[i]||{};
         return [...Object.keys(sources).map(key=>plan[key]),plan.minimum||'',plan.maximum||'',range(plan.minutes,plan.minutesMax)];
-      }),p.plans[0]?.legacyGame,p.notes,p.access]);
+      }),p.plans[0]?.legacyGame,p.notes,p.access,p.guestName||'',guestStatus(p),time(p.guestDecision?.at)]);
   }else if(kind==='簽到名單'){
     columns.push('簽到狀態','簽到時間（臺灣時間）','登記人','補簽原因','結算時間（臺灣時間）','實發點數');
     rows=registered.map(p=>[p.name,p.method,time(p.arrival?.at),p.actor,p.method==='幹部補簽'?p.arrival.reason:'',

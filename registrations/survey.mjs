@@ -94,6 +94,7 @@ export function planDetails(plan){
 
 // FormData omits disabled fieldsets. Also choose the plan count explicitly so
 // hidden drafts can never be included after switching to a different answer.
+import {guestName} from './guest.mjs?v=g1';
 export function surveyData(fields){
   const choice=fields.get('choice');
   const fail=(field,message)=>{throw Object.assign(new Error(message),{field});};
@@ -121,5 +122,6 @@ export function surveyData(fields){
   }
   const notes=(fields.get('notes')||'').trim();
   if(notes.length>500)fail('notes','意見回饋請縮短至 500 字以內。');
-  return {choice,plans,guest:fields.has('guest'),notes};
+  const guest=fields.has('guest');
+  return {choice,plans,guest,...(guest?{guestName:guestName(fields.get('guestName'))}:{}),notes};
 }

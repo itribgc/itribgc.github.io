@@ -59,6 +59,12 @@
 #meeting-app .seat-icon{--seat-fill:#000;display:block;width:54px;height:54px;filter:drop-shadow(0 0 1px white)}
 #meeting-app .seat-icon text{fill:white;font:700 300px sans-serif}
 #meeting-app .chair.mine .seat-icon{--seat-fill:#1765ae}
+#meeting-app .guest-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-block:1rem .6rem}
+#meeting-app .guest-switch button{display:grid;gap:.3rem;align-content:center;min-height:64px;text-align:left;padding:.7rem .8rem;background:transparent;color:inherit;border:1px solid currentColor;overflow-wrap:anywhere}
+#meeting-app .guest-switch button[aria-pressed="true"]{background:#145f78;color:white;border-color:#75dbc8;box-shadow:inset 0 0 0 1px #75dbc8}
+#meeting-app .guest-switch button[aria-pressed="true"] strong::before{content:"✓ "}
+#meeting-app .guest-switch span{font-size:.88em}
+#meeting-app .guest-switch + .seat-help + .my-seat{margin-top:.55rem}
 #meeting-app .chair[data-release]{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #meeting-app .chair[data-release] *{pointer-events:none}
 #meeting-app .seat-help{font-size:.9em;margin-top:-.35em}

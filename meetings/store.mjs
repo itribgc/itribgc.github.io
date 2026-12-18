@@ -1,3 +1,4 @@
+import {guestKey,guestApproved} from '../registrations/guest.mjs?v=g1';
 // One read/write transaction for each action, including competing browser tabs.
 export function localStore(uid){
  const open=indexedDB.open('bgc-meeting-pilot-'+uid,1);
@@ -82,8 +83,11 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     }
     if(m?.registrationId && player){
      const round=db.collection('clubMeetingRounds').doc(m.registrationId);
-     const [link,entry]=await Promise.all([tx.get(round),tx.get(round.collection('participants').doc(player))]);
-     if(!entry.exists || !Object.hasOwn(m.roster,player))throw Error('請先完成本場例會報名。');
+     const owner=uid||player;
+     const [link,entry]=await Promise.all([tx.get(round),tx.get(round.collection('participants').doc(owner))]);
+     if(!entry.exists || !Object.hasOwn(m.roster,owner))throw Error('請先完成本場例會報名。');
+     if(player!==owner&&(player!==guestKey(owner)||!guestApproved(entry.data())||Object.hasOwn(m.roster,player)))
+       throw Error('朋友的選位資格已變更，請重新整理。');
      if(single&&(await tx.get(head)).data()?.sid!==m.registrationId)throw Error('本場例會已結束。');
      if(link.data()?.state!=='closed'||link.data()?.seatingId!==id||!m.pilotSeats)throw Error('本場尚未開放選位或已結束。');
     }

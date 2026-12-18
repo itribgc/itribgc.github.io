@@ -1,6 +1,9 @@
-import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=tap1';
-import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=planner1';
-import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=planner1';
+import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
+import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
+import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=g1';
+import {guestKey} from '../registrations/guest.mjs?v=g1';
+import {guestList} from './guest-seats.mjs?v=g1';
+const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=club19';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
@@ -61,7 +64,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=club19'):null,
-   staff?import('./table-planner.mjs?v=club19'):null,
+   staff?import('./table-planner.mjs?v=g1'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -73,10 +76,10 @@ async function bindMaterial(m){
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
   editor.mountGameEditors(root,m,data.offers,data.cards,covers,syncCovers);
   const slot=root.querySelector('[data-planner]');
-  const {applyChange}=await import('./planning.mjs?v=planner1');
+  const {applyChange}=await import('./planning.mjs?v=g1');
   if(!valid()||!slot?.isConnected)return;
   planner=tableUI.mountPlanner({slot,meeting:m,people:data.people,offers:data.offers,cards:data.cards,
-   covers,db:firebase.firestore(),syncCovers,
+   covers,db:firebase.firestore(),syncCovers,guests:guests.count(),
    async save(expected,{op,cards,stage}){
     if(!valid())throw Error('例會已切換，請重新確認。');
     const saved=await store.update(m.id,old=>{
@@ -139,17 +142,19 @@ function status(m){
  return m.status;
 }
 function chair(m,t,n){
- const state=availability(m,t,n,actor);
  const uid=occupant(m,t.id,n);
- const name=m.roster[uid]||'';
- const release=uid&&uid===actor&&actor!==t.host&&m.cancel&&status(m)==='開放選位';
- const style=uid?(uid===actor?'mine':'occupied'):'';
+ const friend=uid&&uid===guestKey(admin)&&guests.has(admin);
+ const mine=uid&&(uid===(m.registrationId?admin:actor)||friend);
+ const state=mine?(friend?'朋友':'我的'):availability(m,t,n,actor);
+ const name=guests.publicLabel(m,uid,admin);
+ const release=mine&&uid!==t.host&&m.cancel&&status(m)==='開放選位';
+ const style=uid?(mine?'mine':'occupied'):'';
  const icon=`<svg class="seat-icon" aria-hidden="true" viewBox="0 0 1254 1254">
   <path fill="var(--seat-fill)" d="M496 66 H755 Q848 66 869 174 L887 422 Q890 549 769 551 H484 Q360 550 364 422 L382 180 Q390 66 496 66 Z M422 620 Q337 618 334 693 Q334 760 427 760 H823 Q922 760 918 697 Q918 624 834 625 Z"/>
   <image href="/meetings/chair-small.webp" width="1254" height="1254" filter="url(#chair-ink)"/>
   <text x="627" y="321" text-anchor="middle" dominant-baseline="central">${n}</text>
  </svg>`;
- return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${release?'data-release title="點一下取消選位"':state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}${release?'，點一下取消選位':''}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
+ return `<button class="chair ${style}" data-seat="${n}" data-table="${esc(t.id)}" ${friend?'data-friend':''} ${release?'data-release title="點一下取消選位"':state||status(m)!=='開放選位'?'disabled':''} aria-label="${esc(t.name)} 第 ${n} 席 ${state||'空位'} ${esc(name)}${release?'，點一下取消選位':''}">${icon}<span class="seat-caption">${state||'空位'}${name?'<strong>'+esc(name)+'</strong>':''}</span></button>`;
 }
 const picture=t=>t.image?.startsWith('data:image/jpeg;base64,')?`<img class="table-image" loading="lazy" alt="${esc(t.name)}桌遊圖片" src="${esc(t.image)}">`:'';
 function board(m){
@@ -164,8 +169,9 @@ function board(m){
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
  </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
- ${(seatOnly||m.registrationId)?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
- <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel','取消選位'):''}</p>${cancellable?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`+m.tables.map((t,i)=>{
+ ${(seatOnly||m.registrationId)?(guests.has(admin)?'':'<p>選位身分：'+esc(m.roster[admin])+'</p>'):'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
+  ${guests.switcher(m,admin,actor)}
+  <p class="my-seat"><span>${guests.has(admin)?(actor===admin?'正在替本人選位':'正在替朋友選位'):'我的座位'}：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel',guests.has(admin)?(actor===admin?'取消本人座位':'取消朋友座位'):'取消選位'):''}</p>${cancellable&&!guests.has(admin)?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
@@ -245,7 +251,7 @@ function manage(m){
  <p class="wide">開放選位預設為例會開始前 15 分鐘，可自行提前或延後，但須早於例會開始。選位持續到手動結束例會。</p>
   <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
- <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>僅限本場報名名單，不能另加測試身分。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與開桌意願</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
+ <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准的朋友會計入開桌人數，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
  <details class="plan-advanced"><summary>進階桌次設定</summary><details data-offers><summary>本場報名桌遊</summary></details>`:''}
@@ -253,8 +259,10 @@ function manage(m){
  ${m.registrationId?'</details>':''}</section>`;
 }
 function results(m){
- return '<section class="panel" data-seat-results><h2>選位名單</h2>'+m.tables.map(t=>`<p><strong>${esc(t.name)}</strong>　${seats(t).filter(n=>occupant(m,t.id,n)).map(n=>n+' 席 '+esc(m.roster[occupant(m,t.id,n)])).join('、')||'尚無社員入座'}</p>`).join('')+
- '<p>尚未選位：'+memberOptions(m).filter(([u])=>!position(m,u)).map(([,n])=>esc(n)).join('、')+'</p>'+btn('csv','匯出 CSV')+'</section>';
+ const ids=[...Object.keys(m.roster),...guests.all()];
+ const line=guests.warning()|| (guests.count()?'社員 '+Object.keys(m.roster).length+' 人、核准攜伴 '+guests.count()+' 人，共 '+ids.length+' 人。':'');
+ return '<section class="panel" data-seat-results><h2>選位名單</h2>'+(line?'<p>'+esc(line)+'</p>':'')+m.tables.map(t=>`<p><strong>${esc(t.name)}</strong>　${seats(t).filter(n=>occupant(m,t.id,n)).map(n=>n+' 席 '+esc(guests.label(m,occupant(m,t.id,n)))).join('、')||'尚無社員入座'}</p>`).join('')+
+  '<p>尚未選位：'+(ids.filter(u=>!position(m,u)).map(u=>esc(guests.label(m,u))).join('、')||'無')+'</p>'+btn('csv','匯出 CSV')+'</section>';
 }
 function render(){
  const draft=page==='admin'?pendingSettings():null;
@@ -267,7 +275,22 @@ function render(){
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
- const m=meeting();if(m?.registrationId)actor=admin;else if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:'';
+ const m=meeting();
+ guests.watch(CLOUD_PILOT?firebase.firestore():null,page,m,admin,()=>{
+  if(!authorized()||current!==m.id)return;
+  if(page==='seat'){
+   if(!guests.has(admin))actor=admin;
+   else if(m.tables.some(t=>t.host===admin))actor=guestKey(admin);
+   render();
+  }else{
+   planner?.setGuests(guests.count());
+   const panel=root.querySelector('[data-seat-results]');
+   if(panel)panel.outerHTML=results(meeting());
+  }
+ });
+ if(m?.registrationId){
+  if(actor!==guestKey(admin)||!guests.has(admin))actor=admin;
+ }else if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:'';
  root.innerHTML=`
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
@@ -342,7 +365,7 @@ root.onchange=e=>{
  if(!seatOnly&&!meeting()?.registrationId&&e.target.id==='actor'){actor=e.target.value;msg='';render();}
 };
 function csv(m){
- const rows=[['例會','桌次','座號','社員'],...m.tables.flatMap(t=>seats(t).map(n=>[m.name,t.name,n,m.roster[occupant(m,t.id,n)]||'']))];
+ const rows=[['例會','桌次','座號','社員或攜伴'],...m.tables.flatMap(t=>seats(t).map(n=>[m.name,t.name,n,guests.label(m,occupant(m,t.id,n))]))];
  const quoted=v=>'"'+String(v).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"';
  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(quoted).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='例會座位名單.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -365,19 +388,19 @@ root.addEventListener('invalid',e=>{
  const label=input.labels?.[0]?.firstChild?.textContent||'欄位';
  fail(Error(`請檢查「${label}」：${input.validity.valueMissing?'此欄必填，請填寫後再儲存。':input.validationMessage}`),input.form);
 },true);
-if(page==='seat')tapToRelease(root,async expected=>{
- const m=meeting(),uid=actor;
+if(page==='seat')tapToRelease(root,async (expected,friend)=>{
+ const m=meeting(),uid=m?.registrationId?(friend?guestKey(admin):admin):actor;
  if(!authorized()||!uid||!m)return;
  try{
   await update(m.id,old=>{
-   if(current!==m.id||actor!==uid)throw Error('場次或身分已切換，請重新確認。');
+    if(current!==m.id||(!m.registrationId&&actor!==uid))throw Error('場次或身分已切換，請重新確認。');
    assertSameSeat(old,uid,expected);
    if(seatOnly||old.registrationId){
     old.sourceIndex=old.tables.findIndex(t=>t.id===expected.table);
     old.targetIndex=-1;
    }
-   transfer(old,uid,null);return old;
-  },'已取消選位',uid);
+    transfer(old,uid,null,{guestOf:admin});return old;
+   },friend?'已取消朋友座位':'已取消選位',uid);
  }catch(error){fail(error);}
 });
 root.onclick=async e=>{
@@ -399,6 +422,10 @@ root.onclick=async e=>{
    return;
   }
   if(action==='retry-cards'){bindMaterial(m);return;}
+  if(b.dataset.rider&&page==='seat'&&m?.registrationId&&guests.has(admin)){
+   actor=b.dataset.rider==='guest'?guestKey(admin):admin;
+   msg='';render();return;
+  }
   if(seatOnly&&!b.dataset.seat&&!b.dataset.auto&&action!=='cancel')return;
   if(action==='csv'){csv(m);return;}
   if(action==='delete-meeting'&&page==='history'&&m?.status==='已結束'){
@@ -427,16 +454,17 @@ root.onclick=async e=>{
   }
   if(b.hasAttribute('data-release'))return;
   if(b.dataset.seat||b.dataset.auto||action==='cancel'){
-   const uid=m.registrationId?admin:actor,automatic=b.dataset.auto,selected=b.dataset.seat?{table:b.dataset.table,seat:b.dataset.seat}:null;
+   const uid=actor,automatic=b.dataset.auto,selected=b.dataset.seat?{table:b.dataset.table,seat:b.dataset.seat}:null;
    await update(m.id,old=>{
+    if(current!==m.id||uid!==actor)throw Error('選位身分已切換，請重新確認。');
     if(action==='cancel')assertSameSeat(old,uid,m.places[uid]);
     const target=automatic?firstOpenSeat(old,uid,automatic):selected;
     if(seatOnly||old.registrationId){
      old.sourceIndex=old.tables.findIndex(t=>t.id===old.places[uid]?.table);
      old.targetIndex=old.tables.findIndex(t=>t.id===target?.table);
     }
-    transfer(old,uid,target);return old;
-   },(automatic||selected)?'選位成功':'已取消選位',uid);
+    transfer(old,uid,target,{guestOf:admin});return old;
+   },(uid===guestKey(admin)?'朋友':'')+((automatic||selected)?'選位成功':'已取消選位'),uid);
   }
   if(action==='remove'&&confirm('確定刪除此桌？')){
    const id=b.closest('form').dataset.id;
@@ -523,6 +551,7 @@ if(page==='admin')window.addEventListener('beforeunload',e=>{
 });
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
+ guests.clear();
  covers?.close();covers=null;
  clearTimeout(openingTimer);planner=null;material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';
  if(!user||user.isAnonymous)return;
@@ -547,7 +576,7 @@ firebase.auth().onAuthStateChanged(async user=>{
     receive(rows);
    },()=>{
     if(epoch!==generation)return;
-    admin=null;covers?.close();
+    admin=null;covers?.close();guests.clear();
     root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';
    });
   }else{store.listen(()=>refresh().catch(fail));await refresh();}

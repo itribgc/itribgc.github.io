@@ -1,4 +1,5 @@
-import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs';
+import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs?v=g1';
+import {guestStatus,guestApproved} from './guest.mjs?v=g1';
 
 function node(tag,content='',className=''){
   const item=document.createElement(tag);
@@ -10,7 +11,11 @@ function node(tag,content='',className=''){
 export function showResponse(container,person){
   const heading=node('div','','survey-meta');
   heading.append(node('strong',choiceLabel(person.choice),'survey-badge'));
-  if(person.guest)heading.append(node('span','希望帶一位朋友（待確認）'));
+  if(person.guest){
+    const status=guestStatus(person);
+    heading.append(node('span','希望帶一位朋友'+(person.guestName?' · '+person.guestName:'')+'（'+status+'）',
+      'guest-state '+(guestApproved(person)?'approved':status==='已拒絕'?'rejected':'pending')));
+  }
   container.append(heading);
   if(person.plans.length){
     const grid=node('div','','survey-summary');
@@ -137,7 +142,16 @@ export function surveyForm(person,save){
   host.append(first,more,second);
   const extra=node('div','','survey-extra');
   const guest=check('guest','有名額時，希望帶一位朋友',person?.guest);
-  const guestInfo=node('small','幹部會另行確認，朋友不會自動占位或列入簽到名單。');
+  const guestFields=node('div','','guest-fields');
+  const guestLabel=node('label','朋友姓名（必填）');
+  const name=input('guestName');
+  name.value=person?.guestName||'';
+  name.maxLength=50;name.autocomplete='off';name.placeholder='請填寫一位朋友的姓名';
+  guestLabel.append(name);
+  const guestInfo=node('small','幹部同意後，開放選位時可替朋友選一席。朋友不列入社員簽到。');
+  guestFields.append(guestLabel,guestInfo);
+  if(person?.guest)guestFields.append(node('small',person.guestName?
+    '更換朋友姓名後須由幹部重新審核。':'原報名仍有效，請補填朋友姓名後儲存。'));
   const feedback=node('label','意見回饋（選填）');
   const notes=node('textarea');
   notes.name='notes';
@@ -146,7 +160,7 @@ export function surveyForm(person,save){
   notes.placeholder='給幹部的建議或想說的話，限 500 字';
   notes.value=person?.notes||'';
   feedback.append(notes);
-  extra.append(guest,guestInfo,feedback);
+  extra.append(guest,guestFields,feedback);
   const notice=node('p','','survey-error');
   notice.setAttribute('role','alert');
   notice.id='survey-error';
@@ -167,7 +181,8 @@ export function surveyForm(person,save){
     radios[2].parentElement.hidden=!direct.hidden;
     setVisible(host,!!choice&&choice!=='不開桌');
     setVisible(second,!host.hidden&&form.elements.second.checked);
-    guestInfo.hidden=!form.elements.guest.checked;
+    const bringing=form.elements.guest.checked;
+    guestFields.hidden=!bringing;name.disabled=!bringing;name.required=bringing;
     submit.hidden=!choice;
     submit.textContent=person?'儲存報名變更':choice==='不開桌'?'直接報名':'送出例會報名';
   }

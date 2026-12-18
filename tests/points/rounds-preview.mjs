@@ -26,7 +26,7 @@ await write(base+'/participants/'+member,{choice:str('主動開桌'),game:str('�
 const sampleId=await createSurvey();
 const theme=process.env.ROUNDS_TEST_CSS?await readFile(process.env.ROUNDS_TEST_CSS,'utf8'):'';
 const root=new URL('../../',import.meta.url);
-const files=['/registrations/app.mjs','/registrations/current.mjs','/registrations/reports.mjs','/registrations/survey.mjs','/registrations/survey-form.mjs','/officer-center/role.mjs','/attendance/access.mjs','/attendance/session.css','/meetings/config.mjs',
+const files=['/registrations/guest.mjs','/registrations/app.mjs','/registrations/current.mjs','/registrations/reports.mjs','/registrations/survey.mjs','/registrations/survey-form.mjs','/officer-center/role.mjs','/attendance/access.mjs','/attendance/session.css','/meetings/config.mjs',
  '/registrations/round-ui.mjs','/registrations/manage.mjs','/registrations/results.mjs','/attendance/board.mjs','/attendance/checkin.mjs','/attendance/record.mjs'];
 const fixture=async()=>{
   const current=id(),old=id();
