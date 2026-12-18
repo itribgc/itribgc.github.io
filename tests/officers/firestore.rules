@@ -10,6 +10,8 @@ service cloud.firestore {
   }
   // Emulator fixtures only. Retain production users rules during any future merge.
   match /users/{uid} { allow read: if roleAdmin(); }
+  match /pilotMemberPoints/{uid} { allow read: if roleAdmin(); }
+  match /memberNames/{uid} { allow get: if roleAdmin(); }
   match /officerTestData/{id} { allow get: if roleAdmin() || currentOfficer(); }
   match /clubRoles/{uid} {
    function valid(data) {

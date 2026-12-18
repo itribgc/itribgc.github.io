@@ -4,7 +4,9 @@
 #officers input,#officers select,#officers button {font:inherit;min-height:44px;padding:.35em .65em;max-width:100%}
 #officers .person {border-top:1px solid #839695;padding:.7rem 0}
 #officers .identity {flex:1 1 13rem;overflow-wrap:anywhere}
-#officers small {display:block;font-family:monospace}
+#officers .identity strong {display:block;font-size:1rem;margin-top:.18rem}
+#officers .identity {font-size:.9rem;line-height:1.55}
+#officers .filters label {min-width:0;max-width:100%}
 #officers [role=switch] {border-radius:2rem;border:1px solid currentColor}
 #officers [aria-checked=true] {background:#165f54;color:white}
 #officers [role=alert] {color:#821d2e;background:#fff0f0;padding:.5rem}
