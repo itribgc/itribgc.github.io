@@ -1,5 +1,5 @@
-import {cabinRole} from './access.mjs';
-import {basicRoom,offerStarter,likeDirectory} from './community.mjs';
+import {cabinRole} from './access.mjs?v=pilot2';
+import {offerStarter,likeDirectory} from './community.mjs?v=pilot2';
 import {validId} from '../site-notices/articles.mjs';
 let viewer, role, closeRoom, watchers, session, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
@@ -14,18 +14,17 @@ function updateRoom(){
     return;
   }
   if(!viewer){
-    message.textContent='請先登入並完成社員資料設定。';
+    message.textContent='個人小屋目前僅開放幹部與管理員測試。';
     return;
   }
   message.textContent='正在讀取小屋…';
-  if(!role){closeRoom=basicRoom(root,viewer);return;}
-  import('./app.mjs?v=3').then(module=>{
+  import('./app.mjs?v=4').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }
 export function setCabinAccess(user,staff=false){
   role=cabinRole(user,staff);
-  viewer=user&&!user.isAnonymous?user:null;
+  viewer=role ? user : null;
   session?.abort();session=new AbortController();
   if(viewer){
     const db=firebase.firestore();

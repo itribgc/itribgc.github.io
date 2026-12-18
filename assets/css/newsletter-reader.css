@@ -10,6 +10,8 @@ body.dark-mode .club-reader {--reader-ink:#a4f2de;--reader-tint:#87e9e817;--read
 .club-reader [hidden] {display:none!important}
 .club-reader :is(.reader-bar,.reader-tools,.reader-paging) {display:flex;align-items:center;justify-content:center;gap:.4rem}
 .club-reader .reader-bar {justify-content:space-between;margin:0 auto .65rem;max-width:70rem;gap:.25rem;flex-wrap:wrap}
+.club-reader .reader-tools[hidden]{display:none}
+.club-reader:not(.interactive) .reader-stage {cursor:default;touch-action:auto}
 .club-reader .reader-tools {gap:0;border:1px solid var(--reader-line);border-radius:10px;overflow:hidden}
 .club-reader button,.club-reader .reader-bar a {
   display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:44px;border:0;

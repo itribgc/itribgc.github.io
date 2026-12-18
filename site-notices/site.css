@@ -107,7 +107,7 @@ dialog.club-phone::backdrop {background:#07161899}
 .club-comment {scroll-margin-block:6rem;overflow-wrap:anywhere}
 .club-comment.club-comment-target {outline:2px solid #bf8137;outline-offset:3px}
 .club-comment.club-nested {
-  box-sizing:border-box;margin-inline-start:calc(var(--club-depth) * clamp(.65rem,3.5vw,2rem));
+  box-sizing:border-box;margin-inline-start:clamp(.65rem,3.5vw,2rem);
   border-inline-start:3px solid var(--club-accent);width:auto;
 }
 .club-comment .club-parent {min-height:30px;padding:0;font-size:.88em;color:var(--club-accent);text-align:left}

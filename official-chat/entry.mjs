@@ -1,6 +1,6 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=6';
-import {setCabinAccess} from '../cabin/entry.mjs?v=3';
-import {watchStaff} from '../officer-center/role.mjs';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=7';
+import {setCabinAccess} from '../cabin/entry.mjs?v=4';
+import {seatTesters} from '../meetings/config.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
 
@@ -33,13 +33,25 @@ function syncNotices(user,staff) {
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  import('../site-notices/bell.mjs?v=2').then(({mountBell})=>{
+  if(!staff){
+    // The meeting pilot still has device settings on Home, independent of the staff bell.
+    const anchor=document.querySelector('#pwa-entry');
+    if(anchor&&Object.hasOwn(seatTesters,user.uid)){
+      import('../pwa-test/phone.mjs?v=2').then(({mountPhone})=>{
+        if(current!==noticeVersion||auth.currentUser?.uid!==user.uid)return;
+        const settings=document.createElement('div');anchor.after(settings);
+        const stop=mountPhone({db:firebase.firestore(),user,staff:false,tester:true,settings,closeList(){}});
+        stopNotices=()=>{stop();settings.remove();};
+      }).catch(()=>console.warn('暫時無法載入例會手機通知設定。'));
+    }
+    return;
+  }
+  import('../site-notices/bell.mjs?v=3').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
   }).catch(()=>console.warn('站內通知元件暫時無法載入。'));
 }
-let stopRole = () => {};
 let stopCounts = () => {};
 function watchCounts(db, uid) {
   let active = true;
@@ -63,29 +75,14 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
-let identified=null;
 function session(user) {
-  if(user && identified===user.uid)return;
-  identified=null;
+  const staff=!!user && window.BGCEnrollment.staff(user.uid);
   clearCounts();
-  syncNotices(null,false);
-  stopRole();
-  delete document.documentElement.dataset.serviceRole;
-  updateClubNavigation(null,false);
-  setCabinAccess(null);
-  if (!user || user.isAnonymous || (window.BGCEnrollment&&!window.BGCEnrollment.ready(user.uid)))return;
-  identified=user.uid;
-  document.documentElement.dataset.serviceRole = 'member';
-  stopRole = watchStaff(firebase.firestore(), user, allowed => {
-    if (auth.currentUser?.uid === user.uid) {
-      clearCounts();
-      document.documentElement.dataset.serviceRole = allowed ? 'staff' : 'member';
-      updateClubNavigation(user,allowed);
-      setCabinAccess(user,allowed);
-      syncNotices(user,allowed);
-      if (allowed) stopCounts = watchCounts(firebase.firestore(), user.uid);
-    }
-  });
+  if(user)document.documentElement.dataset.serviceRole=staff?'staff':'member';
+  else delete document.documentElement.dataset.serviceRole;
+  updateClubNavigation(user,staff);
+  setCabinAccess(user,staff);
+  syncNotices(user,staff);
+  if(staff)stopCounts=watchCounts(firebase.firestore(),user.uid);
 }
-auth.onAuthStateChanged(session);
-window.addEventListener('bgc-identity-ready',()=>session(auth.currentUser));
+window.BGCEnrollment?.watch(session);

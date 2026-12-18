@@ -854,10 +854,10 @@ console.log("guide-detail.js 已載入");
     }
   }
 
+  let revision = 0;
   function listenGuide() {
-    if (!currentGuideId) return;
-
-    db.collection("guides").doc(currentGuideId).onSnapshot(async function (doc) {
+    return db.collection("guides").doc(currentGuideId).onSnapshot(async function (doc) {
+      const version = ++revision;
       if (!doc.exists) {
         const guideDetail = document.getElementById("guideDetail");
         if (guideDetail) {
@@ -876,9 +876,11 @@ console.log("guide-detail.js 已載入");
         return;
       }
 
-      currentCommentCount = currentGuideData.status === "published"
+      const count = currentGuideData.status === "published"
         ? await getCommentCount(currentGuideId)
         : 0;
+      if (version !== revision) return;
+      currentCommentCount = count;
 
       injectDetailStyle();
       renderGuide();
@@ -905,20 +907,19 @@ console.log("guide-detail.js 已載入");
     }
 
     currentGuideId = guideId;
-    listenGuide();
+    let stop;
+    window.BGCDiscussion.watch(user => {
+      ++revision;
+      stop?.(); stop = null;
+      currentUser = user;
+      currentGuideData = null;
+      if (!user) {guideDetail.replaceChildren(); return;}
+      stop = listenGuide();
+    });
   }
 
   createDeleteModal();
   createReportModal();
-
-  auth.onAuthStateChanged(function (user) {
-    currentUser = user;
-
-    if (currentGuideData) {
-      renderGuide();
-      increaseViewCountOnce();
-    }
-  });
 
   document.addEventListener("DOMContentLoaded", init);
 })();

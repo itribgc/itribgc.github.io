@@ -23,9 +23,18 @@ export function patchRules(source,setupOnly=false) {
   const comments='match /comments/{commentId}',guides='match /guides/{guideId}';
   change('match /nightLooks/{uid}',"return id=='p-'+slot+'-0'", "return id=='p-'+slot+'-0' || (slot=='avatar' && starterFace(id) &&\n          getAfter(/databases/$(database)/documents/memberFaces/$(uid)).data.avatar==id)");
   const entry='function siteAccess()';
-  const gate=setupOnly?'admitted()':`admitted() && (cabinAdmin() ||
-        exists(/databases/$(database)/documents/memberNames/$(request.auth.uid)))`;
+  // Only activated officers need both fields. They must still be able to
+  // read their own role before completing enrollment. The administrator is exempt.
+  const gate=setupOnly?'admitted()':`admitted() && (cabinAdmin() || exists(/databases/$(database)/documents/memberNames/$(request.auth.uid)) ||
+        !pilotRecipient(request.auth.uid))`;
   change(entry,entry,'function siteAccess() {return '+gate+';}\n    function admitted()');
+  change('match /clubRoles/{uid}', 'allow get: if signed() && request.auth.uid==uid;',
+    'allow get: if entryMember() && request.auth.uid==uid;');
+  change('function cabinMember()', '(cabinTester() || attStaff())', 'attStaff()');
+  // The independent online game gate probes only this non-product key.
+  change('match /nightItems/{item}', 'allow get: if cabinMember();', `allow get: if cabinMember() ||
+        (item=='game-pilot-access' && attUser() && cabinTester() &&
+          !exists(/databases/$(database)/documents/nightItems/$(item)));`);
   const users='match /users/{userId}';
   change(users,'allow read: if isSignedIn();','allow read: if isSignedIn();\n      allow get: if entryMember() && request.auth.uid==userId;');
   for(const action of ['create','update']){
@@ -48,9 +57,11 @@ export function patchRules(source,setupOnly=false) {
   change(comments,'.hasOnly(["content", "editedAt", "updatedAt"])','.hasOnly(["content", "editedAt", "updatedAt", "mentions", "notifyUids"])\n        && siteCommentEdit(request.resource.data)');
   change(guides,'&& request.resource.data.authorUid == request.auth.uid','&& request.resource.data.authorUid == request.auth.uid\n        && siteGuideTags(request.resource.data,{})');
   change(guides,'            "contentMarkdown",','            "mentions", "notifyUids",\n            "contentMarkdown",');
-  change(guides,'&& !isAdmin()\n        && request.resource.data.diff','&& !isAdmin()\n        && siteGuideTags(request.resource.data,resource.data)\n        && request.resource.data.diff');
+  // Check the fields first so liking a tagged article does not revalidate all its recipients.
+  for(const tail of ['request.resource.data.status == "pending"', 'request.resource.data.category is string']){
+    change(guides,'          ])\n        && '+tail,'          ])\n        && siteGuideTags(request.resource.data,resource.data)\n        && '+tail);
+  }
   change(guides,'            "contentMarkdown",\n            "coverImage",\n            "updatedAt"','            "contentMarkdown", "mentions", "notifyUids", "noticeAt",\n            "coverImage",\n            "updatedAt"');
-  change(guides,'      allow update: if isAdmin()\n        && request.resource.data.diff','      allow update: if isAdmin()\n        && siteGuideTags(request.resource.data,resource.data)\n        && request.resource.data.diff');
   change(guides,'            "status",\n            "reviewStatus",\n            "reviewedBy",','            "status", "noticeAt",\n            "reviewStatus",\n            "reviewedBy",');
   change(guides,'        && request.resource.data.status in ["published", "rejected"]',
     '        && (request.resource.data.get("noticeAt",null)==resource.data.get("noticeAt",null) ||\n          (request.resource.data.status=="published" && request.resource.data.noticeAt==request.time))\n        && request.resource.data.status in ["published", "rejected"]');

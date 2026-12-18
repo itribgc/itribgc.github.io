@@ -689,7 +689,7 @@ console.log("guide-edit.js 已載入");
 
   disableForm();
 
-  auth.onAuthStateChanged(function (user) {
+  window.BGCDiscussion.watch(function (user) {
     currentUser = user;
 
     if (!user) {

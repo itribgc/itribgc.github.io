@@ -4,18 +4,30 @@
   if(/^\/(?:login|change-password)(?:\/|$)/.test(location.pathname)||window.BGCEnrollment)return;
   const auth=firebase.auth(),db=firebase.firestore(),html=document.documentElement;
   const admin=window.BGCMemberLabPolicy.ADMIN_UID;
-  let generation=0,dialog,current,ready;
+  let generation=0,dialog,current,ready,role=null,stopRole,checking=false;
   const isCurrent=(uid,n)=>n===generation&&auth.currentUser?.uid===uid;
   const clean=v=>String(v||'').trim().replace(/\s+/gu,' ');
   const validId=v=>v.length>=2 && v.length<=20 && !/[<>@【】\\\r\n]/.test(v);
   const validName=v=>v.length>0 && v.length<=60 && !/[<>@\r\n]/.test(v);
   const dismiss=()=>{dialog?.close();dialog?.remove();dialog=null;};
-  function unlock(uid){
-    ready=uid;dismiss();delete html.dataset.clubGate;
-    window.dispatchEvent(new Event('bgc-identity-ready'));
+  function publish(user,isStaff=false){
+    const changed=ready!==user?.uid || isStaff!==(html.dataset.community==='staff');
+    ready=user?.uid;
+    if(user)html.dataset.community=isStaff?'staff':'member';
+    else delete html.dataset.community;
+    if(changed)window.dispatchEvent(new Event('bgc-community-change'));
   }
-  window.BGCEnrollment={ready:uid=>!!uid&&uid===ready&&auth.currentUser?.uid===uid};
-  html.dataset.clubGate='checking';
+  const approved=()=>ready&&auth.currentUser?.uid===ready ? auth.currentUser : null;
+  window.BGCEnrollment=Object.freeze({
+    ready:uid=>!!uid&&approved()?.uid===uid,
+    staff:(uid=auth.currentUser?.uid)=>!!uid&&approved()?.uid===uid&&role===true,
+    watch(fn){
+      const send=()=>fn(approved());
+      window.addEventListener('bgc-community-change',send);
+      if(approved()||!auth.currentUser)send();
+      return ()=>window.removeEventListener('bgc-community-change',send);
+    }
+  });
   function show(state,existing,n,offline=false){
     if(!isCurrent(state.uid,n))return;
     dismiss();
@@ -84,27 +96,45 @@
     };
   }
   async function check(){
-    const state=window.BGCAccountCheck,uid=auth.currentUser?.uid;
-    if(!uid||uid!==state?.uid||state.locked||ready===uid)return;
-    if(document.readyState==='loading')return;
-    current=uid;
-    const n=++generation;
-    if(uid===admin)return unlock(uid);
+    const state=window.BGCAccountCheck,uid=current;
+    if(!uid||uid!==state?.uid||uid!==auth.currentUser?.uid||state.locked||
+       ready===uid||role===null||checking||dialog||document.readyState==='loading')return;
+    const n=generation;
+    // Ordinary members never fetch a private name or wait for an enrollment prompt.
+    if(!role||uid===admin)return publish(auth.currentUser,role);
+    checking=true;
     try{
       const info=await db.collection('memberNames').doc(uid).get({source:'server'});
       if(!isCurrent(uid,n))return;
       const real=info.data()?.realName||'';
-      if(state.confirmed&&validId(clean(state.displayName))&&validName(clean(real)))unlock(uid);
+      if(state.confirmed&&validId(clean(state.displayName))&&validName(clean(real)))publish(auth.currentUser,true);
       else show(state,real,n);
     }catch{show(state,'',n,true);}
+    finally{if(n===generation)checking=false;}
+  }
+  function setRole(value){
+    if(role!==value){
+      ++generation;checking=false;role=value;dismiss();
+      if(ready)publish(null);
+    }
+    check();
   }
   window.addEventListener('bgc-account-checked',check);
   document.addEventListener('DOMContentLoaded',check,{once:true});
   auth.onAuthStateChanged(user=>{
-    if(current&&current!==user?.uid){
-      generation++;current=ready=null;dismiss();html.dataset.clubGate='checking';
-    }
-    if(!current)check();
+    stopRole?.();stopRole=null;++generation;checking=false;dismiss();
+    role=null;current=user&&!user.isAnonymous?user.uid:null;publish(null);
+    if(!current)return;
+    if(current===admin){setRole(true);return;}
+    const uid=current;
+    // A cached or locally edited role must never enable the pilot.
+    stopRole=db.collection('clubRoles').doc(uid).onSnapshot({includeMetadataChanges:true},snap=>{
+      if(current!==uid||auth.currentUser?.uid!==uid)return;
+      if(snap.metadata.fromCache||snap.metadata.hasPendingWrites){
+        if(role===true)setRole(null);
+        return;
+      }
+      setRole(snap.data()?.active===true);
+    },()=>{if(current===uid)setRole(false);});
   });
-  check();
 })();

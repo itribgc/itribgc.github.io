@@ -1,9 +1,8 @@
 import {seatTesters} from '../meetings/config.mjs';
 
-// Only the named pilot accounts, never the public meetings switch.
-// A pilot always uses the member view here, even if testing other officer tools.
+// Only staff can enter. A seat tester who also holds office retains a non-manager view.
 export function cabinRole(user, staff) {
-  if (!user?.uid || user.isAnonymous) return null;
+  if (!user?.uid || user.isAnonymous || !staff) return null;
   if (Object.hasOwn(seatTesters, user.uid)) return 'member';
-  return staff ? 'staff' : null;
+  return 'staff';
 }

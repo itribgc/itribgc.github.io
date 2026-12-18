@@ -897,7 +897,7 @@ console.log("post-interactions.js 已載入");
     thread = discussion.controller(db,postPath,()=>({user:currentUser, displayName:currentDisplayName}));
     createContainer();
 
-    auth.onAuthStateChanged(async function (user) {
+    discussion.watch(async function (user) {
       unsubscribeStats?.(); unsubscribeComments?.();
       composer?.remove(); thread.reset();
       currentUser = user && !user.isAnonymous ? user : null;

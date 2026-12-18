@@ -20,7 +20,7 @@ console.log("guide-list.js 已載入");
   const ADMIN_EMAIL = "itribgc@gmail.com";
 
   let currentUser = null;
-  let allGuides = [];
+  let allGuides = [], session = 0, rendering = 0;
   let currentCategory = "all";
 
   const guideList = document.getElementById("guideList");
@@ -106,7 +106,8 @@ console.log("guide-list.js 已載入");
   }
 
   async function renderGuides() {
-    if (!guideList) return;
+    if (!guideList || !currentUser) return;
+    const version = ++rendering;
 
     const filteredGuides = getFilteredGuides();
 
@@ -133,6 +134,7 @@ console.log("guide-list.js 已載入");
       const coverImage = guide.coverImage || "";
       const viewCount = Number(guide.viewCount || 0);
       const commentCount = await getCommentCount(guideId);
+      if (version !== rendering) return;
       const createdAt = formatDate(guide.createdAt);
 
       html += `
@@ -212,7 +214,7 @@ console.log("guide-list.js 已載入");
     });
   }
 
-  async function loadGuides() {
+  async function loadGuides(version) {
     if (!guideList) return;
 
     try {
@@ -225,6 +227,7 @@ console.log("guide-list.js 已載入");
         .where("status", "==", "published")
         .get();
 
+      if (version !== session) return;
       allGuides = snapshot.docs.map(function (doc) {
         return {
           id: doc.id,
@@ -240,6 +243,7 @@ console.log("guide-list.js 已載入");
 
       renderGuides();
     } catch (error) {
+      if (version !== session) return;
       console.error("讀取社員論壇文章失敗：", error);
 
       guideList.innerHTML = `
@@ -420,9 +424,12 @@ console.log("guide-list.js 已載入");
     bindFilterButtons();
     createDeleteModal();
 
-    auth.onAuthStateChanged(function (user) {
+    window.BGCDiscussion.watch(function (user) {
+      ++session; ++rendering;
       currentUser = user;
-      loadGuides();
+      allGuides = [];
+      guideList?.replaceChildren();
+      if (user) loadGuides(session);
     });
   }
 

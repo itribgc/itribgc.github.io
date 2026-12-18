@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {mountPhone} from '../pwa-test/phone.mjs?v=1';
+import {mountPhone} from '../pwa-test/phone.mjs?v=2';
 
 const LIMIT=5;
 const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -14,7 +14,7 @@ import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs
 function member(name) {
   return typeof name==='string' && !name.includes('@')?name:'社員';
 }
-const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'@$1').replace(/\s+/g,' ').trim().slice(0,96);
+const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'$1').replace(/\s+/g,' ').trim().slice(0,96);
 export function toNotice(source,id,d,uid) {
   if(!validId(id))return null;
   const key=source+':'+id;
@@ -40,6 +40,7 @@ export function addSeen(seen,key) {
 }
 
 export function mountBell(db,user,staff) {
+  if(!staff || !window.BGCEnrollment?.staff(user?.uid))return ()=>{};
   const uid=user.uid, owner=db.collection('webNoticeReads').doc(uid);
   const chat=db.collection('pilotOfficialChats').doc(uid);
   const lookup=articleInfo(db);

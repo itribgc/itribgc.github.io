@@ -1,6 +1,6 @@
     // Website-only alerts are derived from user-visible content. No client-writable
     // "notify arbitrary UID" endpoint, and no subscription/push data in the forum.
-    // Account setup is available to active, non-anonymous users, including before a name is set.
+    // Basic sign-in remains independent of the officer-only real-name form.
     // This is separate from users/{uid}, which is the existing forum nickname directory.
     function entryMember() {
       return admitted() && request.auth.token.firebase.sign_in_provider!='anonymous';
@@ -11,8 +11,10 @@
         && data.displayName.matches('.*[^\\s　].*') && !data.displayName.matches('(?s).*[<>@【】\\\\\\r\\n].*');
     }
     match /memberNames/{uid} {
-      allow get: if (entryMember() && request.auth.uid==uid) || staff();
-      allow create,update: if entryMember() && request.auth.uid==uid &&
+      function enrolling() {return entryMember() && request.auth.uid==uid && pilotRecipient(uid);}
+      allow get: if enrolling() || staff();
+      allow list: if staff() && request.query.limit<=6;
+      allow create,update: if enrolling() &&
         request.resource.data.keys().hasOnly(['realName','at']) &&
         request.resource.data.at==request.time && request.resource.data.realName is string &&
         request.resource.data.realName.size()>=1 && request.resource.data.realName.size()<=60 &&
@@ -28,7 +30,7 @@
         return role.active==true && role.year==(request.time+duration.value(8,'h')).year() &&
           (!exists(membershipPath(uid)) || get(membershipPath(uid)).data.enabled==true);
       }
-      allow get: if signed() && siteId(uid) && inTerm();
+      allow get: if staff() && siteId(uid) && inTerm();
     }
     // A shared starter portrait does not grant access to the pilot shop, wallet or saved outfits.
     function starterFace(id) {
@@ -36,8 +38,8 @@
         'starter-fox','starter-owl','starter-slime','starter-cat','starter-knight'];
     }
     match /memberFaces/{uid} {
-      allow get: if signed();
-      allow create,update: if signed() && request.auth.uid==uid &&
+      allow get: if staff();
+      allow create,update: if staff() && request.auth.uid==uid &&
         exists(/databases/$(database)/documents/users/$(uid)) &&
         request.resource.data.keys().hasOnly(['avatar','at']) && request.resource.data.at==request.time &&
         starterFace(request.resource.data.avatar);
@@ -55,10 +57,11 @@
     function siteId(s) {return s is string && s.matches('^[A-Za-z0-9_-]{1,128}$');}
     function clubMention(m,k,body,author) {
       let name=m[k];
-      return siteId(k) && k!=author && name is string && name.size()>0 && name.size()<=20
+      let admin=k=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';
+      return siteId(k) && (k!=author || admin) && name is string && name.size()>0 && name.size()<=20
         && !name.matches('(?s).*[\\\\@【】\\r\\n].*')
         && body.matches('(?s).*@【\\Q'+name+'\\E】.*')
-        && get(/databases/$(database)/documents/users/$(k)).data.displayName==name;
+        && (name=='管理員' ? admin : get(/databases/$(database)/documents/users/$(k)).data.displayName==name);
     }
     function siteTargets(d,text,author,thread) {
       let m=d.get('mentions',{});
@@ -66,18 +69,23 @@
       let n=keys.size();
       let audience=d.get('notifyUids',[]);
       return m is map && n<=3 && audience is list && audience.size()==audience.toSet().size()
-        && audience.toSet()==keys.toSet().union(thread.toSet())
+        && audience.toSet()==keys.toSet().union(thread.toSet()).difference([author].toSet())
         && !(author in audience)
         && (n<1 || clubMention(m,keys[0],text,author))
         && (n<2 || clubMention(m,keys[1],text,author))
         && (n<3 || clubMention(m,keys[2],text,author));
     }
+    // Only used in comment/guide writes already guarded by siteAccess().
+    function tagActor() {
+      return request.auth.token.firebase.sign_in_provider!='anonymous' && pilotRecipient(request.auth.uid);
+    }
     function siteGuideTags(d,old) {
-      return (!d.keys().hasAny(['notifyUids','mentions','noticeAt']) ||
-        (signed() && siteTargets(d,d.contentMarkdown,d.authorUid,[])
+      return !d.keys().hasAny(['notifyUids','mentions','noticeAt']) ||
+        (!tagActor() ? !d.diff(old).affectedKeys().hasAny(['mentions','notifyUids','noticeAt']) :
+          siteTargets(d,d.contentMarkdown,d.authorUid,[])
           && (d.get('noticeAt',null)==old.get('noticeAt',null) ||
             (d.status=='published' && d.noticeAt==request.time && isAdmin()))
-          && (d.status!='published' || d.get('notifyUids',[]).size()==0 || d.noticeAt is timestamp)));
+          && (d.status!='published' || d.get('notifyUids',[]).size()==0 || d.noticeAt is timestamp));
     }
     function sitePost(path) {
       return (path.matches('^guide:[a-zA-Z0-9_-]{1,128}$')
@@ -95,7 +103,7 @@
     function siteComment(id,d) {
       let reply=d.keys().hasAny(['replyTo','replyToUid','threadId','threadUids']);
       return (!reply && !d.keys().hasAny(['mentions','notifyUids']) ||
-        (signed() && siteId(id) && d.createdAt==request.time && sitePost(d.postPath)
+        (tagActor() && siteId(id) && d.createdAt==request.time && sitePost(d.postPath)
           && d.displayName==get(/databases/$(database)/documents/users/$(d.uid)).data.displayName
           && (!reply || siteReply(id,d))
           && siteTargets(d,d.content,d.uid,d.get('threadUids',[]))))
@@ -103,7 +111,8 @@
     }
     function siteCommentEdit(d) {
       return !d.keys().hasAny(['mentions','notifyUids','threadUids']) ||
-        (signed() && siteTargets(d,d.content,d.uid,d.get('threadUids',[]))
+        (!tagActor() ? !d.diff(resource.data).affectedKeys().hasAny(['mentions','notifyUids']) :
+          siteTargets(d,d.content,d.uid,d.get('threadUids',[]))
           && (d.get('notifyUids',[]).size()==0 || sitePost(d.postPath)));
     }
     match /webThreads/{root} {
@@ -119,13 +128,13 @@
           && t.members.size()==t.members.toSet().size()
           && t.members.toSet()==old.toSet().union([d.uid,parent.uid].toSet());
       }
-      allow get: if signed();
-      allow create: if signed() && validThread(request.resource.data,[]);
-      allow update: if signed() && request.resource.data.postPath==resource.data.postPath
+      allow get: if staff();
+      allow create: if staff() && validThread(request.resource.data,[]);
+      allow update: if staff() && request.resource.data.postPath==resource.data.postPath
         && validThread(request.resource.data,resource.data.members);
     }
     match /webNoticeReads/{uid} {
-      function mine(){return signed() && request.auth.uid==uid;}
+      function mine(){return staff() && request.auth.uid==uid;}
       allow get: if mine();
       allow create, update: if mine() && request.resource.data.keys().hasOnly(['seen'])
         && request.resource.data.seen is list && request.resource.data.seen.size()<=100

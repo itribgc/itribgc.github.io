@@ -17,6 +17,9 @@ for(const [i,actor] of pilots.entries()){
 await seedMember(uid,'模擬幹部');
 await seedMember(admin,'模擬管理員');
 assert.ok((await call('owner','/clubRoles/'+uid,'PATCH',{fields:{active:{booleanValue:true}}})).ok);
+for(const actor of [uid,admin,...pilots]) {
+  assert.ok((await call('owner','/memberFaces/'+actor,'PATCH',{fields:{avatar:{stringValue:'starter-cat'}}})).ok);
+}
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://127.0.0.1'),path=url.pathname;
@@ -40,12 +43,14 @@ const server=createServer(async(req,res)=>{
           firebase.auth=()=>auth;
           firebase.firestore().useEmulator('127.0.0.1',${port},{mockUserToken:{sub:user.uid,firebase:{sign_in_provider:'password'}}});
           window.revoke=()=>{auth.currentUser=null;auth.cb(null);};
+          window.BGCAccountCheck={uid:user.uid,confirmed:true,displayName:'測試社員'};
+          await import('/assets/js/first-login-id.js');
           await import('/official-chat/entry.mjs');
           window.ready=true;
         </script></html>`);
     }
-    if(path!=='/pwa-test/games/access.mjs'&&!/^\/(cabin|admin\/member-space-next|assets\/css|assets\/js|official-chat|officer-center|meetings)\/[a-z0-9/-]+\.(css|mjs|png)$/.test(path))throw Error();
-    res.setHeader('Content-Type',path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':'text/javascript');
+    if(!/^\/(cabin|admin\/member-space-next|assets\/css|assets\/js|site-notices|pwa-test|official-chat|officer-center|meetings)\/[a-z0-9/-]+\.(css|js|mjs|png|webp)$/.test(path))throw Error();
+    res.setHeader('Content-Type',path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':'text/javascript');
     res.end(await readFile(new URL('.'+path,root)));
   }catch{res.writeHead(404);res.end();}
 });
@@ -86,7 +91,7 @@ try{
   await page.locator('[name=bio]').fill('測試留言 <script>');
   await btn('儲存造型');await wait('造型已儲存');
   await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-  await page.locator('night-author a').filter({hasText:'星夜棋士'}).waitFor();
+  await page.locator('night-author').filter({hasText:'星夜棋士'}).waitFor();
   await page.reload();
   await page.locator('.nw-profile').filter({hasText:'星夜棋士'}).waitFor();
   assert.match(await page.innerText('.nw-coins'),/1,062/);
@@ -97,17 +102,22 @@ try{
   }
   await btn('守夜幣紀錄');assert.equal(await page.locator('section.nw-card:last-child .nw-row').count(),3);
   await page.evaluate(()=>window.revoke());
-  assert.equal(await page.locator('night-author a,.nw-profile').count(),0);
+  assert.equal(await page.locator('night-author .club-face,.nw-profile').count(),0);
   console.log('PASS upload, awards, wallet, shop, save, forum badge, reload, 980/390/320px, revocation');
   for(const [i,actor] of pilots.entries()){
     const query='?as='+(i+1);
     await page.setViewportSize({width:[390,980,320][i],height:850});
     await page.goto(origin+'/cabin/'+query+'#shop');
-    await wait('守夜幣已入帳');
-    assert.deepEqual(await page.locator('.club-sidebar-links a').allTextContents(),['個人小屋','遊戲大廳']);
-    assert.equal(await page.locator('.club-sidebar-links a').last().getAttribute('href'),'/pwa-test/games/');
+    await page.waitForSelector('html[data-community="member"]');
+    await wait('目前僅開放');
+    assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),['線上桌遊']);
     assert.equal(await page.locator('.club-weekly a').count(),3);
-    assert.equal(await page.locator('a[href="/cabin/admin/"],a[href="/club-admin/"]').count(),0);
+    assert.equal(await page.locator('.nw-coins,.nw-profile,.club-face,.club-bell,a[href="/cabin/"],a[href="/club-admin/"]').count(),0);
+    // Simulate an independent officer appointment. The test identity must never manage the store.
+    const role=active=>call('owner','/clubRoles/'+actor,'PATCH',{fields:{active:{booleanValue:active}}});
+    assert.ok((await role(true)).ok);
+    await wait('守夜幣已入帳');
+    assert.equal(await page.locator('.club-sidebar-entry a[href="/cabin/"]').count(),1);
     assert.match(await page.innerText('.nw-coins'),/2,400/);
     await page.locator('[data-buy="p-avatar-1"]').click();
     await wait('兌換成功');
@@ -144,17 +154,19 @@ try{
     await page.waitForFunction(()=>window.ready);
     await wait('造型管理僅限');
     assert.equal(await page.locator('[data-add],[data-policy]').count(),0);
+    assert.ok((await role(false)).ok);
+    await page.waitForSelector('html[data-community="member"]');
     await page.goto(origin+'/club-admin/'+query);
     await page.waitForFunction(()=>window.ready);
     await wait('沒有可用的項目');
     assert.equal(await page.locator('[data-directory] a').count(),0);
     await page.evaluate(()=>window.revoke());
-    assert.equal(await page.locator('.club-sidebar-links a,.club-weekly,night-author a').count(),0);
+    assert.equal(await page.locator('.club-sidebar-entry a,.club-weekly,night-author .club-face').count(),0);
   }
   await page.goto(origin+'/cabin/?as=0');
   await page.waitForFunction(()=>window.ready);
   await wait('目前僅開放');
-  assert.equal(await page.locator('night-author a,.nw-profile,.club-sidebar-links a').count(),0);
+  assert.equal(await page.locator('night-author .club-face,.nw-profile,.club-sidebar-entry a').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS member navigation, checkout, receipts, visiting, role restrictions, sign-out and ordinary account');
 } catch(e){

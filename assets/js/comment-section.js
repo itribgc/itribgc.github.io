@@ -1378,7 +1378,7 @@ console.log("comment-section.js 已載入");
     }
 
     bindEvents();
-    auth.onAuthStateChanged(async function (user) {
+    discussion.watch(async function (user) {
       unsubscribeComments?.();
       unsubscribeComments = null;
       renderVersion++;
@@ -1410,6 +1410,6 @@ console.log("comment-section.js 已載入");
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    setTimeout(initCommentSection, 500);
+    initCommentSection();
   });
 })();

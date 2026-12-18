@@ -1,8 +1,36 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {pagesFor,turnTo,fitPage,pinchAt} from '../../assets/js/newsletter-reader.mjs';
 import {toNotice,addSeen,newest,threadLink} from '../../site-notices/bell.mjs';
 import {guideMeta,safeCover} from '../../site-notices/articles.mjs';
+
+const window={};
+runInNewContext(readFileSync(new URL('../../site-notices/discussion.js',import.meta.url),'utf8'),{window});
+const {arrange,enabled}=window.BGCDiscussion;
+const comment=(id,time,replyTo,threadId)=>({id,data:{replyTo,threadId,createdAt:{toMillis:()=>time}}});
+test('two levels only, retaining both conversation and direct addressee',()=>{
+  const a=comment('A',1),b=comment('B',2,'A','A'),c=comment('C',3,'B','A');
+  const d=comment('D',4),e=comment('E',5,'D','D');
+  const list=arrange([c,a,d,e,b]);
+  const shape=rows=>Array.from(rows,x=>[x.id,x.depth,x.parent?.id]);
+  assert.deepEqual(shape(list),[['A',0,undefined],['B',1,'A'],['C',1,'B'],['D',0,undefined],['E',1,'D']]);
+  assert.deepEqual(shape(arrange([c,b])),[['B',1,undefined],['C',1,'B']]);
+  assert.deepEqual(shape(arrange([c,a])),[['A',0,undefined],['C',1,undefined]]);
+  assert.deepEqual(shape(arrange([comment('C',3,'B'),comment('B',2,'A'),a])),shape(list.slice(0,3)));
+});
+test('deep historical chains do not recurse or narrow a comment',()=>{
+  const chain=Array.from({length:3000},(_,i)=>comment(String(i),i,i?String(i-1):null));
+  const rows=arrange(chain.reverse());
+  assert.equal(rows.length,chain.length);
+  assert.ok(rows.slice(1).every(row=>row.depth===1));
+  assert.equal(rows.at(-1).parent.id,'2998');
+  assert.equal(enabled(),false);
+  window.BGCEnrollment={staff:uid=>uid==='officer'};
+  assert.equal(enabled('member'),false);
+  assert.equal(enabled('officer'),true);
+});
 
 test('spreads show every page in both directions, including the back cover',()=>{
   for(const pages of [1,2,3,8,9,12])for(const mobile of [true,false]){
@@ -37,7 +65,7 @@ test('fit both axes, zoom at a point and clamp panning',()=>{
 test('same thread and mentions appear once with most specific reason and a safe link',()=>{
   const c={notifyUids:['a','b','c'],uid:'author',displayName:'鴞',content:'@【林地】 新回合',postPath:'guide:xy',mentions:{a:'林地'},replyToUid:'b'};
   const one=u=>toNotice('c','test',c,u);
-  assert.equal(one('a').title,'@林地 新回合');
+  assert.equal(one('a').title,'林地 新回合');
   assert.equal(one('a').href,'/guides/post/?id=xy#comment-test');
   assert.match(one('a').kind,/標記/);
   assert.match(one('b').kind,/你的留言/);

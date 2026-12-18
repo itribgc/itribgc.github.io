@@ -848,7 +848,7 @@ console.log("guide-editor.js 已載入");
   setEditorDisabled(true);
   createPostRulesModal();
 
-  auth.onAuthStateChanged(async function (user) {
+  window.BGCDiscussion.watch(async function (user) {
     currentUser = user;
     window.BGCDiscussion.picker(contentInput,db,user);
 

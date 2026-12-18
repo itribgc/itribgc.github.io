@@ -1,6 +1,6 @@
 import {conversation} from '../official-chat/conversation.mjs?v=2';
 import {memberRealName} from '../cabin/community.mjs';
-import {watchStaff} from './role.mjs';
+import {watchStaff} from './role.mjs?v=2';
 import {broadcastCenter} from './broadcasts.mjs?v=2';
 const root=document.querySelector('#officer-inbox');
 function inbox(db,user){

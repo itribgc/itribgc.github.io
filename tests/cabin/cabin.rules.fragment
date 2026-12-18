@@ -4,7 +4,7 @@
     }
     function cabinMember(){
       return siteAccess() && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && (cabinTester() || attStaff()) && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+        && attStaff() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
     function cabinStaff(){return cabinMember() && !cabinTester();}
     function cabinAdmin(){return request.auth.uid=='oZ47YsZDQSdXPgu5igBFk7L3Rrf2';}
@@ -28,7 +28,9 @@
           coinAmount(d.price) && d.active is bool && d.at==request.time && d.by==request.auth.uid;
       }
       // A retired item may still be worn. Only staff can list the full catalog.
-      allow get: if cabinMember();
+      allow get: if cabinMember() ||
+        (item=='game-pilot-access' && attUser() && cabinTester() &&
+          !exists(/databases/$(database)/documents/nightItems/$(item)));
       allow list: if cabinMember() && (!cabinTester() || resource.data.active==true);
       allow create: if cabinStaff() && validProduct() &&
         (request.resource.data.slot=='title' || existsAfter(/databases/$(database)/documents/nightItems/$(item)/art/main));

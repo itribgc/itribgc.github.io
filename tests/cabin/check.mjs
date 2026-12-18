@@ -99,40 +99,33 @@ for(const [i,uid] of pilots.entries()){
   await seed(role,{active:bool(false)});
   await hidden(true);
   try{
-    for(const p of [policy,path,art,'/nightLooks/'+a])await check(call(uid,p));
-    // Authorised first visit, no wallet or saved look until the first write.
-    for(const p of [book,profile])await check(call(uid,p),404);
-    for(const p of ['/nightItems','/nightLooks',purse(other),purse(other)+'/entries','/clubAccess','/clubRoles','/pilotOfficialChats','/pilotBroadcastSchedules'])
+    // A seat tester keeps the independent game pass, without any cabin privilege.
+    await check(call(uid,'/nightItems/game-pilot-access'),404);
+    for(const p of [book,profile,policy,path,art,'/nightLooks/'+a,'/nightItems','/nightLooks',purse(other),purse(other)+'/entries','/clubAccess','/clubRoles','/pilotOfficialChats','/pilotBroadcastSchedules'])
       await check(call(uid,p),403);
     await check(commit(uid,[program(uid)]),403);
     await check(commit(uid,[asPilot(0)]),403);
-    await check(commit(uid,[{...product(1),update:{name:base+path,fields:{...product(1).update.fields,by:str(uid)}}}]),403);
-    await check(commit(uid,trade(uid,1,99999,'opening','',99999)),403);
-    await check(commit(uid,trade(other,1,1600,'welcome','',1600)),403);
-    await check(commit(uid,[look(other)]),403);
-    await check(commit(uid,[look(uid,item)]),403);
-    await check(commit(uid,initial));
     await check(commit(uid,initial),403);
-    await check(commit(uid,trade(uid,2,1599,'buy',item,-1)),403);
-    assert.deepEqual((await Promise.all([commit(uid,receipt),commit(uid,receipt)])).map(r=>r.status).sort(),[200,403]);
-    await check(commit(uid,[look(uid,item)]));
-    await check(call(uid,book+'/entries'));
-    const balance=async()=>Number((await (await call(uid,book)).json()).fields.balance.integerValue);
-    assert.equal(await balance(),712);
-    await check(commit(uid,trade(uid,3,-538,'buy','p-avatar-1',-1250)),403);
-    await hidden(false);
-    for(const p of [book,profile,path,policy,art])await check(call(uid,p),403);
+    await check(commit(uid,receipt),403);
     await check(commit(uid,[look(uid)]),403);
+    await hidden(false);
+    await check(call(uid,'/nightItems/game-pilot-access'),403);
     await hidden(true);
-    assert.equal(await balance(),712);
+    await check(call(uid,'/nightItems/game-pilot-access'),404);
+    await check(call(uid,book),403);
     await seed(role,{active:bool(true)});
     await check(commit(uid,[asPilot(100)]),403);
     await check(commit(uid,[program(uid)]),403);
     await check(call(uid,'/nightItems'),403);
+    await check(commit(uid,initial));
+    assert.deepEqual((await Promise.all([commit(uid,receipt),commit(uid,receipt)])).map(r=>r.status).sort(),[200,403]);
     await check(call(uid,book));
+    await seed(role,{active:bool(false)});
+    await check(call(uid,book),403);
+    await check(call(uid,'/nightItems/game-pilot-access'),404);
   }finally{
     await seed(role,{active:bool(false)});
     for(const p of [book+'/entries/buy-'+item,book+'/entries/welcome',book,profile])await check(call('owner',p,'DELETE'));
   }
 }
-console.log('PASS all 3 member pilots, private wallets, denied admin access, concurrent checkout, suspension, reactivation and role overlap');
+console.log('PASS all 3 seat pilots, isolated game access, officer-only wallets, concurrent checkout, suspension, reactivation and role overlap');

@@ -17,9 +17,9 @@ function verified(ref, result, failed) {
   return () => { live = false; stop(); };
 }
 
-// The existing cabinMember() rule checks live access, staff / the three testers
-// and users/{uid}. This key cannot be a product (customStyle requires a slot
-// prefix and a 20-character id). A server-confirmed missing document is OK.
+// This exact missing key has its own read rule for the three seat testers.
+// The officer-only cabin remains independent. The key cannot be a product
+// (customStyle requires a slot prefix and a 20-character id).
 // Never create a document, load a wallet, or use an offline result as proof.
 function watchPilotPass(db, change) {
   return verified(db.collection('nightItems').doc('game-pilot-access'),

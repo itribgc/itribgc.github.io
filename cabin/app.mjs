@@ -1,5 +1,5 @@
 import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=2';
-import {activities} from './community.mjs';
+import {activities} from './community.mjs?v=pilot2';
 import {currentOfficer} from './authors.mjs?v=2';
 import {cabinStore} from './store.mjs?v=3';
 

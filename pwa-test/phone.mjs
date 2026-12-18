@@ -127,7 +127,7 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     try {
       // Request the OS prompt only during this explicit click, never on page load.
       if (on && Notification.permission!=='granted' && await Notification.requestPermission()!=='granted') {
-        if (current(n)) { if (context) remember(seenKey(context)); update('尚未開啟，之後可從鈴鐺重新設定。'); }
+        if (current(n)) { if (context) remember(seenKey(context)); update(staff?'尚未開啟，之後可從鈴鐺重新設定。':'尚未開啟，之後可從首頁重新設定。'); }
         return;
       }
       if (!current(n)) return;
@@ -145,7 +145,7 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
       registered=on;
       if (context) remember(seenKey(context));
       if (!on) for (const key of ['home','chat','inbox']) remember(seenKey(key));
-      update(on?'已啟用，之後可從鈴鐺調整。':'已停用這支手機的通知。');
+      update(on?(staff?'已啟用，之後可從鈴鐺調整。':'已啟用，之後可從首頁調整。'):'已停用這支手機的通知。');
     } catch (err) {
       if(current(n)) update(err.message==='changed'?'設定已有變動，請關閉後重新開啟確認。':'設定未完成，請確認通知權限及網路後重試。');
     } finally {

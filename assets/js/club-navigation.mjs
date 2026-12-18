@@ -1,5 +1,5 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
-import {cabinRole} from '../../cabin/access.mjs';
+import {cabinRole} from '../../cabin/access.mjs?v=pilot2';
 import {isGamePilot} from '../../pwa-test/games/access.mjs';
 
 export function directoryGroups({staff,admin,tester,cabin,games}) {
@@ -7,7 +7,7 @@ export function directoryGroups({staff,admin,tester,cabin,games}) {
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
-  if(cabin) sidebar.push(['個人小屋','/cabin/']);
+  if(staff&&cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) sidebar.push(['點數查詢','/rankings/']);
   if(games) sidebar.push(['線上桌遊','/pwa-test/games/']);
   if(staff) {
@@ -25,7 +25,7 @@ export function directoryGroups({staff,admin,tester,cabin,games}) {
   return {weekly,sidebar,'club-admin':management};
 }
 
-let version=0, groups=directoryGroups({}), status='正在確認登入身分…';
+let version=0, staffMenu=false, groups=directoryGroups({}), status='正在確認登入身分…';
 function link(label,href) {
   const a=document.createElement('a');a.textContent=label;a.href=href;
   return a;
@@ -52,26 +52,23 @@ function render(){
   const nav=document.querySelector('.sidebar-nav, .sidebar-sticky nav, .sidebar nav');
   if(nav){
     const list=nav.querySelector('ul') || nav;
-    list.classList.add('club-menu');
+    list.classList.toggle('club-menu',staffMenu);
     for(const old of list.querySelectorAll('.club-sidebar-entry')) old.remove();
-    // Provide the same layout to members without granting pilot access.
-    const entries=new Map(groups.sidebar);
-    if(document.documentElement.dataset.serviceRole){
-      for(const label of ['個人小屋','點數查詢','線上桌遊','後端管理']){
-        const path=entries.get(label);
-        if(!path && label==='後端管理') continue;
-        const item=document.createElement('li');
-        item.className='club-sidebar-entry';
-        const a=path?link(label,path):document.createElement('span');
-        a.className='sidebar-nav-item';
-        if(!path){
-          a.textContent=label;
-          a.setAttribute('aria-disabled','true');
-          a.title='測試中，尚未對此帳號開放';
-          a.setAttribute('aria-label',label+'，測試中');
-        } else if(location.pathname===a.pathname)a.setAttribute('aria-current','page');
-        item.append(a);list.append(item);
-      }
+    // The static menu stays in the original order until officer access is confirmed.
+    const articles=list.querySelector('a[href$="/example/"]')?.closest('li');
+    const newsletter=list.querySelector('a[href$="/newsletter/"]')?.closest('li');
+    const forum=list.querySelector('a[href$="/guides/"]')?.closest('li');
+    if(articles&&newsletter&&forum){
+      if(staffMenu)articles.after(newsletter);
+      else forum.before(newsletter);
+    }
+    for(const [label,path] of groups.sidebar){
+      const item=document.createElement('li');
+      item.className='club-sidebar-entry';
+      const a=link(label,path);
+      a.className='sidebar-nav-item';
+      if(location.pathname===a.pathname)a.setAttribute('aria-current','page');
+      item.append(a);list.append(item);
     }
   }
   const page=document.querySelector('[data-directory]');
@@ -93,9 +90,10 @@ function render(){
 export async function updateClubNavigation(user,staff){
   const current=++version, signedIn=user&&!user.isAnonymous;
   const tester=Boolean(signedIn&&(MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid)));
-  const cabin=cabinRole(user,staff)||(signedIn?'basic':null);
+  const cabin=cabinRole(user,staff);
   const games=isGamePilot(user,staff);
-  groups=directoryGroups({staff:signedIn&&staff,tester,cabin,games});
+  staffMenu=Boolean(signedIn&&staff);
+  groups=directoryGroups({staff:staffMenu,tester,cabin,games});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();
   const policy=window.BGCMemberLabPolicy;

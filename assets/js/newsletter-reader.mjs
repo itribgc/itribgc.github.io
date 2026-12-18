@@ -35,7 +35,7 @@ export function mountReader(root) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let doc,task,ratio=1,single=true,page=1,zoomAt=home(),width=0,height=0;
   let busy=true,paint=0,alive=true,frame,resizeId,sharpenId;
-  let gesture=null,turn=null,taps=null;
+  let gesture=null,turn=null,taps=null,interactive=false;
   const pointers=new Map(),cache=new Map(), tasks=new Set();
   const target=step=>doc && turnTo(page,doc.numPages,single,step);
   function update() {
@@ -48,7 +48,7 @@ export function mountReader(root) {
     if(!doc)return;
     const numbers=pagesFor(page,doc.numPages,single).filter(Boolean);
     progress.textContent='第 '+numbers.join('–')+' / '+doc.numPages+' 頁';
-    tip.textContent=zoomAt.z>1?'拖曳移動頁面，點百分比還原後即可翻頁。':
+    tip.textContent=!interactive?'使用下方按鈕或鍵盤方向鍵翻頁。':zoomAt.z>1?'拖曳移動頁面，點百分比還原後即可翻頁。':
       single?'左右滑動翻頁，雙指可放大想看的位置。':'將右頁往左拖，或將左頁往右拖。也可使用鍵盤 ← → 翻頁。';
     stage.setAttribute('aria-busy',String(busy));
   }
@@ -226,6 +226,7 @@ export function mountReader(root) {
   }
   function turnPage(dir) {
     if(!doc || busy || pointers.size || turn || !target(dir))return;
+    if(!interactive){page=target(dir);layout(true);return;}
     transform(home());startFlip(dir);animate(true);
   }
 
@@ -234,7 +235,7 @@ export function mountReader(root) {
     return point(e.clientX-rect.left,e.clientY-rect.top);
   }
   function down(e) {
-    if(!doc || busy || e.button!==0 || pointers.size>=2)return;
+    if(!interactive || !doc || busy || e.button!==0 || pointers.size>=2)return;
     if(e.pointerType==='mouse')e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     const start=pos(e);
@@ -298,20 +299,33 @@ export function mountReader(root) {
     gesture=null;
   }
   const lifecycle=new AbortController(),opts={signal:lifecycle.signal};
+  function configure(){
+    const allowed=window.BGCEnrollment?.staff()===true;
+    get('.reader-tools').hidden=!allowed;
+    stage.setAttribute('aria-label',allowed?'電子報內容，方向鍵或左右拖曳翻頁':'電子報內容，使用方向鍵或下方按鈕翻頁');
+    root.classList.toggle('interactive',allowed);
+    if(allowed===interactive)return;
+    interactive=allowed;
+    taps=null;
+    if(!interactive&&(turn||pointers.size||zoomAt.z!==1))layout(true);
+    else update();
+  }
+  window.addEventListener('bgc-community-change',configure,opts);
+  configure();
   stage.addEventListener('pointerdown',down,opts);
   stage.addEventListener('pointermove',move,opts);
   for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,up,opts);
   // Keep native vertical scrolling for one finger. Pinch only controls the
   // reader, not the whole Hydejack page (including on Safari).
   stage.addEventListener('touchmove',e=>{
-    if(e.cancelable && (e.touches.length>=2 || zoomAt.z>1))e.preventDefault();
+    if(interactive && e.cancelable && (e.touches.length>=2 || zoomAt.z>1))e.preventDefault();
   },{...opts,passive:false});
-  for(const event of ['gesturestart','gesturechange'])stage.addEventListener(event,e=>e.preventDefault(),{...opts,passive:false});
+  for(const event of ['gesturestart','gesturechange'])stage.addEventListener(event,e=>{if(interactive)e.preventDefault();},{...opts,passive:false});
   for(const btn of root.querySelectorAll('[data-page]'))btn.onclick=()=>turnPage(Number(btn.dataset.page));
   for(const btn of root.querySelectorAll('[data-zoom]'))btn.onclick=()=>{
-    if(!busy && !turn)scaleAt(point(width/2,height/2),zoomAt.z+Number(btn.dataset.zoom)*.5);
+    if(interactive && !busy && !turn)scaleAt(point(width/2,height/2),zoomAt.z+Number(btn.dataset.zoom)*.5);
   };
-  zoom.onclick=()=>{if(!busy && !turn)scaleAt(point(0,0),1);};
+  zoom.onclick=()=>{if(interactive && !busy && !turn)scaleAt(point(0,0),1);};
   document.addEventListener('keydown',e=>{
     if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
       e.target.closest?.('input,select,textarea,dialog,[contenteditable],.club-alerts') || !root.isConnected)return;

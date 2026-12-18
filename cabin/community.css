@@ -1,11 +1,9 @@
 /* Membership and social UI share the warm paper / teal theme. */
-html[data-club-gate] body:after {
-  position:fixed;inset:0;z-index:2147483646;content:"正在確認社員資料…";
-  display:grid;place-items:center;background:#fffaef;color:#235051;cursor:progress;
-}
-html[data-club-gate] body.dark-mode:after {background:#252c2e;color:#d7ebe9}
-html[data-club-gate]:has(.club-enroll[open]) body:after{content:""}
-html[data-club-gate] body>*:not(dialog) {pointer-events:none}
+/* Render ordinary content immediately. Only protected extras wait for a server response. */
+html:not([data-community="staff"]) .meeting-office,
+html:not([data-community="staff"]) .firebase-comment-subtitle,
+html:not([data-community="staff"]) :is(.club-mention-tools,.club-reply-form,.club-reply,.club-parent,.club-bell,.club-alerts,.club-like-count,night-author),
+html:not([data-community="member"]) .meeting-access-message {display:none!important}
 .club-modal {
   --ink:#302b24;--paper:#fffaf0;--line:#cfc1aa;--muted:#625b51;--green:#126760;--warn:#aa2032;
   border:1px solid var(--line);border-radius:1.1rem;background:var(--paper);padding:1.3rem;

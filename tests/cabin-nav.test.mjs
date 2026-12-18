@@ -13,7 +13,7 @@ test('public meetings alone, signed-out and anonymous sessions do not grant cabi
     assert.doesNotMatch(JSON.stringify(directoryGroups({tester:true,cabin})),/cabin/);
   }
 });
-test('exactly the same three testers enter the cabin as members, without management links',()=>{
+test('the three seat testers keep meetings without access to the officer-only room',()=>{
   const fragment=readFileSync(new URL('./cabin/cabin.rules.fragment',import.meta.url),'utf8');
   const ids=Object.keys(seatTesters);
   assert.equal(ids.length,3);
@@ -21,9 +21,9 @@ test('exactly the same three testers enter the cabin as members, without managem
   assert.deepEqual([...spec[1].matchAll(/'([^']+)'/g)].map(m=>m[1]).sort(),ids.sort());
   for(const uid of ids){
     const cabin=cabinRole({uid},false);
-    assert.equal(cabin,'member');
+    assert.equal(cabin,null);
     const pages=directoryGroups({tester:true,cabin});
-    assert.deepEqual(pages.sidebar,[['個人小屋','/cabin/']]);
+    assert.deepEqual(pages.sidebar,[]);
     assert.deepEqual(pages['club-admin'],[]);
     assert.equal(pages.weekly.length,3);
     // An independent officer appointment must not enable catalog management for pilots.

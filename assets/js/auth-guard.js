@@ -63,7 +63,7 @@ console.log("auth-guard.js 已載入");
         如果檢查失敗，為了避免誤放行第一次登入者，
         這裡保守處理：不讓進一般頁面，導回 login。
       */
-      if (!isStandaloneAuthPage()) {
+      if (auth.currentUser?.uid === user.uid && !isStandaloneAuthPage()) {
         notificationRedirect("/login/");
       }
 
@@ -90,6 +90,7 @@ console.log("auth-guard.js 已載入");
   }
 
   auth.onAuthStateChanged(async function (user) {
+    window.BGCAccountCheck = null;
     if (!user) {
       /*
         未登入者：
@@ -104,6 +105,7 @@ console.log("auth-guard.js 已載入");
     }
 
     const mustChangePassword = await getMustChangePassword(user);
+    if (auth.currentUser?.uid !== user.uid) return;
 
     if (mustChangePassword) {
       /*

@@ -3,6 +3,8 @@
   'use strict';
   if (window.BGCDiscussion) return;
   const maxMentions=3, pickers=new WeakMap();
+  const enabled=uid=>window.BGCEnrollment?.staff(uid)===true;
+  const watch=fn=>window.BGCEnrollment.watch(fn);
   const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
   const unique=values=>[...new Set(values)];
   const token=name=>'@【'+name+'】';
@@ -21,7 +23,7 @@
   // Titles and IDs are text, never HTML provided by a post author.
   function authorLink(uid,name){
     const out=el('span');
-    if(typeof uid!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)){
+    if(!enabled()||typeof uid!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)){
       out.textContent=label(name);return out.innerHTML;
     }
     const a=el('a','club-member-link'),photo=el('night-author');
@@ -32,11 +34,13 @@
   function likeMarkup(data,emoji=false){
     const names=Object.keys(data.likedBy||{}).filter(k=>/^[a-zA-Z0-9_-]{1,128}$/.test(k)&&data.likedBy[k]===true);
     const value=Number.isSafeInteger(data.likeCount)?data.likeCount:names.length;
+    if(!enabled())return `<span class="guide-card-stat">${emoji?'👍 ':''}${value}</span>`;
     return `<button type="button" class="club-like-count" data-likers="${names.join(',')}" aria-haspopup="dialog" aria-label="查看按讚名單，${value} 人" title="查看按讚名單">${emoji?'👍 ':''}${value}</button>`;
   }
   function splitLike(like,data) {
     if(!like)return;
     if(like.nextElementSibling?.classList.contains('club-like-count'))like.nextElementSibling.remove();
+    if(!enabled())return;
     like.textContent='👍';
     const liked=like.classList.contains('liked');
     like.title=liked?'收回讚':'按讚';
@@ -45,11 +49,53 @@
     like.insertAdjacentHTML('afterend',likeMarkup(data));
   }
 
+  // Discard private names after picking. Only the UID and the public nickname
+  // can enter tags(), submitted text, activity excerpts and notice previews.
+  async function suggestions(db,user,query,current) {
+    const term=query.trim(),admin=window.BGCMemberLabPolicy.ADMIN_UID;
+    const prefix=(collection,field)=>db.collection(collection).orderBy(field)
+      .startAt(term).endAt(term+'\uf8ff').limit(6).get({source:'server'});
+    const optional=promise=>promise.catch(()=>null);
+    const [aliases,personal,imported]=await Promise.all([
+      prefix('users','displayName'),optional(prefix('memberNames','realName')),
+      optional(prefix('pilotMemberPoints','realName'))
+    ]);
+    if(!current())return [];
+    const matches=new Map(),names=new Map(),uids=new Set();
+    const byAdminName=['管理員','網站管理員'].some(name=>name.startsWith(term));
+    if(byAdminName)uids.add(admin);
+    for(const snap of [personal,imported]){
+      for(const doc of snap?.docs||[]){
+        const name=doc.data().realName;
+        if(typeof name==='string'&&name.startsWith(term)&&!name.includes('@')&&!names.has(doc.id)){
+          names.set(doc.id,name);
+          uids.add(doc.id);
+        }
+      }
+    }
+    const nicknames=new Map(aliases.docs.map(doc=>[doc.id,doc.data().displayName]));
+    // Fetch only profiles matched by a private name, never the whole directory.
+    const missing=[...uids].filter(uid=>!nicknames.has(uid)&&uid!==admin).slice(0,6);
+    if(missing.length){
+      const people=await db.collection('users').where(firebase.firestore.FieldPath.documentId(),'in',missing)
+        .get({source:'server'});
+      if(!current())return [];
+      for(const doc of people.docs)nicknames.set(doc.id,doc.data().displayName);
+    }
+    for(const uid of new Set([...uids,...nicknames.keys()])){
+      const name=uid===admin?'管理員':nicknames.get(uid);
+      if(!safeName(name)||(uid!==admin&&(uid===user.uid||name==='管理員')))continue;
+      matches.set(uid,{uid,name,real:names.get(uid)});
+    }
+    const exact=p=>Number(p.name===term||p.real===term||p.uid===admin&&byAdminName);
+    return [...matches.values()].sort((a,b)=>exact(b)-exact(a)).slice(0,6);
+  }
+
   function picker(input,db,user,initial={}) {
     pickers.get(input)?.remove();
-    if(!input || !user || user.isAnonymous) return;
+    if(!input || !user || user.isAnonymous || !enabled(user.uid)) return;
     const box=el('div','club-mention-tools');
-    const help=el('small',null,'輸入 @ 加社員 ID，從清單選取才會通知，最多 3 人。');
+    const help=el('small',null,'輸入 @ 加站內 ID 或本名，從清單選取，最多 3 人。送出後只顯示站內 ID。');
     const search=el('div','club-mention-options');
     const note=el('small','club-mention-hint');
     note.setAttribute('role','status');
@@ -64,7 +110,7 @@
     input.after(box);
     let selected=new Map(Object.entries(initial)),version=0,timer,composing=false,active=-1;
     const listener=new AbortController(),opt={signal:listener.signal};
-    const valid=()=>!listener.signal.aborted && user.uid===firebase.auth().currentUser?.uid && box.isConnected;
+    const valid=()=>!listener.signal.aborted && enabled(user.uid) && box.isConnected;
     function close() {
       clearTimeout(timer);version++;
       search.hidden=true;search.replaceChildren();active=-1;note.textContent='';
@@ -83,6 +129,9 @@
       const names=retained();
       if(!(member.uid in names) && Object.keys(names).length>=maxMentions) {
         close();note.textContent='最多可標記 3 人，請先移除一個標記。';return;
+      }
+      if(Object.entries(names).some(([id,name])=>id!==member.uid&&name===member.name)){
+        close();note.textContent='這則留言已標記相同 ID 的另一位社員。';return;
       }
       const replacement=token(member.name)+' ';
       if(input.maxLength>0 && input.value.length+replacement.length-(q.end-q.start)>input.maxLength) {
@@ -108,19 +157,18 @@
       const current=version;
       timer=setTimeout(async()=>{
         try {
-          const rows=await db.collection('users').orderBy('displayName')
-            .startAt(q.term).endAt(q.term+'\uf8ff').limit(7).get({source:'server'});
-          if(!valid() || current!==version || query()?.term!==q.term) return;
-          const found=rows.docs.map(doc=>({uid:doc.id,name:doc.data().displayName}))
-            .filter(p=>p.uid!==user.uid && safeName(p.name)).slice(0,6);
+          const latest=()=>valid() && current===version && query()?.term===q.term;
+          const found=await suggestions(db,user,q.term,latest);
+          if(!latest())return;
           for (const p of found) {
-            const item=button('', '@'+p.name,()=>choose(p,q));
+            const suffix=p.real&&p.real!==p.name?'（'+p.real+'）':'';
+            const item=button('', '@'+p.name+suffix,()=>choose(p,q));
             item.onmousedown=e=>e.preventDefault();
             search.append(item);
           }
           search.hidden=!found.length;
           if(found.length) highlight(0);
-          note.textContent=found.length?'':'查無符合的社員 ID。';
+          note.textContent=found.length?'':'找不到符合的站內 ID 或本名。';
         } catch {
           if(valid() && current===version) note.textContent='暫時無法查詢社員，請稍後再試。';
         }
@@ -149,6 +197,7 @@
     const handle={read:retained,reset(){close();selected.clear();},remove(){
       listener.abort();close();box.remove();pickers.delete(input);
     }};
+    window.addEventListener('bgc-community-change',()=>{if(!enabled(user.uid))handle.remove();},opt);
     pickers.set(input,handle);
     return handle;
   }
@@ -162,20 +211,23 @@
       if(node.parentElement.closest('a,code,pre,.club-tag')) continue;
       const parts=node.data.split(/(@【[^【】\n]{1,20}】)/g);
       if(parts.length>1) node.replaceWith(...parts.map(part=>
-        part.startsWith('@【') && names.has(part.slice(2,-1))?el('span','club-tag','@'+part.slice(2,-1)):part));
+        part.startsWith('@【') && names.has(part.slice(2,-1))
+          ? (enabled()?el('span','club-tag',part.slice(2,-1)):part.slice(2,-1)) : part));
     }
   }
-  function addresses(mentions,threadUids=[]) {
-    return {mentions,notifyUids:unique([...threadUids,...Object.keys(mentions)])};
+  function addresses(mentions,threadUids=[],author=firebase.auth().currentUser?.uid) {
+    return {mentions,notifyUids:unique([...threadUids,...Object.keys(mentions)]).filter(uid=>uid!==author)};
   }
   function guideTags(input,old={},published=false) {
+    if(!enabled())return {};
     const mentions=tags(input);
     if(!Object.keys(mentions).length && !old.mentions) return {};
-    const data=addresses(mentions);
+    const data=addresses(mentions,[],old.authorUid);
     if(published && data.notifyUids.length && !old.noticeAt) data.noticeAt=stamp();
     return data;
   }
   function commentTags(input,old={}) {
+    if(!enabled())return {};
     const mentions=tags(input);
     if(!Object.keys(mentions).length && !old.mentions) return {};
     return addresses(mentions,old.threadUids);
@@ -192,6 +244,7 @@
     if(!parent) {
       await ref.set({...data,...commentTags(input)});
     } else {
+      if(!enabled(uid))throw Error('restricted');
       const target=comments.doc(parent.id),threadId=parent.data.threadId || parent.id;
       const thread=db.collection('webThreads').doc(threadId);
       await db.runTransaction(async tx=>{
@@ -202,7 +255,7 @@
         if(prev && prev.postPath!==postPath) throw Error('missing');
         const members=unique([...(prev?.members || []),original.uid,uid]);
         const threadUids=members.filter(id=>id!==uid);
-        if(firebase.auth().currentUser?.uid!==uid) throw Error('signed-out');
+        if(!enabled(uid)) throw Error('signed-out');
         tx.set(thread,{postPath,members,last:ref.id,at:stamp()});
         tx.set(ref,{...data,threadId,replyTo:parent.id,replyToUid:original.uid,threadUids,
           ...addresses(mentions,threadUids)});
@@ -211,26 +264,46 @@
     return ref.id;
   }
 
-  // Keep each page's original root ordering. Children appear below their exact
-  // target, oldest first. Orphaned replies stay visible after parent deletion.
+  // One visual level for all replies, regardless of the direct addressee.
+  // Keep the original root order and use time order within each conversation.
   function arrange(rows) {
-    const indexed=new Map(rows.map(row=>[row.id,row])), children=new Map();
-    for(const row of rows) {
-      const parent=row.data.replyTo;
-      if(!parent || !indexed.has(parent)) continue;
-      if(!children.has(parent))children.set(parent,[]);
-      children.get(parent).push(row);
+    const indexed=new Map(rows.map(row=>[row.id,row])),groups=new Map(),roots=new Map();
+    function rootOf(row){
+      if(row.data.threadId)return row.data.threadId;
+      // Backward compatibility for a reply without a recorded root.
+      const trail=new Set();
+      let target=row.id;
+      while(indexed.get(target)?.data.replyTo&&!trail.has(target)){
+        const data=indexed.get(target).data;
+        if(roots.has(target)){target=roots.get(target);break;}
+        trail.add(target);
+        if(data.threadId){target=data.threadId;break;}
+        target=data.replyTo;
+      }
+      for(const id of trail)roots.set(id,target);
+      return target;
     }
-    const result=[],seen=new Set();
+    for(const row of rows){
+      if(!row.data.replyTo)continue;
+      const root=rootOf(row);
+      if(!groups.has(root))groups.set(root,[]);
+      groups.get(root).push({...row,depth:1,parent:indexed.get(row.data.replyTo)});
+    }
     const time=row=>row.data.createdAt?.toMillis?.()??Infinity;
-    function walk(row,depth) {
-      if(seen.has(row.id))return;
-      seen.add(row.id);
-      result.push({...row,depth,parent:indexed.get(row.data.replyTo)});
-      for(const kid of (children.get(row.id)||[]).sort((a,b)=>time(a)-time(b))) walk(kid,depth+1);
+    const result=[];
+    function append(root){
+      const group=groups.get(root);
+      if(!group)return;
+      group.sort((a,b)=>time(a)-time(b)||a.id.localeCompare(b.id));
+      for(const reply of group)result.push(reply);
+      groups.delete(root);
     }
-    for(const row of rows) if(!indexed.has(row.data.replyTo))walk(row,row.data.replyTo?1:0);
-    for(const row of rows) if(!seen.has(row.id))walk(row,0);
+    for(const row of rows){
+      if(row.data.replyTo)continue;
+      result.push({...row,depth:0});append(row.id);
+    }
+    // A deleted root does not delete or split the surviving discussion.
+    for(const id of groups.keys())append(id);
     return result;
   }
 
@@ -251,7 +324,7 @@
       document.getElementById('comment-'+id)?.querySelector('.club-reply')?.setAttribute('aria-expanded','false');
     }
     function answer(row,card,toggle) {
-      if(open?.busy) return;
+      if(!enabled()||open?.busy) return;
       if(open?.id===row.id) {cancel(true);return;}
       cancel(true);
       const {user,displayName}=identity();
@@ -316,14 +389,14 @@
         card.classList.add('club-comment');
         if(id===highlighted)card.classList.add('club-comment-target');
         const body=card.querySelector('.firebase-comment-content, .post-comment-content');
+        markText(body,data.mentions);
+        if(!enabled())return;
         if(depth) {
           card.classList.add('club-nested');
-          card.style.setProperty('--club-depth',Math.min(depth,2));
           const target=parent?button('club-parent','↳ 回覆 '+label(parent.data.displayName),()=>pointTo(parent.id,true)):
             el('small','club-parent','↳ 原留言已刪除');
           body.before(target);
         }
-        markText(body,data.mentions);
         const toggle=button('club-reply','↳ 回覆',()=>answer(row,card,toggle));
         toggle.setAttribute('aria-label','回覆 '+label(data.displayName));
         toggle.setAttribute('aria-expanded',String(open?.id===id));
@@ -346,5 +419,5 @@
     }
     return {beforeRender,afterRender,reset,item};
   }
-  window.BGCDiscussion={authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
+  window.BGCDiscussion={watch,enabled,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
 })();

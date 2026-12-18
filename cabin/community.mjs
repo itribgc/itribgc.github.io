@@ -174,7 +174,7 @@ export function activities(db,uid,signal){
         const a=el('a'),copy=el('span'),thumb=el('span',excerpt?'↳':'✎','club-activity-thumb');
         a.href=href;
         copy.append(el('strong',title));
-        if(excerpt)copy.append(el('span',excerpt.replace(/@【([^】]+)】/g,'@$1')));
+        if(excerpt)copy.append(el('span',excerpt.replace(/@【([^】]+)】/g,'$1')));
         if(at?.toDate)copy.append(el('small',date.format(at.toDate())));
         a.append(thumb,copy);col.append(a);
         if(cover){thumb.textContent='';showCover(thumb,cover);}
