@@ -1,0 +1,35 @@
+<script>
+  /* Keep Hydejack's automatic choice until the first explicit switch. */
+  (function () {
+    const key = "bgc.appearance.v1";
+    function restore() {
+      let mode;
+      try { mode = localStorage.getItem(key); } catch { return; }
+      if (mode !== "dark" && mode !== "light") return;
+      document.documentElement.style.colorScheme = mode;
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = mode;
+      if (!document.body) return;
+      document.body.classList.toggle("dark-mode", mode === "dark");
+      document.body.classList.toggle("light-mode", mode === "light");
+    }
+    document.addEventListener("hydejack-dark-mode-toggle", function (event) {
+      if (typeof event.detail !== "boolean") return;
+      try { localStorage.setItem(key, event.detail ? "dark" : "light"); } catch { /* Session only. */ }
+    });
+    if (!document.body) {
+      const observer = new MutationObserver(function () {
+        if (!document.body) return;
+        observer.disconnect();
+        restore();
+      });
+      observer.observe(document.documentElement, {childList: true});
+    }
+    restore();
+    document.addEventListener("DOMContentLoaded", restore, {once: true});
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("storage", function(event) {
+      if (event.key === key) restore();
+    });
+  })();
+</script>
