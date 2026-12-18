@@ -109,5 +109,5 @@ http.createServer(async(req,res)=>{
       });
       observe.observe(document.documentElement,{subtree:true,childList:true});
     }
-    </script>`+panel+'</main></body></html>');
+    </script>`+(view==='publish'?panel.replaceAll('</p>','').replaceAll('</option>',''):panel)+'</main></body></html>');
 }).listen(8271,'127.0.0.1',()=>console.log('http://127.0.0.1:8271/survey-test','http://127.0.0.1:8271/member?id='+sampleId));

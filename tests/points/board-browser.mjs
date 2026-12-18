@@ -39,6 +39,14 @@ try{
   const pub=await view('publish','[data-publish]');
   ok(!pub.q('[data-round]')&&!pub.q('.round-people')&&pub.qa('.round-tabs a').length===2,'發布與結果分頁獨立');
   ok(pub.q('[name=opens]').disabled,'立即發布免填排程時間');
+  // Hydejack removes optional closing tags in the HTML served by GitHub Pages.
+  for(const mode of ['now','once','weekly','now']){
+    pub.fire('[name=mode]',mode);
+    ok(['deadline','starts','reward'].every(name=>{
+      const input=pub.q('[name='+name+']');
+      return input?.required&&!input.disabled&&input.offsetHeight>0&&!input.closest('[data-mode-help]');
+    }),'壓縮後仍保留報名截止、例會開始與點數 '+mode);
+  }
   pub.fire('[name=mode]','weekly');
   ok(pub.q('[name=opens]').required&&!pub.q('[name=opens]').disabled,'每週排程必填時間');
   await pub.sizes('發布頁亮色');

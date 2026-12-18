@@ -1,17 +1,24 @@
 import {node,block,link,roundUrl} from './round-ui.mjs';
 import {time} from './reports.mjs?v=survey1';
 
-const toDate=value=>firebase.firestore.Timestamp.fromDate(new Date(value+':00+08:00'));
+function toDate(value,label){
+  const date=new Date(value+'+08:00');
+  if(!value||!Number.isFinite(date.getTime()))throw Error('請重新選擇「'+label+'」的日期和時間。');
+  return firebase.firestore.Timestamp.fromDate(date);
+}
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const now=()=>firebase.firestore.Timestamp.now();
 
 export function publication({form,rounds,jobs,user,db,active,detail,say,error}){
   const {mode,opens}=form.elements;
   const submit=form.querySelector('button[type="submit"]');
+  const help=form.querySelector('[data-mode-help]');
+  // Older compressed pages omitted </p>, so the fields became children of the hint.
+  if(help.querySelector('label'))help.after(...help.querySelectorAll('label'));
   function sync(){
     opens.closest('label').hidden=opens.disabled=mode.value==='now';
     opens.required=!opens.disabled;
-    form.querySelector('[data-mode-help]').textContent={
+    help.textContent={
       now:'送出後由排程服務發布，通常約需一分鐘。',
       once:'到指定時間才會發布並通知本場測試對象。',
       weekly:'首次發布後，每週同一時間提醒尚未報名的社員，截止即停止，不另建場次。'
@@ -27,7 +34,9 @@ export function publication({form,rounds,jobs,user,db,active,detail,say,error}){
     try{
       const title=d.title.trim();
       if(!title)throw Error('請輸入例會名稱。');
-      const first=d.mode==='now'?now():toDate(d.opens),deadline=toDate(d.deadline),starts=toDate(d.starts);
+      if(!d.deadline||!d.starts||!d.reward)throw Error('請填寫報名截止、例會開始及簽到點數。若欄位未顯示，請重新整理頁面。');
+      const first=d.mode==='now'?now():toDate(d.opens,'首次發布時間');
+      const deadline=toDate(d.deadline,'報名截止'),starts=toDate(d.starts,'例會開始／開放簽到');
       if(d.mode!=='now'&&first.toMillis()<=Date.now())throw Error('請將首次發布時間設在現在之後。');
       if(first.toMillis()>=deadline.toMillis())throw Error('報名截止時間須晚於發布時間。');
       if(deadline.toMillis()>starts.toMillis())throw Error('請將報名截止設在例會開始時間或更早。');
@@ -81,7 +90,7 @@ export function adminTools({detail,ref,r,jobs,user,button,active,say,refresh,err
     schedule.append(node('p','只提醒尚未報名的社員，時間採臺灣時間。'),row);
     row.append(mode,at,button('新增報名提醒',async()=>{
       if(mode.value!=='now'&&!at.value)throw Error('請選擇首次提醒時間。');
-      const due=mode.value==='now'?now():toDate(at.value);
+      const due=mode.value==='now'?now():toDate(at.value,'首次提醒時間');
       if(due.toMillis()<r.opens.toMillis()||due.toMillis()>=r.deadline.toMillis()||
          r.deadline.toMillis()<=Date.now()||(mode.value!=='now'&&due.toMillis()<Date.now())){
         throw Error('請在報名期間內選擇尚未經過的提醒時間。');

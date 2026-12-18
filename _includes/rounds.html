@@ -7,11 +7,11 @@
       <label class="full-line">例會名稱<input name="title" required maxlength="100" placeholder="例如 12 月第 3 週例會"></label>
       <label>發布方式<select name="mode"><option value="now">立即發布</option><option value="once">指定時間</option><option value="weekly">每週固定提醒</option></select></label>
       <label data-start><span>首次發布時間</span><input type="datetime-local" name="opens"></label>
-      <p class="full-line" data-mode-help></p>
+      <div class="full-line" data-mode-help aria-live="polite"></div>
       <label>報名截止<input type="datetime-local" required name="deadline"></label>
       <label>例會開始／開放簽到<input type="datetime-local" required name="starts"></label>
       <label>每人預計簽到點數<input type="number" name="reward" min="0" max="1000000" value="0" required></label>
-      <p class="full-line">時間採臺灣時間。新表單實際發布後，上一場停止本人簽到，幹部仍可補簽。</p>
+      <div class="full-line">時間採臺灣時間。新表單實際發布後，上一場停止本人簽到，幹部仍可補簽。</div>
       <button type="submit" class="primary-action">發布報名單</button>
     </form>
     {% else %}
@@ -25,4 +25,4 @@
     <div data-detail></div>
   </div>
 </section>
-<script type="module" src="/registrations/app.mjs?v=20261218r"></script>
+<script type="module" src="/registrations/app.mjs?v=20261218s"></script>

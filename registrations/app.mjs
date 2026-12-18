@@ -109,7 +109,7 @@ firebase.auth().onAuthStateChanged(user=>{
         const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs')]);
         if(!active())return;
         if(view==='admin'){
-          const {adminTools}=await import('./manage.mjs');
+          const {adminTools}=await import('./manage.mjs?v=20261218s');
           if(!active())return;
           adminTools(ctx);
         }
@@ -153,7 +153,7 @@ firebase.auth().onAuthStateChanged(user=>{
       say('');
       if(view==='admin'||view==='publish')managementTabs(body,view);
       if(view==='publish'){
-        const {publication}=await import('./manage.mjs');
+        const {publication}=await import('./manage.mjs?v=20261218s');
         if(alive())publication(common);
       }else if(view==='member'){
         const {watchRegistration}=await import('./current.mjs');
