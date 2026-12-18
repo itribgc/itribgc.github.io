@@ -1,4 +1,5 @@
-import {awards,defaults,stock,slots} from './catalog.mjs?v=20261218r';
+import {isWarden,regalia,visibleLook} from './warden.mjs?v=armor1';
+import {awards,defaults,stock,slots} from './catalog.mjs?v=club19';
 import {starters,gifts,starter,faceData,fallback,publicName} from './starters.mjs?v=20261218r';
 const server={source:'server'};
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
@@ -77,10 +78,11 @@ export function cabinStore(db,uid){
     current();
     if(!adminPage&&!identity.exists)throw Error('找不到這位社員。');
     const face=!adminPage&&!profile.exists?(await db.collection('memberFaces').doc(target).get(server)).data():null;
-    const items=[...stock,...(adminPage?[]:[...starters,...gifts]),...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
+    const exclusive=adminPage?[]:regalia(target);
+    const items=[...exclusive,...stock,...(adminPage?[]:[...starters,...gifts]),...(custom?.docs||[]).map(d=>({...d.data(),id:d.id}))];
     const history=receipts?.docs.map(d=>d.data())||[];
-    const owned=new Set([...stock.filter(p=>!p.price).map(p=>p.id),...starters.map(p=>p.id),...gifts.map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
-    const look=profile.data()||{...defaults,avatar:(starter(face?.avatar)||fallback(target)).id};
+    const owned=new Set([...exclusive.map(p=>p.id),...stock.filter(p=>!p.price).map(p=>p.id),...starters.map(p=>p.id),...gifts.map(p=>p.id),...history.filter(e=>e.kind==='buy').map(e=>e.source)]);
+    const look=visibleLook(target,profile.data()||{...defaults,avatar:(starter(face?.avatar)||fallback(target)).id});
     const needed=new Set([...owned,...Object.keys(slots).map(slot=>look[slot])]);
     for(const item of items)needed.delete(item.id);
     const extra=await Promise.all([...needed].map(id=>products.doc(id).get(server)));
@@ -98,7 +100,7 @@ export function cabinStore(db,uid){
         current();
         const {avatar,banner,title,bio}=look;
         if(starter(avatar))tx.set(db.collection('memberFaces').doc(uid),faceData(avatar));
-        tx.set(ref,{avatar,banner,title,bio:bio.trim(),at:stamp()});
+        tx.set(ref,{avatar,banner,title,bio:bio.trim(),at:stamp(),...(isWarden(uid)?{adminOutfit:true}:{})});
       });
     },
     async configure(fields){
@@ -109,6 +111,7 @@ export function cabinStore(db,uid){
     async upload(slot,name,price,jpeg){
       current();
       if(!Object.hasOwn(slots,slot)||!name.trim()||name.trim().length>32)throw Error('請填寫 1 至 32 字的商品名稱。');
+      if(slot==='title'&&name.trim()==='全能者')throw Error('「全能者」為管理員專屬稱號。');
       if(slot!=='title'&&!jpeg)throw Error('請先選擇圖片並確認預覽。');
       const ref=products.doc(slot+'-'+products.doc().id),batch=db.batch();
       batch.set(ref,{slot,name:name.trim(),price:amount(price),active:true,at:stamp(),by:uid});

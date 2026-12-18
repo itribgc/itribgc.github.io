@@ -60,6 +60,8 @@ night-author .club-face .nw-art,.nw-face.club-face .nw-art {width:100%;height:10
 .club-face.club-officer{padding:3px;box-shadow:0 0 0 1px #af854f66}
 .club-face.club-officer:before {content:"";position:absolute;inset:-30%;z-index:-1;
   background:conic-gradient(#ff6a84,#ffd052,#90ec73,#54e7d9,#6b9ffb,#bf80ff,#ff6a84);animation:club-term-ring 5s linear infinite}
+.club-face.club-warden{box-shadow:0 0 0 1px #8889}
+.club-face.club-warden:before{background:conic-gradient(#090b0d 0deg 45deg,#fff 90deg 135deg,#090b0d 180deg 225deg,#fff 270deg 315deg,#090b0d)}
 .club-face.club-officer .nw-art{box-shadow:0 0 0 1.25px #253438}
 @keyframes club-term-ring{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.club-face.club-officer:before{animation:none}}

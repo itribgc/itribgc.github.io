@@ -105,6 +105,7 @@ export function chooseStarter(db,user,signal,selected,onSave,auto=false,pilot=fa
 }
 export async function offerStarter(db,user,pilot,signal){
   const uid=user.uid;
+  if(uid===window.BGCMemberLabPolicy?.ADMIN_UID)return;
   if(document.querySelector('#club-alerts:not([hidden])')||cacheFor(uid,'later')||cacheFor(uid,'chosen')||location.pathname==='/change-password/')return;
   try{
     const [face,look]=await Promise.all([db.collection('memberFaces').doc(uid).get(server),

@@ -11,9 +11,6 @@ const element=(tag,cls,text)=>{
 };
 export {threadLink} from './articles.mjs?v=20261218r';
 import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs?v=20261218r';
-function member(name) {
-  return typeof name==='string' && !name.includes('@')?name:'社員';
-}
 const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'$1').replace(/\s+/g,' ').trim().slice(0,96);
 export function toNotice(source,id,d,uid) {
   if(!validId(id))return null;
@@ -32,20 +29,23 @@ export function toNotice(source,id,d,uid) {
   }
   if(Object.hasOwn(d,'deletedAt')||!d.notifyUids?.includes(uid))return null;
   if(source==='g')return d.status==='published' && d.authorUid!==uid ? {
-    key,article:guideMeta(id,d),at:d.noticeAt,kind:member(d.authorName)+' 在文章中標記了你',mark:'@',title:d.title,
+    key,article:guideMeta(id,d),at:d.noticeAt,authorUid:d.authorUid,kind:'社員 在文章中標記了你',mark:'@',title:d.title,
     href:'/guides/post/?id='+id
   }:null;
   const href=threadLink(d.postPath,id);
   if(!href || d.uid===uid)return null;
   const tag=Object.hasOwn(d.mentions||{},uid),direct=d.replyToUid===uid;
   return {key,href,postPath:d.postPath,at:d.createdAt,mark:tag?'@':'↳',title:plain(d.content),
-    kind:member(d.displayName)+(tag?' 在留言中標記了你':direct?' 回覆了你的留言':' 回覆了你參與的討論')};
+    authorUid:d.uid,kind:'社員'+(tag?' 在留言中標記了你':direct?' 回覆了你的留言':' 回覆了你參與的討論')};
 }
 export function newest(sources) {
   return [...sources.values()].flat().filter(v=>v?.at?.toDate)
     .sort((a,b)=>b.at.seconds-a.at.seconds || b.at.nanoseconds-a.at.nanoseconds || b.key.localeCompare(a.key))
     .slice(0,LIMIT);
 }
+// Opening the list dismisses the dot. Only opening an individual item changes its colour.
+export const newer=(at,prior)=>!!at&&(!prior||at.seconds>prior.seconds||
+  (at.seconds===prior.seconds&&at.nanoseconds>prior.nanoseconds));
 export function addSeen(seen,key) {
   return [...new Set([key,...seen.filter(k=>typeof k==='string')])].slice(0,100);
 }
@@ -103,11 +103,20 @@ export function mountBell(db,user,staff) {
   }
   remount();
   const stopPhone=mountPhone({db,user,staff,tester:Object.hasOwn(seatTesters,uid),settings,closeList:close});
+  let openedAt=null;
+  function acknowledge(at){
+    if(!newer(at,openedAt))return;
+    openedAt=at;
+    owner.set({openedAt:at},{merge:true}).catch(()=>{
+      if(current()&&openedAt===at)status.textContent='本次已關閉紅點，暫時無法同步到其他裝置。';
+    });
+  }
   function redraw() {
     if(!current())return;
     const rows=newest(streams);
     const count=seen?rows.filter(item=>!seen.has(item.key)).length:0;
-    dot.hidden=!count;
+    if(!panel.hidden&&!details&&!document.hidden&&seen)acknowledge(rows[0]?.at);
+    dot.hidden=!count||!rows.some(item=>!seen.has(item.key)&&newer(item.at,openedAt));
     button.setAttribute('aria-label',count?'站內通知，有 '+count+' 則未讀':'站內通知');
     if(panel.hidden || details)return;
     summary.textContent=count?count+' 則未讀':'最近 5 則';
@@ -117,6 +126,8 @@ export function mountBell(db,user,staff) {
     if(!rows.length || seen===null) {
       list.append(element('p','club-alert-empty',loading?'正在讀取通知…':errors.size?'暫時無法顯示全部通知。':'目前沒有新通知。'));
     } else {
+      const ids=rows.some(r=>r.authorUid)?import('./ids.mjs?v=club19')
+        .then(mod=>mod.forumIds(db,rows.map(item=>item.authorUid))).catch(()=>new Map()):null;
       for (const item of rows) {
         const row=element('button','club-alert-item');
         row.type='button';row.dataset.key=item.key;
@@ -137,14 +148,20 @@ export function mountBell(db,user,staff) {
         if(item.body)copy.append(element('span','club-alert-excerpt',plain(item.body)));
         copy.append(time);
         row.append(glyph,copy);row.title=read?'已讀':'未讀';
+        let byline=item.kind,subject='';
         const update=meta=>{
           if(meta) {
             showCover(glyph,meta.cover);
-            if(item.postPath)title.textContent=item.kind+' · '+meta.title;
+            if(item.postPath)subject=' · '+meta.title;
           }
+          title.textContent=byline+subject;
           row.setAttribute('aria-label',row.title+'，'+title.textContent+'，'+item.title+'，'+time.textContent);
         };
         update(item.article);
+        if(item.authorUid)ids?.then(names=>{
+          if(!current()||!row.isConnected)return;
+          byline=(names.get(item.authorUid)||'社員')+item.kind.slice(2);update();
+        });
         if(item.postPath)lookup(item.postPath).then(meta=>{if(current() && row.isConnected)update(meta);});
         row.onclick=()=>openItem(item);
         list.append(row);
@@ -174,7 +191,7 @@ export function mountBell(db,user,staff) {
           const row=await tx.get(owner);
           if(!current() || view!==visit)throw Error('changed');
           const old=row.data()?.seen || [];
-          if(!old.includes(item.key)) tx.set(owner,{seen:addSeen(old,item.key)});
+          if(!old.includes(item.key)) tx.set(owner,{seen:addSeen(old,item.key)},{merge:true});
         });
       }
       if(!current() || view!==visit)return;
@@ -227,12 +244,17 @@ export function mountBell(db,user,staff) {
   },opt);
   document.addEventListener('keydown',e=>{if(!panel.hidden && e.key==='Escape'){e.preventDefault();close(true);}},opt);
   document.addEventListener('hy-push-state-load',remount,opt);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden)redraw();},opt);
   window.addEventListener('resize',place,opt);
   window.addEventListener('scroll',place,{...opt,passive:true});
   function watch(key,query) {
     stops.push(query.onSnapshot({includeMetadataChanges:true},s=>{
       if(!current() || s.metadata.fromCache || s.metadata.hasPendingWrites)return;
-      if(key==='seen')seen=new Set(s.data()?.seen || []);
+      if(key==='seen'){
+        const saved=s.data();
+        seen=new Set(saved?.seen||[]);
+        if(newer(saved?.openedAt,openedAt))openedAt=saved.openedAt;
+      }
       else streams.set(key,s.docs.map(doc=>toNotice(key,doc.id,doc.data(),uid)));
       errors.delete(key);redraw();
     },()=>{

@@ -1,4 +1,4 @@
-    // Staff upload one compressed cover per game. Covers contain no roster,
+    // One shared cover and/or an optional difficulty override per game. No roster,
     // uploader, original filename or registration data and survive archiving.
     match /meetingGameCovers/{coverId} {
       function coverKey() {
@@ -7,12 +7,16 @@
       function validCover(version) {
         let c = request.resource.data;
         return coverKey() && attUser() && attStaff()
-          && c.keys().hasOnly(['image', 'rev', 'at'])
+          && c.keys().hasOnly(['image', 'weight100', 'rev', 'at'])
+          && c.keys().hasAny(['image', 'weight100'])
+          && (c.get('weight100', null) == null || (c.weight100 is int && c.weight100 >= 100 && c.weight100 <= 500))
           && c.rev is int && c.rev == version && c.at == request.time
-          && c.image is string && c.image.size() <= 24000 && c.image.size() >= 64
-          && c.image.matches('^data:image/(webp;base64,UklGR[A-Za-z0-9+/]{6}XRUJQ|jpeg;base64,/9j/)[A-Za-z0-9+/]+={0,2}$');
+          && (!('image' in c) || (c.image is string && c.image.size() <= 24000 && c.image.size() >= 64
+          && c.image.matches('^data:image/(webp;base64,UklGR[A-Za-z0-9+/]{6}XRUJQ|jpeg;base64,/9j/)[A-Za-z0-9+/]+={0,2}$')));
       }
       allow get: if coverKey() && roundUser();
       allow create: if validCover(1);
-      allow update: if validCover(resource.data.rev + 1);
+      allow update: if validCover(resource.data.rev + 1)
+        && (!('image' in resource.data) || 'image' in request.resource.data)
+        && (!('weight100' in resource.data) || 'weight100' in request.resource.data);
     }

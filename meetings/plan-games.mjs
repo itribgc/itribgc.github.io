@@ -1,9 +1,9 @@
 import {choices,filterTitles,card} from './library.mjs?v=rank2';
-import {visual,esc} from './game-view.mjs?v=rank2';
-import {withCover} from './cover-store.mjs?v=rank2';
+import {visual,esc,levelTag} from './game-view.mjs?v=club19';
+import {withCover} from './cover-store.mjs?v=club19';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {customTitle,gameKey} from './planning.mjs?v=planner1';
-import {isCustom} from './plan-store.mjs?v=planner1';
+import {isCustom} from './plan-store.mjs?v=club19';
 
 // Keep each row's selected titles in order. Typing never posts a new game.
 export function gamePicker(el,row,offers,catalog,changed){
@@ -84,7 +84,7 @@ export function gameNotes(slot,catalog,cards,covers,dirty){
   if(entries.has(key))return entries.get(key);
   const section=document.createElement('details');
   section.className='plan-note';
-  section.innerHTML=`<summary><span data-thumb></span><span>${esc(name)}</span><small>封面、簡介與攻略</small></summary>
+  section.innerHTML=`<summary><span data-thumb></span><span>${esc(name)} <span data-rating></span></span><small>封面、簡介與攻略</small></summary>
    <div class="plan-note-fields">
    <label>上傳共用外盒封面<input type="file" accept="image/jpeg,image/png,image/webp"></label>
    <small>選填 JPG、PNG 或 WebP，最大 10 MB。儲存前會壓縮，套用到使用這款桌遊的所有例會。</small>
@@ -104,6 +104,7 @@ export function gameNotes(slot,catalog,cards,covers,dirty){
    const view=withCover(current,covers);
    if(image)Object.assign(view,{cover:image.data,kind:'新封面'});
    q('[data-thumb]').innerHTML=visual(view,false);
+   q('[data-rating]').innerHTML=levelTag(name,covers);
    if(image&&covers.get(name)?.ready&&image.rev!==covers.get(name).rev){
     status.textContent='共用封面已更新，請取消換圖後再選一次。';
    }

@@ -427,11 +427,7 @@ console.log("guide-editor.js 已載入");
   async function getDisplayName(user) {
     const userDoc = await db.collection("users").doc(user.uid).get();
 
-    if (userDoc.exists && userDoc.data().displayName) {
-      return userDoc.data().displayName;
-    }
-
-    return user.displayName || "";
+    return (await window.BGCDiscussion.ids()).publicId(user.uid,userDoc.data());
   }
 
   function validateGuide() {

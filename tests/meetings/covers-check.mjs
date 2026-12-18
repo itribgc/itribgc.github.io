@@ -25,6 +25,25 @@ async function check(response,expected=403){
 for(const uid of [tester,officer,ordinary])await seedMember(uid,'模擬社員');
 const grant=async(active)=>check(call('owner','/clubRoles/'+officer,'PATCH',{fields:{active:{booleanValue:active}}}),200);
 await grant(true);
+const levelKey='/meetingGameCovers/'+await coverId(id());
+function rating(rev,value,withImage=false){
+ const write=put(rev,image,{weight100:value},levelKey);
+ if(!withImage)delete write.update.fields.image;
+ return write;
+}
+const score=n=>({integerValue:String(n)});
+for(const value of [score(0),score(99),score(501),str('3'),{doubleValue:112.5}])
+ await check(commit(officer,[rating(1,value)]));
+await check(commit(tester,[rating(1,score(311))]));
+await check(commit(ordinary,[rating(1,score(311))]));
+await check(commit(officer,[rating(1,score(100))]),200);
+await check(call(tester,levelKey),200);
+await check(call(ordinary,levelKey),publicTest?200:403);
+await check(commit(officer,[rating(2,score(500),true)]),200);
+await check(commit(officer,[rating(2,score(351),true)]));
+await check(commit(officer,[rating(3,score(201))]));
+await check(commit(officer,[put(3,image,{},levelKey)]));
+await check(commit(officer,[rating(3,{nullValue:null},true)]),200);
 await check(call(officer,path),404);
 await check(commit(tester,[put()]));
 await check(commit(ordinary,[put()]));

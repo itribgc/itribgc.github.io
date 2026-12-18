@@ -1,7 +1,8 @@
-import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=20261218r';
-import {activities} from './community.mjs?v=20261218r';
-import {currentOfficer} from './authors.mjs?v=20261218r';
-import {cabinStore} from './store.mjs?v=20261218r';
+import {ring,isWarden} from './warden.mjs?v=armor1';
+import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
+import {activities} from './community.mjs?v=club19';
+import {currentOfficer} from './authors.mjs?v=club19';
+import {cabinStore} from './store.mjs?v=club19';
 
 const tabs={closet:'我的收藏',shop:'造型商店',ledger:'守夜幣紀錄'};
 const when=date=>date?.toDate().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})||'';
@@ -19,7 +20,7 @@ export function mount(root,user,role){
   const mine=target===user.uid;
   const abort=new AbortController(),{signal}=abort;
   let tab=location.hash==='#shop'?'shop':'closet',slot='avatar',state,draft,working=false,pendingImage='',revision=0;
-  let activity,insignia,officer=false;
+  let activity,insignia,officer=isWarden(target);
   const find=id=>state.items.find(p=>p.id===id);
   const own=id=>state.owned.has(id);
   function tell(text,failed=false){
@@ -30,7 +31,7 @@ export function mount(root,user,role){
     return `<div class="nw-card nw-profile">
       <div class="nw-cover">${art(find(draft.banner))}</div>
       <div class="nw-person">
-        <div class="nw-face club-face${officer?' club-officer':''}"${officer?' title="幹部或管理員"':''}>${art(find(draft.avatar))}</div>
+        <div class="nw-face club-face${officer?ring(target):''}"${officer?(isWarden(target)?' title="網站管理員"':' title="本屆幹部"'):''}>${art(find(draft.avatar))}</div>
         <div><strong>${esc(state.name)}</strong>${art(find(draft.title))}</div>
       </div>
       ${draft.bio?`<p class="nw-bio">${esc(draft.bio)}</p>`:''}
@@ -115,11 +116,11 @@ export function mount(root,user,role){
     if(!adminPage) {
       activity??=activities(db,target,signal);
       area.querySelector('.nw-profile').after(activity);
-      insignia??=currentOfficer(db,target).then(ok=>{
+      if(!officer)insignia??=currentOfficer(db,target).then(ok=>{
         if(signal.aborted||!ok)return;
         officer=true;
-        const ring=area.querySelector('.nw-face');
-        if(ring){ring.classList.add('club-officer');ring.title='幹部或管理員';}
+        const frame=area.querySelector('.nw-face');
+        if(frame){frame.classList.add('club-officer');frame.title='本屆幹部';}
       });
     }
     images.scan(area);

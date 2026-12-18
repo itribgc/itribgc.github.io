@@ -14,7 +14,7 @@ export function art(item){
   if(!item)return '';
   const swatch=gift(item.id);
   if(swatch?.color)return `<span class="nw-art" role="img" aria-label="${esc(swatch.name)}" style="background-color:${swatch.color}"></span>`;
-  if(item.src && item.id.startsWith('starter-'))return `<img class="nw-art" src="${esc(item.src)}" alt="${esc(item.name)}" width="256" height="256" loading="lazy">`;
+  if(item.src && (item.id.startsWith('starter-')||item.id==='admin-nightwarden'))return `<img class="nw-art" src="${esc(item.src)}" alt="${esc(item.name)}" width="256" height="256" loading="lazy">`;
   if(item.slot==='title')return `<span class="nw-medal">✦ ${esc(item.name)}</span>`;
   if(item.theme===undefined){
     return `<img class="nw-art" data-art="${esc(item.id)}" alt="${esc(item.name)}">`;

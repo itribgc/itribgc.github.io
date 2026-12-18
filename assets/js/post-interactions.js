@@ -102,14 +102,12 @@ console.log("post-interactions.js 已載入");
     try {
       const userDoc = await db.collection("users").doc(user.uid).get();
 
-      if (userDoc.exists && userDoc.data().displayName) {
-        return userDoc.data().displayName;
-      }
+      return (await discussion.ids()).publicId(user.uid,userDoc.data()) || "社員";
     } catch (error) {
       console.error("讀取社員 ID 失敗：", error);
     }
 
-    return user.displayName || "未命名社員";
+    return "社員";
   }
 
   function ensureStyles() {
@@ -642,14 +640,17 @@ console.log("post-interactions.js 已載入");
 
     unsubscribeComments = db.collection("comments")
       .where("postPath", "==", postPath)
-      .onSnapshot(function (snapshot) {
-        currentComments = snapshot.docs.map(function (doc) {
+      .onSnapshot(async function (snapshot) {
+        const comments = currentComments = snapshot.docs.map(function (doc) {
           return {
             id: doc.id,
             data: doc.data()
           };
         });
 
+        const ids=await discussion.forumIds(db,comments.filter(row=>!discussion.removed(row.data)).map(row=>row.data.uid));
+        if(currentComments!==comments)return;
+        for(const {data} of comments)data.displayName=ids.get(data.uid)||"社員";
         currentComments.sort(function (a, b) {
           const aTime = a.data.createdAt && a.data.createdAt.toMillis ? a.data.createdAt.toMillis() : 0;
           const bTime = b.data.createdAt && b.data.createdAt.toMillis ? b.data.createdAt.toMillis() : 0;

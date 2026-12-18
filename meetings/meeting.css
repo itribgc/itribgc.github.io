@@ -108,33 +108,16 @@
 #meeting-app .game-art{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:.38rem;overflow:hidden}
 #meeting-app .game-art:has(img){box-shadow:0 3px 6px #00191240}
 #meeting-app .game-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;padding:3%;margin:0;border:none;box-sizing:border-box;max-width:none;background:#fff}
-#meeting-app #game-covers{border-block:1px solid var(--line);margin-block:1.25rem;scroll-margin-top:6rem;padding-block:.3rem;overflow-wrap:anywhere}
-#game-covers [hidden],#meeting-app .game-preview [hidden]{display:none!important}
-#game-covers>summary{font-weight:bold;padding-left:0}
-#game-covers>summary::after{content:'  ◆';color:#b78b43;font-size:.72em}
-#game-covers[open]{padding-bottom:1.2rem}
-#game-covers p{font-size:.92em;margin:0 0 .85rem}
-#game-covers h3{margin:1rem 0 .65rem;font-size:1.15rem}
-#game-covers .cover-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.85rem;align-items:end}
-#game-covers .cover-picker select{text-overflow:ellipsis}
-#game-covers .cover-work,#game-covers [data-custom-name]{display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);align-items:start;gap:1rem}
-#game-covers [data-custom-name]{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:.75rem}
-#game-covers .cover-work>div:first-child{text-align:center}
-#game-covers .cover-work>div{min-width:0}
-#game-covers .cover-actions{display:flex;gap:.55rem;margin-top:1rem;flex-wrap:wrap}
-#game-covers input[type=file]{padding:.45rem 0;font-size:.9em}
-#game-covers small{display:block;margin-top:.45em;line-height:1.5}
-#game-covers button{min-height:46px}
-#game-covers [data-save-cover]{background:#265455;color:#fff;border:1px solid #bda46a;font-weight:600}
-#game-covers [data-save-cover]:enabled:hover{background:#1a6461}
-#game-covers [data-save-cover]:disabled{opacity:.58}
-#game-covers [data-cover-msg]:not(:empty){margin:.9rem 0 0}
-#game-covers [data-cover-msg]:not(.form-error):not(:empty){border-left:3px solid #bda46a;padding:.35rem .65rem}
-#game-covers [data-retry-cover]{margin-top:.5rem}
-#game-covers [data-preview]:not(:has(img)){display:none}
+#meeting-app .game-preview [hidden]{display:none!important}
+#meeting-app .game-level{display:inline-block;line-height:1.55;font-size:max(12px,.78rem);font-weight:600;font-family:system-ui,sans-serif!important;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+#meeting-app .tabletop .game-level{display:block;width:fit-content;max-width:100%;margin:.28rem auto .1rem;padding:.05rem .38rem;color:#ffedc9;background:#132f30;border-radius:.44rem}
+#meeting-app .tabletop .game-tile figcaption{display:flex;flex-direction:column;align-items:center}
+#meeting-app .game-guide .game-level,#meeting-app .game-preview .game-level{padding:.08rem .45rem;border:1px solid var(--line);border-radius:.45rem;margin:.22rem 0}
+#meeting-app [data-plan-levels]{display:flex;flex-wrap:wrap;gap:.2rem .75rem}
+#meeting-app [data-plan-levels] .game-level{margin-left:.3rem}
+#meeting-app [data-plan-levels] span{min-width:0;overflow-wrap:anywhere}
+#meeting-app .manual-levels .game-level{margin-right:.8rem}
 @media(max-width:600px){
- #game-covers .cover-work,#game-covers [data-custom-name]{grid-template-columns:minmax(0,1fr);gap:.55rem}
- #game-covers .cover-actions button{flex:auto}
  #meeting-app .game-preview [data-thumb]:not(:has(img)){display:none}
 }
 #meeting-app .seat-table:has(.table-pick:enabled:hover){border-color:#d2a95f}
@@ -144,7 +127,7 @@
  #meeting-app .game-guide,#meeting-app .game-preview{grid-template-columns:minmax(0,1fr);gap:.7rem}
  #meeting-app .game-preview .game-tile{max-width:7.5rem}
  #meeting-app .tabletop{padding:.75rem}
- #meeting-app .game-rack{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(3.8rem,28%)),1fr));gap:.4rem}
+ #meeting-app .game-rack{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(6.7rem,28%)),1fr));gap:.4rem}
  #meeting-app .game-tile figcaption{font-size:.85em}
  #meeting-app .seat-table{padding:.6rem}
  #meeting-app .seat-refresh{font-size:.9rem;padding:.36rem .56rem}

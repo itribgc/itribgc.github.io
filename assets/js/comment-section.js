@@ -144,18 +144,10 @@ console.log("comment-section.js 已載入");
     try {
       const userDoc = await db.collection("users").doc(user.uid).get();
 
-      if (userDoc.exists && userDoc.data().displayName) {
-        return userDoc.data().displayName;
-      }
-
-      if (user.displayName) {
-        return user.displayName;
-      }
-
-      return "";
+      return (await discussion.ids()).publicId(user.uid,userDoc.data());
     } catch (error) {
       console.error("讀取社員 ID 失敗：", error);
-      return user.displayName || "";
+      return "";
     }
   }
 
@@ -881,6 +873,9 @@ console.log("comment-section.js 已載入");
 
     await preloadCommentAuthorLevels(docs.filter(item=>!discussion.removed(item.data)));
     if (version !== renderVersion || !commentList.isConnected) return;
+    const {publicId}=await discussion.ids();
+    if (version !== renderVersion || !commentList.isConnected) return;
+    for(const {data} of docs)data.displayName=publicId(data.uid,userDataCache[data.uid])||"社員";
     const rows = discussion.arrange(docs);
 
     let html = "";

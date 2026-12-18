@@ -10,8 +10,7 @@ slug: example
 
 # (Optional) Write a short (~150 characters) description of this featured tag.
 description: >
-  This is a featured category, which have their own page.
-  Check out `_featured_tags/example.md` to learn how to create your own.
+  這裡收錄守夜人桌遊社的活動紀錄、例會花絮與網站使用教學。文章依年份整理，從最新一篇開始，點選標題就能閱讀完整內容。
 
 # (Optional) You can disable grouping posts by date.
 # no_groups: true

@@ -20,6 +20,9 @@
     const b=el('button',cls,txt); b.type='button'; b.onclick=action; return b;
   }
 
+  const ids=()=>import('/site-notices/ids.mjs?v=club19');
+  const forumIds=async (db,authors)=>(await ids()).forumIds(db,authors);
+
   // Titles and IDs are text, never HTML provided by a post author.
   function authorLink(uid,name){
     const out=el('span');
@@ -434,5 +437,5 @@
     }
     return {beforeRender,afterRender,reset,item};
   }
-  window.BGCDiscussion={watch,enabled,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
+  window.BGCDiscussion={watch,enabled,ids,forumIds,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
 })();

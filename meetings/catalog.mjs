@@ -1,16 +1,14 @@
 import {watchStaff} from '../officer-center/role.mjs';
-import {catalogueMatches} from './catalog-search.mjs?v=shelf1';
+import {catalogueMatches} from './catalog-search.mjs?v=club19';
 import {gameNames,card} from './library.mjs?v=rank2';
-import {visual,esc} from './game-view.mjs?v=rank2';
+import {visual,esc} from './game-view.mjs?v=club19';
 import {gameKey,customTitle} from './planning.mjs?v=planner1';
-import {gameCatalog,isCustom} from './plan-store.mjs?v=planner1';
-import {createCoverStore,withCover} from './cover-store.mjs?v=rank2';
+import {gameCatalog} from './plan-store.mjs?v=club19';
+import {createCoverStore,withCover} from './cover-store.mjs?v=club19';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {createCoverPanel} from './cover-panel.mjs?v=shelf1';
+import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=weights1';
 
 const glyphs={
- games:'<path d="m4 7 2-4 9 2m-9 4L3 8l-2 9 3 1"/><rect x="7" y="6" width="14" height="15" rx="3"/><path d="m14 10-3 4 3 3.5 3-3.5Z"/>',
- image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m4 17 4-4 3 3 5-6 5 6"/>',
  search:'<circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/>',
  clear:'<path d="m6 6 12 12M18 6 6 18"/>',
  list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>',
@@ -42,13 +40,12 @@ firebase.auth().onAuthStateChanged(user=>{
 function catalogue(uid){
  const store=gameCatalog(db);
  let live=true,seq=0,overrides,activeNames=[],paint=noop,dirty=false,saving=false;
- let query='',group='all',page=1,route=location.hash,view='grid',watchTimer;
+ let query='',group='all',page=1,view='grid',watchTimer;
+ let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
  try{if(localStorage.getItem('bgc.catalog.view')==='list')view='list';}catch{ /* This tab will still remember the choice. */ }
  const active=()=>live&&root.isConnected&&firebase.auth().currentUser?.uid===uid;
  const covers=createCoverStore(db,active,key=>paint(key));
- root.innerHTML=`<nav class="round-tabs" aria-label="桌遊資料庫">
-  <a href="#list">${icon('games')}桌遊列表</a><a href="#covers">${icon('image')}桌遊封面管理</a></nav>
-  <p class="catalog-msg" role="status" aria-live="polite"></p><div data-shelf></div>`;
+ root.innerHTML=`<p class="catalog-msg" role="status" aria-live="polite"></p><div data-shelf></div>`;
  const area=root.querySelector('[data-shelf]'),msg=root.querySelector('.catalog-msg');
  const q=s=>area.querySelector(s);
  function say(text='',error=false){
@@ -62,55 +59,31 @@ function catalogue(uid){
   return {...base,how:record?.how??base.how??'',tip:record?.tip??base.tip??''};
  }
  const canLeave=()=>!saving&&(!dirty||confirm('放棄尚未儲存的桌遊變更？'));
- function changed(){
-  if(!active())return;
-  if(!canLeave()){history.replaceState(null,'',location.pathname+location.search+route);return;}
-  dirty=false;route=location.hash;render();
- }
  function beforeUnload(e){if(dirty||saving){e.preventDefault();e.returnValue='';}}
- window.addEventListener('hashchange',changed);
  window.addEventListener('beforeunload',beforeUnload);
  async function render(notice=''){
-  const version=++seq,coverMode=route==='#covers';
+  const version=++seq;
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
-  for(const a of root.querySelectorAll('.round-tabs a')){
-   if(a.hash===(coverMode?'#covers':'#list'))a.setAttribute('aria-current','page');
-   else a.removeAttribute('aria-current');
-  }
   say('正在整理桌遊列表…');
   try{
    overrides=await store.records();
    activeNames=await store.search();
    if(!active()||seq!==version)return;
    say(notice);
-   if(coverMode)showCovers();else list();
+   if(linked){
+    // Existing bookmarked cover links now land in the single game editor.
+    query=linked;linked=null;
+    const selected=activeNames.find(n=>gameKey(n)===gameKey(query));
+    history.replaceState(history.state,'',location.pathname);
+    if(get(query)?.hidden)group='removed';
+    if(selected)edit(selected);
+    else if(group==='removed')list();
+    else edit('');
+   }else list();
    if(notice)msg.scrollIntoView({block:'nearest'});
   }catch(e){
    if(!active()||seq!==version)return;
    problem(e);area.innerHTML='<button type="button">重新載入</button>';q('button').onclick=()=>render();
-  }
- }
- function showCovers(){
-  const supplied=new URLSearchParams(location.search).get('game');
-  const source={...covers,async save(name,data,rev){
-   const original=get(name);
-   if(original?.hidden)throw Error('這款遊戲已移除，請先在桌遊列表復原。');
-   if(!original&&isCustom(name)){
-    await store.save({name:customTitle(name),how:'',tip:'',saveDefault:true,image:{data,rev}},active);
-    overrides=await store.records();
-   }else await covers.save(name,data,rev);
-   dirty=false;
-  }};
-  const panel=createCoverPanel(source,()=>{dirty=false;covers.watch([panel.name]);},activeNames);
-  area.replaceChildren(panel.el);panel.el.open=true;
-  paint=panel.draw;
-  const file=q('[type=file]');
-  file.addEventListener('change',()=>{dirty=!!file.files.length;});
-  if(!supplied&&query){
-   const box=q('[data-cover-search]');box.value=query;box.dispatchEvent(new Event('input'));
-  }
-  if(supplied&&!get(supplied)?.hidden){
-   try{panel.open(customTitle(supplied));}catch{say('請搜尋桌遊後再選擇封面。',true);}
   }
  }
  function list(restore){
@@ -133,7 +106,11 @@ function catalogue(uid){
       <button type="button" data-prev aria-label="上一頁">${icon('left')}</button>
       <label><select aria-label="前往第幾頁" data-pages></select><span data-total></span></label>
       <button type="button" data-next aria-label="下一頁">${icon('right')}</button>
-    </nav>`;
+    </nav>
+    <small class="catalog-source">難度由 1 到 5，數字愈高愈複雜。幹部可調整。<br>
+    <a href="https://boardgamegeek.com/wiki/page/Weight" target="_blank" rel="noopener noreferrer">BGG 社群評分</a> ·
+    <a href="https://www.kaggle.com/datasets/sylvainballerini/bgg-data-full/versions/3" target="_blank" rel="noopener noreferrer">Sylvain Ballerini，2026-09-22 資料節錄與四捨五入</a> ·
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></small>`;
   const search=q('input'),filter=q('select'),prev=q('[data-prev]'),next=q('[data-next]'),rows=q('[data-rows]');
   const pages=q('[data-pages]'),pager=q('.catalog-pages'),clear=q('[data-clear]'),count=q('[data-count]');
   search.value=query;filter.value=group;
@@ -177,7 +154,11 @@ function catalogue(uid){
    }
    paint=key=>{
     for(const [i,name] of visible.entries())if(!key||key===gameKey(name))
-     paintOne(rows.children[i].querySelector('[data-art]'),name);
+    {
+     const row=rows.children[i];
+     row.querySelector('[data-weight]').textContent=difficulty(name,covers);
+     paintOne(row.querySelector('[data-art]'),name);
+    }
    };
    for(const name of visible){
     const row=document.createElement('div'),game=info(name),custom=!builtin.has(gameKey(name));
@@ -187,7 +168,7 @@ function catalogue(uid){
     row.className='catalog-row';
     row.innerHTML=`<div data-art aria-hidden="true"></div>
      <div class="game-summary"><strong>${esc(name)}</strong>
-      <div class="game-meta">${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
+      <div class="game-meta"><span data-weight></span>${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
       <p>${esc(game.how||'尚未填寫遊戲簡介')}</p>
      </div>
      <button type="button" aria-label="${esc(name)} · ${removed?'查看':'編輯'}">${icon(removed?'right':'pen')}${removed?'查看':'編輯'}</button>`;
@@ -232,6 +213,7 @@ function catalogue(uid){
   const version=++seq,original=name&&get(name),current=name?info(name):{how:'',tip:''};
   const removed=!!original?.hidden;
   const here=()=>active()&&seq===version;
+  const bgg=weightId(name),baseScore=standardWeight(name),baseText=weightValue(baseScore);
   area.innerHTML=`<form class="catalog-edit">
    <div class="edit-head"><button type="button" data-cancel>${icon('left')}返回列表</button>
     <h2>${removed?'已移除的桌遊':name?'編輯桌遊':'新增桌遊'}</h2></div>
@@ -239,14 +221,22 @@ function catalogue(uid){
     <div class="cover-field">
      <div data-art></div>
      <label class="upload-action">${icon('upload')}${name?'更換封面':'選擇封面'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="外盒正面照（選填）"></label>
+     <button type="button" data-discard-cover hidden>取消選圖</button>
      <small>外盒正面照，選填<br>JPG、PNG 或 WebP<br>10 MB 以內，會自動壓縮</small>
     </div>
     <div class="catalog-fields">
      <label>桌遊名稱<input name="title" maxlength="200" required autocomplete="off" ${name?'readonly':''} placeholder="輸入一款桌遊的名稱"></label>
-     ${current.english||current.bgg?'<small class="edit-meta">'+esc([current.english,current.bgg&&'BGG #'+current.bgg].filter(Boolean).join(' · '))+'</small>':''}
+     ${bgg?'<small class="edit-meta"><a target="_blank" rel="noopener noreferrer" href="https://boardgamegeek.com/boardgame/'+bgg+'">'+esc([current.english,'BGG #'+bgg].filter(Boolean).join(' · '))+' ↗</a></small>':''}
+     <div class="weight-form">
+      <label for="weight-score">難度</label>
+      <div><input id="weight-score" name="difficulty" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="未設定" aria-describedby="weight-help">
+       <span>/ 5</span><button type="button" data-reset-score>${baseText?'還原 BGG 難度':'清除難度'}</button></div>
+      <small id="weight-help">${baseText?'BGG 難度 '+baseText+'。':'尚無可確認的 BGG 難度。'}可填 1～5，最多兩位小數。${baseText?'清空後使用 BGG 難度。':''}</small>
+      <small data-score-status role="status"></small>
+     </div>
      <label>桌遊簡介／玩法<textarea name="how" maxlength="650" placeholder="這款遊戲的目標是什麼？輪到玩家時可以做什麼？"></textarea></label>
      <label>入門攻略<textarea name="tip" maxlength="400" placeholder="給初次遊玩的社員幾個建議"></textarea></label>
-     <small>更換封面會同步到各場例會。簡介與攻略只套用到新安排的桌次。</small>
+     <small>封面與難度會同步到各場例會。簡介與攻略只套用到新安排的桌次。</small>
     </div>
    </div>
    <div class="catalog-actions">
@@ -257,15 +247,34 @@ function catalogue(uid){
   const form=q('form'),title=q('[name=title]'),how=q('[name=how]'),tip=q('[name=tip]'),file=q('[type=file]'),save=q('[type=submit]');
   title.value=name||query.trim();how.value=current.how;tip.value=current.tip;
   let image=null,working=false,turn=0;
+  const discard=q('[data-discard-cover]');
+  const score=q('[name=difficulty]'),resetScore=q('[data-reset-score]'),scoreState=q('[data-score-status]');
+  let scoreTouched=false,scoreRev=0;
+  score.oninput=()=>{
+   scoreTouched=true;score.setCustomValidity('');
+   scoreState.textContent='';
+  };
+  resetScore.onclick=()=>{
+   score.value=baseText;score.dispatchEvent(new Event('input',{bubbles:true}));score.focus();
+  };
   paint=()=>{
    if(!here())return;
+   const source=name?covers.get(name):null;
+   const ready=!name||!!source?.ready;
+   score.disabled=resetScore.disabled=!ready;
+   if(!scoreTouched){
+    score.value=weightValue(source?.weight100??baseScore);scoreRev=source?.rev||0;
+    scoreState.textContent=ready?'':source?.failed?'無法讀取共用難度，請返回列表後重試。':'正在讀取難度…';
+   }else if(name&&source?.rev!==scoreRev)scoreState.textContent='共用資料已更新，請重新開啟桌遊。';
    const view=withCover(card(name||title.value),covers);
    if(image)Object.assign(view,{cover:image.data,kind:'封面預覽'});
    q('[data-art]').innerHTML=visual(view,false);
+   discard.hidden=!image;
   };
   covers.watch([name]);paint();
   form.oninput=()=>{dirty=true;};
   q('[data-cancel]').onclick=()=>{if(canLeave()){say();list(restore);}};
+  discard.onclick=()=>{file.value='';image=null;paint();say();};
   file.onchange=async()=>{
    const f=file.files[0],token=++turn;
    image=null;paint();
@@ -290,8 +299,18 @@ function catalogue(uid){
     }
     if(hide&&!confirm('確定從桌遊列表移除「'+name+'」？已排定的桌次會保留，之後可以復原。'))return;
     if(hide&&dirty&&!confirm('移除將放棄這次未儲存的圖文修改。確定繼續？'))return;
+    let rating=null;
+    if(!hide&&scoreTouched){
+     let value;
+     try{value=parseWeight(score.value);}
+     catch(e){score.focus();score.setCustomValidity(e.message);score.reportValidity();throw e;}
+     if(value===baseScore)value=null;
+     const remote=name?covers.get(name):null;
+     if(name&&(!remote?.ready||remote.rev!==scoreRev))throw Error('共用資料已更新，請重新開啟桌遊。');
+     if(value!==(remote?.weight100??null))rating={value,rev:scoreRev};
+    }
     saving=true;form.inert=true;save.disabled=true;say('正在儲存…');
-    await store.save({name:titleText,original,hidden:hide,saveDefault:true,image:hide?null:image,
+    await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,image:hide?null:image,
       how:hide?current.how:how.value.trim(),tip:hide?current.tip:tip.value.trim()},here);
     if(!here())return;
     dirty=false;
@@ -306,5 +325,5 @@ function catalogue(uid){
   if(!name){title.focus({preventScroll:true});title.select();}
  }
  render();
- return ()=>{live=false;seq++;clearTimeout(watchTimer);covers.close();window.removeEventListener('hashchange',changed);window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }

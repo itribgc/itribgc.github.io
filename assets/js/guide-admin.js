@@ -278,7 +278,7 @@ console.log("guide-admin.js 已載入");
         postTitle: guide.title || "未命名文章",
         category: guide.category || "未分類",
         gameName: guide.gameName || "",
-        authorName: guide.authorName || "未知社員",
+        authorName: (await window.BGCDiscussion.forumIds(db,[guide.authorUid])).get(guide.authorUid) || "社員",
         summary: guide.summary || "無摘要",
         postUrl: postUrl,
         emails: emails
@@ -325,7 +325,9 @@ console.log("guide-admin.js 已載入");
     }
   }
 
-  function renderPendingGuides(snapshot) {
+  const revisions={pending:0,published:0,reports:0};
+  async function renderPendingGuides(snapshot) {
+    const version=++revisions.pending;
     const listEl = getPendingListEl();
     if (!listEl) return;
 
@@ -347,6 +349,8 @@ console.log("guide-admin.js 已載入");
 
     let html = "";
 
+    const ids=await window.BGCDiscussion.forumIds(db,docs.map(doc=>doc.data().authorUid));
+    if(!isAdmin(currentUser)||version!==revisions.pending)return;
     docs.forEach(function (doc) {
       const data = doc.data();
       const title = data.title || "未命名文章";
@@ -354,7 +358,7 @@ console.log("guide-admin.js 已載入");
       const gameName = data.gameName || "";
       const summary = data.summary || "";
       const coverImage = data.coverImage || "";
-      const authorName = data.authorName || "未命名社員";
+      const authorName = ids.get(data.authorUid) || "社員";
 
       html += `
         <article class="reported-guide-card">
@@ -419,7 +423,8 @@ console.log("guide-admin.js 已載入");
     });
   }
 
-  function renderPublishedGuides(snapshot) {
+  async function renderPublishedGuides(snapshot) {
+    const version=++revisions.published;
     const listEl = getPublishedListEl();
     if (!listEl) return;
 
@@ -441,6 +446,8 @@ console.log("guide-admin.js 已載入");
 
     let html = "";
 
+    const ids=await window.BGCDiscussion.forumIds(db,docs.map(doc=>doc.data().authorUid));
+    if(!isAdmin(currentUser)||version!==revisions.published)return;
     docs.forEach(function (doc) {
       const data = doc.data();
       const title = data.title || "未命名文章";
@@ -448,7 +455,7 @@ console.log("guide-admin.js 已載入");
       const gameName = data.gameName || "";
       const summary = data.summary || "";
       const coverImage = data.coverImage || "";
-      const authorName = data.authorName || "未命名社員";
+      const authorName = ids.get(data.authorUid) || "社員";
       const notified = data.publishedNotifySent === true;
 
       html += `
@@ -574,6 +581,7 @@ console.log("guide-admin.js 已載入");
   }
 
   async function renderReports(snapshot) {
+    const version=++revisions.reports;
     const listEl = getReportListEl();
     if (!listEl) return;
 
@@ -608,6 +616,8 @@ console.log("guide-admin.js 已載入");
 
     let html = "";
 
+    const ids=await window.BGCDiscussion.forumIds(db,rows.map(r=>r.guide?.data.authorUid||r.report.guideAuthorUid));
+    if(!isAdmin(currentUser)||version!==revisions.reports)return;
     rows.forEach(function (row) {
       const report = row.report;
       const guide = row.guide;
@@ -618,7 +628,7 @@ console.log("guide-admin.js 已載入");
       const gameName = guideData ? guideData.gameName : report.guideGameName;
       const summary = guideData ? guideData.summary : report.guideSummary;
       const coverImage = guideData && guideData.coverImage ? guideData.coverImage : report.guideCoverImage;
-      const authorName = guideData ? guideData.authorName : report.guideAuthorName;
+      const authorName = ids.get(guideData?.authorUid||report.guideAuthorUid) || "社員";
 
       html += `
         <article class="reported-guide-card">

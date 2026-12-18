@@ -3,11 +3,32 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {pagesFor,turnTo,fitPage,pinchAt} from '../../assets/js/newsletter-reader.mjs';
-import {toNotice,addSeen,newest,threadLink} from '../../site-notices/bell.mjs';
+import {toNotice,addSeen,newest,threadLink,newer} from '../../site-notices/bell.mjs';
+import {publicId} from '../../site-notices/ids.mjs';
 import {guideMeta,safeCover,newsMeta} from '../../site-notices/articles.mjs';
 import {currentBoard} from '../../meetings/store.mjs';
 import {openRegistration} from '../../registrations/current.mjs';
 import {starters,colors,titles,gift} from '../../cabin/starters.mjs';
+
+test('new notifications relight the bell even within the same second',()=>{
+  const opened={seconds:20,nanoseconds:100};
+  assert.equal(newer(null,opened),false);
+  assert.equal(newer(opened,null),true);
+  assert.equal(newer({...opened},opened),false);
+  assert.equal(newer({seconds:19,nanoseconds:999},opened),false);
+  assert.equal(newer({seconds:20,nanoseconds:101},opened),true);
+  assert.equal(newer({seconds:21,nanoseconds:0},opened),true);
+});
+
+test('public bylines do not fall back to real names, email, raw keys or unconfirmed names',()=>{
+  const profile={realName:'私有姓名',email:'demo@example.invalid'};
+  assert.equal(publicId('actor',profile),'');
+  for(const displayName of ['actor',profile.email,'<b>',' @名字 ',null]){
+    assert.equal(publicId('actor',{...profile,displayName}),'');
+  }
+  assert.equal(publicId('actor',{...profile,displayName:'尚未確認',displayNameConfirmed:false}),'');
+  assert.equal(publicId('actor',{...profile,displayName:' 小骰子 ',displayNameConfirmed:true}),'小骰子');
+});
 
 test('latest registration uses its publication window, even over a weekend',()=>{
   const r={state:'open',opens:{toMillis:()=>11},deadline:{toMillis:()=>21}};

@@ -2,9 +2,9 @@ import {assertSameSeat,holdToRelease} from './seat-hold.mjs?v=planner1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=planner1';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=planner1';
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
-import {createCoverStore} from './cover-store.mjs?v=rank2';
+import {createCoverStore} from './cover-store.mjs?v=club19';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc} from './game-view.mjs?v=rank2';
+import {renderGames,paintGames,esc,levelTag,tableLevels} from './game-view.mjs?v=club19';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,planner;
 function syncCovers(){
@@ -13,10 +13,11 @@ function syncCovers(){
  const names=[];
  if(page==='seat'&&m){
   for(const region of root.querySelectorAll('[data-rack]:not([data-guide])')){
-   names.push(...titles(m.tables[Number(region.dataset.rack)]));
+   names.push(...m.tables[Number(region.dataset.rack)].games.map(g=>typeof g==='string'?g:g.name));
   }
  }else if(page==='admin'){
-  if(planner)names.push(...planner.manualGames());
+  if(planner)names.push(...planner.listedGames());
+  for(const box of root.querySelectorAll('[data-table-levels]'))names.push(...(box.titles?.()||[]));
   for(const choice of root.querySelectorAll('.game-option select'))names.push(choice.value);
  }
  covers.watch(names);
@@ -28,6 +29,7 @@ function coverChanged(key,changed=true){
   paintGames(root,m,materialFor(m).cards,covers,key);
  }else if(page==='admin'){
   planner?.paint(key);
+  for(const box of root.querySelectorAll('[data-table-levels]'))box.refresh?.();
   for(const row of root.querySelectorAll('.game-option'))row.paintCover?.(key);
  }
 }
@@ -43,7 +45,7 @@ function materialFor(m){
 function requestFile(m,key){
  const path=[generation,m.id,key,key==='weekly'?m.guideRev:0].join('/');
  if(!inFlight.has(path)){
-  const result=key==='hosts'?import('./plan-store.mjs?v=planner1').then(({registrationsForTables})=>
+  const result=key==='hosts'?import('./plan-store.mjs?v=club19').then(({registrationsForTables})=>
    registrationsForTables(firebase.firestore(),m.registrationId)):store.material(m.id,key);
   inFlight.set(path,result.finally(()=>inFlight.delete(path)));
  }
@@ -58,8 +60,8 @@ async function bindMaterial(m){
   const [pool,weekly,editor,tableUI,people]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=planner1'):null,
-   staff?import('./table-planner.mjs?v=planner1'):null,
+   staff?import('./game-editor.mjs?v=club19'):null,
+   staff?import('./table-planner.mjs?v=club19'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -161,19 +163,20 @@ function board(m){
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
- </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<strong>${esc(gameText(t))}</strong>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
+ </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
  ${(seatOnly||m.registrationId)?'<p>選位身分：'+esc(m.roster[actor])+'</p>':'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
  <p class="my-seat"><span>我的座位：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel','取消選位'):''}</p>${cancellable?'<p class="hold-help">長按自己的藍色座位約一秒，也能取消選位。</p>':''}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
  return `<article class="seat-table"><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
- <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+esc(gameText(t))}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
+ <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+`<div data-rack="${i}" data-legacy-level>${tableLevels(t,covers)}</div>`}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
  <div class="chairs">${ids.slice(half).map(n=>chair(m,t,n)).join('')}</div>
  <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':'可選 '+free+' 席'}</p>
  </article>`;
  }).join('')+(p&&!m.tables.some(t=>seats(t).some(n=>!availability(m,t,n,actor)))?'<p>目前沒有可換座位</p>':'');
 }
+const manualTitles=value=>value.split(/[;；＋\n]/u).map(n=>n.trim()).filter(Boolean);
 function tableForm(m,t){
  const planned=m.registrationId&&['survey','manual'].includes(t.source);
  return `<details><summary>${esc(t.name||'新增桌次')}</summary><form data-kind="table" data-id="${esc(t.id)}" ${planned?'data-planned':''}><fieldset>
@@ -182,7 +185,7 @@ function tableForm(m,t){
  ${field('人數上限','capacity',t.capacity,'number')}${field('椅子數','chairs',t.chairs,'number')}
  <label>桌長（固定第 1 席）<select name="host">${options([['','待定'],...memberOptions(m)],t.host)}</select></label>`}
  ${m.registrationId?`${planned?'':'<div class="wide" data-game-editor>整理本場可開桌遊中…</div>'}
- <label class="wide">本桌補充說明（選填）<textarea name="description" maxlength="600">${esc(description(t))}</textarea></label>`:`<label class="wide">遊戲名稱與難度<input required name="games" placeholder="例如：卡卡頌 BGG:3.1" value="${esc(gameText(t))}"></label>
+ <label class="wide">本桌補充說明（選填）<textarea name="description" maxlength="600">${esc(description(t))}</textarea></label>`:`<label class="wide">遊戲名稱<input required name="games" placeholder="多款桌遊請用分號分隔" value="${esc(gameText(t))}"></label><div class="wide manual-levels" data-table-levels></div>
  <label class="wide">桌遊簡介（選填）<textarea name="description">${esc(description(t))}</textarea></label>
  <label class="wide">本桌專用圖片（選填，僅限本場，會優先於共用封面）<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
  ${t.image?picture(t)+'<label class="check"><input type="checkbox" name="removeImage">移除目前圖片</label>':''}`}
@@ -275,7 +278,20 @@ function render(){
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status">${esc(msg)}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
- if(page==='admin'&&m)bindSchedule(m,draft);
+ if(page==='admin'&&m){
+  bindSchedule(m,draft);
+  for(const box of root.querySelectorAll('[data-table-levels]')){
+   const input=box.closest('form').elements.games;
+   box.titles=()=>manualTitles(input.value);
+   box.refresh=()=>{box.innerHTML=box.titles().map(name=>esc(name)+' '+levelTag(name,covers)).join(' ');};
+   let pending;
+   input.oninput=()=>{
+    box.refresh?.();clearTimeout(pending);
+    pending=setTimeout(()=>{if(box.isConnected)syncCovers();},300);
+   };
+   box.refresh?.();
+  }
+ }
  scheduleBoundary(m);
  // Reuse the current snapshots while the dropdowns for a saved table remount.
  if(page==='admin'&&covers&&m?.registrationId&&m.status!=='已結束'){
@@ -443,7 +459,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'&&!f.hasAttribute('data-planned')){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=planner1');
+  const {readGameEditor}=await import('./game-editor.mjs?v=club19');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;
@@ -488,7 +504,7 @@ root.onsubmit=async e=>{
    const lines=v=>v.trim()?v.trim().split(/\r?\n/).map(l=>l.split(/[｜|]/).map(v=>v.trim())):[];
    const previous=old.tables.find(t=>t.id===f.dataset.id);
    const planned=old.registrationId&&f.hasAttribute('data-planned');
-   const games=planned?previous.games:edit?.games??(previous && gameText(previous)===d.games.trim()?previous.games:[{name:d.games.trim()}]);
+   const games=planned?previous.games:edit?.games??(previous && gameText(previous)===d.games.trim()?previous.games:manualTitles(d.games).map(name=>({name})));
    const holds=lines(d.holds);
    if(holds.some(row=>row.length!==2||!row[1]||!old.roster[row[1]])||new Set(holds.map(row=>row[0])).size!==holds.length)
     throw Error('指定保留請每行填「席號｜名單代號」，代號請從本屆名單複製，每席只能填一次。');

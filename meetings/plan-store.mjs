@@ -1,5 +1,6 @@
 import {identify,submittedTitle,gameNames,choices,filterTitles} from './library.mjs?v=rank2';
-import {coverId} from './cover-store.mjs?v=rank2';
+import {validWeight} from './difficulty.mjs?v=weights1';
+import {coverId} from './cover-store.mjs?v=club19';
 import {applyChange,gameKey} from './planning.mjs?v=planner1';
 import {titles} from './table-info.mjs?v=games1';
 
@@ -51,23 +52,32 @@ export function gameCatalog(db){
  async function stage(changes){
   const writes=[];
   for(const info of changes){
-   const {name,original,image,how,tip,hidden=false}=info;
-   if(!info.saveDefault&&!image)continue;
+   const {name,original,image,rating,how,tip,hidden=false}=info;
+   if(!info.saveDefault&&!image&&!rating)continue;
    const id=await coverId(name);
    if(info.saveDefault){
     const title=original?.name||name;
     writes.push({ref:collection.doc(id),rev:original?.rev||0,name,
       data:{name:title,key:submittedTitle(title),how,tip,hidden}});
    }
-   if(image)writes.push({ref:db.collection('meetingGameCovers').doc(id),rev:image.rev,name,data:{image:image.data}});
+   if(image||rating){
+    // One existing per-game listener supplies both the cover and its optional
+    // score, even for an already-open table. Never fetch the staff catalogue at a seat.
+    if(rating&&rating.value!==null&&!validWeight(rating.value))throw Error('難度超出範圍。');
+    if(image&&rating&&image.rev!==rating.rev)throw Error('封面或難度已更新，請重新開啟桌遊。');
+    const data={};
+    if(image)data.image=image.data;
+    if(rating)data.weight100=rating.value;
+    writes.push({ref:db.collection('meetingGameCovers').doc(id),rev:(image||rating).rev,name,data,merge:true});
+   }
   }
   if(!writes.length)return;
   return async tx=>{
    const snaps=await Promise.all(writes.map(w=>tx.get(w.ref)));
-   writes.forEach(({name,rev,ref,data},i)=>{
+   writes.forEach(({name,rev,ref,data,merge},i)=>{
     if((snaps[i].data()?.rev||0)!==rev)
-     throw Error('「'+name+'」的桌遊庫或封面已有更新，請重新載入後再編輯。');
-    tx.set(ref,{...data,rev:rev+1,at:firebase.firestore.FieldValue.serverTimestamp()});
+     throw Error('「'+name+'」的桌遊資料或封面已有更新，請重新載入後再編輯。');
+    tx.set(ref,{...data,rev:rev+1,at:firebase.firestore.FieldValue.serverTimestamp()},{merge:!!merge});
    });
   };
  }

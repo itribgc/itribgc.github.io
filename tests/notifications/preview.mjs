@@ -36,11 +36,11 @@ for(const [id,displayName] of Object.entries(people)){
 await set('pilotMemberPoints/'+third,{realName:'匯入苔球'});
 for(const officer of [gm,fresh])await set('clubRoles/'+officer,{active:true,year:new Date(Date.now()+8*3600000).getUTCFullYear()});
 const guide='localGuide',postPath='guide:'+guide;
-const data={title:'河畔集市的三種開局',category:'桌遊攻略',reviewStatus:'approved',gameName:'河畔集市',authorUid:gm,authorName:people[gm],contentMarkdown:'先收木材，還是保留行動點？ @【蘆葦】',summary:'開局心得',coverImage:'/cabin/avatars/dragon.webp',status:'published',likeCount:2,likedBy:{[third]:true,[other]:true},viewCount:1,createdAt:date(50),noticeAt:date(38),mentions:{[uid]:people[uid]},notifyUids:[uid]};
+const data={title:'河畔集市的三種開局',category:'桌遊攻略',reviewStatus:'approved',gameName:'河畔集市',authorUid:gm,authorName:'不應顯示的舊署名',contentMarkdown:'先收木材，還是保留行動點？ @【蘆葦】',summary:'開局心得',coverImage:'/cabin/avatars/dragon.webp',status:'published',likeCount:2,likedBy:{[third]:true,[other]:true},viewCount:1,createdAt:date(50),noticeAt:date(38),mentions:{[uid]:people[uid]},notifyUids:[uid]};
 await set('guides/'+guide,data);
 const c=(who,content,mins,extra={})=>({postPath,uid:who,content,displayName:people[who],createdAt:date(mins),updatedAt:date(mins),likedBy:{},likeCount:0,...extra});
 await set('comments/rootA',c(uid,'開局大家都會怎麼選？',32,{likeCount:2,likedBy:{[other]:true,[gm]:true}}));
-await set('comments/rootB',c(gm,'這是另外一串討論。',17));
+await set('comments/rootB',c(gm,'這是另外一串討論。',17,{displayName:'不應顯示的舊署名'}));
 await set('comments/replyA',c(other,'我會先拿木頭，下一輪再造船。',16,{threadId:'rootA',replyTo:'rootA',replyToUid:uid,threadUids:[uid],notifyUids:[uid]}));
 await set('webThreads/rootA',{postPath,at:date(16),last:'replyA',members:[uid,other]});
 await set('comments/mention',c(gm,'@【蘆葦】 一起試試看！',1,{notifyUids:[uid],mentions:{[uid]:people[uid]}}));
@@ -57,11 +57,12 @@ async function body(path,u) {
   const issue=docs[Number(u.searchParams.get('issue'))]||docs[0];
   return (await file('_includes/newsletter-reader.html')).replaceAll('{{ page.pdf_url | escape }}','/assets/newsletter/'+issue+'.pdf').replaceAll('{{ page.title | escape }}','社團電子報');
  }
+ if(path==='/guides/')return partial('guides/index.html');
  if(path==='/news/'||path==='/news/admin/'||path==='/club-admin/'||/^\/guides\/(?:post|new|edit|admin|my-posts)\/$/.test(path)||path==='/cabin/'||path==='/cabin/admin/')return partial(path.slice(1)+'index.html');
  if(path==='/official-chat/'||path==='/officer-center/')return file('_includes/'+(path==='/official-chat/'?'official-chat-thread':'officer-inbox')+'.html');
  if(path.startsWith('/meetings/'))return '<link href="/attendance/session.css" rel="stylesheet"><link href="/meetings/meeting.css" rel="stylesheet"><div class="meeting-office">'+await tabs(path.includes('admin')?'admin':'history')+'<p>例會場次</p><hr><p>測試例會</p></div>';
  if(path==='/post/')return '<article><h1>本機桌遊記事</h1><p>社團遊戲</p></article><script>window.BGC_POST_PAGE=true;window.BGC_POST_URL="/post/"</script><script src="/assets/js/post-interactions.js"></script>';
- return '<div id="pwa-entry"></div><h1>本機檢查</h1><section class="home-carousel" id="homeCarousel">舊版輪播</section><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
+ return '<div id="pwa-entry"></div><h1>本機檢查</h1><section class="home-carousel" id="homeCarousel">舊版輪播</section><div class="home-post-section"><h2>最新文章</h2><div class="home-post-list"></div></div><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
 }
 const local='http://127.0.0.1:8278';
 http.createServer(async(req,res)=>{
@@ -86,7 +87,7 @@ http.createServer(async(req,res)=>{
     }
     return res.end(bytes);
   }
-  if(!/^\/(pwa-test\/|news\/(admin\/)?|club-admin\/|guides\/(post|new|edit|admin|my-posts)\/|meetings\/(admin|history)\/|cabin\/(admin\/)?|reader\/|post\/|official-chat\/|officer-center\/)?$/.test(path)){res.writeHead(404);return res.end();}
+  if(!/^\/(pwa-test\/|news\/(admin\/)?|club-admin\/|guides\/|guides\/(post|new|edit|admin|my-posts)\/|meetings\/(admin|history)\/|cabin\/(admin\/)?|reader\/|post\/|official-chat\/|officer-center\/)?$/.test(path)){res.writeHead(404);return res.end();}
   res.setHeader('Content-Type','text/html;charset=utf-8');
   if(u.searchParams.has('phone')){
     u.searchParams.delete('phone');
@@ -110,7 +111,7 @@ http.createServer(async(req,res)=>{
      dispatchEvent(new Event('bgc-account-checked'));
    }).catch(()=>document.querySelector('#errors').textContent='emulator unavailable');
   </script>
-  <script src="/assets/js/first-login-id.js"></script><script src="/site-notices/discussion.js"></script>
+  <script src="/assets/js/home-post-bento.js"></script><script src="/assets/js/first-login-id.js"></script><script src="/site-notices/discussion.js"></script>
   <script type="module" src="/official-chat/entry.mjs"></script>`;
   res.end(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>守夜人本機驗收</title><link href="/theme.css" rel="stylesheet">

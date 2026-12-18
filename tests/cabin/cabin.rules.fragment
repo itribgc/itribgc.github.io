@@ -24,6 +24,7 @@
       function validProduct(){
         let d=request.resource.data;
         return d.keys().hasOnly(['slot','name','price','active','by','at']) && customStyle(item,d.slot) &&
+          (d.slot!='title' || !d.name.matches('^[[:space:]]*全能者[[:space:]]*$')) &&
           d.name is string && d.name.size()<=32 && d.name.matches('.*[^[:space:]].*') &&
           coinAmount(d.price) && d.active is bool && d.at==request.time && d.by==request.auth.uid;
       }
@@ -109,12 +110,14 @@
     match /nightLooks/{uid}{
       function wearable(slot,id){
         let key='buy-'+id;
-        return id=='p-'+slot+'-0' || ((id.matches('^p-'+slot+'-([1-9]|10|11)$') || customStyle(id,slot))
+        return (cabinAdmin() && ((slot=='avatar' && id=='admin-nightwarden') ||
+          (slot=='title' && id=='admin-omnipotent'))) || id=='p-'+slot+'-0' || ((id.matches('^p-'+slot+'-([1-9]|10|11)$') || customStyle(id,slot))
           && exists(/databases/$(database)/documents/nightWallets/$(uid)/entries/$(key)));
       }
       function validLook(){
         let d=request.resource.data;
-        return d.keys().hasOnly(['avatar','banner','title','bio','at']) && d.at==request.time &&
+        return d.keys().hasOnly(['avatar','banner','title','bio','at','adminOutfit']) && d.at==request.time &&
+          (!('adminOutfit' in d) || (cabinAdmin() && d.adminOutfit==true)) &&
           d.bio is string && d.bio.size()<=160 &&
           wearable('avatar',d.avatar) && wearable('banner',d.banner) && wearable('title',d.title);
       }

@@ -1,8 +1,8 @@
-import {esc} from './game-view.mjs?v=rank2';
+import {esc,levelTag} from './game-view.mjs?v=club19';
 import {titles} from './table-info.mjs?v=games1';
-import {planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=planner1';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=planner1';
-import {gameCatalog,prepareSteps} from './plan-store.mjs?v=planner1';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=planner1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=club19';
+import {gameCatalog,prepareSteps} from './plan-store.mjs?v=club19';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){
@@ -73,6 +73,13 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   for(const b of slot.querySelectorAll('[data-total]'))b.textContent=values[b.dataset.total];
   q('[data-extra]').hidden=!values.extra;
  }
+ const listedGames=()=>rows.flatMap(r=>r.source==='survey'||r.selected?r.games:[]);
+ function paintRow(row){
+  const {tr,picker}=controls.get(row),cell=tr.querySelector('[data-games]');
+  cell.setAttribute('data-plan-levels','');
+  cell.innerHTML=[...row.games,...(row.missing||[])].map(n=>
+   `<span>${esc(n)} ${levelTag(n,covers)}</span>`).join('')||(picker?'請加入桌遊':'尚未提供');
+ }
  const manualGames=()=>rows.filter(r=>r.selected&&r.source==='manual').flatMap(r=>r.games);
  function update(){
   grid.hidden=!rows.length;
@@ -81,7 +88,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    tr.classList.toggle('is-selected',row.selected);
    for(const field of tr.querySelectorAll('[data-field]'))field.disabled=!row.selected;
    if(picker)picker.hidden=!row.selected;
-   tr.querySelector('[data-games]').textContent=[...row.games,...(row.missing||[])].join('、')||(picker?'請加入桌遊':'尚未提供');
+   paintRow(row);
   }
   count();
   notes.show(manualGames());syncCovers();
@@ -180,6 +187,9 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  submit.disabled=true;
  if(add.disabled)say('本次沒有報名社員，無法指定桌長。');
  update();
- return {state,manualGames,paint:notes.paint,stale,
+ return {state,listedGames,paint(key){
+   notes.paint(key);
+   for(const row of rows)if(row.games.some(n=>gameKey(n)===key))paintRow(row);
+  },stale,
   notice(text,problem=false){say(text,problem);msg.scrollIntoView({block:'nearest'});}};
 }

@@ -501,14 +501,12 @@ console.log("guide-detail.js 已載入");
     try {
       const doc = await db.collection("users").doc(user.uid).get();
 
-      if (doc.exists && doc.data().displayName) {
-        return doc.data().displayName;
-      }
+      return (await window.BGCDiscussion.ids()).publicId(user.uid,doc.data()) || "社員";
     } catch (error) {
       console.error("讀取回報者名稱失敗：", error);
     }
 
-    return user.displayName || user.email || "未命名社員";
+    return "社員";
   }
 
   async function submitReport() {
@@ -899,11 +897,13 @@ console.log("guide-detail.js 已載入");
         return;
       }
 
-      const [count,body] = await Promise.all([
+      const [count,body,ids] = await Promise.all([
         currentGuideData.status === "published" ? getCommentCount(currentGuideId) : 0,
-        loadBody(currentGuideData.richVersion)
+        loadBody(currentGuideData.richVersion),
+        window.BGCDiscussion.forumIds(db,[currentGuideData.authorUid])
       ]);
       if (version !== revision) return;
+      currentGuideData.authorName = ids.get(currentGuideData.authorUid) || "社員";
       currentCommentCount = count;
 
       injectDetailStyle();

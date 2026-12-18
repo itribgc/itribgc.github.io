@@ -1,7 +1,7 @@
 import {choices,identify,card,guideFields} from './library.mjs?v=rank2';
-import {withCover} from './cover-store.mjs?v=rank2';
+import {withCover} from './cover-store.mjs?v=club19';
 import {titles} from './table-info.mjs?v=games1';
-import {esc,visual,reference} from './game-view.mjs?v=rank2';
+import {esc,visual,reference,levelTag} from './game-view.mjs?v=club19';
 import {discover} from './lookup.mjs?v=rank2';
 
 const pending=new Map();
@@ -65,7 +65,7 @@ export function mountGameEditors(root,m,submitted,cards,library,syncCovers){
     const details=card(selected,cards);
     slot.innerHTML=`<div class="game-preview"><div data-thumb></div><div>
      <p data-lookup role="status"></p><div data-credit></div>
-     <a data-manage-cover target="_blank" rel="noopener">到桌遊資料庫管理封面 ↗</a>
+     <a data-manage-cover target="_blank" rel="noopener">編輯桌遊資料與難度 ↗</a>
      <details><summary>查看或調整本場介紹</summary>
      <label>玩法<textarea maxlength="650" data-how></textarea></label>
      <label>入門攻略<textarea maxlength="400" data-tip></textarea></label>
@@ -76,7 +76,7 @@ export function mountGameEditors(root,m,submitted,cards,library,syncCovers){
     const how=slot.querySelector('[data-how]'),tip=slot.querySelector('[data-tip]');
     const retry=slot.querySelector('[data-lookup-again]'),reset=slot.querySelector('[data-reset]');
     const manage=slot.querySelector('[data-manage-cover]');
-    manage.href='/meetings/library/?game='+encodeURIComponent(selected)+'#covers';
+    manage.href='/meetings/library/?game='+encodeURIComponent(selected);
     const update=(c,first=false)=>{
       if(first||!how.value)how.value=c.how||'';
       if(first||!tip.value)tip.value=c.tip||'';
@@ -84,7 +84,7 @@ export function mountGameEditors(root,m,submitted,cards,library,syncCovers){
        if(changed&&changed!==base.id)return;
        const view=withCover(c,library);
        thumb.innerHTML=visual(view,false);
-       credit.innerHTML=reference(view);
+       credit.innerHTML=levelTag(selected,library)+reference(view);
        status.textContent=[view.kind||'尚無封面',how.value?'已有玩法':'待補玩法',tip.value?'已有攻略':'待補攻略'].join(' · ');
       };
       row.paintCover();

@@ -149,6 +149,17 @@ const read=write('webNoticeReads/'+a,{seen:list(['c:'+r1])});
 await deny('ordinary cannot save read state',ordinary,[write('webNoticeReads/'+ordinary,{seen:list(['c:'+r1])})]);
 await expect('ordinary cannot load read state',call(ordinary,'/webNoticeReads/'+ordinary),403);
 await ok('own read',a,[read]);
+const openBell=uid=>patch('webNoticeReads/'+uid,{},'openedAt');
+await ok('opening the bell preserves individual reads',a,[openBell(a)]);
+const opened=(await expect('opened',call(a,'/webNoticeReads/'+a))).fields;
+assert.deepEqual(opened.seen,read.update.fields.seen);
+assert.ok(opened.openedAt.timestampValue);
+await ok('open list with no prior reads',c,[write('webNoticeReads/'+c,{},'openedAt')]);
+await deny('cannot clear other bell',a,[openBell(c)]);
+await deny('cannot open as ordinary user',ordinary,[openBell(ordinary)]);
+await deny('reject invalid timestamp',a,[patch('webNoticeReads/'+a,{openedAt:str('today')})]);
+await deny('reject later time',a,[patch('webNoticeReads/'+a,{openedAt:{timestampValue:'2099-01-01T00:00:00Z'}})]);
+await deny('reject older time',a,[patch('webNoticeReads/'+a,{openedAt:{timestampValue:'2020-01-01T00:00:00Z'}})]);
 await deny('cannot mark for other user',b,[read]);
 await expect('others cannot read',call(b,'/webNoticeReads/'+a),403);
 await expect('no anonymous',call(null,'/webNoticeReads/'+a),403);
@@ -266,6 +277,15 @@ for(let i=0;i<8;i++)await ok('free background and title '+i,b,[decor('starter-co
 for(const pair of [['starter-color-8','starter-title-0'],['starter-color-1','starter-title-2'],['starter-title-1','starter-color-0'],['p-banner-6','starter-title-0'],['starter-color-0','p-title-1']])
   await deny('invalid free look '+pair.join('/'),b,[decor(...pair)]);
 await deny('no paid choice',b,[look('p-avatar-4')]);
+const outfit=(uid,changes={})=>write('nightLooks/'+uid,{avatar:str('p-avatar-0'),banner:str('p-banner-0'),title:str('p-title-0'),bio:str(''),...changes},'at');
+const regalia={avatar:str('admin-nightwarden'),title:str('admin-omnipotent'),adminOutfit:bool(true)};
+await ok('admin can equip regalia',staff,[outfit(staff,regalia)]);
+await ok('admin can change their mind',staff,[outfit(staff,{adminOutfit:bool(true)})]);
+for(const who of [a,ordinary])for(const [field,value] of Object.entries(regalia))
+  await deny('only admin '+field,who,[outfit(who,{[field]:value})]);
+await deny('cannot cross equip slots',staff,[outfit(staff,{avatar:regalia.title})]);
+for(const uid of [a,staff])await deny('reserved title cannot be sold',uid,[write('nightItems/title-'+id(),{
+  name:str('全能者'),slot:str('title'),price:zero,active:bool(true),by:str(uid)},'at')]);
 const like=(path,who,count=1)=>patch(path,{likeCount:{integerValue:String(count)},likedBy:map(who?{[who]:bool(true)}:{})},'updatedAt');
 const article='postStats/'+id();
 await ok('article views',a,[write(article,{postPath:str(post),title:str('文章'),viewCount:zero,likeCount:zero,likedBy:map({})},'createdAt','updatedAt')]);

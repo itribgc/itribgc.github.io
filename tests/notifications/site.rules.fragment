@@ -136,9 +136,14 @@
     match /webNoticeReads/{uid} {
       function mine(){return staff() && request.auth.uid==uid;}
       allow get: if mine();
-      allow create, update: if mine() && request.resource.data.keys().hasOnly(['seen'])
-        && request.resource.data.seen is list && request.resource.data.seen.size()<=100
-        && request.resource.data.seen.toSet().size()==request.resource.data.seen.size();
+      function validReadState(d){
+        let seen=d.get('seen',[]);
+        return d.keys().hasOnly(['seen','openedAt']) && d.size()>0
+          && seen is list && seen.size()<=100 && seen.toSet().size()==seen.size()
+          && (!('openedAt' in d) || (d.openedAt is timestamp && d.openedAt<=request.time
+            && (resource==null || d.openedAt>=resource.data.get('openedAt',d.openedAt))));
+      }
+      allow create, update: if mine() && validReadState(request.resource.data);
     }
     function promotion(d) {
       let path=d.get('target','');

@@ -57,17 +57,21 @@ try{
       await go('/club-admin/',actor);await delay(750);
       assert.equal(await L('a[href^="/news/admin/"]').count(),staff?2:0);
       await go('/',actor);
-      if(staff)await L('.press-rotation').waitFor();else await delay(650);
-      assert.equal(await L('.press-rotation').count(),staff?1:0);
-      assert.equal(await L('#homeCarousel:visible').count(),staff?0:1);
+      if(staff)await L('#homeCarousel .home-carousel-slide.active').waitFor();else await delay(650);
+      assert.equal(await L('.press-rotation,.press-feed').count(),0);
+      // Existing imported stories can appear next to the newly published one.
+      const latest=L('.home-post-list .home-post-card').filter({hasText:label});
+      if(staff)await latest.first().waitFor();
+      assert.equal(await latest.count(),staff?1:0);
+      assert.equal(await L('#homeCarousel:visible').count(),1);
       if(staff){
         if(actor==='admin')await p.getByText('稍後再選').click({timeout:3300}).catch(()=>{});
-        assert.equal(await L('.press-slide').count(),3);
-        assert.ok((await L('.press-slide.active').textContent()).includes(label));
-        await L('.press-next').click();assert.equal(await L('.press-slide.active').getAttribute('href'),'/guides/post/?id=localGuide');
-        await L('.press-next').click();assert.equal(await L('.press-slide.active').getAttribute('href'),'/post/2026-12-18-promo/');
-        await L('.press-next').click();
-        const key=(await L('.press-slide.active').getAttribute('href')).slice(10);
+        assert.equal(await L('.home-carousel-slide').count(),3);
+        assert.ok((await L('.home-carousel-slide.active a').textContent()).includes(label));
+        await L('.home-carousel-btn.next').click();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/guides/post/?id=localGuide');
+        await L('.home-carousel-btn.next').click();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/post/2026-12-18-promo/');
+        await L('.home-carousel-btn.next').click();
+        const key=(await L('.home-carousel-slide.active a').getAttribute('href')).slice(10);
         await go('/news/',actor,'&id='+key);
         await L('.press-story img').first().waitFor();assert.ok((await L('.press-story').innerText()).includes('新手場'));
       }else{

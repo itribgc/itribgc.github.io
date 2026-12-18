@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=plan1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=20261218r';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=club19';
+import {setCabinAccess} from '../cabin/entry.mjs?v=club19';
 import {seatTesters} from '../meetings/config.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -46,7 +46,7 @@ function syncNotices(user,staff) {
     }
     return;
   }
-  import('../site-notices/bell.mjs?v=20261218r').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=club19').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -80,7 +80,7 @@ function homepage(user,staff){
   const version=++homeVersion;
   stopHomepage();stopHomepage=()=>{};
   if(!staff||!(document.querySelector('#homeCarousel,#carousel')||location.pathname==='/example/'))return;
-  import('../news/home.mjs?v=archive1').then(({staffHome})=>{
+  import('../news/home.mjs?v=club19').then(({staffHome})=>{
     if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=staffHome(firebase.firestore(),user);
   }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
 }

@@ -25,7 +25,7 @@ main:has(#meeting-app.catalog) h1.page-title{
  font-size:clamp(2rem,5vw,3rem);margin:0 0 1.4rem;padding:0;border:0;line-height:1.24;
 }
 #meeting-app.catalog *{box-sizing:border-box;min-width:0}
-#meeting-app.catalog [hidden],#meeting-app.catalog #game-covers>summary{display:none!important}
+#meeting-app.catalog [hidden]{display:none!important}
 #meeting-app.catalog :is(p,small,input,textarea,select,option,.game-meta,.game-meta span,[data-count] *,[data-total],.catalog-msg){
  font-family:var(--plain)!important;line-height:1.6;
 }
@@ -46,28 +46,15 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog :is(button,.upload-action):is(:hover,:focus-visible):not(:disabled){
  color:var(--accent);border-color:var(--accent);background:var(--tint);
 }
-#meeting-app.catalog button:is(.primary,[data-save-cover]){
+#meeting-app.catalog button.primary{
  font-weight:700;background:var(--primary);color:var(--primary-ink);border:1px solid transparent;
 }
-#meeting-app.catalog button:is(.primary,[data-save-cover]):enabled:is(:hover,:focus-visible){
+#meeting-app.catalog button.primary:enabled:is(:hover,:focus-visible){
  background:color-mix(in srgb,var(--primary),white 12%);color:var(--primary-ink);border-color:var(--gold)
 }
 #meeting-app.catalog button:disabled{opacity:.46;cursor:default}
 #meeting-app.catalog :is(button,a,textarea,select,input):focus-visible,
 #meeting-app.catalog label.upload-action:focus-within{outline:2px solid var(--accent);outline-offset:3px}
-#meeting-app.catalog .round-tabs{
- display:flex;align-items:stretch;gap:1.6rem;border-bottom:1px solid var(--edge);
- margin:0 0 1.35rem;scroll-margin-top:6rem;
-}
-#meeting-app.catalog .round-tabs a{
- flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
- padding:.7rem .25rem;line-height:1.5;font-size:1.03rem;
- border-bottom:3px solid transparent;color:var(--muted);text-decoration:none;
-}
-#meeting-app.catalog .round-tabs a:hover{background:transparent;color:var(--ink)}
-#meeting-app.catalog .round-tabs a[aria-current]{border-color:var(--gold);color:var(--ink)}
-#meeting-app.catalog .round-tabs a[aria-current] svg{color:var(--gold)}
-#meeting-app.catalog .round-tabs a::after{display:none}
 #meeting-app.catalog .catalog-msg{margin:1rem 0;color:var(--accent);scroll-margin:6rem 0 1rem}
 #meeting-app.catalog .catalog-msg:empty{display:none}
 #meeting-app.catalog .form-error{color:var(--survey-error);background:transparent;border-color:currentColor}
@@ -164,7 +151,7 @@ main:has(#meeting-app.catalog) h1.page-title{
 }
 #meeting-app.catalog .edit-head h2{order:-1}
 #meeting-app.catalog :is(h2,h3){font-size:1.3rem;line-height:1.45;color:var(--ink);padding:0;border:0}
-#meeting-app.catalog .edit-content,#meeting-app.catalog .cover-work{
+#meeting-app.catalog .edit-content{
  display:grid;grid-template-columns:minmax(8rem,26%) minmax(0,1fr);gap:1.65rem;
  align-items:start;
 }
@@ -175,6 +162,8 @@ main:has(#meeting-app.catalog) h1.page-title{
  position:relative;overflow:hidden;color:var(--accent);padding:.5rem .85rem;
  border:1px solid var(--outline);border-radius:.55rem;min-height:46px;
 }
+#meeting-app.catalog [data-discard-cover][hidden]{display:none}
+#meeting-app.catalog [data-discard-cover]{font-size:.85em;padding:.25rem .65rem}
 #meeting-app.catalog .upload-action input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
 #meeting-app.catalog .catalog-edit textarea{min-height:7rem;resize:vertical}
 #meeting-app.catalog .catalog-edit input[readonly]{padding:0;font-weight:700;background:transparent;border:0;min-height:1.7rem;font-size:1.15rem}
@@ -186,27 +175,17 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog :is(button[data-cancel],button[data-hide]){border-color:transparent;background:transparent;padding-inline:.2rem}
 #meeting-app.catalog button[data-hide]{margin-right:auto;color:var(--survey-error)}
 #meeting-app.catalog .catalog-actions button.primary{padding-inline:1.5rem}
-#meeting-app.catalog #game-covers{border:0;margin:0;padding:0}
-#meeting-app.catalog #game-covers>p:first-of-type{font-size:.9rem;color:var(--muted);margin:0 0 1.1rem}
-#meeting-app.catalog .cover-picker{gap:.8rem}
-#meeting-app.catalog #game-covers input[type=file]{padding:.5rem .6rem;background:var(--field);font-size:max(.85rem,16px)}
-#meeting-app.catalog #game-covers input::file-selector-button{padding:.4em .65em;background:var(--tint);color:var(--accent);border:0;border-radius:.35rem;cursor:pointer;margin-right:.6rem}
-#meeting-app.catalog [data-cover-count]{margin:.7rem 0 0}
-#meeting-app.catalog [data-matches]{display:flex;gap:.6rem;flex-wrap:wrap;margin:.85rem 0 0}
-#meeting-app.catalog [data-matches] button{border-color:var(--edge);max-width:100%;padding:.5rem .85rem}
-#meeting-app.catalog [data-matches] [aria-pressed=true]{color:var(--accent);border-color:currentColor;background:var(--tint)}
-#meeting-app.catalog [data-matches] [aria-pressed=true]::before{content:"✓";font-family:system-ui,sans-serif}
-#meeting-app.catalog [data-cover-tools]{margin:1.3rem 0 0;padding-top:1.15rem;border-top:1px solid var(--edge)}
-#meeting-app.catalog [data-cover-title]{margin:0 0 .9rem}
-#meeting-app.catalog #game-covers .game-tile{max-width:10rem;margin:auto}
-#meeting-app.catalog .cover-work label{width:100%}
-#meeting-app.catalog .cover-actions{display:flex;flex-wrap:wrap}
-#meeting-app.catalog [data-cover-msg]:not(:empty){margin:1rem 0}
+#meeting-app.catalog .game-meta [data-weight]{font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap;font-weight:700}
+#meeting-app.catalog small.catalog-source {padding:1.35rem 0 .35rem;line-height:1.65;font-size:max(12px,.76rem);overflow-wrap:anywhere}
+#meeting-app.catalog .weight-form>div {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.25rem 0;font-variant-numeric:tabular-nums}
+#meeting-app.catalog .weight-form input{max-width:6.2rem;text-align:center}
+#meeting-app.catalog [data-reset-score]{min-height:42px;border-color:var(--edge);margin-left:auto}
+#meeting-app.catalog [data-score-status]:empty{display:none}
+#meeting-app.catalog .weight-form label{margin:0}
+#meeting-app.catalog .weight-form small{margin-top:.4rem}
 @media(max-width:42rem){
  #meeting-app.catalog .catalog-filter{grid-template-columns:1fr 1fr;gap:.7rem}
  #meeting-app.catalog .catalog-find{grid-column:1/-1}
- #meeting-app.catalog .round-tabs{gap:0;margin-bottom:1.1rem}
- #meeting-app.catalog .round-tabs a{flex:1 1 auto;font-size:1rem}
  #meeting-app.catalog .catalog-section{margin:.7rem 0}
  #meeting-app.catalog .view-switch button{width:44px;min-height:44px}
  #meeting-app.catalog .catalog-row{padding:.9rem;gap:.55rem .9rem;grid-template-columns:minmax(5rem,min(28%,8.5rem)) minmax(0,1fr)}
@@ -214,7 +193,7 @@ main:has(#meeting-app.catalog) h1.page-title{
  #meeting-app.catalog .game-meta span{font-size:.85rem}
  #meeting-app.catalog .game-summary p{font-size:.94rem;margin-top:.4rem}
  #meeting-app.catalog [data-count] span{display:block;border:0;margin:0;padding:0;font-size:.87rem}
- #meeting-app.catalog .catalog-edit .edit-content,#meeting-app.catalog #game-covers .cover-work{grid-template-columns:1fr;gap:1.3rem}
+ #meeting-app.catalog .catalog-edit .edit-content{grid-template-columns:1fr;gap:1.3rem}
  #meeting-app.catalog .cover-field{grid-template-columns:minmax(5rem,32%) minmax(0,1fr);align-items:center;gap:.65rem 1rem}
  #meeting-app.catalog .catalog-edit [data-art]{grid-row:span 2}
  #meeting-app.catalog label.upload-action{align-self:end}
@@ -224,8 +203,6 @@ main:has(#meeting-app.catalog) h1.page-title{
  #meeting-app.catalog [data-rows][data-layout=list] .catalog-row{gap:.65rem;padding-inline:0}
 }
 @media(max-width:23rem){
- #meeting-app.catalog .round-tabs a{gap:.3rem;font-size:.93rem}
- #meeting-app.catalog .round-tabs a svg{width:1rem}
  #meeting-app.catalog button[data-add]{padding-inline:.4rem}
  #meeting-app.catalog .catalog-row{padding:.72rem;gap:.35rem .7rem;grid-template-columns:4.6rem minmax(0,1fr)}
  #meeting-app.catalog .catalog-pages{gap:.4rem}

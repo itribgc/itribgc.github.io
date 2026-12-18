@@ -1,5 +1,7 @@
 import {identify,submittedTitle} from './library.mjs?v=rank2';
 
+import {validWeight} from './difficulty.mjs?v=weights1';
+
 // Stable across meetings and the known aliases of one game. No raw input,
 // filename, user ID or meeting name is stored in the document or its path.
 // Keep the pre-import document ID for each new game's Chinese title.
@@ -33,7 +35,7 @@ export function createCoverStore(db,allowed,notify){
  // Keep one listener per game and read each older spelling at most once.
  // A canonical upload always wins, even if a legacy read returns later.
  async function restore(entry){
-  const current=()=>active(entry)&&entry.ready&&!entry.image&&entry.rev===0;
+  const current=()=>active(entry)&&entry.ready&&!entry.image;
   if(entry.restoring||!current())return;
   entry.restoring=true;
   try{
@@ -60,9 +62,9 @@ export function createCoverStore(db,allowed,notify){
    if(!active(entry))return;
    entry.failed=true;
    entry.ready=false;
-   const hadImage=!!entry.image;
-   entry.image=null;
-   notify(entry.key,hadImage);
+   const changed=!!entry.image||!!entry.weight100;
+   entry.image=null;entry.weight100=null;
+   notify(entry.key,changed);
   };
   try{
    const id=await coverId(name);
@@ -71,16 +73,22 @@ export function createCoverStore(db,allowed,notify){
    entry.stop=entry.ref.onSnapshot({includeMetadataChanges:true},snap=>{
     if(!active(entry)||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
     const doc=snap.data();
-    if(doc&&(!isCover(doc.image)||!Number.isSafeInteger(doc.rev)||doc.rev<1)){fail();return;}
+    if(doc&&(!Number.isSafeInteger(doc.rev)||doc.rev<1||
+       ('image' in doc?!isCover(doc.image):!('weight100' in doc))||
+       (doc.weight100!=null&&!validWeight(doc.weight100)))){fail();return;}
     const rev=doc?.rev||0;
     if(entry.ready&&entry.rev>=rev)return;
-    const changed=(doc?.image||null)!==(entry.image||null);
+    // Weight-only edits do not invalidate an older alias's uploaded cover.
+    const weight100=doc?.weight100??null;
+    const image=doc?.image||entry.image||null;
+    const changed=image!==(entry.image||null)||weight100!==(entry.weight100??null);
     entry.rev=rev;
-    entry.image=doc?.image||null;
+    entry.image=image;
+    entry.weight100=weight100;
     entry.ready=true;
     entry.failed=false;
     notify(entry.key,changed);
-    if(!doc)restore(entry);
+    if(!entry.image)restore(entry);
    },fail);
   }catch{fail();}
  }
@@ -119,7 +127,7 @@ export function createCoverStore(db,allowed,notify){
    const snap=await tx.get(entry.ref);
    if(!active(entry))throw Error('帳號或桌遊已切換，請重新選圖。');
    if((snap.data()?.rev||0)!==expected)throw Error(conflict);
-   tx.set(entry.ref,{image,rev,at:firebase.firestore.FieldValue.serverTimestamp()});
+   tx.set(entry.ref,{image,rev,at:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   });
   if(active(entry)&&entry.rev<rev){
    Object.assign(entry,{image,rev,ready:true,failed:false});

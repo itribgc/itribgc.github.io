@@ -122,6 +122,8 @@ console.log("guide-list.js 已載入");
 
     let html = "";
 
+    const ids = await window.BGCDiscussion.forumIds(db, filteredGuides.map(item => item.data.authorUid));
+    if (version !== rendering || !currentUser) return;
     for (const item of filteredGuides) {
       const guide = item.data;
       const guideId = item.id;
@@ -129,7 +131,7 @@ console.log("guide-list.js 已載入");
       const title = guide.title || "未命名文章";
       const gameName = guide.gameName || "未分類主題";
       const category = guide.category || "未分類";
-      const authorName = guide.authorName || "未命名社員";
+      const authorName = ids.get(guide.authorUid) || "社員";
       const summary = guide.summary || "這篇文章沒有摘要。";
       const coverImage = guide.coverImage || "";
       const viewCount = Number(guide.viewCount || 0);
