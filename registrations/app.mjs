@@ -53,14 +53,14 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=g1');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=names1');
       const [people,a]=await Promise.all([readPeople(),ref.collection('arrivals').doc(user.uid).get({source:'server'})]);
       if(!active())return;
       const p=people[0];
       const personal=meetingInfo(detail,r,{p,a:a.data()});
       if(p){
         showResponse(personal,p);
-        if(p.guest)personal.append(node('small',guestApproved(p)?'開放選位後，請切換「本人」和「朋友」分別選位。':
+        if(p.guest)personal.append(node('small',guestApproved(p)?'開放選位後，先替自己選位，畫面會自動切換，讓你繼續替朋友選位。':
           p.guestDecision?.status==='rejected'?'這次只保留你的報名，沒有朋友名額。':
           p.guestName?'等待幹部審核，核准後才會增加一個名額。':'你的報名已保留，請展開「修改報名與開桌意願」補填朋友姓名。'));
         personal.append(node('small','最後修改時間 '+time(p.modified)+'（臺灣時間）'));
@@ -86,7 +86,7 @@ firebase.auth().onAuthStateChanged(user=>{
           say(result);
           reload();
         }finally{busy=false;}
-      });
+      },{db,staff,active});
       const registration=block(detail,p?'管理本場報名':'填寫報名資料');
       if(p){
         const details=node('details');

@@ -52,6 +52,23 @@
 #meeting-app .plan-search button{overflow-wrap:anywhere}
 #meeting-app .plan-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.55rem}
 #meeting-app .plan-chips:empty{display:none}
+#meeting-app .plan-grid [data-adjust]{margin-top:.4rem;color:var(--plan-ink);border:1px solid var(--plan-rule);border-radius:.65rem;background:var(--plan-wash);padding:.34rem .7rem;font-size:.95em}
+#meeting-app .plan-grid .plan-mapped{opacity:.82;font-size:.85em;margin-top:.2rem;overflow-wrap:anywhere}
+#meeting-app .plan-grid .plan-flag{color:var(--plan-ink);font-size:.85em;margin-bottom:.2rem}
+#meeting-app .plan-grid .plan-games:has([data-adjust][aria-expanded=true]:not([hidden])) .plan-mapped{display:none}
+#meeting-app .plan-recover,#meeting-app .plan-title{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;box-sizing:border-box;overflow-wrap:anywhere;text-align:left}
+#meeting-app .plan-recover{padding:.15rem 0 .6rem;border-bottom:1px solid var(--plan-rule);margin-bottom:.45rem}
+#meeting-app .plan-recover button{background:transparent;color:var(--plan-ink);border:0;text-decoration:underline;text-underline-offset:.22rem}
+#meeting-app .plan-recover small,#meeting-app .plan-title>span{flex:1 1 13rem;min-width:0}
+#meeting-app .plan-title>span{font-weight:bold}
+#meeting-app .plan-title small{margin-left:.55rem;font-size:.86em;color:var(--plan-ink);font-weight:normal}
+#meeting-app .plan-title.is-target{border-left:.24rem solid var(--plan-ink);padding-left:.5rem}
+#meeting-app .plan-title button:last-child{color:#8d2130;background:#ffeff1;border-color:#c89a9f}
+#meeting-app .plan-title+.plan-title{padding-top:.4rem;border-top:1px dotted var(--plan-rule)}
+@container table-plan (max-width:36rem){
+ #meeting-app .plan-title>span,#meeting-app .plan-recover small{flex-basis:100%}
+ #meeting-app .plan-grid .plan-title button{font-size:.9em;padding:.3rem .65rem;flex:1 1 auto}
+}
 #meeting-app .plan-chips button{border-radius:1.4rem;color:var(--plan-ink);background:var(--plan-wash);padding-inline:.8rem;overflow-wrap:anywhere}
 #meeting-app [data-search-note]{display:block;margin-top:.45rem}
 #meeting-app [data-drop-manual]{display:block;margin-left:auto;background:transparent;color:inherit;font-size:.88em;border:0;text-decoration:underline;text-underline-offset:.22rem}

@@ -1,6 +1,7 @@
 // Only the chosen game names and playing time go on the public board.
 // The alternatives, willingness and any borrowed-game details stay private.
-import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs';
+import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs?v=names1';
+import {matchedTitle} from './catalog-search.mjs?v=names1';
 import {identify,submittedTitle} from './library.mjs?v=rank2';
 import {saveTable,removeTable} from './model.mjs?v=g1';
 import {checkMeetingSize} from './table-info.mjs?v=games1';
@@ -14,8 +15,12 @@ const empty=/^(?:無|沒[有帶]|不借|不用|無需|n\/?a|none|[-—]+)$/i;
 const orderByName=(a,b)=>a.name.localeCompare(b.name,'zh-Hant');
 const whole=(s,max)=>/^[1-9]\d*$/.test(String(s))&&Number(s)<=max;
 
-// Names must retain the exact spelling in the frozen server list, even when
-// respondents used different cases, whitespace, BGG ratings or aliases.
+// Keep responses and the frozen offer list unchanged. A confirmed table
+// correction uses the same validated host assignment as a manual table.
+export function suggestedTitle(name){
+ return identify(name).id.startsWith('?')?matchedTitle(name)||name:name;
+}
+const distinct=names=>[...new Map(names.map(n=>[gameKey(n),n])).values()];
 export function hostRows(m,people,offers){
  const allowed=new Map(offers.map(s=>[gameKey(s),s]));
  const exact=new Set(offers);
@@ -25,21 +30,20 @@ export function hostRows(m,people,offers){
  const rows=[];
  for(const p of hosts){
   const plans=p.plans??(p.game?[{...p,legacyGame:p.game}]:[]);
-  const assigned=m.tables.find(t=>t.source==='survey'&&t.host===p.uid);
+  const assigned=m.tables.find(t=>(t.source==='survey'||t.source==='manual'&&t.surveyOverride)&&t.host===p.uid);
   for(const [i,plan] of plans.slice(0,2).entries()){
    const names=[plan.own,plan.club,plan.borrowed,plan.legacyGame].flatMap(s=>{
     if(!s||empty.test(s.trim()))return [];
-    return exact.has(s)?[s]:gameNames(s);
+    return exact.has(s)?[s]:gameNames(s,matchedTitle);
    }).filter(s=>!empty.test(s));
-   const clean=new Map(),missing=[];
-   for(const name of names){
-    const key=gameKey(name);
-    if(!allowed.has(key))missing.push(name);
-    else if(!clean.has(key))clean.set(key,exact.has(name)?name:allowed.get(key));
-   }
+   const original=distinct(names.map(name=>exact.has(name)?name:allowed.get(gameKey(name))||name));
+   const suggested=distinct(original.map(suggestedTitle));
    const selected=assigned?.planNumber===i+1;
+   // Previously saved tables must not change just because a different row
+   // is being edited. Offer the corrected interpretation as a one-click choice.
+   const games=selected?[...assigned.games]:[...suggested];
    rows.push({source:'survey',host:p.uid,name:p.name,choice:choiceLabel(p.choice),count:plans.length,
-     planNumber:i+1,games:[...clean.values()],missing,minimum:plan.minimum,maximum:plan.maximum,
+     planNumber:i+1,games,original,suggested,newGames:new Set(),minimum:plan.minimum,maximum:plan.maximum,
      minutes:plan.minutes,minutesMax:plan.minutesMax||plan.minutes,
      id:assigned?.id||'',selected,capacity:selected?String(assigned.capacity):'',order:selected?String(assigned.order):''});
   }
@@ -54,7 +58,7 @@ export function manualRow(table){
 }
 export function planRows(m,people,offers){
  const rows=hostRows(m,people,offers);
- for(const t of m.tables)if(t.source==='manual')rows.push(manualRow(t));
+ for(const t of m.tables)if(t.source==='manual'&&!rows.some(row=>row.id===t.id))rows.push(manualRow(t));
  return rows;
 }
 
@@ -90,11 +94,12 @@ export function customTitle(text){
  return name;
 }
 
-function planTable(m,row,existing){
+function planTable(m,row,existing,offers){
  const manual=row.source==='manual';
  const fail=(field,message)=>{throw Object.assign(Error(message),{row,field});};
  if(!row.host||!Object.hasOwn(m.roster,row.host))fail('host','請從本次報名名單選擇桌長。');
- if(!row.games.length||row.missing?.length)fail('game','請加入桌遊。名單無法完整辨識時，請改用手動指定。');
+ if(!row.games.length)fail('game','每桌至少要有一款桌遊，請搜尋或新增。');
+ if(row.games.some(g=>!g.trim()||g.length>200))fail('game','請移除或修改超過 200 字的桌遊名稱。');
  if(new Set(row.games.map(gameKey)).size!==row.games.length)fail('game','同桌不能重複加入同一款桌遊。');
  const time=manual?duration(row.hours):row;
  if(!time?.minutes)fail('hours','請輸入遊玩時間，如 90 或 60～120 分鐘。');
@@ -111,7 +116,15 @@ function planTable(m,row,existing){
  if(manual){
   if(interval)Object.assign(table,{minimum,maximum});
   else{delete table.minimum;delete table.maximum;}
- }else table.planNumber=row.planNumber;
+ }else{
+  table.planNumber=row.planNumber;
+  const same=existing?.planNumber===row.planNumber&&JSON.stringify(existing.games)===JSON.stringify(row.games);
+  const adjusted=JSON.stringify(row.original)!==JSON.stringify(row.games)||row.games.some(g=>!offers.includes(g));
+  if(same?existing.surveyOverride:adjusted){
+   table.source='manual';
+   table.surveyOverride=true;
+  }else delete table.surveyOverride;
+ }
  return table;
 }
 export function applyChange(m,op,offers){
@@ -140,7 +153,7 @@ export function prepareChanges(m,rows,offers,changedGames=new Set()){
  const edits=[];
  for(const row of rows.filter(r=>r.selected)){
   const previous=old.get(row.id);
-  const table=planTable(m,row,previous);
+  const table=planTable(m,row,previous,offers);
   if(hosts.has(table.host))throw Object.assign(Error(m.roster[table.host]+' 已有桌次，每人只能帶一桌。'),{row,field:'host'});
   if(numbers.has(table.order))throw Object.assign(Error('第 '+table.order+' 桌已使用，請改填其他桌號。'),{row,field:'order'});
   hosts.add(table.host);numbers.add(table.order);old.delete(row.id);

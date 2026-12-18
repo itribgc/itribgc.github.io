@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {port,project,token,commit} from '../chat/emulator.mjs';
 import policy from '../../admin/member-lab/access-policy.js';
 import {member,other,officer,first,sid,meeting,close,read,places,check,move,key,verdict} from './guest-check.mjs';
+import {checkForm,checkPlanner} from './title-browser.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const url='http://127.0.0.1:'+port,sdk=process.env.SURVEY_FIREBASE_DIR,dest=process.env.SURVEY_SHOTS;
 assert.ok(sdk&&process.argv.includes('--browser'));
@@ -93,7 +94,10 @@ try{
   await watch(admin,'開桌共 2 人');
   assert.equal((await read(member)).guestDecision,null);
   console.log('通過手機舊單補名、保留報名時間、幹部同意、僅更新備註保留核准、換人重審。');
-  await close();
+  await visit(q,'/registrations/');
+  const titles=await checkForm(q,{wide,shot,watch});
+  const submitted=await read(other);
+  await close(['阿瓦隆',...titles]);
   await watch(p,'目前沒有例會可以報名');
   await visit(manager,'/meetings/admin/?id='+meeting);
   const total=n=>manager.locator('[data-total=registered]').filter({hasText:new RegExp('^'+n+'$')}).waitFor();
@@ -105,7 +109,25 @@ try{
   await staff.locator('.guest-accept').click();
   await total(3);
   const friend=p.locator('[data-rider=guest]'),self=p.locator('[data-rider=self]');
-  await friend.tap();
+  const switched=async()=>{
+   await p.locator('.guest-prompt').waitFor();
+   assert.equal(await friend.getAttribute('aria-pressed'),'true');
+   assert.equal(await self.getAttribute('aria-pressed'),'false');
+  };
+  await switched(); // Approval came after the player picked their first seat.
+  await p.locator('[data-action=dismiss-guest]').tap();
+  assert.equal(await friend.getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('.guest-prompt').count(),0);
+  for(const selector of ['[data-auto=a]','[data-seat="1"]']){
+   await p.locator('[data-seat="1"][data-release]').tap();
+   await p.locator('[data-seat="1"]:not([data-release])').waitFor();
+   assert.equal(await p.locator('.guest-prompt').count(),0);
+   await self.tap();
+   await p.locator(selector).tap();
+   await switched();
+   assert.deepEqual(Object.keys(await places()),[member]);
+  }
+  await shot(p.locator('#meeting-app'),'guest-next');
   await p.locator('[data-seat="2"]').tap();
   await p.locator('[data-seat="2"][data-friend]').waitFor();
   await watch(q,'同行朋友');
@@ -116,6 +138,14 @@ try{
   await shot(p.locator('#meeting-app'),'mobile-seats');
   await shot(manager.locator('[data-seat-results]'),'desktop-seats');
   await self.tap();
+  for(const n of [4,1]){
+   await p.locator('[data-seat="'+n+'"]').tap();
+   await p.locator('[data-seat="'+n+'"][data-release]').waitFor();
+   assert.equal(await self.getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('.guest-prompt').count(),0);
+   assert.equal((await places())[key].mapValue.fields.seat.stringValue,'2');
+  }
+  console.log('通過先選後核准、點桌自動選位、點椅選位自動切換，已有朋友席時本人換位不切換。');
   await p.locator('[data-seat="2"]').tap();
   await p.locator('[data-seat="2"]:not([data-friend])').waitFor();
   assert.deepEqual(Object.keys(await places()),[member]);
@@ -138,6 +168,11 @@ try{
   await q.locator('[data-seat="3"][data-release]').waitFor();
   assert.ok((await places())[member]&&(await places())[other]);
   console.log('通過幹部截止後審核、開桌人數即時增減、本人與朋友分選／換位／單獨取消、隱私和改拒絕釋位。');
+  await q.locator('[data-seat="3"][data-release]').tap();
+  await q.locator('[data-seat="3"]:not([data-release])').waitFor();
+  await checkPlanner(manager,q,{wide,shot,watch});
+  assert.deepEqual(await read(other),submitted);
+  assert.equal((await places())[member].mapValue.fields.seat.stringValue,'1');
   assert.deepEqual(errors,[]);
 }catch(e){
   for(const p of pages){

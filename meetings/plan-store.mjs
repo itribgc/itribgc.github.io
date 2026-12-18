@@ -1,7 +1,8 @@
 import {identify,submittedTitle,gameNames,choices,filterTitles} from './library.mjs?v=rank2';
 import {validWeight} from './difficulty.mjs?v=weights1';
 import {coverId} from './cover-store.mjs?v=club19';
-import {applyChange,gameKey} from './planning.mjs?v=planner1';
+import {applyChange,gameKey} from './planning.mjs?v=names1';
+import {syncTitles,titleCollection} from './title-index.mjs?v=names1';
 import {titles} from './table-info.mjs?v=games1';
 
 export async function registrationsForTables(db,sid){
@@ -21,6 +22,8 @@ export function gameCatalog(db){
  // The shipped library is a static index. Only additions and overrides
  // live in Firestore. Never fetch hundreds of built-in images to search.
  let list;
+ const owner=globalThis.firebase?.auth?.().currentUser?.uid;
+ const active=()=>!!owner&&globalThis.firebase?.auth?.().currentUser?.uid===owner;
  function records(){
   if(!list)list=(async()=>{
    const map=new Map();
@@ -34,6 +37,9 @@ export function gameCatalog(db){
     }
     cursor=page.size===20?page.docs.at(-1):null;
    }while(cursor);
+   // Existing data is never overwritten. Keep custom names searchable even
+   // if they came from an older version of the staff editor.
+   if(active())syncTitles(db,map,active).catch(()=>console.warn('桌遊名稱同步未完成，下次開啟時將重試。'));
    return map;
   })().catch(e=>{list=null;throw e;});
   return list;
@@ -58,6 +64,7 @@ export function gameCatalog(db){
    if(info.saveDefault){
     const title=original?.name||name;
     writes.push({ref:collection.doc(id),rev:original?.rev||0,name,
+      title:!original||!!original.hidden!==hidden?{id,name:hidden?'':title}:null,
       data:{name:title,key:submittedTitle(title),how,tip,hidden}});
    }
    if(image||rating){
@@ -74,10 +81,11 @@ export function gameCatalog(db){
   if(!writes.length)return;
   return async tx=>{
    const snaps=await Promise.all(writes.map(w=>tx.get(w.ref)));
-   writes.forEach(({name,rev,ref,data,merge},i)=>{
+   writes.forEach(({name,rev,ref,data,merge,title},i)=>{
     if((snaps[i].data()?.rev||0)!==rev)
      throw Error('「'+name+'」的桌遊資料或封面已有更新，請重新載入後再編輯。');
     tx.set(ref,{...data,rev:rev+1,at:firebase.firestore.FieldValue.serverTimestamp()},{merge:!!merge});
+    if(title)tx.set(db.collection(titleCollection).doc(title.id),{name:title.name});
    });
   };
  }

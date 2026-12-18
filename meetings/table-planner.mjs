@@ -1,8 +1,8 @@
 import {esc,levelTag} from './game-view.mjs?v=club19';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=g1';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=club19';
-import {gameCatalog,prepareSteps} from './plan-store.mjs?v=club19';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=names1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=names1';
+import {gameCatalog,prepareSteps} from './plan-store.mjs?v=names1';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){
@@ -22,7 +22,7 @@ function infoRow(row,m){
   <td class="plan-name">${manual?hostSelect:`<strong>${esc(row.name)}</strong><small>${esc(row.choice)} · ${row.count} 套</small>`}</td>
   <td class="plan-games"><strong>${tag}</strong><span data-games></span>
    ${old?.closed?'<small>這桌已關閉，暫不計入人數</small>':locked?`<small>已扣除 ${locked} 個鎖定席</small>`:''}
-   ${row.missing?.length?'<small class="plan-issue">部分名稱無法比對，請改用手動指定。</small>':''}</td>
+   ${manual?'':'<button type="button" data-adjust aria-expanded="false">調整桌遊</button>'}</td>
   <td class="plan-time" data-label="時間（分）">${manual?input('hours','遊玩時間',row.hours,'60～120'):esc(playTime(row)||'未填')}</td>
   <td class="plan-players" data-label="適合人數">${manual?input('players','適合人數（選填）',row.players,'選填'):esc(playerRange(row)||'未填')}</td>
   <td class="plan-cap" data-label="安排人數">${input('capacity','安排人數',row.capacity,'人',true)}</td>
@@ -36,7 +36,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  const catalog=gameCatalog(db),controls=new Map();
  const n=new Set(rows.filter(r=>r.source==='survey').map(r=>r.host)).size;
  slot.innerHTML=`<div class="plan-intro"><p><strong>報名開桌 · ${n} 人</strong>　
-  ${n?'每位桌長擇一套劇本，勾選後填寫安排人數和桌號。':'本場沒有人提出開桌劇本，可從報名名單手動指定。'}</p>
+  ${n?'勾選劇本後填寫人數和桌號。點「調整桌遊」可改配對、移除或新增，不影響原報名。':'本場沒有人提出開桌劇本，可從報名名單手動指定。'}</p>
   <button type="button" data-new-manual>＋ 手動指定開桌</button></div>
   <table class="plan-grid" aria-label="本次開桌安排"><colgroup><col><col><col><col><col><col><col></colgroup>
   <thead><tr><th scope="col">選</th><th scope="col">開桌社員</th><th scope="col">劇本與桌遊</th><th scope="col">時間（分）</th><th scope="col">適合人數</th><th scope="col">安排人數</th><th scope="col">桌號</th></tr></thead>
@@ -60,6 +60,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  const q=s=>slot.querySelector(s);
  const grid=q('table'),body=q('tbody'),msg=q('[data-plan-message]'),submit=q('[data-save-plan]'),add=q('[data-new-manual]');
  const state={dirty:false,busy:false,stale:false};
+ let library;
  const notes=gameNotes(q('.plan-notes'),catalog,cards,covers,dirty);
  function say(text,problem=false){
   msg.classList.toggle('form-error',problem);msg.textContent=text;
@@ -79,21 +80,32 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  function paintRow(row){
   const {tr,picker}=controls.get(row),cell=tr.querySelector('[data-games]');
   cell.setAttribute('data-plan-levels','');
-  cell.innerHTML=[...row.games,...(row.missing||[])].map(n=>
-   `<span>${esc(n)} ${levelTag(n,covers)}</span>`).join('')||(picker?'請加入桌遊':'尚未提供');
+  cell.innerHTML=row.games.map(n=>{
+   const key=gameKey(n);
+   const label=library?.get(key)?.hidden?'已從桌遊庫移除':
+    row.newGames?.has(key)?'將新增至桌遊庫':
+    library&&row.source==='survey'&&key.startsWith('?')&&!library.has(key)?'未收錄，可調整':'';
+   return `<span>${esc(n)} ${levelTag(n,covers)}${label?'<small class="plan-flag">'+label+'</small>':''}</span>`;
+  }).join('')||(picker?'請加入桌遊':'尚未提供');
+  if(row.original&&JSON.stringify(row.games)!==JSON.stringify(row.original)){
+   const hint=document.createElement('small');hint.className='plan-mapped';
+   hint.textContent='原填　'+row.original.join('、');cell.append(hint);
+  }
  }
- const manualGames=()=>rows.filter(r=>r.selected&&r.source==='manual').flatMap(r=>r.games);
+ const editableGames=()=>rows.filter(r=>r.selected).flatMap(r=>
+  r.source==='manual'?r.games:r.games.filter(name=>r.newGames.has(gameKey(name))));
  function update(){
   grid.hidden=!rows.length;
-  for(const [row,{tr,picker}] of controls){
+  for(const [row,{tr,picker,adjust}] of controls){
    tr.querySelector('[data-choose]').checked=row.selected;
    tr.classList.toggle('is-selected',row.selected);
    for(const field of tr.querySelectorAll('[data-field]'))field.disabled=!row.selected;
-   if(picker)picker.hidden=!row.selected;
+   if(adjust)adjust.hidden=!row.selected;
+   if(picker)picker.hidden=!row.selected||!!adjust&&adjust.getAttribute('aria-expanded')!=='true';
    paintRow(row);
   }
   count();
-  notes.show(manualGames());syncCovers();
+  notes.show(editableGames());syncCovers();
  }
  function append(row){
   const tr=infoRow(row,m);
@@ -105,13 +117,33 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    field.oninput=input;field.onchange=input;
   }
   body.append(tr);
-  if(row.source!=='manual')return;
   const picker=document.createElement('tr');
   picker.className='plan-manual-tools';
+  const bind=()=>{
+   const edit=gamePicker(picker.querySelector('[data-picker]'),row,offers,catalog,()=>{dirty();update();});
+   refs.search=edit.input;refs.reset=edit.reset;
+  };
+  refs.picker=picker;
+  if(row.source==='survey'){
+   const adjust=tr.querySelector('[data-adjust]');
+   refs.adjust=adjust;
+   picker.id='plan-games-'+controls.size;
+   picker.innerHTML='<td colspan="7"><div data-picker></div></td>';
+   adjust.setAttribute('aria-controls',picker.id);
+   adjust.onclick=()=>{
+    const opening=adjust.getAttribute('aria-expanded')!=='true';
+    if(opening&&!refs.search)bind();
+    if(!opening)refs.reset();
+    adjust.setAttribute('aria-expanded',String(opening));
+    adjust.textContent=opening?'收合調整':'調整桌遊';
+    picker.hidden=!opening;
+   };
+   body.append(picker);
+   return;
+  }
   picker.innerHTML=`<td colspan="7"><div data-picker></div>
    <button type="button" data-drop-manual>${row.id?'取消這桌安排':'移除此列'}</button></td>`;
-  refs.picker=picker;
-  refs.search=gamePicker(picker.querySelector('[data-picker]'),row,offers,catalog,()=>{dirty();update();});
+  bind();
   picker.querySelector('[data-drop-manual]').onclick=()=>{
    if(row.id)row.selected=false;
    else{tr.remove();picker.remove();rows.splice(rows.indexOf(row),1);controls.delete(row);}
@@ -120,6 +152,11 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   body.append(picker);
  }
  for(const row of rows)append(row);
+ if(n)catalog.records().then(records=>{
+  if(!slot.isConnected||!grid.isConnected)return;
+  library=records;
+  for(const row of rows)paintRow(row);
+ }).catch(()=>{if(grid.isConnected&&!state.dirty)say('暫時無法確認自建桌遊，仍可檢視原報名。',true);});
  add.disabled=!Object.keys(m.roster).length;
  add.onclick=()=>{
   const row=manualRow();
@@ -132,6 +169,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  };
  function locate(e){
   const ref=controls.get(e.row);
+  if(e.field==='game'&&ref?.adjust&&ref.picker.hidden)ref.adjust.click();
   const field=e.field==='game'?ref?.search:ref?.tr.querySelector('[data-field="'+e.field+'"]');
   if(field){
    field.setAttribute('aria-invalid','true');

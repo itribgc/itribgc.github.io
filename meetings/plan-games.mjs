@@ -1,77 +1,144 @@
-import {choices,filterTitles,card} from './library.mjs?v=rank2';
+import {choices,card} from './library.mjs?v=rank2';
+import {catalogueMatches,editionBase,editionKey,matchedTitle} from './catalog-search.mjs?v=names1';
 import {visual,esc,levelTag} from './game-view.mjs?v=club19';
 import {withCover} from './cover-store.mjs?v=club19';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {customTitle,gameKey} from './planning.mjs?v=planner1';
-import {isCustom} from './plan-store.mjs?v=club19';
+import {customTitle,gameKey} from './planning.mjs?v=names1';
+import {isCustom} from './plan-store.mjs?v=names1';
 
-// Keep each row's selected titles in order. Typing never posts a new game.
+// Both staff workflows edit a draft. Never change the submitted responses,
+// and never add an unrecognised survey spelling to the library implicitly.
 export function gamePicker(el,row,offers,catalog,changed){
- let local=[],ready=false;
- el.innerHTML=`<div class="plan-chips"></div><div class="plan-search">
-  <label>搜尋桌遊<input data-field="game" type="search" maxlength="200" placeholder="中英文、別名或 BGG 編號" autocomplete="off"></label>
-  <label>選取後加入本桌<select data-match></select></label>
-  <button type="button" data-create hidden>新增桌遊</button></div>
-  <small data-search-note role="status"></small>`;
+ const survey=row.source==='survey';
+ let local=[],known=new Map(),editions=new Map(),ready=false,replacing=-1;
+ el.innerHTML=`<div class="plan-chips"></div>
+  <div class="plan-search">
+   <label><span data-target>搜尋桌遊</span><input data-field="game" type="search" maxlength="200" placeholder="中英文、別名或 BGG 編號" autocomplete="off"></label>
+   <label><span data-match-label>選取後加入本桌</span><select data-match></select></label>
+   <button type="button" data-create hidden></button>
+   <button type="button" data-cancel-match hidden>取消改配對</button>
+  </div><small data-search-note role="status"></small>`;
  const q=s=>el.querySelector(s);
  const input=q('input'),list=q('select'),create=q('[data-create]'),chips=q('.plan-chips'),note=q('[data-search-note]');
+ const cancel=q('[data-cancel-match]');
+ const button=(label,aria,fn)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.ariaLabel=aria;b.onclick=fn;return b;
+ };
  function picked(){
-  const buttons=row.games.map((name,i)=>{
-   const b=document.createElement('button');
-   b.type='button';b.textContent=name+'  ×';b.setAttribute('aria-label','移除 '+name);
-   b.onclick=()=>{row.games.splice(i,1);picked();filter();changed();input.focus();};
-   return b;
-  });
-  chips.replaceChildren(...buttons);
+  chips.replaceChildren(...row.games.map((name,i)=>{
+   const key=gameKey(name);
+   const remove=()=>{
+    row.games.splice(i,1);row.newGames?.delete(key);reset();changed();
+   };
+   if(!survey)return button(name+'  ×','移除 '+name,remove);
+   const line=document.createElement('div'),title=document.createElement('span');
+   line.className='plan-title';line.classList.toggle('is-target',i===replacing);
+   title.textContent=name;
+   line.append(title);
+   const equivalent=ready&&!known.has(key)&&match(name);
+   if(ready&&!known.has(key)){
+    const extra=document.createElement('small');
+    extra.textContent=row.newGames.has(key)?'將新增至桌遊庫':equivalent?'找到同款':editionBase(name)?'請確認版本':'未收錄';
+    title.append(extra);
+   }
+   const replace=()=>{
+    replacing=i;input.value=name;paint();input.focus();input.select();
+   };
+   line.append(button('改配對','改配對 '+name,replace));
+   if(equivalent){
+    if(!row.games.some(n=>gameKey(n)===gameKey(equivalent)))line.append(button('改用「'+equivalent+'」','改用 '+equivalent,()=>{
+     replacing=i;add(equivalent);
+    }));
+   }else if(ready&&!known.has(key)){
+    const add=row.newGames.has(key);
+    line.append(button(add?'取消新增':'新增至桌遊庫',(add?'取消新增 ':'新增至桌遊庫 ')+name,()=>{
+     if(add)row.newGames.delete(key);
+     else{
+      try{customTitle(name);}catch(e){note.textContent=e.message;return;}
+      row.newGames.add(key);
+     }
+     reset();changed();
+    }));
+   }
+   line.append(button('移除','移除 '+name,remove));
+   return line;
+  }));
+ }
+ function match(raw){
+  if(!raw)return;
+  const exact=known.get(gameKey(raw))||matchedTitle(raw);
+  return exact&&known.has(gameKey(exact))?exact:editions.get(editionKey(raw));
  }
  function filter(){
-  const raw=input.value.trim();
   if(!ready)return;
+  const raw=input.value.trim();
   const seen=new Set(row.games.map(gameKey));
-  const matches=filterTitles(local,raw);
-  function show(extra=[],failed=false){
-   const found=extra.length?choices([...extra,...matches]):matches;
-   const suggestions=found.filter(t=>!seen.has(gameKey(t)));
-   list.replaceChildren(new Option(suggestions.length?'請選擇桌遊（'+suggestions.length+'）':'沒有其他符合的桌遊',''),
+  const exact=match(raw);
+  const suggestions=catalogueMatches(local,raw).filter(t=>!seen.has(gameKey(t)));
+  const prefix=replacing>=0?'改為':'加入';
+  list.replaceChildren(new Option(suggestions.length?prefix+'…（'+suggestions.length+' 款）':'沒有其他符合的桌遊',''),
     ...suggestions.map(t=>new Option(t,t)));
-   list.disabled=!suggestions.length;
-   const key=raw&&gameKey(raw);
-   const included=seen.has(key),exact=found.some(t=>gameKey(t)===key);
-   create.hidden=!raw||included||exact;
-   create.textContent='新增「'+raw+'」';
-   note.textContent=included?'本桌已加入這款桌遊。':failed?'暫時無法查詢自建桌遊，請確認連線。':
-     !create.hidden?'可直接新增，儲存排桌後才會寫入桌遊庫。':'可多選，點已加入的名稱即可移除。';
-  }
-  show();
-
+  list.disabled=!suggestions.length;
+  const included=raw&&seen.has(gameKey(exact||raw));
+  create.hidden=!raw||!!included||!!exact;
+  create.textContent='新增「'+raw+'」';
+  note.textContent=replacing>=0?'從清單選擇「'+row.games[replacing]+'」實際對應的桌遊，或輸入新名稱。':
+    included?'本桌已加入這款桌遊。':!create.hidden?'找不到可新增，按「儲存排桌」才會寫入桌遊庫。':
+    survey?'只調整本桌。新增的遊戲可稍後到「桌遊資料庫」補封面、簡介和攻略。':'可多選，點已加入的名稱即可移除。';
  }
- function add(value){
+ function paint(){
+  const edit=replacing>=0;
+  cancel.hidden=!edit;
+  q('[data-target]').textContent=edit?'搜尋要改配對的桌遊':'搜尋桌遊';
+  q('[data-match-label]').textContent=edit?'選取後替換原桌遊':'選取後加入本桌';
+  picked();filter();
+ }
+ function reset(){replacing=-1;input.value='';paint();}
+ function add(value,createNew=false){
   let title;
   try{title=customTitle(value);}
   catch(e){note.textContent=e.message;input.focus();return;}
   const id=gameKey(title);
   if(row.games.some(n=>gameKey(n)===id)){note.textContent='這一桌已有同款桌遊。';return;}
-  row.games.push(local.find(t=>gameKey(t)===id)||title);
-  input.value='';picked();filter();changed();
+  if(replacing>=0){
+   row.newGames?.delete(gameKey(row.games[replacing]));
+   row.games[replacing]=title;
+  }else row.games.push(title);
+  if(createNew)row.newGames?.add(id);
+  reset();changed();
  }
+ cancel.onclick=reset;
  list.onchange=()=>{if(list.value)add(list.value);};
- create.onclick=()=>add(input.value);
+ create.onclick=()=>add(input.value,true);
  input.oninput=filter;
  input.onkeydown=e=>{
-  if(e.isComposing||e.key!=='Enter')return;
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape'){e.preventDefault();reset();return;}
+  if(e.key!=='Enter')return;
   e.preventDefault();
-  const options=Array.from(list.options).slice(1);
-  const exact=options.find(o=>gameKey(o.value)===gameKey(input.value));
-  if(exact)add(exact.value);
-  else if(options.length===1)add(options[0].value);
-  else if(!options.length&&input.value.trim())add(input.value);
-  else list.focus();
+  const exact=match(input.value.trim());
+  if(exact)add(exact);
+  else if(!list.disabled)list.focus();
+  else if(!create.hidden)create.focus();
  };
+ if(survey){
+  const actions=document.createElement('div');actions.className='plan-recover';
+  const restore=games=>{row.games=[...games];row.newGames.clear();reset();changed();};
+  const original=document.createElement('small');
+  original.textContent='原報名　'+(row.original.join('、')||'未填');
+  actions.append(original,button('還原原填','還原原填桌遊',()=>restore(row.original)));
+  if(JSON.stringify(row.suggested)!==JSON.stringify(row.original)||JSON.stringify(row.suggested)!==JSON.stringify(row.games)){
+   actions.append(button('套用辨識結果','套用辨識結果 '+row.suggested.join('、'),()=>restore(row.suggested)));
+  }
+  el.prepend(actions);
+ }
  picked();list.disabled=input.disabled=true;note.textContent='正在讀取桌遊列表…';
- catalog.search('',offers).then(names=>{
-  local=names;ready=true;input.disabled=false;filter();
- }).catch(()=>{note.textContent='桌遊庫暫時無法使用，請重新整理後再試。';});
- return input;
+ catalog.search('',survey?[]:offers).then(names=>{
+  local=names;known=new Map(local.map(t=>[gameKey(t),t]));
+  editions=new Map(local.map(t=>[editionKey(t),t]));
+  ready=true;input.disabled=false;paint();
+ }).catch(()=>{note.textContent='目前無法載入桌遊庫，請重新整理後再試。';});
+ return {input,reset};
 }
 
 // One optional editor for each chosen title, shared when a game is played on

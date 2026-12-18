@@ -1,4 +1,4 @@
-import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs?v=g1';
+import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs?v=names1';
 import {guestStatus,guestApproved} from './guest.mjs?v=g1';
 
 function node(tag,content='',className=''){
@@ -59,7 +59,7 @@ function setVisible(group,visible){
   group.disabled=group.hidden=!visible;
 }
 
-function planFields(index,plan={}){
+function planFields(index,plan={},recognize){
   const group=node('fieldset','','survey-plan');
   group.append(node('legend',planNames[index]));
   const key=name=>'plan'+index+'-'+name;
@@ -71,16 +71,17 @@ function planFields(index,plan={}){
     area.rows=2;
     area.maxLength=titleLimit;
     area.value=plan[name]||(name==='own'?plan.legacyGame||'':'');
-    area.placeholder=name==='own'?'例如 阿瓦隆；花磚物語':'沒有借用可留空';
+    area.placeholder=name==='own'?'輸入桌遊名搜尋，例如 阿瓦隆；花磚物語':'輸入桌遊名搜尋，沒有借用可留空';
     const preview=node('div','','survey-games');
     preview.id=key(name)+'-preview';
     area.setAttribute('aria-describedby',preview.id);
     const update=()=>{
-      const names=gameNames(area.value);
+      const names=gameNames(area.value,recognize);
       preview.replaceChildren();
       if(names.length)preview.append(node('small','辨識到 '+names.length+' 款'),...names.map(game=>node('span',game)));
     };
     area.addEventListener('input',update);
+    area.addEventListener('catalog-ready',update);
     update();
     label.append(area);
     group.append(label,preview);
@@ -109,7 +110,7 @@ function planFields(index,plan={}){
   return group;
 }
 
-export function surveyForm(person,save){
+export function surveyForm(person,save,lookup){
   const form=node('form','','survey-form');
   form.noValidate=true;
   const fieldset=node('fieldset','','survey-options');
@@ -135,11 +136,30 @@ export function surveyForm(person,save){
   const host=node('fieldset','','survey-host');
   host.append(node('legend','開桌資料'),
     node('p','每套至少填一款，依來源分欄。多款請用分號或換行分開。'),
-    node('small','請核對下方辨識結果。若遊戲名稱被拆開，可用《》包住完整名稱。'));
-  const first=planFields(0,person?.plans[0]);
-  const second=planFields(1,person?.plans[1]);
+    node('small','輸入部分名稱就能選取桌遊封面。找不到可直接填寫，名稱含標點時可用《》包住。'));
+  let lookupTitle;
+  const recognize=text=>lookupTitle?.(text);
+  const first=planFields(0,person?.plans[0],recognize);
+  const second=planFields(1,person?.plans[1],recognize);
   const more=check('second','再提供第二套劇本，方便幹部擇一安排',person?.plans[1]);
   host.append(first,more,second);
+  // Do not load the game library for members who only want to attend.
+  if(lookup){
+    const load=async event=>{
+      if(!event.target.matches('.survey-plan textarea'))return;
+      host.removeEventListener('focusin',load);
+      try{
+        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=names1');
+        if(!host.isConnected||!lookup.active())return;
+        lookupTitle=matchedTitle;
+        attachSuggestions(host,lookup);
+      }catch{
+        host.addEventListener('focusin',load);
+        host.querySelector('small').textContent='桌遊搜尋暫時無法載入，仍可直接填寫名稱。';
+      }
+    };
+    host.addEventListener('focusin',load);
+  }
   const extra=node('div','','survey-extra');
   const guest=check('guest','有名額時，希望帶一位朋友',person?.guest);
   const guestFields=node('div','','guest-fields');
@@ -199,7 +219,14 @@ export function surveyForm(person,save){
     if(submit.disabled)return;
     clearError();
     try{
-      const data=surveyData(new FormData(form));
+      const data=surveyData(new FormData(form),recognize);
+      // An unrelated edit must not rewrite old free-form answers.
+      data.plans.forEach((plan,i)=>{
+        for(const source of Object.keys(sources)){
+          const old=person?.plans?.[i]?.[source];
+          if(old&&form.elements['plan'+i+'-'+source].value===old)plan[source]=old;
+        }
+      });
       submit.disabled=direct.disabled=true;
       await save(data);
     }catch(err){

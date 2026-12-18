@@ -2,7 +2,7 @@ import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
 import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=g1';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
-import {guestList} from './guest-seats.mjs?v=g1';
+import {guestList} from './guest-seats.mjs?v=names1';
 const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=club19';
@@ -48,7 +48,7 @@ function materialFor(m){
 function requestFile(m,key){
  const path=[generation,m.id,key,key==='weekly'?m.guideRev:0].join('/');
  if(!inFlight.has(path)){
-  const result=key==='hosts'?import('./plan-store.mjs?v=club19').then(({registrationsForTables})=>
+  const result=key==='hosts'?import('./plan-store.mjs?v=names1').then(({registrationsForTables})=>
    registrationsForTables(firebase.firestore(),m.registrationId)):store.material(m.id,key);
   inFlight.set(path,result.finally(()=>inFlight.delete(path)));
  }
@@ -64,7 +64,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=club19'):null,
-   staff?import('./table-planner.mjs?v=g1'):null,
+   staff?import('./table-planner.mjs?v=names1'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -76,7 +76,7 @@ async function bindMaterial(m){
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
   editor.mountGameEditors(root,m,data.offers,data.cards,covers,syncCovers);
   const slot=root.querySelector('[data-planner]');
-  const {applyChange}=await import('./planning.mjs?v=g1');
+  const {applyChange}=await import('./planning.mjs?v=names1');
   if(!valid()||!slot?.isConnected)return;
   planner=tableUI.mountPlanner({slot,meeting:m,people:data.people,offers:data.offers,cards:data.cards,
    covers,db:firebase.firestore(),syncCovers,guests:guests.count(),
@@ -133,6 +133,26 @@ let store,admin,actor,current,items=[],generation=0,msg='',readVersion=0;
 const meeting=()=>items.find(m=>m.id===current);
 const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
 const memberOptions=m=>Object.entries(m.roster);
+const guestPrompt='已切換為朋友，請再點一個空位替朋友選位。';
+let promptTimer;
+function hideGuestPrompt(){
+ if(msg!==guestPrompt)return;
+ msg='';
+ const line=root.querySelector('#meeting-msg');
+ if(line){line.classList.remove('guest-prompt');line.textContent='';}
+}
+function needsGuestSeat(m){
+ return page==='seat'&&m?.registrationId&&m.pilotSeats&&status(m)==='開放選位'&&
+  guests.has(admin)&&m.places[admin]&&!m.places[guestKey(admin)];
+}
+function selectGuest(m){
+ if(actor===admin&&needsGuestSeat(m)){
+  actor=guestKey(admin);
+  msg=guestPrompt;
+  clearTimeout(promptTimer);
+  promptTimer=setTimeout(hideGuestPrompt,5500);
+ }
+}
 function blank(name){
  const now=Date.now(),when=now+86400000;return {id:crypto.randomUUID(),name,when,opens:when-15*60000,untilEnded:true,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:officer?'幹部':'管理員'},places:{},rev:0};
 }
@@ -276,11 +296,15 @@ function render(){
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
  const m=meeting();
- guests.watch(CLOUD_PILOT?firebase.firestore():null,page,m,admin,()=>{
+ guests.watch(CLOUD_PILOT?firebase.firestore():null,page,m,admin,newApproval=>{
   if(!authorized()||current!==m.id)return;
   if(page==='seat'){
    if(!guests.has(admin))actor=admin;
-   else if(m.tables.some(t=>t.host===admin))actor=guestKey(admin);
+   else if(newApproval){
+    const latest=meeting();
+    selectGuest(latest);
+    if(status(latest)==='尚未開放'&&latest.tables.some(t=>t.host===admin)&&!latest.places[guestKey(admin)])actor=guestKey(admin);
+   }
    render();
   }else{
    planner?.setGuests(guests.count());
@@ -288,6 +312,7 @@ function render(){
    if(panel)panel.outerHTML=results(meeting());
   }
  });
+ if(msg===guestPrompt&&(!needsGuestSeat(m)||actor!==guestKey(admin)))msg='';
  if(m?.registrationId){
   if(actor!==guestKey(admin)||!guests.has(admin))actor=admin;
  }else if(m&&!Object.hasOwn(m.roster,actor))actor=seatOnly?admin:'';
@@ -299,7 +324,7 @@ function render(){
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested&&list.length?'<p role="status">找不到指定的例會，請改從上方清單選擇場次。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
- <p id="meeting-msg" role="status">${esc(msg)}</p>`;
+ <p id="meeting-msg" role="status" aria-atomic="true"${msg===guestPrompt?' class="guest-prompt"':''}>${esc(msg)}${msg===guestPrompt?'<button type="button" data-action="dismiss-guest" aria-label="關閉選位提示">×</button>':''}</p>`;
  if(guideOpen && root.querySelector('#table-guide'))root.querySelector('#table-guide').open=true;
  if(page==='admin'&&m){
   bindSchedule(m,draft);
@@ -356,6 +381,8 @@ async function update(id,change,text,player,cards){
  if(!meeting()||meeting().rev<saved.rev){
   items=[...items.filter(m=>m.id!==id),saved].sort(newest);
  }
+ // Wait for the committed move, not an optimistic board snapshot or a retry.
+ if(player===admin&&saved.places?.[player])selectGuest(meeting());
  render();
 }
 root.onchange=e=>{
@@ -407,6 +434,7 @@ root.onclick=async e=>{
  const b=e.target.closest('button');if(!b||!authorized())return;
  const m=meeting(),action=b.dataset.action;
  try{
+  if(action==='dismiss-guest'){hideGuestPrompt();return;}
   if(action==='refresh'&&page==='seat'){
    if(loading)return;
    loading=true;
@@ -551,6 +579,7 @@ if(page==='admin')window.addEventListener('beforeunload',e=>{
 });
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
+ clearTimeout(promptTimer);
  guests.clear();
  covers?.close();covers=null;
  clearTimeout(openingTimer);planner=null;material=null;current=null;loading=false;msg='';admin=null;seatOnly=false;officer=false;items=[];store?.close();store=null;root.textContent='目前僅開放管理員測試。';

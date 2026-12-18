@@ -14,7 +14,7 @@ export const choiceLabel = choice => choices[choice] || choice;
 // Keep the user's spelling and preserve expansions, subtitles and English spaces.
 const known = [
   '抵抗組織 阿瓦隆','風聲 黑名單','瘋狂詭宅 第二版','星杯傳說 破曉','榮耀之城 修訂版',
-  '工業革命 伯明罕','展翅翱翔 亞洲擴充版',
+  '工業革命 伯明罕','展翅翱翔 亞洲擴充版','票劵之旅','票券之旅',
   '阿瓦隆','花磚物語','殖民火星','瘋狂詭宅','山中小屋','風聲','狼人殺','星杯傳說破曉',
   '星杯傳說','化裝舞會','化妝舞會','西國建築師','卡坦島','卡坦','卡卡頌','璀璨寶石',
   '鐵道任務','展翅翱翔','方舟動物園','妙語說書人','富饒之城','七大奇蹟','農家樂',
@@ -22,7 +22,17 @@ const known = [
   'Ticket to Ride','Terraforming Mars','Avalon','Azul','Catan','Splendor','Wingspan','Dixit','UNO'
 ].sort((a,b)=>b.length-a.length);
 const expansion = /^(?:擴充|擴展|延伸包|資料片|DLC\b|expansion\b)/i;
-function inferNames(value){
+function inferNames(value,recognize){
+  if(recognize){
+    if(recognize(value))return [value];
+    const words=value.split(/\s+/u);
+    // Split only if every word is an exact, distinct title. A subtitle,
+    // a version or a second language for the same game stays attached.
+    if(words.length>1){
+      const ids=words.map(recognize);
+      if(ids.every(Boolean)&&new Set(ids).size===ids.length)return words;
+    }
+  }
   let rest=value;
   const found=[];
   while(rest){
@@ -34,8 +44,7 @@ function inferNames(value){
     if(!rest)return found;
     if(/^[和與及或&＆]/.test(rest)&&rest.length>1)rest=rest.slice(1).trimStart();
   }
-  const parts=value.split(/\s+/u);
-  if(parts.every(part=>/^\p{Script=Han}{2,}$/u.test(part)&&!expansion.test(part)))return parts;
+  // A space alone is not evidence for two games (e.g. 伊斯坦堡 大盒).
   return [value];
 }
 
@@ -43,13 +52,14 @@ const pairs={'《':'》','「':'」','『':'』','（':'）','(':')','【':'】'
 // Punctuation inside these catalogue titles belongs to the name. Keep this
 // small list here so filling out the survey never loads the full guide.
 const punctuated=/^(?:Air,\s*Land,\s*&\s*Sea|Unmatched:\s*Battle of Legends,\s*Volume (?:One|Two)|Labyrinth:\s*The War on Terror,\s*2001\s*[–—-]\s*\?|Power Grid Deluxe:\s*Europe\/North America)(?=\s|[;；、,，/／+＋|｜]|$)/i;
-export function gameNames(input){
-  const names=[],ends=[];
-  let part='';
-  function push(){
-    const value=part.trim();
-    if(value)names.push(...inferNames(value));
-    part='';
+// Share the same boundaries with the picker so replacing a title in the
+// middle of a list never discards neighbouring games or quoted punctuation.
+export function gameSegments(input){
+  const segments=[],ends=[];
+  let part='',start=0;
+  function push(end){
+    segments.push({start,end,value:part.trim()});
+    start=end+1;part='';
   }
   for(let i=0;i<input.length;i++){
     const ch=input[i];
@@ -65,13 +75,25 @@ export function gameNames(input){
     else if(pairs[ch])ends.push(pairs[ch]);
     else if(!ends.length&&/[;；、,，\r\n/／+＋|｜]/.test(ch)){
       if(!(/[+＋]/.test(ch)&&part.trim()&&expansion.test(input.slice(i+1).trimStart()))){
-        push();
+        push(i);
         continue;
       }
     }
     part+=ch;
   }
-  push();
+  push(input.length);
+  return segments;
+}
+// Older forms wrote an inferred separator before version suffixes. Rejoin
+// those labels only within a single source, never across plans or people.
+export function gameNames(input,recognize){
+  const names=[];
+  for(const {value} of gameSegments(input)){
+    if(!value)continue;
+    if(names.length&&/^(?:大盒(?:版)?|大盒裝|豪華版|典藏版|收藏版|紀念版|修訂版|第二版|第三版|big\s*box(?: edition)?)$/iu.test(value))
+      names[names.length-1]+=' '+value;
+    else names.push(...inferNames(value,recognize));
+  }
   return names;
 }
 
@@ -95,7 +117,7 @@ export function planDetails(plan){
 // FormData omits disabled fieldsets. Also choose the plan count explicitly so
 // hidden drafts can never be included after switching to a different answer.
 import {guestName} from './guest.mjs?v=g1';
-export function surveyData(fields){
+export function surveyData(fields,recognize){
   const choice=fields.get('choice');
   const fail=(field,message)=>{throw Object.assign(new Error(message),{field});};
   if(!Object.hasOwn(choices,choice))fail('choice','請選擇本週的開桌意願。');
@@ -107,7 +129,7 @@ export function surveyData(fields){
     const invalid=(name,message)=>fail(key(name),planNames[i]+'的'+message);
     const names={};
     for(const name of Object.keys(sources)){
-      const titles=gameNames(read(name));
+      const titles=gameNames(read(name),recognize);
       names[name]=titles.join('；');
       if(names[name].length>titleLimit)invalid(name,sources[name]+'請縮短至 '+titleLimit+' 字以內，包含分隔符號。');
     }

@@ -63,10 +63,10 @@ console.log('通過舊版報名、幹部補名、撤回攜伴、拒絕偽造審�
 
 const roster={[member]:names[member],[other]:names[other]};
 const table={id:'a',name:'第 1 桌',games:['阿瓦隆'],chairs:6,capacity:6,order:1,locked:['6'],holds:{5:other},host:'',closed:false};
-async function close(){
+async function close(titles=table.games){
   await put(b,{id:meeting,registrationId:sid,rev:1,name:round.title,when:now+3600000,location:'測試教室',opens:now-2000,
     status:'開放選位',pilotSeats:true,roster,cancel:true,swap:true,untilEnded:true,seatReaders:Object.keys(roster),places:{},tables:[table]});
-  await put(b+'/guides/offers',{titles:table.games});
+  await put(b+'/guides/offers',{titles});
   await put(r,{...round,state:'closed',deadline:new Date(now-1000),starts:new Date(now+3600000),seatingId:meeting,gamePoolReady:true});
   await put('/clubMeetingState/seating',{sid:meeting,registrationId:sid,at:new Date(now),rev:1,by:officer});
 }
