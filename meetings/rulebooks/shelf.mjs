@@ -1,14 +1,17 @@
-import {guides} from './guides.mjs?v=cn8';
+import {guides} from './guides.mjs?v=cn9';
 import {filterTitles,identify} from '../library.mjs?v=rank2';
-import {bggLink} from './entry.mjs?v=cn8';
-import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn8';
+import {bggLink} from './entry.mjs?v=cn9';
+import {isMatched} from './discover.mjs?v=cn9';
+import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn9';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
-// Only reviewed static entries may reach PDF.js or a new tab.
+// Only reviewed static PDFs enter PDF.js. Live matches are restricted to
+// the exact public dossier for the game's BGG id.
 const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
 const texts=new Map(guides.filter(g=>g.text).map(g=>[g.id,g.text]));
 export function allowedText(game){
+ if(isMatched(game))return true;
  const source=texts.get(game.id),candidate=game.text;
  if(!source||source.url!==candidate?.url||source.language!==candidate.language||source.section!==candidate.section||
   !labels.has(source.language)||!source.url.startsWith('https://'))return false;
@@ -135,7 +138,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn8';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn9';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));

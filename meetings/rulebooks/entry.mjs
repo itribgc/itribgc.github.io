@@ -1,6 +1,7 @@
-import {guides} from './guides.mjs?v=cn8';
+import {guides} from './guides.mjs?v=cn9';
 import {weightId} from '../difficulty.mjs?v=weights1';
 import {card} from '../library.mjs?v=rank2';
+import {matchedGuide} from './discover.mjs?v=cn9';
 
 const byId=new Map(guides.map(g=>[g.id,g]));
 const byNumber=new Map();
@@ -18,13 +19,17 @@ export function parseBGG(input){
 }
 export const bggLink=n=>Number.isSafeInteger(n)&&n>0&&n<=99999999?'https://boardgamegeek.com/boardgame/'+n:'';
 export const tipLines=value=>String(value??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-export const verifiedGuide=(name,number)=>byId.get(card(name).id)||byNumber.get(number);
+export const verifiedGuide=(name,number)=>{
+ const original=weightId(name);
+ if(number&&original!==number)return byNumber.get(number);
+ return byId.get(card(name).id)||byNumber.get(number);
+};
 
 // A label is not an identifier. Keeping the original title as the key preserves
 // saved table plans, registration spelling and cover/weight document IDs.
 export function catalogueEntry(name,record){
  const base=card(name),bgg=record?.bggId??weightId(name)??0;
- const guide=verifiedGuide(name,bgg);
+ const guide=verifiedGuide(name,bgg)||matchedGuide(bgg,record?.ruleSource);
  const customHow=record?.how?.trim(),customTip=record?.tip?.trim();
  const intro=customHow&&customHow!==base.how?customHow:guide?.intro||base.how||'';
  const tips=customTip&&customTip!==base.tip?tipLines(customTip):guide?.tips||tipLines(base.tip);

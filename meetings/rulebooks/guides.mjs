@@ -1,5 +1,5 @@
-import {publishers} from './publishers.mjs?v=cn8';
-import {webGuides} from './web-guides.mjs?v=cn8';
+import {publishers} from './publishers.mjs?v=cn9';
+import {webGuides} from './web-guides.mjs?v=cn9';
 
 // Show Chinese PDFs first. All rulebooks stay with their respective hosts.
 export const guides=[

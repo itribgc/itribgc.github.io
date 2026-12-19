@@ -189,6 +189,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await staff.locator('#exit').click();
  await staff.setViewportSize(size);
  console.log('通過單一詳情、直接編輯、新增、改名、BGG 連結、難度、技巧與未收錄規則。');
+ await checkDiscovery(staff,visit);
  const pageReady=async(p,n=1)=>{
   await p.locator('#sheet[aria-label*="第 '+n+' 頁"]:visible,#alternative:visible').first().waitFor({timeout:60000});
   if(await p.locator('#alternative').isVisible())throw Error(await p.locator('#status').textContent());
@@ -229,6 +230,37 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await reader.locator('#booklist').waitFor({state:'detached'});
  await check(move(member,member,1),403);
  console.log('通過手機介面、搜尋及編輯、連線異常改用官方連結，關閉後維持預覽鎖定。');
+}
+
+async function checkDiscovery(page,visit){
+ const directory='https://cunlema.cn/rules/',file='39_9283456_brave.html',calls=[];
+ const tw='遊戲準備，洗好牌。輪到你的回合可以選擇執行行動。遊戲結束，獲得最多分數的玩家獲勝。'.repeat(18);
+ const cn='游戏准备，洗好牌。轮到你的回合可以选择执行行动。游戏结束，获得最多分数的玩家获胜。'.repeat(18);
+ const block=(name,body)=>'<details><summary>rules_zh_'+name+'.md <span>規則</span></summary><div class="doc"><h3>'+name+'</h3><p>'+body+'</p></div></details>';
+ const mock=r=>{
+  const u=r.request().url();calls.push(u);
+  if(u!==directory&&u!==directory+file)return r.abort();
+  return r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html;charset=utf-8',
+   body:u===directory?'<a href="/rules/'+file+'"><span class="nm">試玩新桌遊</span><span class="en">Brave</span></a>':
+   block('简体',cn)+block('繁體',tw)+block('快速速查表',tw)});
+ };
+ await page.route(directory+'**',mock);
+ await visit(page,'/meetings/library/');
+ await page.locator('[data-add]').click();
+ const form=page.locator('.catalog-edit'),label='試玩新桌遊';
+ await form.locator('[name=title]').fill(label);
+ await form.locator('[data-match]').filter({hasText:'已找到繁中'}).waitFor();
+ await form.locator('[type=submit]').click();
+ await page.locator('[data-detail]').filter({hasText:label}).click();
+ await page.locator('#booklist[open]').waitFor();
+ assert.equal(await page.locator('#stats a').getAttribute('href'),'https://boardgamegeek.com/boardgame/9283456');
+ await page.locator('#documents .main').click();
+ await page.locator('#article-body h3').waitFor();
+ assert.deepEqual(await page.locator('#article-body h3').allTextContents(),['繁體']);
+ assert.deepEqual(calls,[directory,directory+file,directory+file]);
+ await page.keyboard.press('Escape');await page.locator('#exit').click();
+ await page.unroute(directory+'**',mock);
+ console.log('通過自動尋找與儲存中文規則、排除速查表、優先繁中、開啟指定文件。');
 }
 
 async function checkPictures(page){

@@ -1,9 +1,10 @@
 import {watchStaff} from '../officer-center/role.mjs';
 import {catalogueMatches} from './catalog-search.mjs?v=names1';
 import {gameNames,card} from './library.mjs?v=rank2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn8';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn9';
 import {gameKey,customTitle} from './planning.mjs?v=names1';
-import {gameCatalog} from './plan-store.mjs?v=cn8';
+import {gameCatalog} from './plan-store.mjs?v=cn9';
+import {discover,validSource} from './rulebooks/discover.mjs?v=cn9';
 import {createCoverStore,withCover} from './cover-store.mjs?v=club19';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=weights1';
@@ -41,7 +42,7 @@ firebase.auth().onAuthStateChanged(user=>{
 function catalogue(uid){
  const store=gameCatalog(db);
  let live=true,seq=0,overrides,activeNames=[],paint=noop,paintDetail=noop,entry,dirty=false,saving=false;
- let query='',group='all',page=1,view='grid',watchTimer;
+ let query='',group='all',page=1,view='grid',watchTimer,stopLookup=noop;
  let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
  let showRules=!linked&&new URLSearchParams(location.search).get('rules')==='1',closeBooks=noop;
  try{if(localStorage.getItem('bgc.catalog.view')==='list')view='list';}catch{ /* This tab will still remember the choice. */ }
@@ -80,7 +81,7 @@ function catalogue(uid){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   [overrides,entry]=await Promise.all([store.records(),import('./rulebooks/entry.mjs?v=cn8')]);
+   [overrides,entry]=await Promise.all([store.records(),import('./rulebooks/entry.mjs?v=cn9')]);
    activeNames=await store.search();
    if(!active()||seq!==version)return;
    say(notice);
@@ -103,6 +104,7 @@ function catalogue(uid){
   }
  }
  function list(restore){
+  stopLookup();
   function read(button,names){
    if(!active()||version!==seq||button.hasAttribute('aria-busy'))return;
    closeBooks();
@@ -279,6 +281,8 @@ function catalogue(uid){
      <div class="bgg-field">
       <label>BGG 連結或編號<input name="bgg" autocomplete="off" inputmode="url" maxlength="500" placeholder="貼上桌遊網址，或輸入 BGG 編號"></label>
       <small class="edit-meta"><a data-bgg target="_blank" rel="noopener noreferrer" hidden></a><span data-bgg-error role="status"></span></small>
+      <small class="edit-meta"><span data-match role="status" aria-live="polite"></span>
+       <button type="button" data-retry-match hidden>再找一次</button></small>
      </div>
      <div class="weight-form">
       <label for="weight-score">難度</label>
@@ -316,6 +320,68 @@ function catalogue(uid){
    else link.removeAttribute('href');
   };
   bgg.oninput=checkBGG;checkBGG();
+  const message=q('[data-match]'),again=q('[data-retry-match]');
+  const waiting='輸入名稱或 BGG 編號後會自動尋找中文規則。';
+  let lookup,debounce;
+  stopLookup=()=>{
+   clearTimeout(debounce);
+   lookup?.controller.abort();
+   lookup=null;
+  };
+  const preview=(retry=false)=>{
+   if(!here()||!bgg.validity.valid||!title.value.trim())return;
+   clearTimeout(debounce);
+   const number=entry.parseBGG(bgg.value),label=title.value.trim();
+   const key=JSON.stringify([number,label]);
+   if(!retry&&key===lookup?.key)return lookup.result;
+   stopLookup();
+   const controller=new AbortController(),{signal}=controller;
+   again.hidden=true;
+   const builtinGuide=entry.verifiedGuide(name||label,number);
+   if(builtinGuide){
+    const source=builtinGuide.books?.[0]||builtinGuide.text;
+    message.textContent='已比對「'+builtinGuide.name+'」的'+
+     (source?.language==='zh-Hans'?'簡中':'繁中')+(builtinGuide.text?'網頁規則。':' PDF 規則書。');
+    return;
+   }
+   if(validSource(number,original?.ruleSource)&&number===current.bgg){
+    message.textContent='已收錄中文網頁規則。';
+    return;
+   }
+   message.textContent='正在比對中文規則…';
+   const result=(async()=>{
+    const timeout=setTimeout(()=>controller.abort(),8500);
+    try{
+     const hit=await discover(number,label,signal);
+     if(!here()||lookup?.controller!==controller)return;
+     if(hit.source){
+      message.textContent='已找到'+(hit.source.language==='zh-Hant'?'繁中':'簡中')+
+       '網頁規則，儲存時一併連結 BGG #'+hit.number+'。';
+      return hit;
+     }
+     message.textContent=hit.ambiguous?'有多個可能版本，請確認 BGG 編號。仍可先儲存。':
+      '暫時找不到可確認的中文規則，仍可儲存桌遊。';
+     again.hidden=false;
+    }catch{
+     if(here()&&lookup?.controller===controller){
+      message.textContent='規則目錄暫時無法連線，仍可儲存桌遊。';
+      again.hidden=false;
+     }
+    }finally{clearTimeout(timeout);}
+   })();
+   lookup={controller,key,result};
+   return result;
+  };
+  function changed(){
+   stopLookup();again.hidden=true;message.textContent=waiting;
+   debounce=setTimeout(()=>preview(),700);
+  }
+  for(const field of [title,bgg]){
+   field.addEventListener('input',changed);
+   field.addEventListener('change',()=>preview());
+  }
+  again.onclick=()=>preview(true);
+  if(title.value)preview();else message.textContent=waiting;
   let image=null,working=false,turn=0;
   const discard=q('[data-discard-cover]');
   const score=q('[name=difficulty]'),resetScore=q('[data-reset-score]'),scoreState=q('[data-score-status]');
@@ -393,14 +459,22 @@ function catalogue(uid){
      if(name&&(!remote?.ready||remote.rev!==scoreRev))throw Error('共用資料已更新，請重新開啟桌遊。');
      if(value!==(remote?.weight100??null))rating={value,rev:scoreRev};
     }
-    saving=true;form.inert=true;save.disabled=true;say('正在儲存…');
+    saving=true;form.inert=true;save.disabled=true;
+    if(!hide&&!changes.ruleSource){
+     const matched=await preview();
+     if(!here())return;
+     if(matched){changes.bggId=matched.number;changes.ruleSource=matched.source;}
+    }
+    say('正在儲存…');
     await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,image:hide?null:image,
       profile:changes,how:hide?original?.how??current.intro:how.value.trim(),
       tip:hide?original?.tip??current.tips.join('\n'):entry.tipLines(tip.value).join('\n')},here);
     if(!here())return;
     dirty=false;
     if(!name||removed||label!==current.name){group='all';query=label;page=1;}
-    await render((hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。');
+    stopLookup();
+    await render((hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。'+
+     (!hide&&changes.ruleSource?'已連結中文規則。':!hide&&!again.hidden?'尚未連結規則，可稍後從編輯頁再查。':''));
    }catch(e){if(here())problem(e);}
    finally{saving=false;form.inert=false;save.disabled=false;}
   }
@@ -410,5 +484,5 @@ function catalogue(uid){
   if(!name){title.focus({preventScroll:true});title.select();}
  }
  render();
- return ()=>{live=false;seq++;closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }

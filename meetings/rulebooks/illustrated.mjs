@@ -1,3 +1,4 @@
+import {fileName,isMatched} from './discover.mjs?v=cn9';
 // Some original Chinese documents print an image path instead of an <img>.
 // Bind each reader to the reviewed file, not the position of a translated page.
 const files=new Map([
@@ -23,10 +24,12 @@ const files=new Map([
 ]);
 const origin='https://cunlema.cn';
 export function hasIllustrations(game){
+ if(isMatched(game))return true;
  return files.has(game.id)&&game.text?.url?.startsWith(origin+'/rules/')&&
   game.text.url.split('/').pop().split('_')[1]===game.id.slice(4);
 }
 export function pictureURL(path){
+ if(typeof path==='string')path=path.replace(/^(?:(?:https:\/\/cunlema\.cn)?\/rules\/|\.\/)/,'');
  return /^images\/[0-9a-f]{64}\.jpg$/.test(path)?origin+'/rules/'+path:null;
 }
 const tags=new Set('p br hr strong b i em s small sub sup code pre ol ul li table thead tbody tfoot tr td th caption details summary blockquote h1 h2 h3 h4 h5 h6 span div'.split(' '));
@@ -47,8 +50,9 @@ function external(url,txt){
 function formatArticle(html,game){
  const template=element('template');
  template.innerHTML=html;
+ const auto=isMatched(game),file=auto?game.ruleSource.file:files.get(game.id);
  const doc=[...template.content.querySelectorAll('details')].find(node=>
-  node.querySelector(':scope > summary')?.textContent.trim().startsWith(files.get(game.id))
+  fileName(node.querySelector(':scope > summary'))===file
  )?.querySelector(':scope > .doc');
  if(!doc)throw Error('source changed');
  const result=document.createDocumentFragment(),headings=[];
@@ -93,7 +97,7 @@ function formatArticle(html,game){
   if(dest!==parent)parent.append(dest);
  }
  for(const node of doc.childNodes)copy(node,result);
- if(!count||!result.textContent.trim())throw Error('missing pictures');
+ if((!auto&&!count)||!result.textContent.trim())throw Error('missing pictures');
  return {result,headings,count};
 }
 
@@ -147,7 +151,7 @@ export function readIllustrated(shadow,game,signal){
    const html=await response.text();
    if(controller.signal.aborted||html.length>4000000)throw Error('source unavailable');
    const {result,headings,count}=formatArticle(html,game);
-   state.textContent='來源　'+game.source+'　·　'+count+' 張插圖，點圖可另開放大。';
+   state.textContent='來源　'+game.source+'　·　'+(count?count+' 張插圖，點圖可另開放大。':'文字版');
    toc.add(new Option('前往章節',''));
    for(const [i,h] of headings.entries())toc.add(new Option(h.textContent.trim().slice(0,90),i));
    toc.onchange=()=>{

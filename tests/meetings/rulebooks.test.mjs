@@ -4,6 +4,30 @@ import {guides} from '../../meetings/rulebooks/guides.mjs';
 import {allowed,allowedText} from '../../meetings/rulebooks/shelf.mjs';
 import {hasBook,renderGames,tableLevels} from '../../meetings/game-view.mjs';
 import {identify,gameNames} from '../../meetings/library.mjs';
+import {findPage,matchedGuide,documentLanguage} from '../../meetings/rulebooks/discover.mjs';
+import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
+
+test('自動比對只用明確編號或唯一完整名稱，拒絕空白、片段、重名與異站',()=>{
+ const rows=[{id:71,page:'1_71_one.html',labels:['第一版','共用名稱']},
+  {id:72,page:'2_72_two.html',labels:['第二版','共用名稱']}];
+ assert.equal(findPage(rows,71,'共用名稱').row.id,71);
+ assert.equal(findPage(rows,0,'第一版').row.id,71);
+ assert.equal(findPage(rows,0,'共用名稱').ambiguous,true);
+ for(const [n,t] of [[0,''],[0,'第一'],[74,'第一版']])assert.equal(findPage(rows,n,t).row,undefined);
+ const s={page:'1_71_one.html',file:'rules_zh_測試.md',language:'zh-Hant',section:2};
+ const entry=catalogueEntry('自訂名稱',{bggId:71,ruleSource:s});
+ assert.ok(allowedText(entry));
+ assert.equal(allowedText({...entry,text:{...entry.text,url:entry.text.url+'?other'}}),false);
+ for(const invalid of [{file:'other.md'},{file:'rules_zh_../x.md'},{page:'1_72_one.html'},{page:'../1_71_one.html'},{section:0},{section:101},{language:'en'}])
+  assert.equal(matchedGuide(71,{...s,...invalid}),undefined);
+ const text='遊戲開始之前洗牌，輪到你時執行一個行動。最後一回合結束時，獲得最多分數的玩家獲勝。'.repeat(20);
+ assert.equal(documentLanguage(s.file,text),'zh-Hant');
+ for(const body of ['規則',text.slice(0,150),'遊戲簡介和遊戲封面'.repeat(100),'other'.repeat(3000)+text])
+  assert.equal(documentLanguage(s.file,body),undefined);
+ assert.equal(documentLanguage('rules_zh_速查表.md',text),undefined);
+ const pdf=guides.find(g=>g.id.startsWith('bgg-')&&g.books.length);
+ assert.equal(catalogueEntry('其他譯名',{bggId:Number(pdf.id.slice(4))}).books[0].url,pdf.books[0].url);
+});
 
 test('中文檔案、桌遊版本與攻略一一對應',()=>{
  const ids=new Set(gameNames.map(identify).filter(hasBook).map(g=>g.id));
