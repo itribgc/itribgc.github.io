@@ -24,14 +24,20 @@ export function levelTag(name,library){
 }
 // Only the lookup keys ship with the seat board. Load text and PDF.js on demand.
 const books=new Set([
- 'betrayal','bgg-126163','bgg-146021','bgg-14996','bgg-158600','bgg-167355',
- 'bgg-177736','bgg-192153','bgg-196340','bgg-205896','bgg-225694','bgg-262712',
+ 'agricola','architects','ark','avalon','azul','betrayal',
+ 'bgg-126163','bgg-146021','bgg-14996','bgg-158600','bgg-167355','bgg-177736',
+ 'bgg-192153','bgg-196340','bgg-205896','bgg-216132','bgg-225694','bgg-262712',
  'bgg-285967','bgg-306735','bgg-339789','bgg-373106','bgg-390092','bgg-40692',
  'bgg-421006','bgg-434654','bgg-440540','bgg-6249','bgg-66188','bgg-77130',
- 'bgg-92828','catan','chalice','codenames','codenames-duet','codenames-pictures',
- 'dixit','dominion','dune','galaxy-trucker','lost-ruins-of-arnak','mascarade',
- 'nimmt','rummikub','seti-search-for-extraterrestrial-intelligence','spy','through-the-ages-a-new-story-of-civilization','ticket',
- 'uno','wonders'
+ 'bgg-92828','bohnanza','brass','burgundy','camel','carcassonne',
+ 'cascade','catan','chalice','chalice-dawn','citadels','codenames',
+ 'codenames-duet','codenames-pictures','crew','dixit','dominion','duel',
+ 'dune','everdell','galaxy-trucker','hanabi','heat','justone',
+ 'lost-ruins-of-arnak','loveletter','mansions','mars','mascarade','mind',
+ 'mysterium','nimmt','pandemic','patchwork','puerto-rico','quacks',
+ 'root','rummikub','saboteur','seti-search-for-extraterrestrial-intelligence','splendor','spy',
+ 'stone','through-the-ages-a-new-story-of-civilization','ticket','tokyo','unlock','uno',
+ 'werewolf','wingspan','wonders'
 ]);
 export const hasBook=c=>!c.baseOnly&&books.has(c.id);
 function bookButton(c){
@@ -52,7 +58,7 @@ export function openBooks(button,names,library,onError){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn4')
+ import('./rulebooks/shelf.mjs?v=cn5')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

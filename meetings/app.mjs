@@ -7,7 +7,7 @@ const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=club19';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn4';
+import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn5';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,planner;
 let openGuide;

@@ -1,6 +1,7 @@
-import {publishers} from './publishers.mjs?v=cn4';
+import {publishers} from './publishers.mjs?v=cn5';
+import {webGuides} from './web-guides.mjs?v=cn5';
 
-// Official Chinese PDFs are linked, never mirrored or prefetched.
+// Show Chinese PDFs first. All rulebooks stay with their respective hosts.
 export const guides=[
   {
     "id": "lost-ruins-of-arnak",
@@ -137,5 +138,6 @@ export const guides=[
       }
     ]
   },
-  ...publishers
+  ...publishers,
+  ...webGuides
 ];

@@ -1,10 +1,20 @@
-import {guides} from './guides.mjs?v=cn4';
+import {guides} from './guides.mjs?v=cn5';
 import {filterTitles} from '../library.mjs?v=rank2';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
-// Only the reviewed files in the static catalogue may reach PDF.js or a new tab.
+// Only reviewed static entries may reach PDF.js or a new tab.
 const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
+const texts=new Map(guides.filter(g=>g.text).map(g=>[g.id,g.text]));
+export function allowedText(game){
+ const source=texts.get(game.id),candidate=game.text;
+ if(!source||source.url!==candidate?.url||source.language!==candidate.language||
+  !labels.has(source.language)||!source.url.startsWith('https://'))return false;
+ try{
+  const u=new URL(source.url);
+  return !u.username&&!u.password&&!u.port&&!u.hash&&u.href===source.url;
+ }catch{return false;}
+}
 export function allowed(list){
  return [...labels.keys()].flatMap(code=>list.filter(f=>f.language===code &&
   verified.has(f.url) && /^https:\/\/[a-z0-9.-]+\/[\w%./~-]+\.pdf$/i.test(f.url) &&
@@ -55,9 +65,10 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <div class="filters">
   <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
   <select id="lang" aria-label="規則語言"><option value="">全部中文</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option></select>
+  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="text">文字版</option></select>
  </div>
  <div id="shelf"></div>
- <label class="select-wrap"><span>切換桌遊</span><select id="selector"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
+ <label class="select-wrap"><span>切換桌遊</span><strong id="selection" aria-hidden="true"></strong><select id="selector" aria-label="切換桌遊"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
 </nav>
 <p id="empty" role="status" hidden>找不到符合的桌遊，請換個關鍵字或調整篩選條件。</p>
 <article class="guide" aria-labelledby="title">
@@ -116,7 +127,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn4';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn5';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -146,21 +157,32 @@ export async function showShelf(cards,selected,controller){
  }
  let current=games.findIndex(g=>g.id===selected);
  const titles=games.map(g=>g.name),entries=new Map();
+ // The mobile picker has no thumbnails. Only request covers near the visible rows.
+ const covers='IntersectionObserver' in window?new IntersectionObserver(changes=>{
+  for(const {target,isIntersecting} of changes){
+   if(!isIntersecting||!target.isConnected)continue;
+   target.src=target.dataset.cover;
+   covers.unobserve(target);
+  }
+ },{root:$('shelf'),rootMargin:'180px 0px'}):null;
+ signal.addEventListener('abort',()=>covers?.disconnect(),{once:true});
  function refresh(){
   const names=new Set(filterTitles(titles,$('lookup').value));
-  const lang=$('lang').value;
+  const lang=$('lang').value,format=$('format').value;
   const shelf=$('shelf'),selector=$('selector'),menu=document.createDocumentFragment();
-  entries.clear();selector.replaceChildren();
+  covers?.disconnect();entries.clear();selector.replaceChildren();
   games.forEach((g,i)=>{
-   const code=g.books[0].language;
-   if(!names.has(g.name)||!code.startsWith(lang))return;
+   const code=(g.books[0]||g.text).language,type=g.text?'text':'pdf';
+   if(!names.has(g.name)||!code.startsWith(lang)||(format&&type!==format))return;
+   const caption=(g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
    const b=elem('button','','gbtn'),desc=elem('div'),img=elem('img');
-   img.alt='';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.src=g.cover;
-   desc.append(elem('strong',g.name),elem('small',g.genre+' · '+(code==='zh-Hans'?'簡中':'繁中')));
+   img.alt='';img.loading='lazy';img.decoding='async';img.fetchPriority='low';
+   if(covers){img.dataset.cover=g.cover;covers.observe(img);}else img.src=g.cover;
+   desc.append(elem('strong',g.name),elem('small',caption));
    b.append(img,desc);b.insertAdjacentHTML('beforeend',icon('chev'));
    b.onclick=()=>{choose(i);list.scrollTop=0};
    menu.append(b);entries.set(i,b);
-   selector.add(new Option(g.name,i));
+   selector.add(new Option(g.name+' ｜ '+caption,i));
   });
   shelf.replaceChildren(menu);
   shelf.scrollTop=0;
@@ -172,6 +194,7 @@ export async function showShelf(cards,selected,controller){
  }
  $('lookup').oninput=refresh;
  $('lang').onchange=refresh;
+ $('format').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
  function choose(i){
   const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
@@ -179,6 +202,7 @@ export async function showShelf(cards,selected,controller){
   current=i;
   entries.get(i)?.setAttribute('aria-current','true');
   $('selector').value=i;
+  $('selection').textContent=g.name;
   $('title').textContent=g.name;
   $('edition').textContent=g.genre+'　·　'+g.edition;
   $('intro').textContent=g.intro;
@@ -191,6 +215,7 @@ export async function showShelf(cards,selected,controller){
   const docs=$('documents'),detail=$('detail');
   docs.replaceChildren();detail.replaceChildren();
   $('source').textContent='規則書來源　'+(g.source||'Czech Games Edition');
+  $('connection').textContent=g.text?'另開原站閱讀':'PDF 需連線閱讀';
   function link(url,text,cls){
    const a=elem('a',text,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
   }
@@ -208,6 +233,15 @@ export async function showShelf(cards,selected,controller){
     detail.append('PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
     if(!doc.external)detail.append(' · ',link(doc.url,'開啟原檔 ↗'));
     if(g.note)detail.append(' · '+g.note);
+  }else if(allowedText(g)){
+    const btn=link(g.text.url,'','action main');
+    btn.innerHTML=icon('open');
+    btn.append('閱讀文字版',elem('small',labels.get(g.text.language)));
+    docs.append(btn);
+    detail.textContent=g.text.section?
+     '到「村了嗎」後，展開第 '+g.text.section+' 份文件閱讀中文規則。':
+     '另開「'+g.source+'」閱讀中文規則。';
+    if(g.note)detail.append(' '+g.note);
   }else detail.textContent='暫無中文規則書';
   const quick=aids.filter(f=>!f.label);
   if(quick.length)action(quick,'速查表',false);

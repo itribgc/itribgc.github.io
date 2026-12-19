@@ -22,7 +22,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await Promise.all([visit(staff,'/meetings/library/?rules=1'),visit(ordinary,'/meetings/library/?rules=1'),visit(reader,'/meetings/')]);
  await watch(reader,'桌次預覽中');
  await reader.locator('#table-guide summary').tap();
- await reader.locator('[data-rulebook]').tap();
+ await reader.locator('#table-guide [data-rulebook="lost-ruins-of-arnak"]').first().tap();
  await reader.locator('#booklist[open]').waitFor();
  await staff.locator('#booklist[open]').waitFor();
  assert.equal(await ordinary.locator('[data-books],#booklist').count(),0);
@@ -36,7 +36,12 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   await p.locator('#cover').evaluate(img=>img.decode());
   await shot(p,p===staff?'rulebook-list':'rulebook-seat');
  }
+ if(guides.length>40){
+  assert.ok(await staff.locator('.gbtn img[src]').count()<24);
+  assert.equal(await reader.locator('.gbtn img[src]').count(),0);
+ }
  for(const [i,g] of guides.entries()){
+  if(g.text)continue;
   await staff.locator('.gbtn').nth(i).click();
   assert.equal(await staff.locator('#booklist #title').textContent(),g.name);
   assert.equal(await staff.locator('#tips li').count(),8);
@@ -45,6 +50,39 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   assert.equal(await staff.locator(anchor).getAttribute('rel'),'noopener noreferrer');
   assert.equal(await staff.locator('#documents .action').count(),1+new Set(g.aids.map(f=>f.label||'速查表')).size);
  }
+ const texts=guides.filter(g=>g.text);
+ await staff.locator('#format').selectOption('text');
+ assert.equal(await staff.locator('#selector option').count(),texts.length);
+ for(const g of [texts.find(g=>g.name==='阿瓦隆'),texts.find(g=>g.text.section),texts.find(g=>g.text.language==='zh-Hans')]){
+  await staff.locator('#lang').selectOption(g.text.language);
+  await staff.locator('#lookup').fill(g.name);
+  await staff.locator('.gbtn').getByText(g.name,{exact:true}).click();
+  assert.equal(await staff.locator('#title').textContent(),g.name);
+  assert.equal(await staff.locator('#tips li').count(),8);
+  const a=staff.locator('#documents a.main');
+  assert.match(await a.textContent(),/文字版/);
+  assert.equal(await a.getAttribute('href'),g.text.url);
+  assert.equal(await a.getAttribute('target'),'_blank');
+  assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await staff.locator('#documents button,#reader[open]').count(),0);
+  if(g.text.section)assert.ok((await staff.locator('#detail').textContent()).includes('第 '+g.text.section+' 份'));
+ }
+ await shot(staff,'rulebook-text');
+ const size=staff.viewportSize();
+ await staff.setViewportSize({width:320,height:740});
+ await wide(staff);
+ assert.equal(await staff.locator('#booklist').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+ assert.equal(await staff.locator('#selection').textContent(),await staff.locator('#title').textContent());
+ await shot(staff,'rulebook-text-mobile');
+ await staff.setViewportSize(size);
+ await staff.locator('#lang').selectOption('');
+ await staff.locator('#lookup').fill('Avalon');
+ assert.ok(await staff.locator('#selector option').count()>0);
+ await staff.locator('#format').selectOption('pdf');
+ assert.ok(await staff.locator('#empty').isVisible());
+ await staff.locator('#lookup').fill('');
+ assert.equal(await staff.locator('#selector option').count(),guides.length-texts.length);
+ await staff.locator('#format').selectOption('');
  await staff.locator('#lookup').fill('Codenames');
  assert.equal(await staff.locator('#selector option').count(),3);
  await staff.locator('#lang').selectOption('zh-Hans');
@@ -94,7 +132,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   await visit(staff,'/meetings/library/?rules=1');
   await staff.locator('#booklist[open]').waitFor();
   for(const [i,game] of guides.entries()){
-   if(i===0||game.books[0].external)continue;
+   if(i===0||game.text||game.books[0].external)continue;
    await staff.locator('#selector').selectOption(String(i));
    await staff.locator('.action.main').click();
    await pageReady(staff);

@@ -397,6 +397,35 @@ export const publishers=[
     "source": "Repos Production"
   },
   {
+    "id": "bgg-216132",
+    "name": "加勒多尼亞",
+    "edition": "基本版",
+    "players": "1–4 人",
+    "time": "30–120 分鐘",
+    "intro": "經營十九世紀的蘇格蘭氏族，在六角地圖上放牧、種植和加工貨物，再透過市場與出口合約賺取收益。每輪的得分條件不同，聚落的位置也會影響終局排名。",
+    "tips": [
+      "選氏族時先搭配起始貨物和最近兩輪的計分條件。",
+      "工人能帶來現金，但先看看地價是否吃掉太多本錢。",
+      "靠近對手生產單位時，預留資金用來交易。",
+      "賣出大批貨物會壓低價格，想買回來時先看市場走勢。",
+      "接合約前把每一項貨物和生產時間列出來。",
+      "想隔水擴張時，先比較升級航運和改走另一條路的費用。",
+      "計算聚落時分清陸地相連和航運可達的差別。",
+      "最後一輪先把能履行的合約做完，再花剩餘現金爭本輪分數。"
+    ],
+    "books": [
+      {
+        "language": "zh-Hant",
+        "pages": 12,
+        "bytes": 4667541,
+        "url": "https://karma-games.com/wp-content/uploads/2019/08/Caledonia_Rules_CN_CC15_dc52_web-min.pdf",
+        "external": true
+      }
+    ],
+    "aids": [],
+    "source": "Karma Games"
+  },
+  {
     "id": "rummikub",
     "name": "拉密",
     "edition": "經典版",

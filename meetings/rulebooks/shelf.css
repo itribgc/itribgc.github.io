@@ -26,10 +26,11 @@ header .shell{height:74px;gap:18px}
 .layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(30px,5vw,65px);align-items:start;margin-top:44px;padding-bottom:56px}
 nav{position:sticky;top:94px}
 #shelf{max-height:max(174px,calc(100dvh - 280px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
-.filters{display:grid;gap:8px;margin:0 6px 12px}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 6px 12px}
+.filters input{grid-column:1/-1}
 .filters input,.filters select{min-width:0;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:16px}
 .filters input::placeholder{color:var(--soft);opacity:1}
-.filters select{cursor:pointer}
+.filters select{cursor:pointer;padding-inline:5px 1px}
 .gbtn div{min-width:0;overflow-wrap:anywhere}
 .gbtn img{flex:none}
 a.action{text-decoration:none}
@@ -108,12 +109,14 @@ progress{accent-color:#76cebf;width:180px;height:6px}
 nav{position:static;margin-bottom:24px}
 #shelf{display:none}
 .heading{margin-bottom:9px;padding:0}
-.filters{grid-template-columns:minmax(0,1fr) auto;margin:0 0 8px}
-.filters select{max-width:119px}
+.filters{margin:0 0 8px}
+.filters select{padding-inline:10px}
 .select-wrap{display:flex;position:relative;align-items:center;gap:10px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper);font-size:14px}
-.select-wrap>span{position:absolute;left:14px;pointer-events:none;color:var(--soft)}
-.select-wrap svg{pointer-events:none;position:absolute;right:13px;color:var(--accent)}
-#selector{appearance:none;font-size:16px;font-weight:700;width:100%;padding:12px 28px 12px 76px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.select-wrap>span{flex:none;color:var(--soft)}
+.select-wrap:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.select-wrap svg{margin-left:auto;color:var(--accent)}
+#selection{font-size:16px;padding:12px 0;overflow-wrap:anywhere}
+#selector{position:absolute;inset:0;opacity:0;font-size:16px;width:100%;height:100%;cursor:pointer}
 #selector option{background:var(--paper)}
 .hero{grid-template-columns:150px minmax(0,1fr)}
 .poster{min-height:160px}
