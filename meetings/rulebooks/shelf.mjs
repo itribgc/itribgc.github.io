@@ -1,0 +1,307 @@
+import {guides} from './guides.mjs?v=cn1';
+
+const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
+
+export function allowed(list){
+ return [...labels.keys()].flatMap(code=>list.filter(f=>f.language===code &&
+  /^https:\/\/filemanager\.czechgames\.com\/storage\/files\/(?:[a-z0-9_./-]|%20)+\.pdf$/i.test(f.url) &&
+  !f.url.includes('..') && f.pages>0 && f.bytes>0));
+}
+
+// A shadow root keeps the reading view independent of Hydejack and the seat grid.
+const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+ <symbol id="die" viewBox="0 0 32 32"><path d="M16 2 29 9.3v13.4L16 30 3 22.7V9.3zM3 9.3 16 17l13-7.7M16 17v13"/><g stroke="none" fill="currentColor"><circle cx="16" cy="9.5" r="2"/><circle cx="7" cy="15.5" r="1.5"/><circle cx="12" cy="23" r="1.5"/><circle cx="20" cy="23" r="1.5"/><circle cx="22.6" cy="19.2" r="1.5"/><circle cx="25.2" cy="15.4" r="1.5"/></g></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+ <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6.5 5 0 0 1 13 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+ <symbol id="scale" viewBox="0 0 24 24"><path d="M4 19v-4m5 4v-8m5 8V8m5 11V4" stroke-width="3"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></symbol>
+ <symbol id="notes" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+ <symbol id="bulb" viewBox="0 0 24 24"><path d="M9.5 18v-1a7 7 0 1 1 5 0v1h-5ZM10 21h4M12 18v-6m-2-2 2 2 2-2"/></symbol>
+ <symbol id="open" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 10 14M9 5H4v15h15v-5"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+<dialog id="booklist" aria-label="中文規則與攻略">
+<header><div class="shell">
+ <div class="brand"><svg aria-hidden="true"><use href="#die"/></svg>守夜人桌遊社</div>
+ <div class="crumb">規則與攻略</div><button id="exit" aria-label="關閉規則與攻略" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+</div></header>
+<main class="shell layout">
+<nav aria-label="桌遊清單">
+ <div class="heading"><h2>桌遊清單</h2><small id="amount"></small></div>
+ <div id="shelf"></div>
+ <label class="select-wrap"><span>切換桌遊</span><select id="selector"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
+</nav>
+<article class="guide" aria-labelledby="title">
+ <section class="hero">
+  <div class="poster"><img id="cover" alt=""></div>
+  <div class="name">
+   <div class="eyebrow" id="edition"></div>
+   <h1 id="title" aria-live="polite"></h1>
+   <div class="statbar" id="stats"></div>
+  </div>
+  <p id="intro"></p>
+  <div class="links">
+   <div class="docs" id="documents"></div>
+   <div class="meta" id="detail"></div>
+  </div>
+ </section>
+ <hr>
+ <section class="tips">
+  <h2><svg aria-hidden="true"><use href="#bulb"/></svg>實戰小技巧</h2>
+  <ol id="tips"></ol>
+ </section>
+ <footer class="foot"><span>規則書來源　Czech Games Edition</span><span>官方 PDF 需連線閱讀</span></footer>
+</article>
+</main>
+</dialog>
+<dialog id="reader" aria-labelledby="readTitle">
+ <div class="read-head">
+  <h2 id="readTitle"></h2>
+  <a id="original" href="#" target="_blank" rel="noopener noreferrer" aria-label="另開官方 PDF 原檔"><svg aria-hidden="true"><use href="#open"/></svg>原檔<span>另開</span></a>
+  <button class="icon" id="dismiss" aria-label="關閉規則書" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+ </div>
+ <div id="viewport" tabindex="0" aria-label="PDF 內容">
+  <div id="notice" role="status"><span id="status"></span><progress id="load" max="1" aria-label="載入進度"></progress><a id="alternative" target="_blank" rel="noopener noreferrer" hidden>直接開啟官方中文 PDF ↗</a></div>
+  <canvas id="sheet" hidden></canvas>
+ </div>
+ <div class="tools">
+  <button id="prev" aria-label="上一頁"><svg aria-hidden="true"><use href="#back"/></svg><span>上一頁</span></button>
+  <input type="number" id="page" min="1" inputmode="numeric" aria-label="前往頁數"><span id="counter" aria-live="polite"></span>
+  <button id="next" aria-label="下一頁"><span>下一頁</span><svg aria-hidden="true"><use href="#chev"/></svg></button>
+  <div class="sep"></div>
+  <button id="reduce" aria-label="縮小"><svg aria-hidden="true"><use href="#minus"/></svg></button>
+  <button id="fit" aria-label="恢復整頁顯示">整頁</button>
+  <button id="enlarge" aria-label="放大"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+ </div>
+</dialog>`;
+
+export async function showShelf(cards,selected,controller){
+ const {signal}=controller;
+ const games=guides.filter(g=>cards.has(g.id)).map(g=>({...g,...cards.get(g.id)}));
+ if(signal.aborted||!games.length)return;
+ const host=document.createElement('div');
+ host.dataset.rulebooks='';
+ host.dataset.theme=document.body.classList.contains('dark-mode')?'dark':'light';
+ const shadow=host.attachShadow({mode:'open'});
+ const $=key=>shadow.getElementById(key);
+ const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+ shadow.innerHTML=markup;
+ const list=$('booklist'),css=document.createElement('link');
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn1';
+ const ready=new Promise((resolve,reject)=>{
+  css.onload=resolve;
+  css.onerror=()=>reject(Error('style unavailable'));
+  signal.addEventListener('abort',resolve,{once:true});
+ });
+ shadow.append(css);
+ signal.addEventListener('abort',()=>host.remove(),{once:true});
+ document.body.append(host);
+ await ready;
+ if(signal.aborted)return;
+ const previous=document.documentElement.style.overflow;
+ document.documentElement.style.overflow='hidden';
+ signal.addEventListener('abort',()=>{
+  document.documentElement.style.overflow=previous;
+  if(list.open)list.close();
+ },{once:true});
+ $('exit').onclick=()=>controller.abort();
+ list.oncancel=e=>{e.preventDefault();controller.abort()};
+ $('amount').textContent=games.length+' 款';
+ if(games.length===1){
+  shadow.querySelector('nav').hidden=true;
+  shadow.querySelector('main').classList.add('single');
+ }
+
+ function elem(type,txt,cls){
+  const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
+ }
+ games.forEach((g,i)=>{
+  const b=elem('button','','gbtn'),desc=elem('div'),img=elem('img');
+  img.src=g.cover;img.alt='';
+  desc.append(elem('strong',g.name),elem('small',g.genre));
+  b.append(img,desc);b.insertAdjacentHTML('beforeend',icon('chev'));
+  b.onclick=()=>{choose(i);list.scrollTop=0};
+  $('shelf').append(b);
+  $('selector').add(new Option(g.name,i));
+ });
+ $('selector').onchange=()=>choose(+$('selector').value);
+ function choose(i){
+  const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
+  [...$('shelf').children].forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
+  $('selector').value=i;
+  $('title').textContent=g.name;
+  $('edition').textContent=g.genre+'　·　'+g.edition;
+  $('intro').textContent=g.intro;
+  $('cover').src=g.cover;
+  $('cover').alt=g.name+' 外盒';
+  $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',g.level]].map(([glyph,info])=>{
+    const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
+  }));
+  $('tips').replaceChildren(...g.tips.map(t=>elem('li',t)));
+  const docs=$('documents'),detail=$('detail');
+  docs.replaceChildren();detail.replaceChildren();
+  function action(sources,kind,primary){
+   const btn=elem('button','','action'+(primary?' main':''));
+   btn.innerHTML=icon(primary?'book':'notes');
+   btn.append(primary?'閱讀規則書':kind);
+   if(primary||sources[0].language!==doc?.language)btn.append(elem('small',labels.get(sources[0].language)));
+   btn.onclick=()=>openPDF(g,sources,kind);
+   docs.append(btn);
+  }
+  if(doc){
+    action(books,'規則書',true);
+    const a=elem('a','開啟原檔 ↗');a.href=doc.url;a.target='_blank';a.rel='noopener noreferrer';
+    detail.append('PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB',' · ',a);
+  }else detail.textContent='暫無中文規則書';
+  if(aids.length)action(aids,'速查表',false);
+ }
+ choose(Math.max(0,games.findIndex(g=>g.id===selected)));
+
+ const assets='/assets/pdfjs-5.6.205/';
+ async function library(){
+  const lib=await import('/assets/pdfjs-5.6.205/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=assets+'pdf.worker.min.mjs';
+  return lib;
+ }
+ const dialog=$('reader'),pane=$('viewport'),canvas=$('sheet');
+ let serial=0,paint=0,task,doc,job,number=1,zoom=1,lastFocus,timer;
+ const valid=s=>dialog.open&&s===serial;
+ function dispose(){
+  ++paint;clearTimeout(timer);
+  job?.cancel();job=null;doc=null;
+  if(task)task.destroy().catch(()=>{});
+  task=null;
+  canvas.hidden=true;canvas.width=canvas.height=1;
+ }
+ function sync(){
+  const enabled=!!doc;
+  $('prev').disabled=!enabled||number<=1;
+  $('next').disabled=!enabled||number>=doc.numPages;
+  $('page').disabled=!enabled;
+  $('page').value=enabled?number:'';
+  $('page').max=enabled?doc.numPages:1;
+  $('counter').textContent=enabled?'/ '+doc.numPages:'/ —';
+  $('enlarge').disabled=!enabled||zoom>=4;
+  $('reduce').disabled=!enabled||zoom<=1;
+  $('fit').disabled=!enabled;
+  $('fit').textContent=zoom===1?'整頁':Math.round(100*zoom)+'%';
+ }
+ function notify(message,error=false){
+  $('notice').hidden=false;canvas.hidden=true;
+  $('status').textContent=message;$('load').hidden=error;
+  $('alternative').hidden=!error; pane.scrollTop=pane.scrollLeft=0;
+ }
+ async function draw(reset=true){
+  if(!doc||!dialog.open)return;
+  const current=++paint;
+  job?.cancel();job=null;
+  sync();
+  try{
+   const page=await doc.getPage(number);
+   if(current!==paint)return;
+   const box=page.getViewport({scale:1}),w=pane.clientWidth,h=pane.clientHeight;
+   const scale=Math.min(w/box.width,h/box.height)*zoom;
+   const density=Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1),Math.sqrt(9400000/(scale*scale*box.width*box.height)),4096/(scale*Math.max(box.width,box.height)));
+   const vp=page.getViewport({scale:scale*density}),stage=elem('canvas');
+   stage.width=Math.max(1,Math.floor(vp.width));stage.height=Math.max(1,Math.floor(vp.height));
+   job=page.render({canvasContext:stage.getContext('2d',{alpha:false}),viewport:vp});
+   await job.promise;
+   if(current!==paint)return;
+   const cx=(pane.scrollLeft+w/2)/Math.max(w,pane.scrollWidth);
+   const cy=(pane.scrollTop+h/2)/Math.max(h,pane.scrollHeight);
+   const pw=Math.max(1,Math.floor(box.width*scale)),ph=Math.max(1,Math.floor(box.height*scale));
+   canvas.width=stage.width;canvas.height=stage.height;
+   canvas.style.width=pw+'px';canvas.style.height=ph+'px';
+   canvas.style.marginTop=Math.max(0,Math.floor((h-ph)/2))+'px';
+   canvas.getContext('2d',{alpha:false}).drawImage(stage,0,0);
+   stage.width=stage.height=1;job=null;
+   canvas.setAttribute('aria-label',$('readTitle').textContent+'，第 '+number+' 頁');
+   canvas.hidden=false;$('notice').hidden=true;
+   pane.scrollTop=reset?0:cy*pane.scrollHeight-h/2;
+   pane.scrollLeft=(reset ? .5 : cx)*pane.scrollWidth-w/2;
+   page.cleanup();
+  }catch(e){if(current===paint&&e.name!=='RenderingCancelledException')notify('這一頁無法預覽，請直接開啟官方中文 PDF。',true)}
+ }
+ async function openPDF(game,files,kind){
+  const s=++serial;
+  dispose();number=1;zoom=1;sync();
+  lastFocus=shadow.activeElement;
+  if(!dialog.open)dialog.showModal();
+  for(let index=0;index<files.length;index++){
+   const file=files[index];
+   $('original').href=$('alternative').href=file.url;
+   $('readTitle').replaceChildren(game.name+' · '+kind+' ',elem('small',labels.get(file.language)));
+   $('load').removeAttribute('value');
+   notify('正在載入'+labels.get(file.language)+kind+'，共 '+file.pages+' 頁…');
+   try{
+    const lib=await library();
+    if(!valid(s))return;
+    const request=task=lib.getDocument({url:file.url,withCredentials:false,isEvalSupported:false,
+     disableAutoFetch:true,disableStream:true,rangeChunkSize:524288,useSystemFonts:true,
+     wasmUrl:new URL(assets+"wasm/",location.origin).href,
+     iccUrl:new URL(assets+"iccs/",location.origin).href,useWorkerFetch:true,stopAtErrors:false});
+    request.onProgress=({loaded,total})=>{if(valid(s)&&task===request&&total)$('load').value=Math.min(1,loaded/total)};
+    let limit;
+    let loaded;
+    try{loaded=await Promise.race([request.promise,new Promise((_,reject)=>{limit=setTimeout(()=>reject(Error('timeout')),45000)})])}
+    finally{clearTimeout(limit)}
+    if(!valid(s))return;
+    if(loaded.numPages!==file.pages)throw Error('edition changed');
+    doc=loaded;await draw();return;
+   }catch(e){
+    if(!valid(s))return;
+    dispose();sync();
+    if(index+1===files.length||e.message==='edition changed'){
+     notify(e.message==='edition changed'?'官方檔案頁數已變更，請先確認版本。':'目前無法在這裡顯示。請確認網路連線，或直接開啟官方檔案。',true);return;
+    }
+   }
+  }
+ }
+ function go(n){
+  if(!doc)return;
+  const target=Math.max(1,Math.min(doc.numPages,Math.round(Number(n))||number));
+  if(target===number){sync();return}
+  number=target;draw();
+ }
+ function setZoom(z){
+  if(!doc)return;
+  zoom=Math.min(4,Math.max(1,z));draw(false);
+ }
+ function closeReader(){
+  serial++;dispose();dialog.close();sync();
+  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+ }
+ $('prev').onclick=()=>go(number-1);
+ $('next').onclick=()=>go(number+1);
+ $('page').onchange=()=>go($('page').value);
+ $('page').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+ $('reduce').onclick=()=>setZoom(zoom-.5);
+ $('enlarge').onclick=()=>setZoom(zoom+.5);
+ $('fit').onclick=()=>setZoom(1);
+ $('dismiss').onclick=closeReader;
+ dialog.oncancel=e=>{e.preventDefault();closeReader()};
+ dialog.addEventListener('keydown',e=>{
+  if(e.target===$('page')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(number+(e.key==='ArrowRight'?1:-1))}
+ });
+ let start=null;
+ pane.addEventListener('touchstart',e=>{start=(e.touches.length===1&&zoom===1)?e.touches[0]:null},{passive:true});
+ pane.addEventListener('touchend',e=>{
+  if(!start||!doc)return;
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)go(number+(dx<0?1:-1));
+  start=null;
+ },{passive:true});
+ window.addEventListener('resize',()=>{if(dialog.open&&doc){clearTimeout(timer);timer=setTimeout(()=>draw(false),120)}},{signal});
+
+ signal.addEventListener('abort',()=>{
+  serial++;dispose();
+  if(dialog.open)dialog.close();
+ },{once:true});
+ list.showModal();
+}

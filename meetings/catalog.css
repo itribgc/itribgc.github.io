@@ -75,6 +75,18 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog [data-count] b{color:var(--ink);font-weight:700;font-size:1.05rem;line-height:inherit;font-variant-numeric:tabular-nums}
 #meeting-app.catalog [data-count] span{color:var(--quiet);border-left:1px solid var(--outline);margin-left:.55rem;padding-left:.75rem;font-size:.82rem}
 #meeting-app.catalog .view-switch{display:flex;gap:3px;flex:none}
+#meeting-app.catalog .catalog-section{flex-wrap:wrap}
+#meeting-app.catalog .catalog-section [data-books]{width:auto;min-height:44px;padding:.35rem .78rem;color:var(--accent);background:var(--tint);margin-left:auto;font-size:.93rem}
+#meeting-app.catalog .book-actions{display:flex;flex-wrap:wrap;flex-direction:row-reverse;align-items:center;gap:.3rem .9rem;grid-column:2}
+#meeting-app.catalog [data-layout=list] .book-actions{grid-column:3;flex-direction:column;gap:.25rem}
+#meeting-app.catalog .catalog-row .book-actions button{align-self:center;min-height:40px}
+#meeting-app.catalog .catalog-row .book-actions [data-rulebook]{z-index:2;position:relative;font-weight:700}
+#meeting-app.catalog .book-actions button[data-rulebook]::before{content:none}
+#meeting-app.catalog button[aria-busy]{cursor:progress}
+@media(max-width:31rem){
+ #meeting-app.catalog .catalog-section [data-books]{order:1;width:100%;margin:0}
+ #meeting-app.catalog [data-layout=list] .book-actions button{font-size:.84rem}
+}
 #meeting-app.catalog .view-switch button{width:43px;min-height:40px;padding:0;color:var(--quiet);border-color:transparent}
 #meeting-app.catalog .view-switch button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 #meeting-app.catalog [data-rows]{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}

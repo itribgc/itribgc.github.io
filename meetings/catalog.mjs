@@ -1,7 +1,7 @@
 import {watchStaff} from '../officer-center/role.mjs';
 import {catalogueMatches} from './catalog-search.mjs?v=names1';
 import {gameNames,card} from './library.mjs?v=rank2';
-import {visual,esc} from './game-view.mjs?v=club19';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn1';
 import {gameKey,customTitle} from './planning.mjs?v=names1';
 import {gameCatalog} from './plan-store.mjs?v=names1';
 import {createCoverStore,withCover} from './cover-store.mjs?v=club19';
@@ -9,6 +9,7 @@ import {thumbnail} from './table-info.mjs?v=games1';
 import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=weights1';
 
 const glyphs={
+ book:'<path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/>',
  search:'<circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/>',
  clear:'<path d="m6 6 12 12M18 6 6 18"/>',
  list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>',
@@ -42,6 +43,7 @@ function catalogue(uid){
  let live=true,seq=0,overrides,activeNames=[],paint=noop,dirty=false,saving=false;
  let query='',group='all',page=1,view='grid',watchTimer;
  let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
+ let showRules=!linked&&new URLSearchParams(location.search).get('rules')==='1',closeBooks=noop;
  try{if(localStorage.getItem('bgc.catalog.view')==='list')view='list';}catch{ /* This tab will still remember the choice. */ }
  const active=()=>live&&root.isConnected&&firebase.auth().currentUser?.uid===uid;
  const covers=createCoverStore(db,active,key=>paint(key));
@@ -79,7 +81,10 @@ function catalogue(uid){
     if(selected)edit(selected);
     else if(group==='removed')list();
     else edit('');
-   }else list();
+   }else{
+    list();
+    if(showRules){showRules=false;q('[data-books]')?.click();}
+   }
    if(notice)msg.scrollIntoView({block:'nearest'});
   }catch(e){
    if(!active()||seq!==version)return;
@@ -87,6 +92,12 @@ function catalogue(uid){
   }
  }
  function list(restore){
+  const available=activeNames.filter(name=>hasBook(card(name)));
+  function read(button,names){
+   if(!active()||button.hasAttribute('aria-busy'))return;
+   closeBooks();
+   closeBooks=openBooks(button,names,covers,text=>say(text,true));
+  }
   const version=++seq;
   dirty=false;paint=noop;
   area.innerHTML=`<div class="catalog-filter" role="search" aria-label="桌遊查詢">
@@ -96,6 +107,7 @@ function catalogue(uid){
     <button type="button" class="primary" data-add>${icon('plus')}新增桌遊</button></div>
     <div class="catalog-section">
      <p data-count role="status" aria-live="polite"></p>
+     ${available.length?`<button type="button" data-books aria-haspopup="dialog">${icon('book')}中文規則書</button>`:''}
      <div class="view-switch" role="group" aria-label="顯示方式">
       <button type="button" data-layout="grid" aria-label="封面檢視" title="封面檢視">${icon('grid')}</button>
       <button type="button" data-layout="list" aria-label="精簡列表" title="精簡列表">${icon('list')}</button>
@@ -112,6 +124,7 @@ function catalogue(uid){
     <a href="https://www.kaggle.com/datasets/sylvainballerini/bgg-data-full/versions/3" target="_blank" rel="noopener noreferrer">Sylvain Ballerini，2026-09-22 資料節錄與四捨五入</a> ·
     <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></small>`;
   const search=q('input'),filter=q('select'),prev=q('[data-prev]'),next=q('[data-next]'),rows=q('[data-rows]');
+  q('[data-books]')?.addEventListener('click',e=>read(e.currentTarget,available));
   const pages=q('[data-pages]'),pager=q('.catalog-pages'),clear=q('[data-clear]'),count=q('[data-count]');
   search.value=query;filter.value=group;
   function layout(){
@@ -173,6 +186,18 @@ function catalogue(uid){
      </div>
      <button type="button" aria-label="${esc(name)} · ${removed?'查看':'編輯'}">${icon(removed?'right':'pen')}${removed?'查看':'編輯'}</button>`;
     row.querySelector('button').onclick=()=>{say();edit(name,{index:visible.indexOf(name),top:window.scrollY});};
+    if(!removed&&hasBook(game)){
+     const actions=document.createElement('div');
+     actions.className='book-actions';
+     actions.append(row.querySelector('button'));
+     const book=document.createElement('button');
+     book.type='button';book.dataset.rulebook=game.id;
+     book.setAttribute('aria-label',name+' · 規則與攻略');
+     book.setAttribute('aria-haspopup','dialog');
+     book.textContent='規則與攻略';
+     book.onclick=()=>read(book,[name]);
+     actions.append(book);row.append(actions);
+    }
     rows.append(row);
    }
    if(!visible.length){
@@ -325,5 +350,5 @@ function catalogue(uid){
   if(!name){title.focus({preventScroll:true});title.select();}
  }
  render();
- return ()=>{live=false;seq++;clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }

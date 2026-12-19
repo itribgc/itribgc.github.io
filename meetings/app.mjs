@@ -7,9 +7,14 @@ const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=club19';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc,levelTag,tableLevels} from './game-view.mjs?v=club19';
+import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn1';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,planner;
+let openGuide;
+function clearGuide(){
+ openGuide?.close();
+ openGuide=null;
+}
 function syncCovers(){
  if(!covers||!authorized())return;
  const m=meeting();
@@ -193,7 +198,7 @@ function board(m){
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
- </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
+ </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers,true)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
  ${controls}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
@@ -317,6 +322,8 @@ function render(){
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
  const m=meeting();
+ if(openGuide&&(m?.id!==openGuide.id||m?.guideRev!==openGuide.rev||
+   (m?.registrationId&&(!m.pilotSeats||!Object.hasOwn(m.roster,admin)))))clearGuide();
  guests.watch(CLOUD_PILOT?firebase.firestore():null,page,m,admin,newApproval=>{
   if(!authorized()||current!==m.id)return;
   if(page==='seat'){
@@ -473,6 +480,17 @@ root.onclick=async e=>{
    return;
   }
   if(action==='retry-cards'){bindMaterial(m);return;}
+  if(b.dataset.rulebook&&page==='seat'&&m&&b.closest('#table-guide')){
+   const table=m.tables[Number(b.closest('[data-guide]')?.dataset.rack)];
+   if(!table||!previewReady(m)||!m.pilotSeats||(m.registrationId&&!Object.hasOwn(m.roster,admin)))return;
+   clearGuide();
+   const names=table.games.map(g=>typeof g==='string'?g:g.name);
+   openGuide={id:m.id,rev:m.guideRev,close:openBooks(b,names,covers,text=>{
+    const hint=root.querySelector('[data-load-warning]');
+    if(hint)hint.textContent=text;
+   })};
+   return;
+  }
   if(page==='seat'&&(!m||status(m)!=='開放選位'))return;
   if(b.dataset.rider&&page==='seat'&&m?.registrationId&&guests.has(admin)){
    actor=b.dataset.rider==='guest'?guestKey(admin):admin;
@@ -610,6 +628,7 @@ if(page==='admin')window.addEventListener('beforeunload',e=>{
 });
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
+ clearGuide();
  clearTimeout(promptTimer);
  guests.clear();
  covers?.close();covers=null;
@@ -636,7 +655,7 @@ firebase.auth().onAuthStateChanged(async user=>{
     receive(rows);
    },()=>{
     if(epoch!==generation)return;
-    admin=null;covers?.close();guests.clear();
+    clearGuide();admin=null;covers?.close();guests.clear();
     root.textContent='例會資料讀取失敗，請確認登入狀態並重新整理。';
    });
   }else{store.listen(()=>refresh().catch(fail));await refresh();}

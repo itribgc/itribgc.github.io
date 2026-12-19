@@ -22,10 +22,37 @@ export function reference(c){
 export function levelTag(name,library){
  return '<span class="game-level">'+difficulty(name,library)+'</span>';
 }
-export function tableLevels(table,library){
+// Only the lookup keys ship with the seat board. Load text and PDF.js on demand.
+const books=new Set(['lost-ruins-of-arnak','codenames','seti-search-for-extraterrestrial-intelligence','galaxy-trucker']);
+export const hasBook=c=>!c.baseOnly&&books.has(c.id);
+function bookButton(c){
+ return hasBook(c)?`<button type="button" data-rulebook="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(c.name)} · 規則與攻略">規則與攻略</button>`:'';
+}
+export function openBooks(button,names,library,onError){
+ const controller=new AbortController();
+ const cards=new Map();
+ for(const name of names){
+  const c=identify(name);
+  if(!hasBook(c)||(button.dataset.rulebook&&c.id!==button.dataset.rulebook))continue;
+  const custom=library?.get(name)?.image;
+  cards.set(c.id,{cover:isCover(custom)?custom:c.cover,genre:c.genre,level:difficulty(name,library)});
+ }
+ if(!cards.size)return ()=>{};
+ button.setAttribute('aria-busy','true');
+ const close=()=>controller.abort();
+ controller.signal.addEventListener('abort',()=>{
+  queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
+ },{once:true});
+ import('./rulebooks/shelf.mjs?v=cn1')
+  .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller))
+  .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
+  .finally(()=>button.removeAttribute('aria-busy'));
+ return close;
+}
+export function tableLevels(table,library,guide=false){
  return table.games.map(game=>{
   const name=typeof game==='string'?game:game.name;
-  return '<span>'+esc(name)+' '+levelTag(name,library)+'</span>';
+  return '<span>'+esc(name)+' '+levelTag(name,library)+(guide?bookButton(identify(name)):'')+'</span>';
  }).join(' ');
 }
 export function visual(c,showName=true,library){
@@ -41,14 +68,14 @@ export function renderGames(t,updates,guide=false,library){
  <h4>${esc(c.name)}</h4>${levelTag(c.name,library)} <small>${esc([c.genre,c.kind].filter(Boolean).join(' · '))}</small>
  ${c.baseOnly?'<p>以下為主遊戲介紹，擴充內容以桌長說明為準。</p>':''}
  <p><b>玩法</b> ${esc(c.how||'這款遊戲尚無可確認的玩法，請參考桌長說明。')}</p>
- ${c.tip?`<p><b>入門攻略</b> ${esc(c.tip)}</p>`:''}${reference(c)}</div></div>`).join('')+
+ ${c.tip?`<p><b>入門攻略</b> ${esc(c.tip)}</p>`:''}${bookButton(c)}${reference(c)}</div></div>`).join('')+
  (notes?`<p class="intro">桌長補充　${esc(notes)}</p>`:'');
 }
 export function paintGames(root,m,updates,library,key){
  for(const region of root.querySelectorAll('[data-rack]')){
   const table=m.tables[Number(region.dataset.rack)];
   if(!table||(key&&!table.games.some(g=>identify(typeof g==='string'?g:g.name).id===key)))continue;
-  region.innerHTML=region.hasAttribute('data-legacy-level')?tableLevels(table,library):
+  region.innerHTML=region.hasAttribute('data-legacy-level')?tableLevels(table,library,region.hasAttribute('data-guide')):
     renderGames(table,updates,region.hasAttribute('data-guide'),library);
  }
 }

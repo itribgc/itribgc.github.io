@@ -15,6 +15,12 @@ const css=(process.env.SURVEY_THEME?await readFile(process.env.SURVEY_THEME,'utf
   '\nhtml,body{margin:0;padding:0;visibility:visible;opacity:1}body.light-mode{background:#fff9ed;color:#292d31}body.dark-mode{background:#292d31;color:#f1f1f1}main{max-width:940px;margin:0 auto;padding:0 12px;box-sizing:border-box}';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const errors=[],pages=[];
+const pdfs=new Set();
+if(process.argv.includes('--books')&&process.argv.includes('--network-pdf')){
+ const {guides}=await import('../../meetings/rulebooks/guides.mjs');
+ const {allowed}=await import('../../meetings/rulebooks/shelf.mjs');
+ for(const g of guides)for(const f of allowed([...g.books,...g.aids]))pdfs.add(f.url);
+}
 const watch=(page,text)=>page.getByText(text,{exact:false}).first().waitFor({state:'visible'});
 const shot=async (el,name)=>{if(dest)await el.screenshot({path:resolve(dest,name+'.png')});};
 const visit=(page,path)=>page.goto(url+path,{waitUntil:'domcontentloaded',timeout:18000});
@@ -26,11 +32,12 @@ async function actor(uid,width,theme){
   p.on('dialog',d=>d.accept());
   await ctx.route('**/*',async route=>{
     const u=new URL(route.request().url()),path=u.pathname;
+    if(pdfs.has(u.href)&&route.request().method()==='GET')return route.continue();
     if(u.origin!==url)return route.abort();
     if(path.startsWith('/google.firestore.')||path.startsWith('/v1/'))return route.continue();
     try{
       if(path==='/theme.css')return route.fulfill({contentType:'text/css',body:css});
-      if(['/registrations/','/registrations/admin/','/meetings/','/meetings/admin/'].includes(path)){
+      if(['/registrations/','/registrations/admin/','/meetings/','/meetings/admin/','/meetings/library/'].includes(path)){
         const view=path.includes('admin')?'admin':'member';
         const panel=path.startsWith('/meetings/')?(await source(path.slice(1)+'index.html')).split('---').at(-1).replace(/{%.*?%}/g,''):
           (await source('_includes/rounds.html')).replace('{{ include.view }}',view)
@@ -52,9 +59,9 @@ async function actor(uid,width,theme){
         return route.fulfill({contentType:'text/html;charset=utf-8',body});
       }
       if(/^\/firebase-(app|firestore)-compat\.js$/.test(path))return route.fulfill({contentType:'text/javascript',path:resolve(sdk,path.slice(1))});
-      if(/^\/(admin|assets|meetings|attendance|registrations|officer-center|points)\/[\w./-]+\.(m?js|css|ttf|woff2?|webp)$/.test(path)&&!path.includes('..')){
+      if(/^\/(admin|assets|meetings|attendance|registrations|officer-center|points)\/[\w./-]+\.(m?js|css|ttf|woff2?|webp|wasm|icc)$/.test(path)&&!path.includes('..')){
         const body=await readFile(new URL('../../'+path.slice(1),import.meta.url));
-        const type={css:'text/css',webp:'image/webp',ttf:'font/ttf',woff2:'font/woff2'}[path.split('.').at(-1)]||'text/javascript';
+        const type={css:'text/css',webp:'image/webp',ttf:'font/ttf',woff2:'font/woff2',wasm:'application/wasm',icc:'application/octet-stream'}[path.split('.').at(-1)]||'text/javascript';
         return route.fulfill({body,contentType:type});
       }
     }catch(e){errors.push(String(e).slice(0,100));}
@@ -62,7 +69,13 @@ async function actor(uid,width,theme){
   });
   return p;
 }
-if(process.argv.includes('--preview')){
+if(process.argv.includes('--books')){
+  try{
+    const {checkBooks}=await import('./rulebook-browser.mjs');
+    await checkBooks({actor,wide,visit,shot,watch,online:!!pdfs.size});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}else if(process.argv.includes('--preview')){
   try{
     const {checkPreview}=await import('./preview-browser.mjs');
     await checkPreview({actor,wide,visit,shot,watch});
