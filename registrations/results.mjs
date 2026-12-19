@@ -1,7 +1,7 @@
-import {node,block,link,roundUrl,optionList,searchBox} from './round-ui.mjs?v=plan1';
+import {node,block,optionList,searchBox} from './round-ui.mjs?v=plan1';
 import {time,report,download} from './reports.mjs?v=g1';
 import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
-import {choiceLabel,choices,sources} from './survey.mjs';
+import {choiceLabel,choices} from './survey.mjs';
 import {showResponse} from './survey-form.mjs?v=g1';
 import {canMakeUp,makeUpForm} from '../attendance/board.mjs';
 
@@ -10,15 +10,12 @@ export function results(ctx,entries){
   let people=entries,signed=new Map(),revision=0,connected=false;
   const roster=block(detail,'報名結果'),counts=node('p','','roll-counts');
   const controls=node('div','','round-controls');
-  const filter=optionList('篩選簽到狀況',['全部狀態','未簽到','已簽到','幹部補簽']);
   const choice=optionList('篩選開桌意願',['全部意願',...Object.values(choices)]);
-  const search=searchBox('搜尋社員、朋友或桌遊'),ul=node('ul','','round-people');
-  const review=optionList('篩選攜伴狀態',['全部攜伴狀態','有攜伴申請','姓名待補','待審核','已同意','已拒絕']);
+  const ul=node('ul','','round-people');
   const names=new Map();
-  controls.append(search,choice,filter,review);
+  controls.append(choice);
   const totals=node('div','','survey-totals'),seats=node('div','','survey-totals');
-  const exports=node('div','','round-controls');
-  roster.append(counts,totals,seats,controls,exports);
+  roster.append(counts,totals,seats,controls);
   const makeup=makeUpForm(roster,ctx);
   roster.append(ul);
   const unregistered=node('details','','round-tools'),summary=node('summary','未報名社員');
@@ -32,20 +29,14 @@ export function results(ctx,entries){
   detail.append(unregistered);
   const byScope=rows=>rows.filter(m=>scope.value==='全部有效社員'||m.eligible===(scope.value==='本場範圍'));
   const receipts=snap=>new Map(snap.docs.map(d=>[d.id,d.data()]));
-  function exportButton(kind){
-    return button('匯出'+kind+' CSV',async()=>{
-      const [profiles,participants,arrivals,latest]=await Promise.all([readMembers(),readPeople(),
-        ref.collection('arrivals').get({source:'server'}),ref.get({source:'server'})]);
-      if(!active())return;
-      const data=report(profiles,participants,receipts(arrivals));
-      if(kind==='未報名社員')data.missing=byScope(data.missing);
-      download(latest.data(),data,kind);
-      say('已匯出'+kind+'，共 '+(kind==='未報名社員'?data.missing:data.registered).length+' 人。');
-    });
-  }
-  exports.append(exportButton('報名結果'),exportButton('簽到名單'),link('即時簽到看板',roundUrl('overview',r.id)),
-    node('small','匯出本場全部報名者，不受搜尋與篩選影響。時間採臺灣時間。'));
-  missingTools.append(exportButton('未報名社員'));
+  missingTools.append(button('匯出未報名社員 CSV',async()=>{
+    const [profiles,participants,latest]=await Promise.all([readMembers(),readPeople(),ref.get({source:'server'})]);
+    if(!active())return;
+    const data=report(profiles,participants,signed);
+    data.missing=byScope(data.missing);
+    download(latest.data(),data,'未報名社員');
+    say('已匯出未報名社員，共 '+data.missing.length+' 人。');
+  }));
   function actions(body,m){
     if(!m.guest)return;
     if(m.guestDecision?.at)body.append(node('small','審核時間 '+time(m.guestDecision.at)));
@@ -104,14 +95,9 @@ export function results(ctx,entries){
     }
     if(!missingList.children.length)missingList.append(node('li','沒有符合條件的未報名社員。'));
     ul.replaceChildren();
-    const term=search.value.trim().toLowerCase();
     for(const m of registered){
+      if(choice.value!=='全部意願'&&choice.value!==choiceLabel(m.choice))continue;
       const state=m.arrival?'已簽到':'未簽到';
-      if(review.selectedIndex>0&&(!m.guest||(review.selectedIndex>1&&guestStatus(m)!==review.value)))continue;
-      const matched=m.name.toLowerCase().includes(term)||m.guestName?.toLowerCase().includes(term)||m.plans.some(plan=>
-        [...Object.keys(sources),'legacyGame'].some(k=>plan[k]?.toLowerCase().includes(term)));
-      if(!matched||!['全部狀態',state,m.method].includes(filter.value)||
-        !['全部意願',choiceLabel(m.choice)].includes(choice.value))continue;
       const li=node('li','','attendance-person');
       const body=node('div','','round-record');
       body.append(node('strong',m.name+' · '+(m.arrival?'已簽到（'+m.method+'）':state)+(m.access==='本場範圍'?'':' · '+m.access)));
@@ -126,7 +112,7 @@ export function results(ctx,entries){
     }
     if(!ul.children.length)ul.append(node('li','沒有符合條件的報名社員。'));
   }
-  review.onchange=scope.onchange=filter.onchange=choice.onchange=search.oninput=findMissing.oninput=draw;
+  scope.onchange=choice.onchange=findMissing.oninput=draw;
   const fail=err=>{
     if(!active())return;
     if(err.code==='permission-denied')detail.replaceChildren();

@@ -34,7 +34,7 @@ async function actor(uid,width,theme){
         const view=path.includes('admin')?'admin':'member';
         const panel=path.startsWith('/meetings/')?(await source(path.slice(1)+'index.html')).split('---').at(-1).replace(/{%.*?%}/g,''):
           (await source('_includes/rounds.html')).replace('{{ include.view }}',view)
-          .replace("{% if include.view == 'admin' or include.view == 'history' %}seats1{% else %}names1{% endif %}",view==='admin'?'seats1':'names1')
+          .replace("{% if include.view == 'admin' or include.view == 'history' %}choice1{% else %}names1{% endif %}",view==='admin'?'choice1':'names1')
           .replace(/{% if include.view == "publish" %}([\s\S]+?){% else %}([\s\S]+?){% endif %}/,'$2')
           .replace(/{% unless include.view == "checkin" or include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>view==='member'?'':picker);
         const body=`<!doctype html><html lang="zh-Hant" data-service-role="${uid===officer?'staff':'member'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -88,6 +88,14 @@ if(process.argv.includes('--preview')){
     assert.equal(await page.getByText('開桌共').count(),0);
   };
   await summary(admin,0,1,0);
+  const willingness=admin.getByRole('combobox',{name:'篩選開桌意願'});
+  assert.equal(await admin.locator('[placeholder="搜尋社員、朋友或桌遊"],[aria-label="篩選簽到狀況"],[aria-label="篩選攜伴狀態"]').count(),0);
+  assert.equal(await admin.getByText(/匯出報名結果|匯出簽到名單|匯出本場全部報名者|即時簽到看板/).count(),0);
+  await willingness.selectOption('主動開桌');
+  await watch(admin,'沒有符合條件的報名社員');
+  await willingness.selectOption('不開桌');await staff.waitFor();
+  await willingness.selectOption('全部意願');
+  console.log('報名結果只留下意願篩選，未顯示舊連結、匯出按鈕及說明。');
   await open();
   await p.locator('.survey-save').click();
   await watch(p,'請填寫一位朋友的姓名');

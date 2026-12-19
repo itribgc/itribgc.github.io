@@ -87,9 +87,7 @@ try{
   ok(panel.textContent.includes('阿瓦隆；風聲')&&panel.textContent.includes('花磚物語；殖民火星')&&
     panel.textContent.includes('希望帶一位朋友')&&panel.textContent.includes('第二行回饋')&&!panel.querySelector('b'),'幹部明細及純文字回饋');
   for(const size of [320,375,820,1100])await staff.widthCheck(size,'後台暗色');
-  const search=staff.query('[placeholder="搜尋社員、朋友或桌遊"]');
-  search.value='殖民火星';search.dispatchEvent(new Event('input'));
-  ok(staff.query('.attendance-person'),'用第二套搜尋');
+  ok(!staff.query('[placeholder="搜尋社員、朋友或桌遊"],[aria-label="篩選簽到狀況"],[aria-label="篩選攜伴狀態"]'),'已報名區只留開桌意願');
   const filter=staff.query('[aria-label="篩選開桌意願"]');
   filter.value='主動開桌';filter.dispatchEvent(new Event('change'));
   ok(!staff.query('.attendance-person'),'依意願排除不符資料');
