@@ -57,7 +57,17 @@ h1{font-size:clamp(29px,3vw,39px);line-height:1.35}
 .statbar{gap:5px 16px;flex-wrap:wrap;margin-top:11px;color:var(--soft);font-size:14px}
 .statbar span,.meta,.action,.read-head a,.tools button{display:inline-flex;align-items:center;gap:6px}
 .statbar svg{width:17px;height:17px;color:var(--accent)}
-#intro{color:var(--ink);line-height:1.8;margin-top:16px;text-wrap:pretty}
+.introduction{margin-top:17px;min-width:0}
+.introduction h2{font-size:16px;color:var(--gold);font-weight:700;margin-bottom:4px}
+#intro{color:var(--ink);line-height:1.8;white-space:pre-line;text-wrap:pretty}
+#no-tips{color:var(--soft)}
+.guide{overflow-wrap:anywhere}
+.poster:has(img[hidden])::after{content:"尚無封面";color:var(--soft);font-size:14px}
+#edit-game{margin-left:auto;padding:7px 16px;border-radius:9px;background:var(--tab);color:var(--accent);font-weight:700;min-height:42px;flex:none}
+#edit-game:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+#edit-game:not([hidden])+#exit{margin-left:0}
+#stats a{font-weight:650;display:inline-flex;align-items:center;gap:4px}
+#booklist:has(.single){max-width:940px}
 .docs{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .action{border-radius:8px;min-height:48px;gap:9px;border:1px solid var(--line);padding:11px 17px;font-weight:700;justify-content:center;transition:filter .14s}
 .action.main{background:var(--btn);color:var(--btnTxt);border-color:var(--btn)}
@@ -101,7 +111,7 @@ progress{accent-color:#76cebf;width:180px;height:6px}
 .layout{grid-template-columns:218px minmax(0,1fr);gap:26px}
 .hero{grid-template-columns:136px minmax(0,1fr);gap:0 22px}
 .poster{grid-row:1/2;min-height:145px}
-#intro,.links{grid-column:1/-1}
+.introduction,.links{grid-column:1/-1}
 .name{align-self:center}
 }
 @media(max-width:805px){
@@ -136,7 +146,7 @@ dialog{width:100%;height:100%;height:100dvh;border:0;border-radius:0}
 .statbar svg{width:15px;height:15px}
 .eyebrow{font-size:12px;margin-bottom:4px;letter-spacing:0}
 h1{font-size:27px}
-#intro{font-size:16px;margin-top:18px}
+#intro{font-size:16px}
 .docs{gap:9px;margin-top:18px}
 .docs .action{padding:10px 10px;font-size:15px;gap:7px}
 .docs .main{flex:1}
@@ -171,6 +181,39 @@ h1{font-size:25px}
 #booklist .layout.single{display:block;max-width:790px}
 #booklist header{padding-top:env(safe-area-inset-top)}
 #reader .read-head{padding-top:max(10px,env(safe-area-inset-top))}
+#illustrated[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(990px,96vw);background:var(--bg)}
+#illustrated .read-head{padding-top:max(10px,env(safe-area-inset-top))}
+#illustrated .read-head h2{font-size:17px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#illustrated .read-head .icon{font-size:28px;line-height:1}
+#illustrated select{flex:1;max-width:540px;min-width:0;text-overflow:ellipsis;padding:9px 6px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#article-viewport{overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:16px}
+.article-status,#article-body{width:min(760px,90%);margin-inline:auto;overflow-wrap:anywhere}
+.article-status{margin-top:22px;color:var(--soft);font-size:14px}
+.article-status button{margin-top:16px}
+#article-body{font-size:17px;line-height:1.85;padding:0 0 50px}
+#article-body :is(h1,h2,h3,h4,h5,h6){font-size:1.22em;color:var(--accent);line-height:1.5;margin:1.35em 0 .55em}
+#article-body h1:first-child{font-size:1.55em;color:var(--ink);margin-top:.65em}
+#article-body p{margin:.8em 0}
+#article-body :is(ol,ul){padding-inline-start:1.65em}
+#article-body :is(code,pre){white-space:pre-wrap;overflow-wrap:anywhere}
+#article-body :is(details,blockquote){margin:1em 0;padding:14px;border-radius:8px;background:var(--tab);font-size:.91em}
+#article-body summary{cursor:pointer}
+#article-body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:18px 0}
+#article-body :is(td,th){min-width:4em;padding:.4em .65em;border:1px solid var(--line)}
+.rule-picture{display:block;margin:16px auto;width:fit-content;max-width:100%;cursor:zoom-in}
+.rule-picture img{display:block;max-width:100%;height:auto;min-height:24px;border-radius:4px}
+@media(max-width:805px){
+ #illustrated[open]{width:100%}
+ #illustrated .read-head h2{font-size:15px}
+ #illustrated .read-head{gap:6px;padding-inline:12px}
+ #illustrated .tools button{padding:5px 10px}
+}
 .tools{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .foot{padding-bottom:env(safe-area-inset-bottom)}
 @media(max-width:360px){.brand{letter-spacing:0}.crumb{padding-left:6px}header .shell{gap:6px}}
+
+@media(max-width:480px){
+ header:has(#edit-game:not([hidden])) .crumb{display:none}
+ #edit-game{font-size:15px;padding-inline:13px}
+ .guide .statbar{row-gap:6px}
+}

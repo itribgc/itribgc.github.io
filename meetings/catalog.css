@@ -76,17 +76,7 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog [data-count] span{color:var(--quiet);border-left:1px solid var(--outline);margin-left:.55rem;padding-left:.75rem;font-size:.82rem}
 #meeting-app.catalog .view-switch{display:flex;gap:3px;flex:none}
 #meeting-app.catalog .catalog-section{flex-wrap:wrap}
-#meeting-app.catalog .catalog-section [data-books]{width:auto;min-height:44px;padding:.35rem .78rem;color:var(--accent);background:var(--tint);margin-left:auto;font-size:.93rem}
-#meeting-app.catalog .book-actions{display:flex;flex-wrap:wrap;flex-direction:row-reverse;align-items:center;gap:.3rem .9rem;grid-column:2}
-#meeting-app.catalog [data-layout=list] .book-actions{grid-column:3;flex-direction:column;gap:.25rem}
-#meeting-app.catalog .catalog-row .book-actions button{align-self:center;min-height:40px}
-#meeting-app.catalog .catalog-row .book-actions [data-rulebook]{z-index:2;position:relative;font-weight:700}
-#meeting-app.catalog .book-actions button[data-rulebook]::before{content:none}
 #meeting-app.catalog button[aria-busy]{cursor:progress}
-@media(max-width:31rem){
- #meeting-app.catalog .catalog-section [data-books]{order:1;width:100%;margin:0}
- #meeting-app.catalog [data-layout=list] .book-actions button{font-size:.84rem}
-}
 #meeting-app.catalog .view-switch button{width:43px;min-height:40px;padding:0;color:var(--quiet);border-color:transparent}
 #meeting-app.catalog .view-switch button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 #meeting-app.catalog [data-rows]{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
@@ -121,11 +111,27 @@ main:has(#meeting-app.catalog) h1.page-title{
  margin:.5rem 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
  overflow:hidden;color:var(--muted);font-size:max(14px,.87rem);line-height:1.65;
 }
+#meeting-app.catalog .catalog-row button{grid-column:2;justify-self:end;align-self:end}
 #meeting-app.catalog .catalog-row button,#meeting-app.catalog .catalog-row button:hover:enabled{
- grid-column:2;justify-self:end;align-self:end;padding:0 .15rem;
+ padding:0 .15rem;
  color:var(--accent);min-height:1.6rem;background:transparent;border:0;font-size:.9rem;outline:none;
 }
-#meeting-app.catalog .catalog-row button::before{content:"";position:absolute;inset:0;z-index:1;border-radius:.9rem}
+/* Let the row forward clicks on the cover or summary to the title. The
+   native edit button has its own hit area, even when focus or layout changes. */
+#meeting-app.catalog .catalog-row:has([data-detail]){cursor:pointer}
+#meeting-app.catalog .catalog-row .game-summary [data-detail],
+#meeting-app.catalog .catalog-row .game-summary [data-detail]:hover:enabled{
+ display:block;position:static;min-height:0;width:100%;padding:0;background:transparent;box-shadow:none;text-align:left;white-space:normal
+}
+#meeting-app.catalog .catalog-row [data-edit],
+#meeting-app.catalog .catalog-row [data-edit]:hover:enabled{
+ position:relative;min-height:42px;padding:.25rem .65rem;background:var(--tint);border-radius:.55rem;gap:.4rem
+}
+#meeting-app.catalog .catalog-row [data-edit]:is(:hover,:focus-visible){
+ outline:2px solid var(--accent);outline-offset:2px
+}
+#meeting-app.catalog .catalog-row:has([data-edit]:focus-visible){outline:none}
+#meeting-app.catalog .catalog-row:has([data-detail]:hover) .game-summary strong{color:var(--accent)}
 #meeting-app.catalog .catalog-row button svg{width:.95rem;height:.95rem}
 #meeting-app.catalog [data-rows][data-layout=list]{grid-template-columns:1fr;gap:0}
 #meeting-app.catalog [data-layout=list] .catalog-row{
@@ -135,7 +141,7 @@ main:has(#meeting-app.catalog) h1.page-title{
 }
 #meeting-app.catalog [data-layout=list] .catalog-row:is(:hover,:focus-within){background:var(--tint)}
 #meeting-app.catalog [data-layout=list] .game-summary p{display:none}
-#meeting-app.catalog [data-layout=list] button{grid-column:3;align-self:center}
+#meeting-app.catalog [data-layout=list] .catalog-row [data-edit]{grid-column:3;align-self:center}
 #meeting-app.catalog [data-layout=list] .game-summary strong{font-size:1rem}
 #meeting-app.catalog [data-layout=list] .game-art{aspect-ratio:1}
 #meeting-app.catalog [data-layout=list] .game-meta{margin-top:.2rem}
@@ -182,7 +188,10 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog small,#meeting-app.catalog .game-credit{
  display:block;font-size:.84rem;color:var(--muted);line-height:1.65;
 }
-#meeting-app.catalog .catalog-edit .edit-meta{margin-top:-.9rem}
+#meeting-app.catalog .catalog-edit .edit-meta{display:block;margin-top:.25rem}
+#meeting-app.catalog [data-bgg-error]{color:var(--danger,#b13925)}
+#meeting-app.catalog .catalog-fields #tip-help{margin-top:-.8rem;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+#meeting-app.catalog [data-tip-count]{font-variant-numeric:tabular-nums;white-space:nowrap}
 #meeting-app.catalog .catalog-actions{justify-content:flex-end;border-top:1px solid var(--edge);padding-top:1rem}
 #meeting-app.catalog :is(button[data-cancel],button[data-hide]){border-color:transparent;background:transparent;padding-inline:.2rem}
 #meeting-app.catalog button[data-hide]{margin-right:auto;color:var(--survey-error)}
@@ -224,3 +233,6 @@ main:has(#meeting-app.catalog) h1.page-title{
 @media(prefers-reduced-motion:reduce){
  #meeting-app.catalog :is(button,.catalog-row,.upload-action){transition:none}
 }
+
+#meeting-app.catalog .catalog-row .game-summary{min-width:0;overflow-wrap:anywhere}
+#meeting-app.catalog .catalog-row button[data-edit]{white-space:nowrap}

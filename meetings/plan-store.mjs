@@ -63,9 +63,14 @@ export function gameCatalog(db){
    const id=await coverId(name);
    if(info.saveDefault){
     const title=original?.name||name;
+    // Meeting planners can change a description without erasing catalogue data.
+    const fields=info.profile??original??{},profile={};
+    for(const k of ['displayName','bggId','ruleSource']){
+     if(Object.hasOwn(fields,k))profile[k]=fields[k];
+    }
     writes.push({ref:collection.doc(id),rev:original?.rev||0,name,
       title:!original||!!original.hidden!==hidden?{id,name:hidden?'':title}:null,
-      data:{name:title,key:submittedTitle(title),how,tip,hidden}});
+      data:{name:title,key:submittedTitle(title),how,tip,hidden,...profile}});
    }
    if(image||rating){
     // One existing per-game listener supplies both the cover and its optional

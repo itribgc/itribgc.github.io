@@ -1,4 +1,4 @@
-import {difficulty} from './difficulty.mjs?v=weights1';
+import {difficulty,weightId} from './difficulty.mjs?v=weights1';
 import {card,identify,licenseUrl} from './library.mjs?v=rank2';
 import {isCover,withCover} from './cover-store.mjs?v=club19';
 import {description} from './table-info.mjs?v=games1';
@@ -113,14 +113,17 @@ export const hasBook=c=>!c.baseOnly&&books.has(c.id);
 function bookButton(c){
  return hasBook(c)?`<button type="button" data-rulebook="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(c.name)} · 規則與攻略">規則與攻略</button>`:'';
 }
-export function openBooks(button,names,library,onError){
+export function openBooks(button,names,library,onError,catalog){
  const controller=new AbortController();
  const cards=new Map();
  for(const name of names){
   const c=identify(name);
-  if(!hasBook(c)||(button.dataset.rulebook&&c.id!==button.dataset.rulebook))continue;
-  const custom=library?.get(name)?.image;
-  cards.set(c.id,{cover:isCover(custom)?custom:c.cover,genre:c.genre,level:difficulty(name,library)});
+  if((!catalog&&!hasBook(c))||(button.dataset.rulebook&&c.id!==button.dataset.rulebook))continue;
+  const art=()=>{
+   const custom=library?.get(name)?.image;
+   return {cover:isCover(custom)?custom:c.cover,level:difficulty(name,library)};
+  };
+  cards.set(c.id,{canonical:name,bgg:weightId(name),genre:c.genre,art,...art()});
  }
  if(!cards.size)return ()=>{};
  button.setAttribute('aria-busy','true');
@@ -128,8 +131,8 @@ export function openBooks(button,names,library,onError){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn7')
-  .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller))
+ import('./rulebooks/shelf.mjs?v=cn8')
+  .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller,catalog))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));
  return close;

@@ -5,7 +5,17 @@
       function validEntry(rev){
         let d=request.resource.data;
         return catalogStaff() && gameId.matches('^[0-9a-f]{64}$') &&
-          d.keys().hasOnly(['name','key','how','tip','hidden','rev','at']) && d.get('hidden',false) is bool &&
+          d.keys().hasOnly(['name','key','how','tip','hidden','rev','at','displayName','bggId','ruleSource']) && d.get('hidden',false) is bool &&
+          (!('displayName' in d) || (d.displayName is string && d.displayName.size()>0 && d.displayName.size()<=200)) &&
+          (!('bggId' in d) || (d.bggId is int && d.bggId>=0 && d.bggId<=99999999)) &&
+          (!('ruleSource' in d) || (d.bggId>0 && d.ruleSource is map &&
+            d.ruleSource.keys().hasOnly(['page','file','language','section']) &&
+            d.ruleSource.page is string && d.ruleSource.page.size()<=220 &&
+            d.ruleSource.page.matches('^[0-9]+_'+string(d.bggId)+'_[a-zA-Z0-9_-]+[.]html$') &&
+            d.ruleSource.file is string && d.ruleSource.file.size()<=240 &&
+            d.ruleSource.file.matches('^rules_zh_.+[.]md$') &&
+            d.ruleSource.language in ['zh-Hant','zh-Hans'] &&
+            d.ruleSource.section is int && d.ruleSource.section>0 && d.ruleSource.section<=100)) &&
           d.name is string && d.name.size()>0 && d.name.size()<=200 &&
           d.key is string && d.key.size()>0 && d.key.size()<=400 &&
           d.how is string && d.how.size()<=650 && d.tip is string && d.tip.size()<=400 &&

@@ -88,7 +88,8 @@ const addedAliases={
   'bgg-115746':['War of the Ring'],
   'bgg-183394':['Viticulture'],
   'bgg-284378':["Kanban: Driver's Edition"],
-  'bgg-2651':['Power Grid Deluxe: Europe/North America','電力公司豪華版']
+  'bgg-2651':['Power Grid Deluxe: Europe/North America','電力公司豪華版'],
+  'bgg-421':['1830：鐵路與資本大鱷','鐵路與資本大鱷','1830：铁路与资本大鳄','铁路与资本大鳄']
 };
 const previousUnknown=new Set(Object.values(addedAliases).flat().map(normalizeTitle));
 for(const game of games){

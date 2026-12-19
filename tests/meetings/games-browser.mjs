@@ -181,7 +181,7 @@ async function coverTest(next){
  await until(()=>src(second,1)===mars&&src(me,1)===mars&&marsPage.q(message).textContent.includes('已儲存'),'套用手動圖');
  check(src(me)===preview&&src(me,2)===originalArt&&tile(second,1).textContent.includes('Terraforming Mars')&&tile(second,1).textContent.includes('3.92'),'上傳圖與難度中英文共用，不影響同桌其他款');
  marsPage.frame.remove();
- staff.q('.catalog-row button').click();
+ staff.q('.catalog-row [data-edit]').click();
  await until(()=>ready(staff)&&previewSrc(staff)===preview,'更換前讀取');
  await upload(staff,replacement);staff.q(submit).click();
  await until(()=>src(me)===mars&&src(second)===mars&&staff.q(message).textContent.includes('已儲存'),'更換既有圖');
@@ -198,7 +198,7 @@ async function coverTest(next){
   search(query);
   const row=bright.qa('.catalog-row').find(el=>el.textContent.includes(title));
   check(!!row,'查詢 '+query+' 找到 '+title);
-  row.querySelector('button').click();
+  row.querySelector('[data-edit]').click();
   await until(()=>ready(bright)&&previewSrc(bright).includes(art),'查看 '+title+' 的外盒');
   check(!!bright.q('[name=difficulty]').value,'查看 '+title+' 的難度');
   bright.q('[data-cancel]').click();
@@ -212,7 +212,7 @@ async function coverTest(next){
  search('無結果的測試字串');
  check(!bright.q('.catalog-row')&&!!bright.q('[data-add]'),'查無結果時提供新增桌遊');
  search(game);
- bright.q('.catalog-row button').click();
+ bright.q('.catalog-row [data-edit]').click();
  await until(()=>ready(bright)&&previewSrc(bright)===mars,'跨週自訂封面');
  await bright.sizes('亮色桌遊編輯');
  check(bright.q('[name=difficulty]').value==='3.41','跨週保留自訂難度');

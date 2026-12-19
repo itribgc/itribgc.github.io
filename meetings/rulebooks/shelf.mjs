@@ -1,5 +1,7 @@
-import {guides} from './guides.mjs?v=cn7';
+import {guides} from './guides.mjs?v=cn8';
 import {filterTitles,identify} from '../library.mjs?v=rank2';
+import {bggLink} from './entry.mjs?v=cn8';
+import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn8';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -8,7 +10,7 @@ const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
 const texts=new Map(guides.filter(g=>g.text).map(g=>[g.id,g.text]));
 export function allowedText(game){
  const source=texts.get(game.id),candidate=game.text;
- if(!source||source.url!==candidate?.url||source.language!==candidate.language||
+ if(!source||source.url!==candidate?.url||source.language!==candidate.language||source.section!==candidate.section||
   !labels.has(source.language)||!source.url.startsWith('https://'))return false;
  try{
   const u=new URL(source.url);
@@ -54,10 +56,12 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 </svg>
-<dialog id="booklist" aria-label="中文規則與攻略">
+<dialog id="booklist" aria-label="桌遊詳情">
 <header><div class="shell">
  <div class="brand"><svg aria-hidden="true"><use href="#die"/></svg>守夜人桌遊社</div>
- <div class="crumb">規則與攻略</div><button id="exit" aria-label="關閉規則與攻略" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+ <div class="crumb">桌遊詳情</div>
+ <button type="button" id="edit-game" hidden>編輯</button>
+ <button id="exit" aria-label="關閉桌遊詳情" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
 </div></header>
 <main class="shell layout">
 <nav aria-label="桌遊清單">
@@ -79,7 +83,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
    <h1 id="title" aria-live="polite"></h1>
    <div class="statbar" id="stats"></div>
   </div>
-  <p id="intro"></p>
+  <section class="introduction"><h2>桌遊簡介／玩法</h2><p id="intro"></p></section>
   <div class="links">
    <div class="docs" id="documents"></div>
    <div class="meta" id="detail"></div>
@@ -88,7 +92,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <hr>
  <section class="tips">
   <h2><svg aria-hidden="true"><use href="#bulb"/></svg>實戰小技巧</h2>
-  <ol id="tips"></ol>
+  <ol id="tips"></ol><p id="no-tips" hidden>尚未填寫實戰小技巧。</p>
  </section>
  <footer class="foot"><span id="source"></span><span id="connection">PDF 需連線閱讀</span></footer>
 </article>
@@ -115,9 +119,13 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  </div>
 </dialog>`;
 
-export async function showShelf(cards,selected,controller){
+export async function showShelf(cards,selected,controller,catalog){
  const {signal}=controller;
- const games=guides.filter(g=>cards.has(g.id)).map(g=>({...g,...cards.get(g.id)}));
+ const games=cards.size===1&&catalog?[...cards.values()].map(c=>({...c,...catalog.profile(c.canonical)})):
+  guides.filter(g=>cards.has(g.id)).map(g=>{
+   const c=cards.get(g.id);
+   return {...g,...c,...(catalog?catalog.profile(c.canonical):{})};
+  });
  if(signal.aborted||!games.length)return;
  const host=document.createElement('div');
  host.dataset.rulebooks='';
@@ -127,7 +135,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn7';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn8';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -155,13 +163,15 @@ export async function showShelf(cards,selected,controller){
  function elem(type,txt,cls){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
  }
- let current=games.findIndex(g=>g.id===selected);
+ // Only select a guide already included by the current page and permissions.
+ const requested=selected||new URLSearchParams(location.search).get('book');
+ let current=games.findIndex(g=>g.id===requested);
  const titles=games.map(g=>g.name),buttons=new Map();
  const compact=window.matchMedia('(max-width:805px)');
  const shelf=$('shelf'),selector=$('selector');
  const rows=games.map((g,i)=>{
-  const code=(g.books[0]||g.text).language,type=g.text?'text':'pdf';
-  const caption=(g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
+  const code=(g.books[0]||g.text)?.language||'',type=g.text?'text':g.books.length?'pdf':'';
+  const caption=(hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
   return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
  });
  // The mobile picker has no thumbnails. Only request covers near the visible rows.
@@ -209,6 +219,31 @@ export async function showShelf(cards,selected,controller){
  $('lang').onchange=refresh;
  $('format').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
+ function renderArt(g){
+  const {cover,level}=g.art(),img=$('cover');
+  img.hidden=!cover;
+  img.onerror=()=>{img.hidden=true;};
+  if(cover){if(img.getAttribute('src')!==cover)img.src=cover;img.alt=g.name+' 外盒';}
+  else img.removeAttribute('src');
+  $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',level]].filter(([,info])=>info).map(([glyph,info])=>{
+   const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
+  }));
+  const url=bggLink(g.bgg);
+  if(url){
+   const link=elem('a','BGG #'+g.bgg+' ↗');
+   link.rel='noopener noreferrer';link.target='_blank';link.href=url;
+   $('stats').append(link);
+  }else{
+   const link=elem('a','在 BGG 搜尋 ↗');
+   link.rel='noopener noreferrer';link.target='_blank';
+   link.href='https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q='+encodeURIComponent(g.name);
+   $('stats').append(link);
+  }
+ }
+ catalog?.watch?.(key=>{
+  const g=games[current];
+  if(g&&!signal.aborted&&(!key||key===identify(g.canonical).id))renderArt(g);
+ },signal);
  function choose(i){
   const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
   buttons.get(current)?.removeAttribute('aria-current');
@@ -217,18 +252,19 @@ export async function showShelf(cards,selected,controller){
   $('selector').value=i;
   $('selection').textContent=g.name;
   $('title').textContent=g.name;
-  $('edition').textContent=g.genre+'　·　'+g.edition;
-  $('intro').textContent=g.intro;
-  $('cover').src=g.cover;
-  $('cover').alt=g.name+' 外盒';
-  $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',g.level]].filter(([,info])=>info).map(([glyph,info])=>{
-    const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
-  }));
+  $('edition').textContent=[g.genre,g.edition&&!/文字版|圖文版/.test(g.edition)?g.edition:''].filter(Boolean).join('　·　');
+  $('intro').textContent=g.intro||'尚未填寫遊戲簡介。';
+  $('no-tips').hidden=!!g.tips.length;
+  const edit=$('edit-game');
+  edit.hidden=!catalog?.edit;
+  edit.onclick=()=>{if(catalog?.edit&&!signal.aborted){controller.abort();catalog.edit(g.canonical);}};
+  renderArt(g);
   $('tips').replaceChildren(...g.tips.map(t=>elem('li',t)));
   const docs=$('documents'),detail=$('detail');
   docs.replaceChildren();detail.replaceChildren();
   $('source').textContent='規則書來源　'+(g.source||'Czech Games Edition');
-  $('connection').textContent=g.text?'另開原站閱讀':'PDF 需連線閱讀';
+  $('source').parentElement.hidden=!doc&&!g.text;
+  $('connection').textContent=hasIllustrations(g)?'圖文需連線閱讀':g.text?'另開原站閱讀':'PDF 需連線閱讀';
   function link(url,text,cls){
    const a=elem('a',text,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
   }
@@ -236,26 +272,38 @@ export async function showShelf(cards,selected,controller){
    const file=sources[0],cls='action'+(primary?' main':'');
    const btn=file.external?link(file.url,'',cls):elem('button','',cls);
    btn.innerHTML=icon(file.external?'open':primary?'book':'notes');
-   btn.append(primary?(file.external?'另開 PDF':'閱讀規則書'):kind);
-   if(primary||sources[0].language!==doc?.language)btn.append(elem('small',labels.get(sources[0].language)));
+   btn.append(primary?'查看規則':kind);
+   if(!primary&&sources[0].language!==doc?.language)btn.append(elem('small',labels.get(sources[0].language)));
    if(!file.external)btn.onclick=()=>openPDF(g,sources,kind);
    docs.append(btn);
   }
   if(doc){
     action(books,'規則書',true);
-    detail.append('PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
+    detail.append(labels.get(doc.language)+' PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
     if(!doc.external)detail.append(' · ',link(doc.url,'開啟原檔 ↗'));
     if(g.note)detail.append(' · '+g.note);
+  }else if(allowedText(g)&&hasIllustrations(g)){
+    const btn=elem('button','','action main');
+    btn.innerHTML=icon('book');
+    btn.append('查看規則');
+    btn.setAttribute('aria-haspopup','dialog');
+    btn.onclick=()=>readIllustrated(shadow,g,signal);
+    docs.append(btn);
+    detail.append(labels.get(g.text.language)+'圖文版 · 點圖可放大 · ',link(g.text.url,'另開原站 ↗'));
   }else if(allowedText(g)){
     const btn=link(g.text.url,'','action main');
     btn.innerHTML=icon('open');
-    btn.append('閱讀文字版',elem('small',labels.get(g.text.language)));
+    btn.append('查看規則');
     docs.append(btn);
-    detail.textContent=g.text.section?
+    detail.textContent=labels.get(g.text.language)+'文字版 · '+(g.text.section?
      '到「村了嗎」後，展開第 '+g.text.section+' 份文件閱讀中文規則。':
-     '另開「'+g.source+'」閱讀中文規則。';
+     '另開「'+g.source+'」閱讀中文規則。');
     if(g.note)detail.append(' '+g.note);
-  }else detail.textContent='暫無中文規則書';
+  }else{
+   const btn=elem('button','查看規則','action main');
+   btn.disabled=true;docs.append(btn);
+   detail.textContent='尚無可用的中文規則。';
+  }
   const quick=aids.filter(f=>!f.label);
   if(quick.length)action(quick,'速查表',false);
   for(const file of aids)if(file.label)action([file],file.label,false);
@@ -404,4 +452,5 @@ export async function showShelf(cards,selected,controller){
   if(dialog.open)dialog.close();
  },{once:true});
  list.showModal();
+ if(requested&&current>0)buttons.get(current)?.scrollIntoView({block:'nearest'});
 }

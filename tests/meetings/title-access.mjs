@@ -43,4 +43,36 @@ await seed('clubAccess',pilot,{enabled:bool(false)});
 await expect(list(pilot),403);
 await seed('clubAccess',pilot,{enabled:bool(true)});
 await expect(list(pilot),200);
+if(process.argv.includes('--fields')){
+ const num=n=>({integerValue:String(n)});
+ const info={displayName:str('社團桌遊 A'),bggId:num(421),ruleSource:{mapValue:{fields:{
+  page:str('194_421_1830-railways-and-robber-barons.html'),file:str('rules_zh_1830_3118.md'),
+  language:str('zh-Hans'),section:num(1)
+ }}}};
+ function put(rev,fields=info){
+  const command=record(rev);
+  Object.assign(command.update.fields,fields);
+  return [command];
+ }
+ for(const user of [regular,pilot])await expect(commit(user,put(4)),403);
+ await expect(commit(staff,put(4)),200);
+ await expect(commit(staff,put(4)),403);
+ for(const extra of [{displayName:str('')},{displayName:str('名'.repeat(201))},{bggId:num(-1)},
+  {bggId:num(422)},{bggId:str('421')},{name:str('竄改既有索引')},{unknown:str('X')},
+  {ruleSource:str('https://example.org/')}]){
+  await expect(commit(staff,put(5,{...info,...extra})),403);
+ }
+ for(const invalid of [{page:str('194_421_../.html')},{page:str('https://example.org/rule.html')},
+  {language:str('en')},{file:str('rules_en_sample.md')},{section:num(0)},{section:num(101)},{url:str('extra')}]){
+  const forged=structuredClone(info);
+  Object.assign(forged.ruleSource.mapValue.fields,invalid);
+  await expect(commit(staff,put(5,forged)),403);
+ }
+ await seed('clubAccess',staff,{enabled:bool(false)});
+ await expect(commit(staff,put(5)),403);
+ await seed('clubAccess',staff,{enabled:bool(true)});
+ await expect(commit(staff,put(5,{bggId:num(0)})),200);
+ await expect(commit(staff,[record(6)]),200);
+ console.log('通過顯示名稱、BGG、規則來源驗證、拒絕社員寫入、停權幹部、路徑不符與舊版本衝突。');
+}
 console.log('通過授權名單、停權與復權、每頁上限、索引與來源一致、隱藏及復原、拒絕夾帶欄位與存取後台。');
