@@ -1,4 +1,4 @@
-import {guides} from './guides.mjs?v=cn3';
+import {guides} from './guides.mjs?v=cn4';
 import {filterTitles} from '../library.mjs?v=rank2';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
@@ -7,7 +7,7 @@ const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],[
 const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
 export function allowed(list){
  return [...labels.keys()].flatMap(code=>list.filter(f=>f.language===code &&
-  verified.has(f.url) && /^https:\/\/[a-z0-9.-]+\/[\w%./-]+\.pdf$/i.test(f.url) &&
+  verified.has(f.url) && /^https:\/\/[a-z0-9.-]+\/[\w%./~-]+\.pdf$/i.test(f.url) &&
   !/(?:\.\.|%2e|%2f|%5c)/i.test(f.url) && f.pages>0 && f.bytes>0));
 }
 
@@ -116,7 +116,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn3';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn4';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));

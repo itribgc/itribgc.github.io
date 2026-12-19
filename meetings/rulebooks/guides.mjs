@@ -1,4 +1,4 @@
-import {publishers} from './publishers.mjs?v=cn3';
+import {publishers} from './publishers.mjs?v=cn4';
 
 // Official Chinese PDFs are linked, never mirrored or prefetched.
 export const guides=[

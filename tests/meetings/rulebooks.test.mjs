@@ -5,7 +5,7 @@ import {allowed} from '../../meetings/rulebooks/shelf.mjs';
 import {hasBook,renderGames,tableLevels} from '../../meetings/game-view.mjs';
 import {identify,gameNames} from '../../meetings/library.mjs';
 
-test('官方中文檔案、桌遊版本與攻略一一對應',()=>{
+test('中文檔案、桌遊版本與攻略一一對應',()=>{
  const ids=new Set(gameNames.map(identify).filter(hasBook).map(g=>g.id));
  const links=new Set();
  assert.equal(ids.size,guides.length);
@@ -24,10 +24,10 @@ test('官方中文檔案、桌遊版本與攻略一一對應',()=>{
  }
 });
 
-test('優先選臺灣繁中，略過非中文、非 PDF 及非出版社檔案',()=>{
+test('優先選臺灣繁中，略過非中文、非 PDF 及清單外的檔案',()=>{
  const t=guides[0].books[0];
  const tw={...t,language:'zh-Hant-TW'},s={...t,language:'zh-Hans'};
- const invalid=[{language:'en'},{url:t.url+'.html'},{url:t.url.replace('.com/','.com.example/')},{url:t.url.replace('files/','files/../')},{pages:0}];
+ const invalid=[{language:'en'},{url:t.url+'.html'},{url:t.url.replace('.com/','.com.example/')},{url:t.url.replace('files/','files/../')},{url:t.url.replace('.pdf','-other.pdf')},{pages:0}];
  assert.deepEqual(allowed([s,t,...invalid.map(i=>({...t,...i})),tw]),[tw,t,s]);
 });
 
