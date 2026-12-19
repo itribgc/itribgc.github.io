@@ -1,6 +1,7 @@
 import {boxes} from './photos.mjs?v=rank2';
 import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
-import {additions} from './community-games.mjs?v=stock1';
+import {additions} from './community-games.mjs?v=stock2';
+import {fronts} from './community-art.mjs?v=stock2';
 
 // Short original table introductions. Aliases identify a game, never grant
 // permission to add it to a meeting. That list comes from the closed survey.
@@ -134,6 +135,12 @@ for(const [title,english,bgg,genre,how,tip] of additions){
   const id='?'+submittedTitle(title);
   const names=[...new Set([title,english].filter(Boolean))];
   const record={id,title,english,bgg,genre,how,tip};
+  if(Object.hasOwn(fronts,title)){
+    const [slug,author,url]=fronts[title];
+    record.cover='/meetings/box-fronts/'+slug+'.webp?v=box1';
+    record.kind='外盒圖錄';
+    record.credit={author,url};
+  }
   const keys=names.map(normalizeTitle);
   for(const key of keys)if(!keyed.has(key)&&!equivalents.has(compact(key)))keyed.set(key,record);
   keywords.set(id,{names:keys.map(compact),bgg});

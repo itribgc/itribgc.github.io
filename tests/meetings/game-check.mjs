@@ -4,6 +4,9 @@ import {createHash} from 'node:crypto';
 import {identify,choices,card,guideFields,filterTitles,gameNames,gameTitles} from '../../meetings/library.mjs';
 import {safeQuery,matchGame,discover} from '../../meetings/lookup.mjs';
 import {boxes} from '../../meetings/photos.mjs';
+import {fronts} from '../../meetings/community-art.mjs';
+import {withCover} from '../../meetings/cover-store.mjs';
+import {additions} from '../../meetings/community-games.mjs';
 import {renderGames} from '../../meetings/game-view.mjs';
 import {coverId,isCover,createCoverStore} from '../../meetings/cover-store.mjs';
 import {saveTable} from '../../meetings/model.mjs';
@@ -36,6 +39,30 @@ for(const {id,names} of rows){
 }
 assert.deepEqual([...files],[]);
 assert.equal(hashes.size,total);
+const extraFiles=new Set(readdirSync(new URL('box-fronts/',base)));
+for(const [title,english] of additions){
+ const record=identify(title);
+ assert.ok(record.how&&record.tip);
+ if(!Object.hasOwn(fronts,title)){
+  assert.ok(!record.cover);
+  continue;
+ }
+ const [slug,source,href]=fronts[title];
+ assert.match(slug,/^[a-z0-9-]+$/);
+ assert.equal(record.cover,'/meetings/box-fronts/'+slug+'.webp?v=box1');
+ assert.deepEqual(record.credit,{author:source,url:href});
+ assert.ok(source&&new URL(href).protocol==='https:');
+ if(english)assert.equal(identify(english).cover,record.cover);
+ assert.ok(extraFiles.delete(slug+'.webp'));
+ const webp=readFileSync(new URL('box-fronts/'+slug+'.webp',base));
+ assert.equal(webp.toString('ascii',8,12),'WEBP');
+ assert.ok(webp.length>2000&&webp.length<24000,slug);
+ assert.ok(renderGames({games:[title]},[],true).includes(record.cover));
+ const custom='data:image/webp;base64,'+webp.toString('base64');
+ const shared=withCover(card(title),new Map([[title,{image:custom}]]));
+ assert.equal(shared.cover,custom);assert.ok(!shared.credit);
+}
+assert.deepEqual([...extraFiles],[]);
 assert.equal(identify('《花磚物語》').id,'azul');
 assert.equal(identify('Terraforming Mars BGG:3.2').id,'mars');
 assert.equal(identify('《沙丘：帝國 - 起義》 BGG:3.1').bgg,397598);

@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {difficulty,level,parseWeight,standardWeight,weightId,weightValue} from '../../meetings/difficulty.mjs';
 
+test('supplemental editions keep zero-vote titles unrated and separate both tower games',()=>{
+  assert.equal(standardWeight('殭屍塔3D KS版'),200);
+  assert.equal(standardWeight('疆屍塔'),null);
+  assert.equal(standardWeight('艋舺花巷'),null);
+  assert.equal(standardWeight('炸彈競技場2：基地爭霸戰'),null);
+  assert.equal(difficulty('艋舺花巷'),'難度 3.00 / 5（評測）');
+  assert.equal(difficulty('艋舺花巷',new Map([['艋舺花巷',{weight100:212}]])),'難度 2.12 / 5');
+  assert.equal(standardWeight('猜心俱樂部'),163);
+  assert.equal(standardWeight('When I Dream'),119);
+});
+
 test('difficulty accepts valid ratings in hundredths and treats blank as a reset',()=>{
   assert.equal(parseWeight('  '),null);
   assert.equal(parseWeight('１．０１'),101);

@@ -1,14 +1,14 @@
 import {watchStaff} from '../officer-center/role.mjs';
-import {catalogueMatches} from './catalog-search.mjs?v=stock1';
-import {listedNames as gameNames,card} from './library.mjs?v=stock1';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn10';
-import {gameKey,customTitle} from './planning.mjs?v=stock1';
-import {gameCatalog} from './plan-store.mjs?v=cn10';
-import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock1';
-import {discover,validSource} from './rulebooks/discover.mjs?v=cn10';
-import {createCoverStore,withCover} from './cover-store.mjs?v=stock1';
+import {catalogueMatches} from './catalog-search.mjs?v=stock2';
+import {listedNames as gameNames,card} from './library.mjs?v=stock2';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn11';
+import {gameKey,customTitle} from './planning.mjs?v=stock2';
+import {gameCatalog} from './plan-store.mjs?v=cn11';
+import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock2';
+import {discover,validSource} from './rulebooks/discover.mjs?v=cn11';
+import {createCoverStore,withCover} from './cover-store.mjs?v=stock2';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=stock1';
+import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=stock2';
 
 const glyphs={
  games:'<path d="M12 3 2 8v9l10 5 10-5V8L12 3ZM2 8l10 5 10-5M12 13v9"/>',
@@ -88,7 +88,7 @@ function catalogue(uid){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn10')]);
+   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn11')]);
    activeNames=await store.search();
    if(!active()||seq!==version)return;
    if(stock)say(notice);
@@ -408,7 +408,8 @@ function catalogue(uid){
   const version=++seq,original=name&&get(name),current=name?profile(name):{name:'',intro:'',tips:[]};
   const removed=!!original?.hidden;
   const here=()=>active()&&seq===version;
-  const baseScore=standardWeight(name),baseText=weightValue(baseScore);
+  const baseScore=defaultWeight(name),baseText=weightValue(baseScore),sourceNote=ratingSource(name);
+  const defaultLabel=sourceNote?'評測':' BGG ';
   area.innerHTML=`<form class="catalog-edit">
    <div class="edit-head"><button type="button" data-cancel>${icon('left')}返回列表</button>
     <h2>${removed?'已移除的桌遊':name?'編輯桌遊':restore?.stock?'新增社產':'新增桌遊'}</h2></div>
@@ -431,8 +432,8 @@ function catalogue(uid){
      <div class="weight-form">
       <label for="weight-score">難度</label>
       <div><input id="weight-score" name="difficulty" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="未設定" aria-describedby="weight-help">
-       <span>/ 5</span><button type="button" data-reset-score>${baseText?'還原 BGG 難度':'清除難度'}</button></div>
-      <small id="weight-help">${baseText?'BGG 難度 '+baseText+'。':'尚無可確認的 BGG 難度。'}可填 1～5，最多兩位小數。${baseText?'清空後使用 BGG 難度。':''}</small>
+       <span>/ 5</span><button type="button" data-reset-score>${baseText?'還原'+defaultLabel+'難度':'清除難度'}</button></div>
+      <small id="weight-help">${baseText?(sourceNote?sourceNote.label+'評測 ':'BGG 難度 ')+baseText+'。':'尚無可確認的 BGG 難度。'}可填 1～5，最多兩位小數。${baseText?'清空後使用'+defaultLabel+'難度。':''}</small>
       <small data-score-status role="status"></small>
      </div>
      <label>桌遊簡介／玩法<textarea name="how" maxlength="650" placeholder="這款遊戲的目標是什麼？輪到玩家時可以做什麼？"></textarea></label>

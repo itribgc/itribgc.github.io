@@ -1,8 +1,8 @@
-import {guides} from './guides.mjs?v=cn10';
-import {filterTitles,identify} from '../library.mjs?v=stock1';
-import {bggLink} from './entry.mjs?v=cn10';
-import {isMatched} from './discover.mjs?v=cn10';
-import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn10';
+import {guides} from './guides.mjs?v=cn11';
+import {filterTitles,identify} from '../library.mjs?v=stock2';
+import {bggLink} from './entry.mjs?v=cn11';
+import {isMatched} from './discover.mjs?v=cn11';
+import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn11';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -138,7 +138,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn10';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn11';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -223,7 +223,7 @@ export async function showShelf(cards,selected,controller,catalog){
  $('format').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
  function renderArt(g){
-  const {cover,level}=g.art(),img=$('cover');
+  const {cover,level,rating}=g.art(),img=$('cover');
   img.hidden=!cover;
   img.onerror=()=>{img.hidden=true;};
   if(cover){if(img.getAttribute('src')!==cover)img.src=cover;img.alt=g.name+' 外盒';}
@@ -231,6 +231,11 @@ export async function showShelf(cards,selected,controller,catalog){
   $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',level]].filter(([,info])=>info).map(([glyph,info])=>{
    const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
   }));
+  if(rating){
+   const ref=elem('a',rating.label+'評測 ↗');
+   ref.href=rating.url;ref.rel='noopener noreferrer';ref.target='_blank';
+   $('stats').append(ref);
+  }
   const url=bggLink(g.bgg);
   if(url){
    const link=elem('a','BGG #'+g.bgg+' ↗');

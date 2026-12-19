@@ -1,7 +1,7 @@
-import {guides} from './guides.mjs?v=cn10';
-import {weightId} from '../difficulty.mjs?v=stock1';
-import {card} from '../library.mjs?v=stock1';
-import {matchedGuide} from './discover.mjs?v=cn10';
+import {guides} from './guides.mjs?v=cn11';
+import {weightId} from '../difficulty.mjs?v=stock2';
+import {card} from '../library.mjs?v=stock2';
+import {matchedGuide} from './discover.mjs?v=cn11';
 
 const byId=new Map(guides.map(g=>[g.id,g]));
 const byNumber=new Map();

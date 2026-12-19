@@ -2,12 +2,12 @@ import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
 import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=preview1';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
-import {guestList} from './guest-seats.mjs?v=stock1';
+import {guestList} from './guest-seats.mjs?v=stock2';
 const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
-import {createCoverStore} from './cover-store.mjs?v=stock1';
+import {createCoverStore} from './cover-store.mjs?v=stock2';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn10';
+import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn11';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,planner;
 let openGuide;
@@ -53,7 +53,7 @@ function materialFor(m){
 function requestFile(m,key){
  const path=[generation,m.id,key,key==='weekly'?m.guideRev:0].join('/');
  if(!inFlight.has(path)){
-  const result=key==='hosts'?import('./plan-store.mjs?v=cn10').then(({registrationsForTables})=>
+  const result=key==='hosts'?import('./plan-store.mjs?v=cn11').then(({registrationsForTables})=>
    registrationsForTables(firebase.firestore(),m.registrationId)):store.material(m.id,key);
   inFlight.set(path,result.finally(()=>inFlight.delete(path)));
  }
@@ -68,8 +68,8 @@ async function bindMaterial(m){
   const [pool,weekly,editor,tableUI,people]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=stock1'):null,
-   staff?import('./table-planner.mjs?v=stock1'):null,
+   staff?import('./game-editor.mjs?v=stock2'):null,
+   staff?import('./table-planner.mjs?v=stock2'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -81,7 +81,7 @@ async function bindMaterial(m){
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
   editor.mountGameEditors(root,m,data.offers,data.cards,covers,syncCovers);
   const slot=root.querySelector('[data-planner]');
-  const {applyChange}=await import('./planning.mjs?v=stock1');
+  const {applyChange}=await import('./planning.mjs?v=stock2');
   if(!valid()||!slot?.isConnected)return;
   planner=tableUI.mountPlanner({slot,meeting:m,people:data.people,offers:data.offers,cards:data.cards,
    covers,db:firebase.firestore(),syncCovers,guests:guests.count(),
@@ -557,7 +557,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'&&!f.hasAttribute('data-planned')){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=stock1');
+  const {readGameEditor}=await import('./game-editor.mjs?v=stock2');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;

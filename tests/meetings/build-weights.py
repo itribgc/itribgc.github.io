@@ -75,18 +75,24 @@ def build(source):
     raw = subprocess.check_output([
         'node', '--input-type=module', '-e',
         "import {rankedGames} from './meetings/bgg-games.mjs';"
-        "console.log(JSON.stringify(rankedGames.map(g=>g.bgg)))"
+        "import {additions} from './meetings/community-games.mjs';"
+        "console.log(JSON.stringify([rankedGames.map(g=>g.bgg),additions.map(g=>g[2]).filter(Boolean)]))"
     ], encoding='utf-8')
-    numbers = [int(i) for i in BASE.values()] + json.loads(raw)
+    ranked, supplemental = json.loads(raw)
+    numbers = [int(i) for i in BASE.values()] + ranked + supplemental
     wanted = set(numbers)
     if len(numbers) != len(wanted):
         raise ValueError("Duplicate BGG game ID")
     weights = {}
+    unrated = set()
     csv.field_size_limit(2000000)
     with open(source, 'r', newline='', encoding='utf-8-sig') as file:
         for row in csv.DictReader(file):
             gid = int(row['id_bgg'])
             if gid not in wanted:
+                continue
+            if gid in supplemental and not int(row['numweights'] or 0):
+                unrated.add(gid)
                 continue
             if gid in weights or not row['averageweight'] or int(row['numweights'] or 0) < 1:
                 raise ValueError(f'Bad or duplicate weight for BGG {gid}')
@@ -94,9 +100,10 @@ def build(source):
             if not Decimal(1) <= value <= Decimal(5):
                 raise ValueError(f'Weight outside BGG scale for {gid}')
             weights[gid] = int((value * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    if wanted - weights.keys():
-        raise ValueError(f'Missing BGG records: {wanted - weights.keys()}')
-    entries = [f'{key}:{weights[key]}' for key in sorted(wanted)]
+    missing = wanted - weights.keys() - unrated
+    if missing:
+        raise ValueError(f'Missing BGG records: {missing}')
+    entries = [f'{key}:{weights[key]}' for key in sorted(weights)]
     lines = [
         '// Extracted BGG community averageweight (hundredths), selected and rounded.',
         '// BoardGameGeek contributors, via Sylvain Ballerini, BGG Data Full v3, 2026-09-22.',

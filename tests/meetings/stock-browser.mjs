@@ -9,9 +9,9 @@ import {listedNames,gameNames} from '../../meetings/library.mjs';
 export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  assert.equal(port,8385);assert.equal(project,'demo-club-chat');
  const source=process.env.STOCK_FIXTURE?await readFile(process.env.STOCK_FIXTURE,'utf8'):
-   [...new Set(['伊斯坦堡','石器時代','璀璨寶石',...gameNames.filter(n=>n!=='阿瓦隆'&&n!=='花磚物語')])].slice(0,33).join('；');
+   [...new Set(['伊斯坦堡','石器時代','璀璨寶石',...gameNames.filter(n=>n!=='阿瓦隆'&&n!=='花磚物語')])].slice(0,30).join('；');
  const {items}=parseStock({titles:source,rev:1});
- assert.equal(items.size,33);assert.equal(packStock(items),source);
+ assert.equal(items.size,30);assert.equal(packStock(items),source);
  for(const {name}of items.values())assert.ok(listedNames.includes(name));
  assert.deepEqual(stockMatches(items,'Istanbul'),['伊斯坦堡']);
  const current=await read(member);
@@ -21,12 +21,35 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  const [p,m,a]=await Promise.all([actor(member,360,'dark'),actor(officer,390,'dark'),actor(officer,1230,'light')]);
  await Promise.all([visit(m,'/meetings/library/'),visit(p,'/registrations/'),visit(a,'/meetings/library/?view=stock')]);
  await a.locator('[data-stock-games]').waitFor();await wide(a);
- assert.equal(await a.locator('[data-stock-games] input:checked').count(),33);
+ assert.equal(await a.locator('[data-stock-games] input:checked').count(),30);
  await shot(a.locator('#meeting-app'),'stock-editor');
  await m.locator('[data-stock-only]').click();
- await m.locator('[data-count]').filter({hasText:'33'}).waitFor();await wide(m);
+ await m.locator('[data-count]').filter({hasText:'30'}).waitFor();await wide(m);
  await shot(m,'stock-mobile');
  const search=m.locator('.catalog-find input');
+ if(process.env.STOCK_FIXTURE){
+  for(const title of ['空中之城','諾丁漢警長','瘋狂詭宅']){
+   await search.fill(title);
+   assert.equal(await m.locator('.catalog-row').count(),0);
+  }
+  await search.fill('說夢人');
+  const published=m.locator('.catalog-row [data-art] img').first();
+  await published.evaluate(img=>img.decode());
+  assert.ok(await published.evaluate(img=>img.naturalWidth>100));
+  assert.equal(await m.locator('[data-weight]').textContent(),'難度 1.19 / 5');
+  await m.locator('[data-detail]').first().click();
+  const cover=m.locator('#booklist[open] #cover');
+  await cover.waitFor();
+  await cover.evaluate(img=>img.decode());
+  assert.equal(await cover.getAttribute('src'),await published.getAttribute('src'));
+  await wide(m);await shot(m,'stock-community-detail');
+  await m.locator('#exit').click();
+  await search.fill('艋舺花巷');
+  await m.locator('[data-detail]').first().click();
+  await m.locator('#booklist[open] #stats').getByText('解憂桌遊堂評測 ↗').waitFor();
+  await wide(m);
+  await m.locator('#exit').click();
+ }
  await search.fill('阿瓦隆');
  assert.equal(await m.locator('.catalog-row').count(),0);
  await search.fill('Istanbul');
@@ -64,17 +87,27 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await m.locator('#booklist[open] .stock-label').waitFor();
  assert.equal(await m.locator('#intro').textContent(),'遊戲介紹');
  await m.locator('#exit').click();
- console.log('通過 33 款社產、桌機與手機管理、勾選及取消、過期儲存拒絕、新增即標記、詳情標籤。');
+ console.log('通過 30 款社產、桌機與手機管理、勾選及取消、過期儲存拒絕、新增即標記、詳情標籤。');
  await p.getByText('修改報名與開桌意願',{exact:true}).tap();
  await p.locator('input[name=choice][value="主動開桌"]').check();
  const club=p.locator('[name=plan0-club]'),results=p.locator('#plan0-club-matches');
  await club.tap();
- await results.locator('[role=option]').nth(33).waitFor({state:'attached'});
+ await results.locator('[role=option]').nth(30).waitFor({state:'attached'});
  await wide(p);await shot(p.locator('.survey-plan').first(),'stock-lending');
  const available=await results.locator('strong').allTextContents();
- assert.equal(available.length,34);
+ assert.equal(available.length,31);
  assert.ok(available.includes(custom)&&!available.includes('石器時代'));
  if(process.env.STOCK_FIXTURE){
+  for(const title of ['空中之城','諾丁漢警長','瘋狂詭宅']){
+   assert.ok(!available.includes(title));
+   await club.fill(title);await watch(p,'沒有相符的社產');
+   assert.equal(await results.locator('[role=option]').count(),0);
+  }
+  await club.fill('說夢人');
+  const pic=results.getByRole('option').filter({hasText:'說夢人'}).locator('img');
+  await pic.scrollIntoViewIfNeeded();
+  await pic.evaluate(img=>img.decode());
+  assert.match(await pic.getAttribute('src'),/when-i-dream\.webp/);
   for(const title of ['殭屍塔3D KS版','疆屍塔']){
    assert.equal(available.filter(t=>t===title).length,1);
    await club.fill(title);
@@ -90,7 +123,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await results.getByText('阿瓦隆',{exact:true}).tap();
  assert.equal(await club.inputValue(),'阿瓦隆');
  await club.fill('阿瓦隆；');
- await results.locator('[role=option]').nth(33).waitFor({state:'attached'});
+ await results.locator('[role=option]').nth(30).waitFor({state:'attached'});
  await club.fill('阿瓦隆；社產新遊');
  await results.getByText(custom,{exact:true}).tap();
  assert.equal(await club.inputValue(),'阿瓦隆；'+custom);
@@ -99,7 +132,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await p.locator('input[name=second]').check();
  const second=p.locator('[name=plan1-club]');
  await second.tap();
- await p.locator('#plan1-club-matches [role=option]').nth(33).waitFor({state:'attached'});
+ await p.locator('#plan1-club-matches [role=option]').nth(30).waitFor({state:'attached'});
  await second.fill('Istanbul');
  await p.locator('#plan1-club-matches [role=option]').first().waitFor();
  await second.press('ArrowDown');await second.press('Enter');

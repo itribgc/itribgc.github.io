@@ -1,4 +1,4 @@
-import {fileName,isMatched} from './discover.mjs?v=cn10';
+import {fileName,isMatched} from './discover.mjs?v=cn11';
 // Some original Chinese documents print an image path instead of an <img>.
 // Bind each reader to the reviewed file, not the position of a translated page.
 const files=new Map([
