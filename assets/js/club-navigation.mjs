@@ -1,8 +1,7 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../../meetings/config.mjs';
 import {cabinRole} from '../../cabin/access.mjs?v=pilot2';
-import {isGamePilot} from '../../pwa-test/games/access.mjs';
 
-export function directoryGroups({staff,admin,tester,cabin,games,member=false}) {
+export function directoryGroups({staff,admin,tester,cabin,member=false}) {
   const sidebar=[], management=[];
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
@@ -10,8 +9,8 @@ export function directoryGroups({staff,admin,tester,cabin,games,member=false}) {
   if(member||staff) sidebar.push(['活動調查','/activities/']);
   if(staff&&cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) sidebar.push(['點數查詢','/rankings/']);
-  if(games) sidebar.push(['線上桌遊','/pwa-test/games/']);
   if(staff) {
+    if(admin) sidebar.push(['線上桌遊','/pwa-test/games/']);
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
       ['出席管理系統','/attendance/'],['桌遊資料庫','/meetings/library/']
@@ -117,9 +116,8 @@ export async function updateClubNavigation(user,staff){
   const current=++version, signedIn=user&&!user.isAnonymous;
   const tester=Boolean(signedIn&&(MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid)));
   const cabin=cabinRole(user,staff);
-  const games=isGamePilot(user,staff);
   staffMenu=Boolean(signedIn&&staff);
-  groups=directoryGroups({staff:staffMenu,tester,cabin,games,member:!!signedIn});
+  groups=directoryGroups({staff:staffMenu,tester,cabin,member:!!signedIn});
   status=signedIn?'此帳號目前沒有可用的項目。':'請先登入社員帳號。';
   render();
   const policy=window.BGCMemberLabPolicy;
@@ -127,7 +125,7 @@ export async function updateClubNavigation(user,staff){
   try {
     const token=await user.getIdTokenResult();
     if(current!==version||firebase.auth().currentUser?.uid!==user.uid)return;
-    groups=directoryGroups({staff,tester,cabin,games,admin:policy.isAllowed(user,token)});render();
+    groups=directoryGroups({staff,tester,cabin,admin:policy.isAllowed(user,token)});render();
   }catch{ /* Keep the confirmed staff entries. */ }
 }
 document.addEventListener('hy-push-state-load',render);

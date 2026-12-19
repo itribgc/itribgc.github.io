@@ -13,20 +13,31 @@ const read = file => readFileSync(new URL('../pwa-test/' + file, import.meta.url
 globalThis.document = {addEventListener(){}};
 const {directoryGroups} = await import('../assets/js/club-navigation.mjs');
 
-test('game pilot stays distinct from meetings and admin capabilities', () => {
-  assert.equal(testers.length, 3);
-  for (const user of [null, {uid:'regular'}, {uid:testers[0], isAnonymous:true}]) {
-    const games = isGamePilot(user, false);
-    assert.equal(games, false);
-    assert.ok(!directoryGroups({tester:true, games}).sidebar.some(([,url]) => url === path));
+test('both home pages leave game access to the sidebar and the lobby', () => {
+  for (const file of ['../index.html', 'index.html', '../_includes/club-home.html']) {
+    const html = read(file).toString();
+    assert.ok(!html.includes(path) && !html.includes('game-launch'), file);
   }
-  for (const uid of [...testers, ADMIN_UID, 'officer']) {
-    const staff = !testers.includes(uid);
-    const games = isGamePilot({uid}, staff);
-    const groups = directoryGroups({games, staff, tester:true});
-    assert.ok(groups.sidebar.some(([title,url]) => title === '線上桌遊' && url === path));
-    if (!staff) assert.deepEqual(groups['club-admin'], []);
-    else assert.equal(groups.sidebar.at(-1)[0], '後端管理');
+  const install = read('install.js').toString();
+  assert.doesNotMatch(install, /game-launch|watchGameAccess|games\/access\.mjs/);
+});
+
+test('only a verified administrator gets the sidebar link, independently of game pilot eligibility', () => {
+  assert.equal(testers.length, 3);
+  const gameLinks = options => directoryGroups(options).sidebar.filter(([,url]) => url === path);
+  for (const user of [null, {uid:'regular'}, {uid:testers[0], isAnonymous:true}]) {
+    assert.equal(isGamePilot(user, false), false);
+  }
+  for (const uid of testers) assert.equal(isGamePilot({uid}, false), true);
+  assert.equal(isGamePilot({uid:'officer'}, true), true);
+  assert.equal(isGamePilot({uid:ADMIN_UID}, true), true);
+  for (const options of [{}, {tester:true}, {staff:true}, {staff:true,tester:true}, {admin:true}]) {
+    assert.deepEqual(gameLinks(options), []);
+  }
+  assert.deepEqual(gameLinks({staff:true,admin:true}), [['線上桌遊',path]]);
+  assert.deepEqual(directoryGroups({tester:true})['club-admin'], []);
+  for (const admin of [false,true]) {
+    assert.equal(directoryGroups({staff:true,admin}).sidebar.at(-1)[0], '後端管理');
   }
 });
 

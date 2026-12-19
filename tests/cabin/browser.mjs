@@ -110,7 +110,7 @@ try{
     await page.goto(origin+'/cabin/'+query+'#shop');
     await page.waitForSelector('html[data-community="member"]');
     await wait('目前僅開放');
-    assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),['活動調查','線上桌遊']);
+    assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),['活動調查']);
     assert.equal(await page.locator('.club-weekly a').count(),3);
     assert.equal(await page.locator('.nw-coins,.nw-profile,.club-face,.club-bell,a[href="/cabin/"],a[href="/club-admin/"]').count(),0);
     // Simulate an independent officer appointment. The test identity must never manage the store.
@@ -118,6 +118,7 @@ try{
     assert.ok((await role(true)).ok);
     await wait('守夜幣已入帳');
     assert.equal(await page.locator('.club-sidebar-entry a[href="/cabin/"]').count(),1);
+    assert.equal(await page.locator('.club-sidebar-entry a[href="/pwa-test/games/"]').count(),0);
     assert.match(await page.innerText('.nw-coins'),/2,400/);
     await page.locator('[data-buy="p-avatar-1"]').click();
     await wait('兌換成功');

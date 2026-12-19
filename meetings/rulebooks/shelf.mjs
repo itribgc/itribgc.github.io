@@ -8,6 +8,22 @@ export function allowed(list){
   !f.url.includes('..') && f.pages>0 && f.bytes>0));
 }
 
+// Hydejack sets a body class only for an explicit choice. Keep following
+// the system while the user hasn't picked one, including in another tab.
+function followTheme(host,signal){
+ const system=window.matchMedia('(prefers-color-scheme: dark)');
+ const sync=()=>{
+  const classes=document.body.classList;
+  host.dataset.theme=classes.contains('light-mode')?'light':
+   classes.contains('dark-mode')||system.matches?'dark':'light';
+ };
+ const watch=new MutationObserver(sync);
+ watch.observe(document.body,{attributes:true,attributeFilter:['class']});
+ system.addEventListener('change',sync,{signal});
+ signal.addEventListener('abort',()=>watch.disconnect(),{once:true});
+ sync();
+}
+
 // A shadow root keeps the reading view independent of Hydejack and the seat grid.
 const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
  <symbol id="die" viewBox="0 0 32 32"><path d="M16 2 29 9.3v13.4L16 30 3 22.7V9.3zM3 9.3 16 17l13-7.7M16 17v13"/><g stroke="none" fill="currentColor"><circle cx="16" cy="9.5" r="2"/><circle cx="7" cy="15.5" r="1.5"/><circle cx="12" cy="23" r="1.5"/><circle cx="20" cy="23" r="1.5"/><circle cx="22.6" cy="19.2" r="1.5"/><circle cx="25.2" cy="15.4" r="1.5"/></g></symbol>
@@ -86,7 +102,7 @@ export async function showShelf(cards,selected,controller){
  if(signal.aborted||!games.length)return;
  const host=document.createElement('div');
  host.dataset.rulebooks='';
- host.dataset.theme=document.body.classList.contains('dark-mode')?'dark':'light';
+ followTheme(host,signal);
  const shadow=host.attachShadow({mode:'open'});
  const $=key=>shadow.getElementById(key);
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';

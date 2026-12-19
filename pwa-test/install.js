@@ -8,7 +8,6 @@ const standalone = () => display.matches || navigator.standalone === true;
 const guide=installGuide(navigator);
 const mount=document.getElementById('pwa-entry');
 let generation=0,uid=null,installed=false,expanded=false;
-let stopGameLink=()=>{};
 function part(tag,text=''){
   const node=document.createElement(tag);
   node.textContent=text;
@@ -96,14 +95,11 @@ function render(){
 function start(){
   const enrollment=window.BGCEnrollment;
   if(!mount||!window.firebase?.apps.length||!window.BGCMemberLabPolicy||!enrollment)return;
-  const auth=firebase.auth(),games=document.getElementById('game-launch');
-  if(pilot&&games&&games.parentElement===mount.parentElement)games.before(mount);
+  const auth=firebase.auth();
   const admin=window.BGCMemberLabPolicy.ADMIN_UID;
   const requested=()=>pilot&&location.hash==='#install';
   enrollment.watch(async user=>{
     const check=++generation;
-    stopGameLink();stopGameLink=()=>{};
-    if(games)games.hidden=true;
     uid=null;render();
     if(!user||user.isAnonymous)return;
     const current=()=>check===generation&&auth.currentUser?.uid===user.uid;
@@ -126,14 +122,6 @@ function start(){
       render();
       if(!pilot)return;
       if(navigator.serviceWorker)navigator.serviceWorker.register('/pwa-test/sw.js',{scope:'/pwa-test/',updateViaCache:'none'}).catch(()=>{});
-      if(staffPilot&&games){
-        import('./games/access.mjs').then(({watchGameAccess})=>{
-          if(!current())return;
-          stopGameLink=watchGameAccess(auth,firebase.firestore(),admin,state=>{
-            if(current())games.hidden=state!=='ready';
-          });
-        }).catch(()=>{if(current())games.hidden=true;});
-      }
     }catch{
       if(current()&&requested())mount.textContent='無法確認登入狀態，請連線後重新整理。';
     }

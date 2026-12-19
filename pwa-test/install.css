@@ -40,9 +40,3 @@ body.light-mode #pwa-entry {
 #pwa-invite input{display:block;box-sizing:border-box;max-width:100%;width:100%;font-size:16px;padding:.5rem;margin-top:.6rem}
 #pwa-invite [hidden]{display:none!important}
 #pwa-entry :is(button,summary,input):focus-visible{outline:3px solid var(--pwa-accent);outline-offset:3px}
-#game-launch:not([hidden]){display:flex;align-items:center;gap:.9rem;padding:.85rem 1rem;margin:1.25rem 0 1.75rem;text-decoration:none;color:#ffe2a2;background:linear-gradient(115deg,#214849,#162f39);border:1px solid #b69a62;border-radius:.85rem}
-#game-launch svg{width:2.65rem;flex:none}
-#game-launch strong{font-size:1.22rem;letter-spacing:.08em}
-#game-launch small{display:block;color:#fff5df}
-#game-launch span:last-child{margin-inline-start:auto;font-size:1.5rem}
-#game-launch:is(:hover,:focus-visible){background:#2a5254;outline:2px solid #ffdc8f;outline-offset:3px}
