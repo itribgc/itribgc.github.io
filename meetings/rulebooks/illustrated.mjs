@@ -1,4 +1,4 @@
-import {fileName,isMatched} from './discover.mjs?v=cn11';
+import {fileName,isMatched} from './discover.mjs?v=cn12';
 // Some original Chinese documents print an image path instead of an <img>.
 // Bind each reader to the reviewed file, not the position of a translated page.
 const files=new Map([
@@ -23,6 +23,17 @@ const files=new Map([
  ['bgg-322708','rules_zh_深入绝地：黑暗传奇_4577.md']
 ]);
 const origin='https://cunlema.cn';
+// Keep the independent illustrated edition even when a traditional Chinese
+// reading link has since become available for the same game.
+const extraPages=new Map([
+ ['bgg-201808','102_201808_clank-a-deck-building-adventure.html'],
+ ['bgg-279537','116_279537_the-search-for-planet-x.html']
+]);
+export function alternateIllustrations(game){
+ const page=extraPages.get(game.id);
+ if(!page||isMatched(game)||game.text?.language!=='zh-Hant')return;
+ return {...game,text:{url:origin+'/rules/'+page,language:'zh-Hans',section:1}};
+}
 export function hasIllustrations(game){
  if(isMatched(game))return true;
  return files.has(game.id)&&game.text?.url?.startsWith(origin+'/rules/')&&

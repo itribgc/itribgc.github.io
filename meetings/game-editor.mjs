@@ -1,8 +1,8 @@
-import {choices,identify,card,guideFields} from './library.mjs?v=stock2';
-import {withCover} from './cover-store.mjs?v=stock2';
+import {choices,identify,card,guideFields} from './library.mjs?v=stock3';
+import {withCover} from './cover-store.mjs?v=stock3';
 import {titles} from './table-info.mjs?v=games1';
-import {esc,visual,reference,levelTag} from './game-view.mjs?v=cn11';
-import {discover} from './lookup.mjs?v=stock2';
+import {esc,visual,reference,levelTag} from './game-view.mjs?v=cn12';
+import {discover} from './lookup.mjs?v=stock3';
 
 const pending=new Map();
 function search(name){

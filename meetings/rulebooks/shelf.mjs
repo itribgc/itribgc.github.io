@@ -1,8 +1,8 @@
-import {guides} from './guides.mjs?v=cn11';
-import {filterTitles,identify} from '../library.mjs?v=stock2';
-import {bggLink} from './entry.mjs?v=cn11';
-import {isMatched} from './discover.mjs?v=cn11';
-import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn11';
+import {guides} from './guides.mjs?v=cn12';
+import {filterTitles,identify} from '../library.mjs?v=stock3';
+import {bggLink} from './entry.mjs?v=cn12';
+import {isMatched} from './discover.mjs?v=cn12';
+import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn12';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -20,10 +20,12 @@ export function allowedText(game){
   return !u.username&&!u.password&&!u.port&&!u.hash&&u.href===source.url;
  }catch{return false;}
 }
+const pdfLink=file=>file.url+(file.startPage?'#page='+file.startPage:'');
 export function allowed(list){
  return [...labels.keys()].flatMap(code=>list.filter(f=>f.language===code &&
   verified.has(f.url) && /^https:\/\/[a-z0-9.-]+\/[\w%./~-]+\.pdf$/i.test(f.url) &&
-  !/(?:\.\.|%2e|%2f|%5c)/i.test(f.url) && f.pages>0 && f.bytes>0));
+  !/(?:\.\.|%2e|%2f|%5c)/i.test(f.url) && f.pages>0 && f.bytes>0 &&
+  (f.startPage===undefined||Number.isSafeInteger(f.startPage)&&f.startPage>=1&&f.startPage<=f.pages)));
 }
 
 // Hydejack sets a body class only for an explicit choice. Keep following
@@ -138,7 +140,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn11';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn12';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -284,7 +286,7 @@ export async function showShelf(cards,selected,controller,catalog){
   }
   function action(sources,kind,primary){
    const file=sources[0],cls='action'+(primary?' main':'');
-   const btn=file.external?link(file.url,'',cls):elem('button','',cls);
+   const btn=file.external?link(pdfLink(file),'',cls):elem('button','',cls);
    btn.innerHTML=icon(file.external?'open':primary?'book':'notes');
    btn.append(primary?'查看規則':kind);
    if(!primary&&sources[0].language!==doc?.language)btn.append(elem('small',labels.get(sources[0].language)));
@@ -294,7 +296,7 @@ export async function showShelf(cards,selected,controller,catalog){
   if(doc){
     action(books,'規則書',true);
     detail.append(labels.get(doc.language)+' PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
-    if(!doc.external)detail.append(' · ',link(doc.url,'開啟原檔 ↗'));
+    if(!doc.external)detail.append(' · ',link(pdfLink(doc),'開啟原檔 ↗'));
     if(g.note)detail.append(' · '+g.note);
   }else if(allowedText(g)&&hasIllustrations(g)){
     const btn=elem('button','','action main');
@@ -313,6 +315,13 @@ export async function showShelf(cards,selected,controller,catalog){
      '到「村了嗎」後，展開第 '+g.text.section+' 份文件閱讀中文規則。':
      '另開「'+g.source+'」閱讀中文規則。');
     if(g.note)detail.append(' '+g.note);
+    const other=alternateIllustrations(g);
+    if(other){
+     const alt=elem('button','另看簡中圖解','action');
+     alt.type='button';alt.setAttribute('aria-haspopup','dialog');
+     alt.onclick=()=>readIllustrated(shadow,other,signal);
+     docs.append(alt);
+    }
   }else{
    const btn=elem('button','查看規則','action main');
    btn.disabled=true;docs.append(btn);
@@ -396,7 +405,7 @@ export async function showShelf(cards,selected,controller,catalog){
   if(!dialog.open)dialog.showModal();
   for(let index=0;index<files.length;index++){
    const file=files[index];
-   $('original').href=$('alternative').href=file.url;
+   $('original').href=$('alternative').href=pdfLink(file);
    $('readTitle').replaceChildren(game.name+' · '+kind+' ',elem('small',labels.get(file.language)));
    $('load').removeAttribute('value');
    notify('正在載入'+labels.get(file.language)+kind+'，共 '+file.pages+' 頁…');
@@ -414,7 +423,7 @@ export async function showShelf(cards,selected,controller,catalog){
     finally{clearTimeout(limit)}
     if(!valid(s))return;
     if(loaded.numPages!==file.pages)throw Error('edition changed');
-    doc=loaded;await draw();return;
+    number=file.startPage||1;doc=loaded;await draw();return;
    }catch(e){
     if(!valid(s))return;
     dispose();sync();

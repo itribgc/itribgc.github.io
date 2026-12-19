@@ -1,14 +1,14 @@
 import {watchStaff} from '../officer-center/role.mjs';
-import {catalogueMatches} from './catalog-search.mjs?v=stock2';
-import {listedNames as gameNames,card} from './library.mjs?v=stock2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn11';
-import {gameKey,customTitle} from './planning.mjs?v=stock2';
-import {gameCatalog} from './plan-store.mjs?v=cn11';
-import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock2';
-import {discover,validSource} from './rulebooks/discover.mjs?v=cn11';
-import {createCoverStore,withCover} from './cover-store.mjs?v=stock2';
+import {catalogueMatches} from './catalog-search.mjs?v=stock3';
+import {listedNames as gameNames,card} from './library.mjs?v=stock3';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn12';
+import {gameKey,customTitle} from './planning.mjs?v=stock3';
+import {gameCatalog} from './plan-store.mjs?v=cn12';
+import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock3';
+import {discover,validSource} from './rulebooks/discover.mjs?v=cn12';
+import {createCoverStore,withCover} from './cover-store.mjs?v=stock3';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=stock2';
+import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=stock3';
 
 const glyphs={
  games:'<path d="M12 3 2 8v9l10 5 10-5V8L12 3ZM2 8l10 5 10-5M12 13v9"/>',
@@ -88,7 +88,7 @@ function catalogue(uid){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn11')]);
+   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn12')]);
    activeNames=await store.search();
    if(!active()||seq!==version)return;
    if(stock)say(notice);

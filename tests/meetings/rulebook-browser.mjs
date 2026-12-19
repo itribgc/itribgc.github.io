@@ -49,7 +49,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   assert.equal(await staff.locator('#booklist #title').textContent(),g.name);
   assert.equal(await staff.locator('#tips li').count(),8);
   const anchor=g.books[0].external?'#documents a.main':'#detail a';
-  assert.equal(await staff.locator(anchor).getAttribute('href'),g.books[0].url);
+  assert.equal(await staff.locator(anchor).getAttribute('href'),g.books[0].url+(g.books[0].startPage?'#page='+g.books[0].startPage:''));
   assert.equal(await staff.locator(anchor).getAttribute('rel'),'noopener noreferrer');
   assert.equal(await staff.locator('#documents .action').count(),1+new Set(g.aids.map(f=>f.label||'速查表')).size);
  }
@@ -212,8 +212,8 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
    if(i===0||game.text||game.books[0].external)continue;
    await staff.locator('.gbtn').nth(i).click();
    await staff.locator('.action.main').click();
-   await pageReady(staff);
-   assert.equal(await staff.locator('#original').getAttribute('href'),game.books[0].url);
+   await pageReady(staff,game.books[0].startPage||1);
+   assert.equal(await staff.locator('#original').getAttribute('href'),game.books[0].url+(game.books[0].startPage?'#page='+game.books[0].startPage:''));
    assert.equal(await staff.locator('#counter').textContent(),'/ '+game.books[0].pages);
    await shot(staff,'rulebook-real-'+i);
    await staff.locator('#dismiss').click();
@@ -234,6 +234,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
 
 async function checkDiscovery(page,visit){
  const directory='https://cunlema.cn/rules/',file='39_9283456_brave.html',calls=[];
+ const label='試玩新桌遊'+Date.now(); // Safe to repeat against the same local emulator.
  const tw='遊戲準備，洗好牌。輪到你的回合可以選擇執行行動。遊戲結束，獲得最多分數的玩家獲勝。'.repeat(18);
  const cn='游戏准备，洗好牌。轮到你的回合可以选择执行行动。游戏结束，获得最多分数的玩家获胜。'.repeat(18);
  const block=(name,body)=>'<details><summary>rules_zh_'+name+'.md <span>規則</span></summary><div class="doc"><h3>'+name+'</h3><p>'+body+'</p></div></details>';
@@ -241,13 +242,13 @@ async function checkDiscovery(page,visit){
   const u=r.request().url();calls.push(u);
   if(u!==directory&&u!==directory+file)return r.abort();
   return r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html;charset=utf-8',
-   body:u===directory?'<a href="/rules/'+file+'"><span class="nm">試玩新桌遊</span><span class="en">Brave</span></a>':
+   body:u===directory?'<a href="/rules/'+file+'"><span class="nm">'+label+'</span><span class="en">Brave</span></a>':
    block('简体',cn)+block('繁體',tw)+block('快速速查表',tw)});
  };
  await page.route(directory+'**',mock);
  await visit(page,'/meetings/library/');
  await page.locator('[data-add]').click();
- const form=page.locator('.catalog-edit'),label='試玩新桌遊';
+ const form=page.locator('.catalog-edit');
  await form.locator('[name=title]').fill(label);
  await form.locator('[data-match]').filter({hasText:'已找到繁中'}).waitFor();
  await form.locator('[type=submit]').click();

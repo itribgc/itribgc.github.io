@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {guides} from '../../meetings/rulebooks/guides.mjs';
 import {allowed,allowedText} from '../../meetings/rulebooks/shelf.mjs';
 import {hasBook,renderGames,tableLevels} from '../../meetings/game-view.mjs';
-import {identify,gameNames} from '../../meetings/library.mjs';
+import {identify,listedNames as gameNames} from '../../meetings/library.mjs';
 import {findPage,matchedGuide,documentLanguage} from '../../meetings/rulebooks/discover.mjs';
+import {alternateIllustrations,hasIllustrations} from '../../meetings/rulebooks/illustrated.mjs';
 import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
 
 test('自動比對只用明確編號或唯一完整名稱，拒絕空白、片段、重名與異站',()=>{
@@ -62,6 +63,24 @@ test('中文檔案、桌遊版本與攻略一一對應',()=>{
    }
   }
  }
+});
+
+test('雙語檔從繁中頁開始，既有圖解不因新增繁中來源而消失',()=>{
+ const file=catalogueEntry('說夢人').books[0];
+ assert.equal(file.startPage,5);
+ assert.deepEqual(allowed([file]),[file]);
+ for(const startPage of [0,-1,1.5,file.pages+1,'5',null]){
+  assert.deepEqual(allowed([{...file,startPage}]),[]);
+ }
+ for(const name of ['噤聲尋寶記！','尋找X行星']){
+  const game=catalogueEntry(name),other=alternateIllustrations(game);
+  assert.ok(allowedText(game));
+  assert.equal(game.text.language,'zh-Hant');
+  assert.equal(other.text.language,'zh-Hans');
+  assert.ok(hasIllustrations(other));
+  assert.equal(alternateIllustrations(other),undefined);
+ }
+ assert.equal(alternateIllustrations(catalogueEntry('說夢人')),undefined);
 });
 
 test('文字版連結只接受清單內對應遊戲的原始網址與語言',()=>{

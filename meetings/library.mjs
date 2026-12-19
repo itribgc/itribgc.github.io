@@ -1,7 +1,7 @@
 import {boxes} from './photos.mjs?v=rank2';
 import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
-import {additions} from './community-games.mjs?v=stock2';
-import {fronts} from './community-art.mjs?v=stock2';
+import {additions} from './community-games.mjs?v=stock3';
+import {fronts} from './community-art.mjs?v=stock3';
 
 // Short original table introductions. Aliases identify a game, never grant
 // permission to add it to a meeting. That list comes from the closed survey.
