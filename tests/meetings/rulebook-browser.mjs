@@ -53,6 +53,21 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  const texts=guides.filter(g=>g.text);
  await staff.locator('#format').selectOption('text');
  assert.equal(await staff.locator('#selector option').count(),texts.length);
+ const rendered=await staff.locator('#selector').evaluate(selector=>{
+  const root=selector.getRootNode(),img=root.getElementById('cover');
+  // Exercise every selection without fetching hundreds of unrelated covers.
+  Object.defineProperty(img,'src',{configurable:true,writable:true,value:''});
+  try{
+   return Array.from(selector.options,option=>{
+    selector.value=option.value;
+    selector.dispatchEvent(new Event('change'));
+    const a=root.querySelector('#documents a.main');
+    return [root.getElementById('title').textContent,a?.href,a?.textContent.includes('文字版'),
+     a?.rel,a?.target,root.querySelectorAll('#tips li').length];
+   });
+  }finally{delete img.src;}
+ });
+ assert.deepEqual(rendered,texts.map(g=>[g.name,g.text.url,true,'noopener noreferrer','_blank',8]));
  for(const g of [texts.find(g=>g.name==='阿瓦隆'),texts.find(g=>g.text.section),texts.find(g=>g.text.language==='zh-Hans')]){
   await staff.locator('#lang').selectOption(g.text.language);
   await staff.locator('#lookup').fill(g.name);
@@ -70,11 +85,15 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await shot(staff,'rulebook-text');
  const size=staff.viewportSize();
  await staff.setViewportSize({width:320,height:740});
+ await staff.locator('.gbtn').first().waitFor({state:'detached'});
+ assert.equal(await staff.locator('#selector option').count()>0,true);
  await wide(staff);
  assert.equal(await staff.locator('#booklist').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
  assert.equal(await staff.locator('#selection').textContent(),await staff.locator('#title').textContent());
  await shot(staff,'rulebook-text-mobile');
  await staff.setViewportSize(size);
+ await staff.locator('.gbtn').first().waitFor();
+ assert.equal(await staff.locator('.gbtn[aria-current=true] strong').textContent(),await staff.locator('#title').textContent());
  await staff.locator('#lang').selectOption('');
  await staff.locator('#lookup').fill('Avalon');
  assert.ok(await staff.locator('#selector option').count()>0);
@@ -83,6 +102,10 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await staff.locator('#lookup').fill('');
  assert.equal(await staff.locator('#selector option').count(),guides.length-texts.length);
  await staff.locator('#format').selectOption('');
+ await staff.locator('#lookup').fill('機密代號圖片版');
+ assert.equal(await staff.locator('#title').textContent(),'機密代號圖片版');
+ await staff.locator('#lookup').fill('機密代號');
+ assert.equal(await staff.locator('#title').textContent(),'機密代號');
  await staff.locator('#lookup').fill('Codenames');
  assert.equal(await staff.locator('#selector option').count(),3);
  await staff.locator('#lang').selectOption('zh-Hans');

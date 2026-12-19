@@ -1,5 +1,5 @@
-import {guides} from './guides.mjs?v=cn6';
-import {filterTitles} from '../library.mjs?v=rank2';
+import {guides} from './guides.mjs?v=cn7';
+import {filterTitles,identify} from '../library.mjs?v=rank2';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -127,7 +127,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn6';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn7';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -156,7 +156,14 @@ export async function showShelf(cards,selected,controller){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
  }
  let current=games.findIndex(g=>g.id===selected);
- const titles=games.map(g=>g.name),entries=new Map();
+ const titles=games.map(g=>g.name),buttons=new Map();
+ const compact=window.matchMedia('(max-width:805px)');
+ const shelf=$('shelf'),selector=$('selector');
+ const rows=games.map((g,i)=>{
+  const code=(g.books[0]||g.text).language,type=g.text?'text':'pdf';
+  const caption=(g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
+  return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
+ });
  // The mobile picker has no thumbnails. Only request covers near the visible rows.
  const covers='IntersectionObserver' in window?new IntersectionObserver(changes=>{
   for(const {target,isIntersecting} of changes){
@@ -166,41 +173,47 @@ export async function showShelf(cards,selected,controller){
   }
  },{root:$('shelf'),rootMargin:'180px 0px'}):null;
  signal.addEventListener('abort',()=>covers?.disconnect(),{once:true});
- function refresh(){
-  const names=new Set(filterTitles(titles,$('lookup').value));
-  const lang=$('lang').value,format=$('format').value;
-  const shelf=$('shelf'),selector=$('selector'),menu=document.createDocumentFragment();
-  covers?.disconnect();entries.clear();selector.replaceChildren();
-  games.forEach((g,i)=>{
-   const code=(g.books[0]||g.text).language,type=g.text?'text':'pdf';
-   if(!names.has(g.name)||!code.startsWith(lang)||(format&&type!==format))return;
-   const caption=(g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
+ function desktopRow({g,i,caption}){
+  if(!buttons.has(i)){
    const b=elem('button','','gbtn'),desc=elem('div'),img=elem('img');
    img.alt='';img.loading='lazy';img.decoding='async';img.fetchPriority='low';
-   if(covers){img.dataset.cover=g.cover;covers.observe(img);}else img.src=g.cover;
+   if(covers)img.dataset.cover=g.cover;else img.src=g.cover;
    desc.append(elem('strong',g.name),elem('small',caption));
    b.append(img,desc);b.insertAdjacentHTML('beforeend',icon('chev'));
    b.onclick=()=>{choose(i);list.scrollTop=0};
-   menu.append(b);entries.set(i,b);
-   selector.add(new Option(g.name+' ｜ '+caption,i));
-  });
-  shelf.replaceChildren(menu);
+   buttons.set(i,b);
+  }
+  const button=buttons.get(i),img=button.firstElementChild;
+  if(!img.hasAttribute('src'))covers?.observe(img);
+  return button;
+ }
+ function refresh(event){
+  const query=$('lookup').value.trim(),names=new Set(filterTitles(titles,query));
+  const lang=$('lang').value,format=$('format').value;
+  const visible=rows.filter(({g,code,type})=>names.has(g.name)&&code.startsWith(lang)&&(!format||type===format));
+  covers?.disconnect();
+  shelf.replaceChildren(...(compact.matches||games.length===1?[]:visible.map(desktopRow)));
+  selector.replaceChildren(...visible.map(row=>row.option));
   shelf.scrollTop=0;
-  const empty=entries.size===0;
-  $('amount').textContent=(entries.size===games.length?'':entries.size+' / ')+games.length+' 款';
+  const empty=visible.length===0;
+  $('amount').textContent=(visible.length===games.length?'':visible.length+' / ')+games.length+' 款';
   $('empty').hidden=!empty;
   shadow.querySelector('.select-wrap').hidden=shadow.querySelector('.guide').hidden=empty;
-  if(!empty)choose(entries.has(current)?current:entries.keys().next().value);
+  if(empty)return;
+  const exact=query&&event?.type==='input'?identify(query).id:null;
+  const next=visible.find(row=>row.g.id===exact)||visible.find(row=>row.i===current)||visible[0];
+  choose(next.i);
  }
+ compact.addEventListener('change',refresh,{signal});
  $('lookup').oninput=refresh;
  $('lang').onchange=refresh;
  $('format').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
  function choose(i){
   const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
-  entries.get(current)?.removeAttribute('aria-current');
+  buttons.get(current)?.removeAttribute('aria-current');
   current=i;
-  entries.get(i)?.setAttribute('aria-current','true');
+  buttons.get(i)?.setAttribute('aria-current','true');
   $('selector').value=i;
   $('selection').textContent=g.name;
   $('title').textContent=g.name;
