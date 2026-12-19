@@ -36,8 +36,9 @@ test('規則僅出現在桌遊簡介；不誤套到擴充、同系列版本或�
  assert.doesNotMatch(renderGames(table,[]),/data-rulebook/);
  assert.doesNotMatch(tableLevels(table),/data-rulebook/);
  for(const html of [renderGames(table,[],true),tableLevels(table,null,true)]){
-  assert.equal(html.match(/data-rulebook=/g).length,2);
+  assert.equal(html.match(/data-rulebook=/g).length,3);
   assert.match(html,/data-rulebook="codenames"/);
+  assert.match(html,/data-rulebook="codenames-pictures"/);
   assert.match(html,/data-rulebook="seti-search-for-extraterrestrial-intelligence"/);
  }
 });

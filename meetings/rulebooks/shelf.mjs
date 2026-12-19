@@ -1,11 +1,14 @@
-import {guides} from './guides.mjs?v=cn1';
+import {guides} from './guides.mjs?v=cn3';
+import {filterTitles} from '../library.mjs?v=rank2';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
+// Only the reviewed files in the static catalogue may reach PDF.js or a new tab.
+const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
 export function allowed(list){
  return [...labels.keys()].flatMap(code=>list.filter(f=>f.language===code &&
-  /^https:\/\/filemanager\.czechgames\.com\/storage\/files\/(?:[a-z0-9_./-]|%20)+\.pdf$/i.test(f.url) &&
-  !f.url.includes('..') && f.pages>0 && f.bytes>0));
+  verified.has(f.url) && /^https:\/\/[a-z0-9.-]+\/[\w%./-]+\.pdf$/i.test(f.url) &&
+  !/(?:\.\.|%2e|%2f|%5c)/i.test(f.url) && f.pages>0 && f.bytes>0));
 }
 
 // Hydejack sets a body class only for an explicit choice. Keep following
@@ -48,10 +51,15 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
 </div></header>
 <main class="shell layout">
 <nav aria-label="桌遊清單">
- <div class="heading"><h2>桌遊清單</h2><small id="amount"></small></div>
+ <div class="heading"><h2>桌遊清單</h2><small id="amount" aria-live="polite"></small></div>
+ <div class="filters">
+  <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
+  <select id="lang" aria-label="規則語言"><option value="">全部中文</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option></select>
+ </div>
  <div id="shelf"></div>
  <label class="select-wrap"><span>切換桌遊</span><select id="selector"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
 </nav>
+<p id="empty" role="status" hidden>找不到符合的桌遊，請換個關鍵字或調整篩選條件。</p>
 <article class="guide" aria-labelledby="title">
  <section class="hero">
   <div class="poster"><img id="cover" alt=""></div>
@@ -71,7 +79,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
   <h2><svg aria-hidden="true"><use href="#bulb"/></svg>實戰小技巧</h2>
   <ol id="tips"></ol>
  </section>
- <footer class="foot"><span>規則書來源　Czech Games Edition</span><span>官方 PDF 需連線閱讀</span></footer>
+ <footer class="foot"><span id="source"></span><span id="connection">PDF 需連線閱讀</span></footer>
 </article>
 </main>
 </dialog>
@@ -108,7 +116,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn1';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn3';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -136,47 +144,76 @@ export async function showShelf(cards,selected,controller){
  function elem(type,txt,cls){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
  }
- games.forEach((g,i)=>{
-  const b=elem('button','','gbtn'),desc=elem('div'),img=elem('img');
-  img.src=g.cover;img.alt='';
-  desc.append(elem('strong',g.name),elem('small',g.genre));
-  b.append(img,desc);b.insertAdjacentHTML('beforeend',icon('chev'));
-  b.onclick=()=>{choose(i);list.scrollTop=0};
-  $('shelf').append(b);
-  $('selector').add(new Option(g.name,i));
- });
+ let current=games.findIndex(g=>g.id===selected);
+ const titles=games.map(g=>g.name),entries=new Map();
+ function refresh(){
+  const names=new Set(filterTitles(titles,$('lookup').value));
+  const lang=$('lang').value;
+  const shelf=$('shelf'),selector=$('selector'),menu=document.createDocumentFragment();
+  entries.clear();selector.replaceChildren();
+  games.forEach((g,i)=>{
+   const code=g.books[0].language;
+   if(!names.has(g.name)||!code.startsWith(lang))return;
+   const b=elem('button','','gbtn'),desc=elem('div'),img=elem('img');
+   img.alt='';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.src=g.cover;
+   desc.append(elem('strong',g.name),elem('small',g.genre+' · '+(code==='zh-Hans'?'簡中':'繁中')));
+   b.append(img,desc);b.insertAdjacentHTML('beforeend',icon('chev'));
+   b.onclick=()=>{choose(i);list.scrollTop=0};
+   menu.append(b);entries.set(i,b);
+   selector.add(new Option(g.name,i));
+  });
+  shelf.replaceChildren(menu);
+  shelf.scrollTop=0;
+  const empty=entries.size===0;
+  $('amount').textContent=(entries.size===games.length?'':entries.size+' / ')+games.length+' 款';
+  $('empty').hidden=!empty;
+  shadow.querySelector('.select-wrap').hidden=shadow.querySelector('.guide').hidden=empty;
+  if(!empty)choose(entries.has(current)?current:entries.keys().next().value);
+ }
+ $('lookup').oninput=refresh;
+ $('lang').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
  function choose(i){
   const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
-  [...$('shelf').children].forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
+  entries.get(current)?.removeAttribute('aria-current');
+  current=i;
+  entries.get(i)?.setAttribute('aria-current','true');
   $('selector').value=i;
   $('title').textContent=g.name;
   $('edition').textContent=g.genre+'　·　'+g.edition;
   $('intro').textContent=g.intro;
   $('cover').src=g.cover;
   $('cover').alt=g.name+' 外盒';
-  $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',g.level]].map(([glyph,info])=>{
+  $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',g.level]].filter(([,info])=>info).map(([glyph,info])=>{
     const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
   }));
   $('tips').replaceChildren(...g.tips.map(t=>elem('li',t)));
   const docs=$('documents'),detail=$('detail');
   docs.replaceChildren();detail.replaceChildren();
+  $('source').textContent='規則書來源　'+(g.source||'Czech Games Edition');
+  function link(url,text,cls){
+   const a=elem('a',text,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+  }
   function action(sources,kind,primary){
-   const btn=elem('button','','action'+(primary?' main':''));
-   btn.innerHTML=icon(primary?'book':'notes');
-   btn.append(primary?'閱讀規則書':kind);
+   const file=sources[0],cls='action'+(primary?' main':'');
+   const btn=file.external?link(file.url,'',cls):elem('button','',cls);
+   btn.innerHTML=icon(file.external?'open':primary?'book':'notes');
+   btn.append(primary?(file.external?'另開 PDF':'閱讀規則書'):kind);
    if(primary||sources[0].language!==doc?.language)btn.append(elem('small',labels.get(sources[0].language)));
-   btn.onclick=()=>openPDF(g,sources,kind);
+   if(!file.external)btn.onclick=()=>openPDF(g,sources,kind);
    docs.append(btn);
   }
   if(doc){
     action(books,'規則書',true);
-    const a=elem('a','開啟原檔 ↗');a.href=doc.url;a.target='_blank';a.rel='noopener noreferrer';
-    detail.append('PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB',' · ',a);
+    detail.append('PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
+    if(!doc.external)detail.append(' · ',link(doc.url,'開啟原檔 ↗'));
+    if(g.note)detail.append(' · '+g.note);
   }else detail.textContent='暫無中文規則書';
-  if(aids.length)action(aids,'速查表',false);
+  const quick=aids.filter(f=>!f.label);
+  if(quick.length)action(quick,'速查表',false);
+  for(const file of aids)if(file.label)action([file],file.label,false);
  }
- choose(Math.max(0,games.findIndex(g=>g.id===selected)));
+ refresh();
 
  const assets='/assets/pdfjs-5.6.205/';
  async function library(){

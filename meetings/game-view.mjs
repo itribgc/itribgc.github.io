@@ -23,7 +23,12 @@ export function levelTag(name,library){
  return '<span class="game-level">'+difficulty(name,library)+'</span>';
 }
 // Only the lookup keys ship with the seat board. Load text and PDF.js on demand.
-const books=new Set(['lost-ruins-of-arnak','codenames','seti-search-for-extraterrestrial-intelligence','galaxy-trucker']);
+const books=new Set(['lost-ruins-of-arnak','codenames','seti-search-for-extraterrestrial-intelligence','galaxy-trucker','dune',
+ 'catan','dixit','wonders','codenames-duet','bgg-421006',
+ 'bgg-390092','bgg-14996','bgg-92828','bgg-440540','bgg-66188',
+ 'bgg-6249','rummikub','nimmt','ticket','codenames-pictures',
+ 'through-the-ages-a-new-story-of-civilization','bgg-126163','bgg-306735','bgg-339789'
+]);
 export const hasBook=c=>!c.baseOnly&&books.has(c.id);
 function bookButton(c){
  return hasBook(c)?`<button type="button" data-rulebook="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(c.name)} · 規則與攻略">規則與攻略</button>`:'';
@@ -43,7 +48,7 @@ export function openBooks(button,names,library,onError){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn2')
+ import('./rulebooks/shelf.mjs?v=cn3')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

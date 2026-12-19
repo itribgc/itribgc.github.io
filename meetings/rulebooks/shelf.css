@@ -25,6 +25,15 @@ header .shell{height:74px;gap:18px}
 #exit:hover,.icon:hover:enabled{background:var(--hover)}
 .layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(30px,5vw,65px);align-items:start;margin-top:44px;padding-bottom:56px}
 nav{position:sticky;top:94px}
+#shelf{max-height:max(174px,calc(100dvh - 280px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
+.filters{display:grid;gap:8px;margin:0 6px 12px}
+.filters input,.filters select{min-width:0;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:16px}
+.filters input::placeholder{color:var(--soft);opacity:1}
+.filters select{cursor:pointer}
+.gbtn div{min-width:0;overflow-wrap:anywhere}
+.gbtn img{flex:none}
+a.action{text-decoration:none}
+#empty{padding:1.5rem;color:var(--soft);text-align:center}
 .heading{justify-content:space-between;padding:0 6px;margin:0 0 13px;gap:12px}
 .heading h2{font-size:16px}
 .heading small{color:var(--soft)}
@@ -97,7 +106,10 @@ progress{accent-color:#76cebf;width:180px;height:6px}
 @media(max-width:805px){
 .layout{display:block;margin-top:20px}
 nav{position:static;margin-bottom:24px}
-#shelf,.heading{display:none}
+#shelf{display:none}
+.heading{margin-bottom:9px;padding:0}
+.filters{grid-template-columns:minmax(0,1fr) auto;margin:0 0 8px}
+.filters select{max-width:119px}
 .select-wrap{display:flex;position:relative;align-items:center;gap:10px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper);font-size:14px}
 .select-wrap>span{position:absolute;left:14px;pointer-events:none;color:var(--soft)}
 .select-wrap svg{pointer-events:none;position:absolute;right:13px;color:var(--accent)}

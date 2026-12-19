@@ -1,3 +1,5 @@
+import {publishers} from './publishers.mjs?v=cn3';
+
 // Official Chinese PDFs are linked, never mirrored or prefetched.
 export const guides=[
   {
@@ -134,5 +136,6 @@ export const guides=[
         "url": "https://filemanager.czechgames.com/storage/files/galaxy-trucker/other-downloads/summary-sheet/galaxy-trucker-summary-zh-s.pdf"
       }
     ]
-  }
+  },
+  ...publishers
 ];

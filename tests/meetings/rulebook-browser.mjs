@@ -40,10 +40,23 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   await staff.locator('.gbtn').nth(i).click();
   assert.equal(await staff.locator('#booklist #title').textContent(),g.name);
   assert.equal(await staff.locator('#tips li').count(),8);
-  assert.equal(await staff.locator('#detail a').getAttribute('href'),g.books[0].url);
+  const anchor=g.books[0].external?'#documents a.main':'#detail a';
+  assert.equal(await staff.locator(anchor).getAttribute('href'),g.books[0].url);
+  assert.equal(await staff.locator(anchor).getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await staff.locator('#documents .action').count(),1+new Set(g.aids.map(f=>f.label||'速查表')).size);
  }
+ await staff.locator('#lookup').fill('Codenames');
+ assert.equal(await staff.locator('#selector option').count(),3);
+ await staff.locator('#lang').selectOption('zh-Hans');
+ assert.equal(await staff.locator('#title').textContent(),'機密代號圖片版');
+ await staff.locator('#lookup').fill('沒有收錄的遊戲000000');
+ assert.ok(await staff.locator('#empty').isVisible());
+ assert.equal(await staff.locator('.action.main:visible').count(),0);
+ await staff.locator('#lang').selectOption('');
+ await staff.locator('#lookup').fill('七大奇蹟');
+ assert.equal(await staff.locator('#title').textContent(),'七大奇蹟');
  assert.deepEqual(lazy,[]);
- console.log('通過桌次預覽與後端權限，四款選單、單桌入口、延遲載入及簡繁版本。');
+ console.log('通過桌次預覽與後端權限、搜尋與篩選、單桌入口、延遲載入及簡繁版本。');
  await staff.locator('#exit').click();
  await staff.locator('[data-books]').waitFor();
  await staff.locator('.catalog-find input').fill('機密代號');
@@ -81,7 +94,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   await visit(staff,'/meetings/library/?rules=1');
   await staff.locator('#booklist[open]').waitFor();
   for(const [i,game] of guides.entries()){
-   if(i===0)continue;
+   if(i===0||game.books[0].external)continue;
    await staff.locator('#selector').selectOption(String(i));
    await staff.locator('.action.main').click();
    await pageReady(staff);
@@ -90,7 +103,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
    await shot(staff,'rulebook-real-'+i);
    await staff.locator('#dismiss').click();
   }
-  console.log('通過官方繁中 PDF 站內閱讀、換頁、放大與速查表。');
+  console.log('通過繁簡中文 PDF 站內閱讀、換頁、放大與速查表。');
  }
  await reader.route('https://filemanager.czechgames.com/**',r=>r.abort());
  await reader.locator('.action.main').tap();
