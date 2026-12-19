@@ -1,5 +1,5 @@
 import {guestKey,guestOwner,guestApproved,guestStatus} from '../registrations/guest.mjs?v=g1';
-import {esc} from './game-view.mjs?v=club19';
+import {esc} from './game-view.mjs?v=cn10';
 
 // One listener per displayed meeting. A player reads just their own private registration.
 // Names stay out of the board payload, seat-reader list and the list of potential hosts.

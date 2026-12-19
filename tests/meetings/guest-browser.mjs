@@ -69,7 +69,13 @@ async function actor(uid,width,theme){
   });
   return p;
 }
-if(process.argv.includes('--books')){
+if(process.argv.includes('--stock')){
+  try{
+    const {checkStockBrowser}=await import('./stock-browser.mjs');
+    await checkStockBrowser({actor,wide,visit,shot,watch});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}else if(process.argv.includes('--books')){
   try{
     const {checkBooks}=await import('./rulebook-browser.mjs');
     await checkBooks({actor,wide,visit,shot,watch,online:!!pdfs.size});

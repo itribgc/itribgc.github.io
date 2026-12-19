@@ -1,5 +1,5 @@
-import {choices,gameNames,identify} from './library.mjs?v=rank2';
-import {coverId} from './cover-store.mjs?v=club19';
+import {choices,listedNames as gameNames,identify} from './library.mjs?v=stock1';
+import {coverId} from './cover-store.mjs?v=stock1';
 
 // Only custom titles and overrides need a Firestore row. An empty name hides
 // the built-in entry by its existing cover hash without revealing a removed

@@ -1,4 +1,4 @@
-import {identify} from './library.mjs?v=rank2';
+import {identify} from './library.mjs?v=stock1';
 import {edition,weightFor} from './bgg-weights.mjs?v=weights1';
 
 // Integer hundredths keep editing, validation and the displayed score identical.

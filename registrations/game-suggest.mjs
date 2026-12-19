@@ -1,8 +1,9 @@
 import {gameSegments,gameNames,titleLimit} from './survey.mjs?v=names1';
-import {gameNames as builtins,identify} from '../meetings/library.mjs?v=rank2';
-import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=names1';
-import {indexedTitles} from '../meetings/title-index.mjs?v=names1';
-import {coverId,isCover} from '../meetings/cover-store.mjs?v=club19';
+import {listedNames as builtins,identify} from '../meetings/library.mjs?v=stock1';
+import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=stock1';
+import {indexedTitles} from '../meetings/title-index.mjs?v=stock1';
+import {coverId,isCover} from '../meetings/cover-store.mjs?v=stock1';
+import {readStock,stockMatches,stockKey} from '../meetings/club-stock.mjs?v=stock1';
 export {matchedTitle};
 
 const node=(kind,text='')=>Object.assign(document.createElement(kind),{textContent:text});
@@ -23,7 +24,7 @@ export function attachSuggestions(host,{db,staff,active}){
  async function library(){
   if(!pending)pending=(async()=>{
    if(!staff)return indexedTitles(db,live);
-   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=names1');
+   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=cn10');
    if(!live())return;
    const catalog=gameCatalog(db),overrides=await catalog.records();
    return {titles:await catalog.search(),overrides};
@@ -44,11 +45,13 @@ export function attachSuggestions(host,{db,staff,active}){
   return images.get(key);
  }
  for(const area of host.querySelectorAll('.survey-plan textarea')){
+  const club=area.name.endsWith('-club');
+  let inventory=null,artWatcher=null;
   area.dispatchEvent(new Event('catalog-ready'));
   const box=node('div'),list=node('div'),note=node('small');
   box.hidden=true;box.className='survey-lookup';
   list.id=area.name+'-matches';list.setAttribute('role','listbox');
-  list.setAttribute('aria-label','符合的桌遊');
+  list.setAttribute('aria-label',club?'社產桌遊':'符合的桌遊');
   note.setAttribute('role','status');
   box.append(list,note);
   area.closest('label').after(box);
@@ -59,6 +62,7 @@ export function attachSuggestions(host,{db,staff,active}){
   let version=0,timer,artTimer,highlight=-1,composing=false,choosing=false;
   function close(){
    ++version;clearTimeout(timer);clearTimeout(artTimer);
+   artWatcher?.disconnect();artWatcher=null;
    area.removeAttribute('aria-activedescendant');
    area.setAttribute('aria-expanded','false');
    box.hidden=true;highlight=-1;list.replaceChildren();
@@ -67,7 +71,7 @@ export function attachSuggestions(host,{db,staff,active}){
    close();
    if(!live()||area!==document.activeElement||composing||area.matches(':disabled'))return;
    const segment=currentGame(area.value,area.selectionStart);
-   if(!segment?.value||area.selectionEnd>segment.end)return;
+   if(!segment||(!club&&!segment.value)||area.selectionEnd>segment.end)return;
    const query=segment.value,seq=version;
    const valid=()=>version===seq&&live()&&!area.matches(':disabled');
    function pick(name){
@@ -77,28 +81,33 @@ export function attachSuggestions(host,{db,staff,active}){
     area.focus({preventScroll:true});
     area.value=text;area.setSelectionRange(cursor,cursor);
     area.dispatchEvent(new Event('input',{bubbles:true}));
-    close();
+    close();inventory=null;
    }
-   function render({titles,overrides,offline}){
+   function render({titles,overrides,offline,items}){
     if(!valid())return;
-    const results=catalogueMatches(titles,query).slice(0,5);
+    const results=club?stockMatches(items,query):catalogueMatches(titles,query).slice(0,5);
     const base=editionBase(query),sameEdition=results.some(n=>editionKey(n)===editionKey(query));
     if(!results.length)note.textContent='找不到相符的桌遊，會保留你填寫的名稱。';
     else if(base&&!sameEdition)note.textContent='未找到這個版本。保留原輸入即可註明版本，選下方遊戲會改用該名稱。';
     else note.textContent='點選桌遊或保留原輸入，多款請用分號隔開。';
     if(offline)note.textContent='目前只顯示內建桌遊，仍可直接輸入。';
+    if(club){
+     note.textContent=!items.size?'目前沒有可借用的社產。':!results.length?'沒有相符的社產，請換個名稱搜尋。':
+      '社產 '+results.length+' 款，點選加入。多款請用分號分開。';
+    }
     const covers=[];
     list.replaceChildren(...results.map((name,i)=>{
      const game=identify(name),item=node('div'),pic=node('img'),copy=node('span');
      item.id=list.id+'-'+i;item.setAttribute('role','option');item.setAttribute('aria-selected','false');
-     pic.alt='';pic.width=44;pic.height=44;pic.hidden=true;
+     pic.alt='';pic.width=44;pic.height=44;pic.hidden=true;if(club)pic.loading='lazy';
      const display=src=>{if(src){pic.src=src;pic.hidden=false;}};
      pic.onerror=()=>{pic.hidden=true;};
      display(game.cover);
-     if(overrides.has(game.id))covers.push({name,display});
+     if(club||overrides.has(game.id))covers.push({name,display,item});
      const frame=node('span');frame.className='survey-box-art';frame.append(pic);
-     const sub=game.english&&game.english!==name?game.english:!game.cover?'社團新增':'';
-     copy.append(node('strong',name));
+     const label=club?items.get(stockKey(name)).label:name;
+     const sub=label!==name?'登記名稱　'+name:game.english&&game.english!==name?game.english:club?'社產':!game.cover?'社團新增':'';
+     copy.append(node('strong',label));
      if(sub)copy.append(node('small',sub));
      item.append(frame,copy);
      if(base&&matchedTitle(base)===name)item.append(node('small','基本版'));
@@ -108,9 +117,41 @@ export function attachSuggestions(host,{db,staff,active}){
     }));
     box.hidden=false;
     area.setAttribute('aria-expanded',String(!!results.length));
+    if(club){
+     list.scrollTop=0;
+     // Only load shared cover overrides as their rows come into view.
+     // A full shelf must not cost one document read per club game.
+     if('IntersectionObserver' in window){
+      const byItem=new Map(covers.map(c=>[c.item,c]));
+      const observer=artWatcher=new IntersectionObserver(entries=>{
+       for(const e of entries)if(e.isIntersecting&&valid()){
+        observer.unobserve(e.target);
+        const c=byItem.get(e.target);
+        thumbnail(c.name).then(src=>{if(valid())c.display(src);});
+       }
+      },{root:list,rootMargin:'32px'});
+      artTimer=setTimeout(()=>{if(valid())for(const c of covers)observer.observe(c.item);},250);
+     }
+     return;
+    }
     artTimer=setTimeout(()=>{
      if(valid())for(const {name,display} of covers)thumbnail(name).then(src=>{if(valid())display(src);});
     },175);
+   }
+   if(club){
+    // A single server read per focus, shared by keystrokes. Never fall back
+    // to the full catalogue on an error or while waiting for a slow connection.
+    if(!inventory)inventory=readStock(db).catch(()=>null);
+    note.textContent='正在載入社產清單…';box.hidden=false;
+    inventory.then(data=>{
+     if(!valid())return;
+     if(data)render(data);
+     else{
+      inventory=null;
+      note.textContent='暫時無法取得社產，請再點一下輸入框重試。';
+     }
+    });
+    return;
    }
    timer=setTimeout(async()=>{
     const source=library();
@@ -140,7 +181,7 @@ export function attachSuggestions(host,{db,staff,active}){
   area.addEventListener('compositionend',()=>{composing=false;suggest();});
   for(const type of ['focus','input','click'])area.addEventListener(type,suggest);
   area.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))suggest();});
-  area.addEventListener('blur',()=>{if(!choosing)close();});
+  area.addEventListener('blur',()=>{if(!choosing){inventory=null;close();}});
   const finish=()=>{choosing=false;if(document.activeElement!==area)close();};
   box.addEventListener('pointerup',()=>setTimeout(finish,250));
   box.addEventListener('pointercancel',()=>{choosing=false;});

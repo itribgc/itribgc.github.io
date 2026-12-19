@@ -1,8 +1,8 @@
-import {guides} from './guides.mjs?v=cn9';
-import {filterTitles,identify} from '../library.mjs?v=rank2';
-import {bggLink} from './entry.mjs?v=cn9';
-import {isMatched} from './discover.mjs?v=cn9';
-import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn9';
+import {guides} from './guides.mjs?v=cn10';
+import {filterTitles,identify} from '../library.mjs?v=stock1';
+import {bggLink} from './entry.mjs?v=cn10';
+import {isMatched} from './discover.mjs?v=cn10';
+import {hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn10';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -138,7 +138,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn9';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn10';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -256,6 +256,12 @@ export async function showShelf(cards,selected,controller,catalog){
   $('selection').textContent=g.name;
   $('title').textContent=g.name;
   $('edition').textContent=[g.genre,g.edition&&!/文字版|圖文版/.test(g.edition)?g.edition:''].filter(Boolean).join('　·　');
+  if(g.clubLabel){
+   const badge=elem('span','社產');
+   badge.className='stock-label';
+   $('edition').prepend(badge);
+   if(g.clubLabel!==g.name)$('edition').append('　'+g.clubLabel);
+  }
   $('intro').textContent=g.intro||'尚未填寫遊戲簡介。';
   $('no-tips').hidden=!!g.tips.length;
   const edit=$('edit-game');

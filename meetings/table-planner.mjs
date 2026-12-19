@@ -1,8 +1,8 @@
-import {esc,levelTag} from './game-view.mjs?v=club19';
+import {esc,levelTag} from './game-view.mjs?v=cn10';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=names1';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=names1';
-import {gameCatalog,prepareSteps} from './plan-store.mjs?v=names1';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=stock1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=stock1';
+import {gameCatalog,prepareSteps} from './plan-store.mjs?v=cn10';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){

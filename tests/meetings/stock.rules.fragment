@@ -1,0 +1,14 @@
+    match /meetingClubGames/current {
+      function validStock(nextRev){
+        let d=request.resource.data;
+        let title='[^;；<>\\p{Cc}]+';
+        let game=title+'(;'+title+')?';
+        return attUser() && attStaff() && d.keys().hasOnly(['titles','rev','at']) &&
+          d.rev is int && d.rev==nextRev && d.at==request.time &&
+          d.titles is string && d.titles.size()<=120000 &&
+          (d.titles=='' || d.titles.matches('^'+game+'(；'+game+')*$'));
+      }
+      allow get: if roundUser();
+      allow create: if validStock(1);
+      allow update: if validStock(resource.data.rev+1);
+    }

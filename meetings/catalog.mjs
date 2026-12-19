@@ -1,13 +1,14 @@
 import {watchStaff} from '../officer-center/role.mjs';
-import {catalogueMatches} from './catalog-search.mjs?v=names1';
-import {gameNames,card} from './library.mjs?v=rank2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn9';
-import {gameKey,customTitle} from './planning.mjs?v=names1';
-import {gameCatalog} from './plan-store.mjs?v=cn9';
-import {discover,validSource} from './rulebooks/discover.mjs?v=cn9';
-import {createCoverStore,withCover} from './cover-store.mjs?v=club19';
+import {catalogueMatches} from './catalog-search.mjs?v=stock1';
+import {listedNames as gameNames,card} from './library.mjs?v=stock1';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn10';
+import {gameKey,customTitle} from './planning.mjs?v=stock1';
+import {gameCatalog} from './plan-store.mjs?v=cn10';
+import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock1';
+import {discover,validSource} from './rulebooks/discover.mjs?v=cn10';
+import {createCoverStore,withCover} from './cover-store.mjs?v=stock1';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=weights1';
+import {weightId,standardWeight,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=stock1';
 
 const glyphs={
  games:'<path d="M12 3 2 8v9l10 5 10-5V8L12 3ZM2 8l10 5 10-5M12 13v9"/>',
@@ -46,6 +47,8 @@ function catalogue(uid){
  let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
  let showRules=!linked&&new URLSearchParams(location.search).get('rules')==='1',closeBooks=noop;
  try{if(localStorage.getItem('bgc.catalog.view')==='list')view='list';}catch{ /* This tab will still remember the choice. */ }
+ const newView=()=>({filter:'all',search:'',changes:new Map()});
+ let stock=null,stockView=new URLSearchParams(location.search).get('view')==='stock'?newView():null;
  const active=()=>live&&root.isConnected&&firebase.auth().currentUser?.uid===uid;
  const covers=createCoverStore(db,active,key=>{paint(key);paintDetail(key);});
  root.innerHTML=`<p class="catalog-msg" role="status" aria-live="polite"></p><div data-shelf></div>`;
@@ -57,9 +60,13 @@ function catalogue(uid){
  }
  const problem=e=>say(e.code?'無法讀寫桌遊庫，請確認幹部身分與網路後重試。':e.message,true);
  function get(name){return overrides.get(gameKey(name));}
- const profile=name=>entry.catalogueEntry(name,get(name));
+ const profile=name=>({...entry.catalogueEntry(name,get(name)),clubLabel:stock?.items.get(gameKey(name))?.label});
  function searchNames(pool,term){
   const matches=catalogueMatches(pool,term);
+  if(stock&&term.trim()){
+   const keys=new Set(stockMatches(stock.items,term).map(gameKey));
+   for(const name of pool)if(keys.has(gameKey(name))&&!matches.includes(name))matches.push(name);
+  }
   if(!term.trim())return matches;
   const queryKey=term.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'');
   const number=Number(queryKey.match(/^(?:bgg)?#?(\d+)$/)?.[1]);
@@ -74,18 +81,24 @@ function catalogue(uid){
   return [...new Set([...exact,...partial,...matches])];
  }
  const canLeave=()=>!saving&&(!dirty||confirm('放棄尚未儲存的桌遊變更？'));
- function beforeUnload(e){if(dirty||saving){e.preventDefault();e.returnValue='';}}
+ function beforeUnload(e){if(dirty||saving||stockView?.changes.size){e.preventDefault();e.returnValue='';}}
  window.addEventListener('beforeunload',beforeUnload);
  async function render(notice=''){
   const version=++seq;
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   [overrides,entry]=await Promise.all([store.records(),import('./rulebooks/entry.mjs?v=cn9')]);
+   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn10')]);
    activeNames=await store.search();
    if(!active()||seq!==version)return;
-   say(notice);
-   if(linked){
+   if(stock)say(notice);
+   else say('社產清單暫時無法載入，重新整理後即可管理社產。',true);
+   if(stockView&&stock){
+    for(const key of stockView.changes.keys()){
+     if(stockView.changes.get(key)===stock.items.has(key)||overrides.get(key)?.hidden)stockView.changes.delete(key);
+    }
+    manage();
+   }else if(linked){
     // Existing bookmarked cover links now land in the single game editor.
     query=linked;linked=null;
     const selected=activeNames.find(n=>gameKey(n)===gameKey(query));
@@ -124,10 +137,14 @@ function catalogue(uid){
   }
   const version=++seq;
   dirty=false;paint=noop;
-  area.innerHTML=`<div class="catalog-filter" role="search" aria-label="桌遊查詢">
+  area.innerHTML=`<div class="stock-tools">
+    <button type="button" data-stock-only aria-pressed="false">${icon('games')}只看社產 <span>${stock?.items.size??'—'}</span></button>
+    <button type="button" data-stock-manage>${icon('list')}社產管理</button>
+   </div>
+   <div class="catalog-filter" role="search" aria-label="桌遊查詢">
     <div class="catalog-find">${icon('search')}<input type="search" maxlength="200" aria-label="搜尋桌遊" placeholder="搜尋桌遊名稱、別名或 BGG 編號" autocomplete="off">
     <button type="button" data-clear aria-label="清除搜尋" hidden>${icon('clear')}</button></div>
-    <select aria-label="篩選桌遊"><option value="all">全部桌遊</option><option value="custom">社團新增</option><option value="changed">已調整圖文</option><option value="removed">已移除</option></select>
+    <select aria-label="篩選桌遊"><option value="all">全部桌遊</option><option value="stock">社產桌遊</option><option value="custom">社團新增</option><option value="changed">已調整圖文</option><option value="removed">已移除</option></select>
     <button type="button" class="primary" data-add>${icon('plus')}新增桌遊</button></div>
     <div class="catalog-section">
      <p data-count role="status" aria-live="polite"></p>
@@ -148,7 +165,20 @@ function catalogue(uid){
     <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></small>`;
   const search=q('input'),filter=q('select'),prev=q('[data-prev]'),next=q('[data-next]'),rows=q('[data-rows]');
   const pages=q('[data-pages]'),pager=q('.catalog-pages'),clear=q('[data-clear]'),count=q('[data-count]');
+  const only=q('[data-stock-only]'),manager=q('[data-stock-manage]');
+  manager.disabled=only.disabled=filter.querySelector('[value=stock]').disabled=!stock;
+  if(!stock&&group==='stock')group='all';
   search.value=query;filter.value=group;
+  only.onclick=()=>{
+   say();group=filter.value=group==='stock'?'all':'stock';page=1;
+   draw();
+  };
+  manager.onclick=()=>{
+   if(!active()||!stock)return;
+   say();stockView=newView();
+   history.replaceState(history.state,'',location.pathname+'?view=stock');
+   manage();
+  };
   function layout(){
    rows.dataset.layout=view;
    for(const btn of area.querySelectorAll('.view-switch button')){
@@ -162,7 +192,8 @@ function catalogue(uid){
   }
   function draw(typing=false){
    if(!active()||version!==seq)return;
-   const pool=group==='removed'?[...overrides.values()].filter(d=>d.hidden).map(d=>d.name):
+   only.setAttribute('aria-pressed',String(group==='stock'));
+   const pool=group==='stock'?activeNames.filter(n=>stock?.items.has(gameKey(n))):group==='removed'?[...overrides.values()].filter(d=>d.hidden).map(d=>d.name):
     activeNames.filter(n=>group==='all'||(group==='custom'?!builtin.has(gameKey(n)):!!get(n)));
    const matches=searchNames(pool,query),last=Math.max(1,Math.ceil(matches.length/size));
    page=Math.max(1,Math.min(page,last));
@@ -205,7 +236,7 @@ function catalogue(uid){
     row.innerHTML=`<div data-art aria-hidden="true"></div>
      <div class="game-summary">
       ${removed?'<strong>'+esc(game.name)+'</strong>':'<button type="button" data-detail aria-haspopup="dialog" aria-label="查看「'+esc(game.name)+'」詳情"><strong>'+esc(game.name)+'</strong></button>'}
-      <div class="game-meta"><span data-weight></span>${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
+      <div class="game-meta">${game.clubLabel?'<span class="stock-tag">社產</span>':''}<span data-weight></span>${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
       <p>${esc(game.intro||'尚未填寫遊戲簡介')}</p>
      </div>
      <button type="button" data-edit aria-label="${esc(game.name)} · ${removed?'復原':'編輯'}">${icon(removed?'right':'pen')}${removed?'查看並復原':'編輯'}</button>`;
@@ -260,7 +291,119 @@ function catalogue(uid){
    window.scrollTo({top:restore.top,behavior:'instant'});
   }
  }
+ function manage(){
+  if(!active()||!stock)return;
+  stopLookup();clearTimeout(watchTimer);covers.watch([]);paint=noop;
+  const version=++seq;
+  const here=()=>active()&&seq===version;
+  const state=stockView;
+  const changed=state.changes;
+  const selected=name=>changed.get(gameKey(name))??stock.items.has(gameKey(name));
+  const delta=()=>[...changed].reduce((n,[,v])=>n+(v?1:-1),0);
+  dirty=changed.size>0;
+  area.innerHTML=`<section class="stock-editor" aria-labelledby="stock-h">
+   <div class="edit-head"><button type="button" data-stock-back>${icon('left')}桌遊列表</button><h2 id="stock-h">社產管理</h2></div>
+   <p class="stock-explain">勾選社團有的桌遊，儲存後就能在例會報名時借用。取消勾選會保留桌遊資料。</p>
+   <div class="catalog-filter">
+    <div class="catalog-find">${icon('search')}<input type="search" maxlength="200" aria-label="搜尋社產與其他桌遊" placeholder="輸入遊戲名稱、別名或 BGG 編號" autocomplete="off">
+     <button type="button" data-clear aria-label="清除搜尋" hidden>${icon('clear')}</button></div>
+    <select aria-label="社產篩選"><option value="all">全部桌遊</option><option value="owned">已勾選</option><option value="others">未勾選</option></select>
+    <button type="button" data-stock-add>${icon('plus')}新增社產</button>
+   </div>
+   <div class="stock-actions">
+    <div role="status" aria-live="polite" data-stock-count></div>
+    <button type="button" class="primary" data-stock-save>儲存變更</button>
+   </div>
+   <div data-stock-games></div>
+   <button type="button" data-stock-more>顯示更多</button>
+  </section>`;
+  const search=q('input'),filter=q('select'),stockList=q('[data-stock-games]'),clear=q('[data-clear]'),more=q('[data-stock-more]');
+  const save=q('[data-stock-save]'),count=q('[data-stock-count]');
+  search.value=state.search;filter.value=state.filter;
+  let available=[],limit=36;
+  function status(){
+   dirty=changed.size>0;
+   count.innerHTML='<b>社產 '+(stock.items.size+delta())+' 款</b><small>'+
+    (dirty?changed.size+' 筆尚未儲存':'符合 '+available.length+' 款')+'</small>';
+   save.disabled=!dirty;
+  }
+  function draw(append=false){
+   if(!here())return;
+   if(!append){
+    stockList.replaceChildren();limit=36;
+    clear.hidden=!state.search;
+    const pool=activeNames.filter(n=>state.filter==='all'||(state.filter==='owned')===selected(n));
+    if(!state.search)pool.sort((a,b)=>Number(selected(b))-Number(selected(a)));
+    available=searchNames(pool,state.search);
+   }else limit+=36;
+   const first=stockList.children.length;
+   for(const n of available.slice(first,limit)){
+    const row=document.createElement('label'),key=gameKey(n),g=profile(n);
+    const note=[g.clubLabel&&g.clubLabel!==g.name?g.clubLabel:'',g.bgg?'BGG #'+g.bgg:'',g.genre].filter(Boolean).join('　·　');
+    const art=card(n);
+    row.className='stock-game';
+    row.innerHTML=`<input type="checkbox" ${selected(n)?'checked':''} aria-label="${esc(g.name)}">
+     <span class="stock-thumb">${art.cover?'<img loading="lazy" src="'+esc(art.cover)+'" alt="">':icon('games')}</span>
+     <span><strong>${esc(g.name)}</strong><small>${esc(note)}</small></span>`;
+    const box=row.querySelector('input');
+    box.onchange=()=>{
+     if(!here()||saving)return;
+     if(box.checked===stock.items.has(key))changed.delete(key);
+     else changed.set(key,box.checked);
+     status();
+    };
+    stockList.append(row);
+   }
+   if(!available.length){
+    const empty=document.createElement('p');
+    empty.className='stock-explain';
+    empty.textContent=state.search?'找不到相符的桌遊。請先確認名稱，或用「新增社產」建立。':'沒有符合條件的桌遊。';
+    stockList.append(empty);
+   }
+   more.hidden=limit>=available.length;
+   status();
+  }
+  search.oninput=()=>{state.search=search.value;draw();};
+  clear.onclick=()=>{state.search=search.value='';draw();search.focus();};
+  filter.onchange=()=>{state.filter=filter.value;draw();};
+  more.onclick=()=>draw(true);
+  q('[data-stock-back]').onclick=()=>{
+   if(!canLeave())return;
+   state.changes.clear();dirty=false;say();stockView=null;
+   history.replaceState(history.state,'',location.pathname);
+   list();
+  };
+  q('[data-stock-add]').onclick=()=>{
+   if(!here()||saving)return;
+   say();edit('',{stock:true,top:window.scrollY});
+  };
+  save.onclick=async()=>{
+   if(!here()||saving||!dirty)return;
+   const next=new Map(stock.items);
+   for(const name of activeNames){
+    const key=gameKey(name);
+    if(changed.get(key))next.set(key,{name,label:profile(name).name});
+    else if(changed.has(key))next.delete(key);
+   }
+   saving=true;area.inert=true;status();say('正在儲存社產清單…');
+   try{
+    await saveStock(db,stock,next,here);
+    if(!here())return;
+    dirty=false;changed.clear();
+    await render('社產清單已儲存，共 '+next.size+' 款。');
+   }catch(e){
+    if(!here())return;
+    if(e.message?.includes('其他幹部已更新社產')){
+     store.clear();
+     await render('其他幹部已更新社產。已載入最新清單，請確認尚未儲存的勾選後再儲存。');
+    }else problem(e);
+   }
+   finally{area.inert=false;saving=false;if(here())status();}
+  };
+  draw();
+ }
  function edit(name,restore){
+  dirty=false;
   clearTimeout(watchTimer);
   const version=++seq,original=name&&get(name),current=name?profile(name):{name:'',intro:'',tips:[]};
   const removed=!!original?.hidden;
@@ -268,7 +411,7 @@ function catalogue(uid){
   const baseScore=standardWeight(name),baseText=weightValue(baseScore);
   area.innerHTML=`<form class="catalog-edit">
    <div class="edit-head"><button type="button" data-cancel>${icon('left')}返回列表</button>
-    <h2>${removed?'已移除的桌遊':name?'編輯桌遊':'新增桌遊'}</h2></div>
+    <h2>${removed?'已移除的桌遊':name?'編輯桌遊':restore?.stock?'新增社產':'新增桌遊'}</h2></div>
    <div class="edit-content">
     <div class="cover-field">
      <div data-art></div>
@@ -277,6 +420,7 @@ function catalogue(uid){
      <small>外盒正面照，選填<br>JPG、PNG 或 WebP<br>10 MB 以內，會自動壓縮</small>
     </div>
     <div class="catalog-fields">
+     ${restore?.stock?'<p class="stock-explain"><span class="stock-tag">社產</span> 儲存後就會出現在借用清單。</p>':''}
      <label>桌遊名稱<input name="title" maxlength="200" required autocomplete="off" placeholder="輸入一款桌遊的名稱"></label>
      <div class="bgg-field">
       <label>BGG 連結或編號<input name="bgg" autocomplete="off" inputmode="url" maxlength="500" placeholder="貼上桌遊網址，或輸入 BGG 編號"></label>
@@ -303,7 +447,7 @@ function catalogue(uid){
    </div>
   </form>`;
   const form=q('form'),title=q('[name=title]'),how=q('[name=how]'),tip=q('[name=tip]'),file=q('[type=file]'),save=q('[type=submit]');
-  const prefill=query.trim();
+  const prefill=(restore?.stock?stockView.search:query).trim();
   title.value=current.name||(!builtin.has(gameKey(prefill))&&!get(prefill)?prefill:'');
   how.value=current.intro;tip.value=current.tips.join('\n');
   const tipCount=()=>{q('[data-tip-count]').textContent=tip.value.length+' / 400';};
@@ -410,7 +554,12 @@ function catalogue(uid){
   covers.watch([name]);paint();
   form.oninput=()=>{dirty=true;};
   if(!name)title.oninput=()=>paint();
-  q('[data-cancel]').onclick=()=>{if(canLeave()){say();list(restore);}};
+  q('[data-cancel]').onclick=()=>{
+   if(!canLeave())return;
+   stopLookup();say();
+   if(restore?.stock){manage();window.scrollTo({top:restore.top,behavior:'instant'});}
+   else list(restore);
+  };
   discard.onclick=()=>{file.value='';image=null;paint();say();};
   file.onchange=async()=>{
    const f=file.files[0],token=++turn;
@@ -447,7 +596,10 @@ function catalogue(uid){
      say(old?.hidden?'這款遊戲已移除。請從「已移除」清單復原。':'桌遊庫中已有這款遊戲，請搜尋後編輯。',true);
      title.focus();return;
     }
-    if(hide&&!confirm('確定從桌遊列表移除「'+name+'」？已排定的桌次會保留，之後可以復原。'))return;
+    if(!stock&&(hide||restore?.stock||name&&label!==current.name))
+     throw Error('請先重新載入社產清單，避免清單與桌遊資料不同步。');
+    const owned=stock?.items.has(gameKey(titleText));
+    if(hide&&!confirm('確定從桌遊列表移除「'+name+'」？'+(owned?'也會從社產清單移除。':'')+'已排定的桌次會保留，之後可以復原。'))return;
     if(hide&&dirty&&!confirm('移除將放棄這次未儲存的圖文修改。確定繼續？'))return;
     let rating=null;
     if(!hide&&scoreTouched){
@@ -466,14 +618,22 @@ function catalogue(uid){
      if(matched){changes.bggId=matched.number;changes.ruleSource=matched.source;}
     }
     say('正在儲存…');
-    await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,image:hide?null:image,
+    let stockChange=name&&(hide||label!==current.name)?{before:stock,items:null}:null;
+    if(restore?.stock||owned&&(hide||label!==current.name)){
+     const items=new Map(stock.items),key=gameKey(titleText);
+     if(hide)items.delete(key);
+     else items.set(key,{name:titleText,label});
+     stockChange={before:stock,items};
+    }
+    await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,stockChange,image:hide?null:image,
       profile:changes,how:hide?original?.how??current.intro:how.value.trim(),
       tip:hide?original?.tip??current.tips.join('\n'):entry.tipLines(tip.value).join('\n')},here);
     if(!here())return;
     dirty=false;
-    if(!name||removed||label!==current.name){group='all';query=label;page=1;}
+    if(restore?.stock){stockView.filter='owned';stockView.search=label;}
+    else if(!name||removed||label!==current.name){group='all';query=label;page=1;}
     stopLookup();
-    await render((hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。'+
+    await render((restore?.stock?'已新增社產':hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。'+
      (!hide&&changes.ruleSource?'已連結中文規則。':!hide&&!again.hidden?'尚未連結規則，可稍後從編輯頁再查。':''));
    }catch(e){if(here())problem(e);}
    finally{saving=false;form.inert=false;save.disabled=false;}

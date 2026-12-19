@@ -1,6 +1,6 @@
-import {difficulty,weightId} from './difficulty.mjs?v=weights1';
-import {card,identify,licenseUrl} from './library.mjs?v=rank2';
-import {isCover,withCover} from './cover-store.mjs?v=club19';
+import {difficulty,weightId} from './difficulty.mjs?v=stock1';
+import {card,identify,licenseUrl} from './library.mjs?v=stock1';
+import {isCover,withCover} from './cover-store.mjs?v=stock1';
 import {description} from './table-info.mjs?v=games1';
 
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +12,8 @@ export function reference(c){
    links.push('圖／'+internet(official.credit.url,official.credit.author)+'（外盒縮圖）');
  }
  if(official.bgg){
-   links.push(internet('https://boardgamegeek.com/boardgame/'+official.bgg,official.english+' · BGG 編號 '+official.bgg)+'（'+official.rankingDate+' 綜合排名第 '+official.rank+' 名）');
+   links.push(internet('https://boardgamegeek.com/boardgame/'+official.bgg,official.english+' · BGG 編號 '+official.bgg)+
+    (official.rank?'（'+official.rankingDate+' 綜合排名第 '+official.rank+' 名）':''));
  }
  if(/^https:\/\/zh\.wikipedia\.org\/\?curid=\d+$/.test(c.article)){
    links.push('文／'+internet(c.article,'中文維基百科貢獻者')+' · '+internet(licenseUrl('CC BY-SA 4.0'),'CC BY-SA 4.0')+'（摘錄或改寫）');
@@ -131,7 +132,7 @@ export function openBooks(button,names,library,onError,catalog){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn9')
+ import('./rulebooks/shelf.mjs?v=cn10')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller,catalog))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

@@ -1,5 +1,6 @@
 import {boxes} from './photos.mjs?v=rank2';
 import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
+import {additions} from './community-games.mjs?v=stock1';
 
 // Short original table introductions. Aliases identify a game, never grant
 // permission to add it to a meeting. That list comes from the closed survey.
@@ -126,6 +127,19 @@ for(const [id,names,genre,how,tip] of games){
     if(ranked)equivalents.set(compact(key),record);
   }
 }
+// Keep the original box-art inventory and rankings intact. Supplementary
+// records retain their former custom keys so uploads remain attached.
+export const listedTitles=gameTitles.slice();
+for(const [title,english,bgg,genre,how,tip] of additions){
+  const id='?'+submittedTitle(title);
+  const names=[...new Set([title,english].filter(Boolean))];
+  const record={id,title,english,bgg,genre,how,tip};
+  const keys=names.map(normalizeTitle);
+  for(const key of keys)if(!keyed.has(key)&&!equivalents.has(compact(key)))keyed.set(key,record);
+  keywords.set(id,{names:keys.map(compact),bgg});
+  listedTitles.push({id,names});
+}
+export const listedNames=listedTitles.map(({names})=>names[0]);
 const match=value=>keyed.get(value)||equivalents.get(compact(value));
 export function identify(name){
   const value=submittedTitle(name);

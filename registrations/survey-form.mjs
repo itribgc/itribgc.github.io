@@ -71,7 +71,7 @@ function planFields(index,plan={},recognize){
     area.rows=2;
     area.maxLength=titleLimit;
     area.value=plan[name]||(name==='own'?plan.legacyGame||'':'');
-    area.placeholder=name==='own'?'輸入桌遊名搜尋，例如 阿瓦隆；花磚物語':'輸入桌遊名搜尋，沒有借用可留空';
+    area.placeholder=name==='club'?'點選查看全部社產，或輸入名稱搜尋':name==='own'?'輸入桌遊名搜尋，例如 阿瓦隆；花磚物語':'輸入桌遊名搜尋，沒有借用可留空';
     const preview=node('div','','survey-games');
     preview.id=key(name)+'-preview';
     area.setAttribute('aria-describedby',preview.id);
@@ -136,7 +136,7 @@ export function surveyForm(person,save,lookup){
   const host=node('fieldset','','survey-host');
   host.append(node('legend','開桌資料'),
     node('p','每套至少填一款，依來源分欄。多款請用分號或換行分開。'),
-    node('small','輸入部分名稱就能選取桌遊封面。找不到可直接填寫，名稱含標點時可用《》包住。'));
+    node('small','借用社產可直接從清單選取。自備或向社員借用的桌遊，找不到可直接填寫。'));
   let lookupTitle;
   const recognize=text=>lookupTitle?.(text);
   const first=planFields(0,person?.plans[0],recognize);
@@ -149,7 +149,7 @@ export function surveyForm(person,save,lookup){
       if(!event.target.matches('.survey-plan textarea'))return;
       host.removeEventListener('focusin',load);
       try{
-        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=names1');
+        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=stock1');
         if(!host.isConnected||!lookup.active())return;
         lookupTitle=matchedTitle;
         attachSuggestions(host,lookup);

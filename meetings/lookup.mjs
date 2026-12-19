@@ -1,6 +1,6 @@
 // Runs only after staff select a title. A public lookup never receives the
 // registration, ID, notes, user name, club credentials or authenticated URL.
-import {identify,normalizeTitle} from './library.mjs?v=rank2';
+import {identify,normalizeTitle} from './library.mjs?v=stock1';
 
 export function safeQuery(title){
   return title.length>=2 && title.length<=90 &&

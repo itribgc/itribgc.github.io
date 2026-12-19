@@ -1,8 +1,9 @@
-import {identify,submittedTitle,gameNames,choices,filterTitles} from './library.mjs?v=rank2';
-import {validWeight} from './difficulty.mjs?v=weights1';
-import {coverId} from './cover-store.mjs?v=club19';
-import {applyChange,gameKey} from './planning.mjs?v=names1';
-import {syncTitles,titleCollection} from './title-index.mjs?v=names1';
+import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=stock1';
+import {checkStock} from './club-stock.mjs?v=stock1';
+import {validWeight} from './difficulty.mjs?v=stock1';
+import {coverId} from './cover-store.mjs?v=stock1';
+import {applyChange,gameKey} from './planning.mjs?v=stock1';
+import {syncTitles,titleCollection} from './title-index.mjs?v=stock1';
 import {titles} from './table-info.mjs?v=games1';
 
 export async function registrationsForTables(db,sid){
@@ -99,7 +100,10 @@ export function gameCatalog(db){
   if(!write)throw Error('沒有需要儲存的項目。');
   await db.runTransaction(async tx=>{
    if(!active())throw Error('請確認登入身分或重新整理。');
+   const stock=info.stockChange;
+   const writeStock=stock&&await checkStock(db,tx,stock.before,stock.items);
    await write(tx);
+   writeStock?.();
   });
   list=null;
  }

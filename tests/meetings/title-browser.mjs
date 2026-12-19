@@ -1,5 +1,6 @@
 // Driven by guest-browser.mjs on the isolated Firestore emulator.
 import assert from 'node:assert/strict';
+import {call,str} from '../chat/emulator.mjs';
 import {fileURLToPath} from 'node:url';
 
 export async function checkForm(p,{wide,shot,watch}){
@@ -21,6 +22,7 @@ export async function checkForm(p,{wide,shot,watch}){
  await own.press('Enter');
  assert.equal(await own.inputValue(),'阿瓦隆');
  await own.fill('RA 太陽神；伊斯坦堡 大盒；阿瓦龍；待移除遊戲');
+ assert.equal((await call('owner','/meetingClubGames/current','PATCH',{fields:{rev:{integerValue:'1'},titles:str('花磚物語；石器時代')}})).status,200);
  await club.fill('花磚');
  await p.locator('#plan0-club-matches [role=option]').first().waitFor();
  await p.waitForFunction(()=>document.querySelector('#plan0-club-matches img')?.naturalWidth>0);
