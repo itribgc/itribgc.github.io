@@ -25,7 +25,8 @@ test('中文檔案、桌遊版本與攻略一一對應',()=>{
    if(u.hostname==='cunlema.cn'){
     assert.ok(Number.isInteger(g.text.section)&&g.text.section>0);
     assert.match(u.pathname,/^\/rules\/[\w-]+\.html$/);
-    if(g.id.startsWith('bgg-'))assert.equal(u.pathname.split('_')[1],g.id.slice(4));
+    if(u.pathname==='/rules/_arkham_lcg.html')assert.equal(g.id,'bgg-205637');
+    else if(g.id.startsWith('bgg-'))assert.equal(u.pathname.split('_')[1],g.id.slice(4));
    }
    assert.deepEqual(allowed([{...g.text,pages:1,bytes:1}]),[]);
   }

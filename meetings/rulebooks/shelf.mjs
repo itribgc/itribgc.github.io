@@ -1,4 +1,4 @@
-import {guides} from './guides.mjs?v=cn5';
+import {guides} from './guides.mjs?v=cn6';
 import {filterTitles} from '../library.mjs?v=rank2';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
@@ -127,7 +127,7 @@ export async function showShelf(cards,selected,controller){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn5';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn6';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));

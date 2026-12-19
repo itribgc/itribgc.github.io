@@ -426,6 +426,74 @@ export const publishers=[
     "source": "Karma Games"
   },
   {
+    "id": "bgg-463",
+    "name": "魔法風雲會",
+    "edition": "2014 基本規則手冊",
+    "players": "2–6 人",
+    "time": "20 分鐘",
+    "intro": "用地牌產生魔法力，施放咒語、召喚生物，再透過進攻、防守與即時回應爭取勝利。初學時可先玩兩人對戰，從每回合的步驟練起。",
+    "tips": [
+      "起手先確認地牌的顏色能不能支付前兩回合的費用。",
+      "用魔法力前，把能產出多種顏色的地留到後面。",
+      "攻擊前想好哪些生物要留下來阻擋。",
+      "對手還有未橫置的地時，先看他可能回應哪一類咒語。",
+      "若沒有戰鬥加成需求，考慮把新生物留到戰鬥後再施放。",
+      "將移除咒語留給牌組最難應付的威脅。",
+      "練習時把堆疊上的咒語照順序排好，從最後一張開始結算。",
+      "比較交換生物後的場面，也要計算下一輪雙方還能造成多少傷害。"
+    ],
+    "books": [
+      {
+        "language": "zh-Hant",
+        "pages": 35,
+        "bytes": 3422309,
+        "url": "https://media.wizards.com/images/magic/resources/rules/CT_MTGM14_Rulebook_Web.pdf",
+        "external": true
+      }
+    ],
+    "aids": [
+      {
+        "language": "zh-Hant",
+        "pages": 2,
+        "bytes": 55064792,
+        "url": "https://media.wizards.com/2024/wpn/marketing_materials/fdn/MTGFDN_CT_TrdBrchr_HR.pdf",
+        "external": true,
+        "label": "2024 入門折頁"
+      }
+    ],
+    "source": "Wizards of the Coast",
+    "note": "此為 2014 基本規則，現行卡牌文字與賽制請另查官方公告"
+  },
+  {
+    "id": "bgg-25021",
+    "name": "關原之戰：日本統一",
+    "edition": "基本版",
+    "players": "2 人",
+    "time": "180 分鐘",
+    "intro": "在戰國末期分別率領德川和石田兩軍，以木塊隱藏兵力。行軍、攻城、出牌亮出效忠的武將，爭奪城池和資源地，或直接擊破對手的關鍵人物。",
+    "tips": [
+      "打開手牌時，先比對各家紋能指揮哪幾支部隊。",
+      "重兵集結不代表一定能出戰，先估牌數。",
+      "從沿路城堡出發，留下能護住後方的小隊。",
+      "決定強行軍前，先看要棄掉的牌是否也是戰場所需。",
+      "對手展開第一支部隊後，再估他能連續打出幾張相同家紋。",
+      "把可能動搖忠誠的牌留到對方投入關鍵部隊時。",
+      "留意道路能否及時把援軍送到下一場會戰。",
+      "終局分開計算城堡和資源地，找出能讓分差變化最大的據點。"
+    ],
+    "books": [
+      {
+        "language": "zh-Hant",
+        "pages": 19,
+        "bytes": 6181353,
+        "url": "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/sekig/Sekigahara_Chinese_Rules_Translation.pdf",
+        "external": true
+      }
+    ],
+    "aids": [],
+    "source": "GMT Games（繁中譯本）"
+  },
+  {
     "id": "rummikub",
     "name": "拉密",
     "edition": "經典版",
