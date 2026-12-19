@@ -2,7 +2,7 @@ import {guides} from './guides.mjs?v=cn12';
 import {filterTitles,identify} from '../library.mjs?v=stock3';
 import {bggLink} from './entry.mjs?v=cn12';
 import {isMatched} from './discover.mjs?v=cn12';
-import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn12';
+import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
@@ -140,7 +140,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn12';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn13';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));

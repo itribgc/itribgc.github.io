@@ -77,6 +77,7 @@ test('雙語檔從繁中頁開始，既有圖解不因新增繁中來源而消�
   assert.ok(allowedText(game));
   assert.equal(game.text.language,'zh-Hant');
   assert.equal(other.text.language,'zh-Hans');
+  assert.equal(other.source,'村了嗎（社群整理）');
   assert.ok(hasIllustrations(other));
   assert.equal(alternateIllustrations(other),undefined);
  }

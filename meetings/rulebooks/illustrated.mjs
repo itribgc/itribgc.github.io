@@ -32,7 +32,7 @@ const extraPages=new Map([
 export function alternateIllustrations(game){
  const page=extraPages.get(game.id);
  if(!page||isMatched(game)||game.text?.language!=='zh-Hant')return;
- return {...game,text:{url:origin+'/rules/'+page,language:'zh-Hans',section:1}};
+ return {...game,source:'村了嗎（社群整理）',text:{url:origin+'/rules/'+page,language:'zh-Hans',section:1}};
 }
 export function hasIllustrations(game){
  if(isMatched(game))return true;

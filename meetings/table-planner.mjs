@@ -1,7 +1,7 @@
-import {esc,levelTag} from './game-view.mjs?v=cn12';
+import {esc,levelTag} from './game-view.mjs?v=cn13';
 import {titles} from './table-info.mjs?v=games1';
 import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=stock3';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=stock3';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=cn13';
 import {gameCatalog,prepareSteps} from './plan-store.mjs?v=cn12';
 
 const marker=(name,n)=>name+'・'+planTitle(n);

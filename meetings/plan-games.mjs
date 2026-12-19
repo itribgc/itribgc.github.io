@@ -1,6 +1,6 @@
 import {choices,card} from './library.mjs?v=stock3';
 import {catalogueMatches,editionBase,editionKey,matchedTitle} from './catalog-search.mjs?v=stock3';
-import {visual,esc,levelTag} from './game-view.mjs?v=cn12';
+import {visual,esc,levelTag} from './game-view.mjs?v=cn13';
 import {withCover} from './cover-store.mjs?v=stock3';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {customTitle,gameKey} from './planning.mjs?v=stock3';

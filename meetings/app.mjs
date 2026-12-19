@@ -2,12 +2,12 @@ import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
 import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=preview1';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
-import {guestList} from './guest-seats.mjs?v=stock3';
+import {guestList} from './guest-seats.mjs?v=cn13';
 const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=stock3';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn12';
+import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=cn13';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 let covers,planner;
 let openGuide;
@@ -68,8 +68,8 @@ async function bindMaterial(m){
   const [pool,weekly,editor,tableUI,people]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=stock3'):null,
-   staff?import('./table-planner.mjs?v=stock3'):null,
+   staff?import('./game-editor.mjs?v=cn13'):null,
+   staff?import('./table-planner.mjs?v=cn13'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -557,7 +557,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'&&!f.hasAttribute('data-planned')){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=stock3');
+  const {readGameEditor}=await import('./game-editor.mjs?v=cn13');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;

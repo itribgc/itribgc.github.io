@@ -279,7 +279,7 @@ async function checkPictures(page){
    '<details><summary>rules_zh_1830：铁路与资本大鳄_3118.md 20 KB</summary><div class="doc"><h1>營運輪</h1>'+
    '<p>前〔图：'+img+'〕後</p><table><tr><td colspan="2">股價</td></tr></table>'+
    '<p>〔圖：'+raw+'〕</p><a href="https://example.org/">原文</a><img src="https://example.org/a.jpg">'+
-   '<script>window.danger=true</script><iframe src="https://example.org/"></iframe><h2>股票輪</h2></div></details>';
+   '<script>window.danger=true</script><iframe src="https://example.org/"></iframe><h2>股票輪'+'章節目錄'.repeat(14)+'</h2></div></details>';
   return route.fulfill({contentType:'text/html; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:html});
  };
  await page.route(host+'**',serve);
@@ -295,9 +295,17 @@ async function checkPictures(page){
  assert.equal(await page.locator('#article-body iframe,#article-body script,#article-body [href^="https://example."]').count(),0);
  assert.doesNotMatch(await page.locator('#article-body').innerText(),/images\/|irrelevant/);
  assert.equal(await page.locator('#illustrated .read-head a').getAttribute('href'),g.text.url);
+ const before=page.viewportSize();
+ await page.setViewportSize({width:320,height:740});
+ const fits=()=>page.locator('#illustrated').evaluate(modal=>
+  [modal,...modal.children].every(el=>el.scrollWidth<=el.clientWidth+1)&&
+  modal.querySelector('.tools button:last-child').getBoundingClientRect().right<=innerWidth);
+ assert.ok(await fits(),'long chapter options must not move controls off screen');
  await page.locator('#illustrated select').selectOption('1');
  await page.locator('#illustrated [aria-label="放大文字"]').click();
  assert.equal(await page.locator('#article-body').evaluate(e=>getComputedStyle(e).fontSize),'19px');
+ assert.ok(await fits());
+ await page.setViewportSize(before);
  await page.keyboard.press('Escape');
  await page.locator('#illustrated').waitFor({state:'detached'});
  assert.equal(await page.locator('#booklist[open]').count(),1);

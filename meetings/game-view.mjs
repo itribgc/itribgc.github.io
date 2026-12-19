@@ -141,7 +141,7 @@ export function openBooks(button,names,library,onError,catalog){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn12')
+ import('./rulebooks/shelf.mjs?v=cn13')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller,catalog))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

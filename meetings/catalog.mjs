@@ -1,7 +1,7 @@
 import {watchStaff} from '../officer-center/role.mjs';
 import {catalogueMatches} from './catalog-search.mjs?v=stock3';
 import {listedNames as gameNames,card} from './library.mjs?v=stock3';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn12';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=cn13';
 import {gameKey,customTitle} from './planning.mjs?v=stock3';
 import {gameCatalog} from './plan-store.mjs?v=cn12';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=stock3';

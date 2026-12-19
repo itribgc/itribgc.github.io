@@ -181,7 +181,8 @@ h1{font-size:25px}
 #booklist .layout.single{display:block;max-width:790px}
 #booklist header{padding-top:env(safe-area-inset-top)}
 #reader .read-head{padding-top:max(10px,env(safe-area-inset-top))}
-#illustrated[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(990px,96vw);background:var(--bg)}
+/* A long chapter option must not make the reader wider than a phone. */
+#illustrated[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:min(990px,96vw);background:var(--bg)}
 #illustrated .read-head{padding-top:max(10px,env(safe-area-inset-top))}
 #illustrated .read-head h2{font-size:17px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
 #illustrated .read-head .icon{font-size:28px;line-height:1}
