@@ -114,7 +114,7 @@ firebase.auth().onAuthStateChanged(user=>{
         if(!active())return;
         stopRoster=watchBoard(ctx);
       }else{
-        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=g1')]);
+        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=seats1')]);
         if(!active())return;
         if(view==='admin'){
           const {adminTools}=await import('./manage.mjs?v=plan1');

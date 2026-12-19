@@ -1,6 +1,6 @@
 import {node,block,link,roundUrl,optionList,searchBox} from './round-ui.mjs?v=plan1';
 import {time,report,download} from './reports.mjs?v=g1';
-import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=g1';
+import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
 import {choiceLabel,choices,sources} from './survey.mjs';
 import {showResponse} from './survey-form.mjs?v=g1';
 import {canMakeUp,makeUpForm} from '../attendance/board.mjs';
@@ -16,9 +16,9 @@ export function results(ctx,entries){
   const review=optionList('篩選攜伴狀態',['全部攜伴狀態','有攜伴申請','姓名待補','待審核','已同意','已拒絕']);
   const names=new Map();
   controls.append(search,choice,filter,review);
-  const totals=node('div','','survey-totals');
+  const totals=node('div','','survey-totals'),seats=node('div','','survey-totals');
   const exports=node('div','','round-controls');
-  roster.append(counts,totals,controls,exports);
+  roster.append(counts,totals,seats,controls,exports);
   const makeup=makeUpForm(roster,ctx);
   roster.append(ul);
   const unregistered=node('details','','round-tools'),summary=node('summary','未報名社員');
@@ -66,7 +66,7 @@ export function results(ctx,entries){
       if(!approve&&!confirm('確定拒絕'+who+'的攜伴申請？'+(guestApproved(m)?'若朋友已選位，將一併釋出該席。':'')+'社員本人的報名與座位不受影響。'))return;
       await reviewGuest(ctx,m,approve,name?.value);
       names.delete(m.uid);
-      if(active())say(approve?'已同意攜伴，朋友已計入開桌人數。':'已拒絕攜伴，保留社員本人的報名。');
+      if(active())say(approve?'已同意攜伴，所需座位增加 1 席。':'已拒絕攜伴，保留社員本人的報名。');
     };
     if(!guestApproved(m)){
       const accept=button('同意攜伴',decide(true));accept.className='guest-accept';row.append(accept);
@@ -81,16 +81,20 @@ export function results(ctx,entries){
     makeup.sync(signed);
     const {registered,missing}=report(members,people,signed);
     const checked=registered.filter(m=>m.arrival).length,pending=missing.filter(m=>m.eligible).length;
-    counts.textContent='已報名 '+registered.length+' 人 · 已簽到 '+checked+' 人 · 未簽到 '+(registered.length-checked)+' 人';
-    totals.replaceChildren(...Object.entries(choices).map(([value,title])=>
-      node('span',title+' '+registered.filter(m=>m.choice===value).length+' 人')));
+    counts.replaceChildren(node('span','已報名 '+registered.length+' 人'),node('span','已簽到 '+checked+' 人'),
+      node('span','未簽到 '+(registered.length-checked)+' 人'));
+    const willing=registered.filter(m=>m.choice==='主動開桌'||m.choice==='需要時可協助').length;
+    totals.replaceChildren(node('strong','有開桌意願 '+willing+' 人'),
+      ...Object.entries(choices).map(([value,title])=>
+        node('span',title+' '+registered.filter(m=>m.choice===value).length+' 人')));
     const guests=registered.filter(m=>m.guest);
+    const approved=guests.filter(guestApproved).length;
+    seats.replaceChildren(node('strong','所需座位 '+(registered.length+approved)+' 席'),
+      node('small','社員 '+registered.length+' 人 ＋ 核准攜伴 '+approved+' 人'));
     if(guests.length){
-      const approved=guests.filter(guestApproved).length;
-      totals.append(node('strong','開桌共 '+(registered.length+approved)+' 人（社員 '+registered.length+' 人、核准攜伴 '+approved+' 人）'));
       for(const status of ['姓名待補','待審核','已同意','已拒絕']){
         const n=guests.filter(m=>guestStatus(m)===status).length;
-        if(n)totals.append(node('span','攜伴'+status+' '+n+' 人'));
+        if(n)seats.append(node('span','攜伴'+status+' '+n+' 人'));
       }
     }
     summary.textContent='未報名社員 · 本場 '+pending+' 人（尚未開放 '+(missing.length-pending)+' 人）';

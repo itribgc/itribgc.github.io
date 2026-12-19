@@ -50,7 +50,7 @@ export async function reviewGuest(ctx,person,approve,value){
       const board=db.collection('meetingAdminPilot').doc(r.seatingId);
       const m=(await tx.get(board)).data();
       if(!m||m.status==='已結束'||m.registrationId!==ref.id)throw Error('請確認例會狀態。');
-      if(approve&&!Object.hasOwn(m.roster,person.uid))throw Error('這位社員不在本場開桌名單內。');
+      if(approve&&!Object.hasOwn(m.roster,person.uid))throw Error('這位社員不在本場報名名單內。');
       const key=guestKey(person.uid);
       if(!approve&&m.places[key]){
         const places={...m.places};

@@ -64,7 +64,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=club19'):null,
-   staff?import('./table-planner.mjs?v=names1'):null,
+   staff?import('./table-planner.mjs?v=seats1'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -271,7 +271,7 @@ function manage(m){
  <p class="wide">開放選位預設為例會開始前 15 分鐘，可自行提前或延後，但須早於例會開始。選位持續到手動結束例會。</p>
   <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
- <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准的朋友會計入開桌人數，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
+ <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准攜伴後，所需座位會增加 1 席，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
  <details class="plan-advanced"><summary>進階桌次設定</summary><details data-offers><summary>本場報名桌遊</summary></details>`:''}

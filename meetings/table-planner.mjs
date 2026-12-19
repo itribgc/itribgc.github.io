@@ -44,7 +44,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   ${fixed.length?`<div class="plan-fixed"><strong>既有桌次</strong> <small>已列入統計，可在下方進階設定調整。</small>
     ${fixed.map(t=>`<p>${esc(t.name)} · ${esc(m.roster[t.host]||'桌長待定')} · ${esc(titles(t).join('、'))} · ${t.closed?'關桌':t.capacity+' 人'}</p>`).join('')}</div>`:''}
   <div class="plan-totals" aria-live="polite" aria-atomic="true">
-   <span>本場報名 <b data-total="registered"></b> 人</span>
+   <span>所需座位 <b data-total="registered"></b> 席</span>
    <span data-guests></span>
    <span>已選人數 <b data-total="count"></b> 人</span>
    <span>未選人數 <b data-total="remaining"></b> 人</span>

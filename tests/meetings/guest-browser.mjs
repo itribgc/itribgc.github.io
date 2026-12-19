@@ -34,6 +34,7 @@ async function actor(uid,width,theme){
         const view=path.includes('admin')?'admin':'member';
         const panel=path.startsWith('/meetings/')?(await source(path.slice(1)+'index.html')).split('---').at(-1).replace(/{%.*?%}/g,''):
           (await source('_includes/rounds.html')).replace('{{ include.view }}',view)
+          .replace("{% if include.view == 'admin' or include.view == 'history' %}seats1{% else %}names1{% endif %}",view==='admin'?'seats1':'names1')
           .replace(/{% if include.view == "publish" %}([\s\S]+?){% else %}([\s\S]+?){% endif %}/,'$2')
           .replace(/{% unless include.view == "checkin" or include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>view==='member'?'':picker);
         const body=`<!doctype html><html lang="zh-Hant" data-service-role="${uid===officer?'staff':'member'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,9 +68,20 @@ try{
   const open=()=>p.getByText('修改報名與開桌意願',{exact:true}).click();
   const name=p.locator('[name=guestName]');
   const save=async()=>{await p.locator('.survey-save').click();await name.waitFor({state:'hidden'});};
-  await Promise.all([visit(p,'/registrations/'),visit(admin,'/registrations/admin/?id='+sid)]);
+  await Promise.all([visit(p,'/registrations/'),visit(q,'/registrations/'),visit(admin,'/registrations/admin/?id='+sid)]);
   await watch(p,'你的報名已保留');
   await watch(admin,'攜伴姓名待補');
+  assert.deepEqual(await read(member),first);
+  // Leave just the non-hosting applicant in this isolated round.
+  await q.getByText('取消本場報名',{exact:true}).tap();
+  await watch(q,'填寫報名資料');
+  const summary=async(page,hosts,seats,approved)=>{
+    await watch(page,'所需座位 '+seats+' 席');
+    await watch(page,'有開桌意願 '+hosts+' 人');
+    await watch(page,'社員 '+(seats-approved)+' 人 ＋ 核准攜伴 '+approved+' 人');
+    assert.equal(await page.getByText('開桌共').count(),0);
+  };
+  await summary(admin,0,1,0);
   await open();
   await p.locator('.survey-save').click();
   await watch(p,'請填寫一位朋友的姓名');
@@ -79,9 +91,27 @@ try{
   await save();
   await watch(p,'測試朋友（待審核）');
   await staff.getByText('測試朋友（待審核）').waitFor();
+  await summary(admin,0,1,0);
+  await watch(admin,'攜伴待審核 1 人');
+  await watch(admin,'主動開桌 0 人');
+  await watch(admin,'被動開桌 0 人');
+  await watch(admin,'不開桌 1 人');
+  await manager.setViewportSize({width:360,height:800});
+  await visit(manager,'/registrations/admin/?id='+sid);
+  await summary(manager,0,1,0);
+  await wide(manager);
+  await shot(manager.locator('.round-block').filter({hasText:'報名結果'}).last(),'registration-summary-mobile');
+  await manager.setViewportSize({width:1100,height:920});
   await shot(staff,'desktop-review');
   await staff.locator('.guest-accept').click();
-  await watch(admin,'開桌共 3 人');
+  await summary(admin,0,2,1);
+  await watch(admin,'不開桌 1 人');
+  await watch(admin,'已報名 1 人');
+  await watch(admin,'未簽到 1 人');
+  await wide(admin);
+  await shot(admin.locator('.round-block').filter({hasText:'報名結果'}).last(),'registration-summary-desktop');
+  await q.locator('.survey-direct').tap();
+  await summary(admin,0,3,1);
   assert.equal((await read(member)).created,first.created);
   await open();
   await p.locator('[name=notes]').fill('新的備註');
@@ -91,11 +121,21 @@ try{
   await name.fill('新朋友');
   await save();
   await watch(p,'新朋友（待審核）');
-  await watch(admin,'開桌共 2 人');
+  await summary(admin,0,2,0);
   assert.equal((await read(member)).guestDecision,null);
   console.log('通過手機舊單補名、保留報名時間、幹部同意、僅更新備註保留核准、換人重審。');
   await visit(q,'/registrations/');
   const titles=await checkForm(q,{wide,shot,watch});
+  await summary(admin,1,2,0);
+  for(const [value,title] of [['需要時可協助','被動開桌'],['主動開桌','主動開桌']]){
+    await q.getByText('修改報名與開桌意願',{exact:true}).tap();
+    await q.locator('input[name=choice][value="'+value+'"]').check();
+    await q.locator('.survey-save').tap();
+    await q.locator('.survey-save').waitFor({state:'hidden'});
+    await watch(admin,title+' 1 人');
+    await summary(admin,1,2,0);
+  }
+  console.log('通過單人不開桌攜伴、核准才多一席、社員簽到人數不變、主動與被動開桌各只計本人。');
   const submitted=await read(other);
   await close(['阿瓦隆',...titles]);
   await watch(p,'目前沒有例會可以報名');
@@ -108,6 +148,7 @@ try{
   await p.locator('[data-seat="1"][data-release]').waitFor();
   await staff.locator('.guest-accept').click();
   await total(3);
+  await summary(admin,1,3,1);
   const friend=p.locator('[data-rider=guest]'),self=p.locator('[data-rider=self]');
   const switched=async()=>{
    await p.locator('.guest-prompt').waitFor();
@@ -159,6 +200,7 @@ try{
   await staff.locator('.guest-deny').click();
   await watch(admin,'已拒絕攜伴');
   await total(2);
+  await summary(admin,1,2,0);
   await watch(p,'攜伴申請已拒絕');
   assert.equal(await friend.count(),0);
   assert.deepEqual(Object.keys(await places()),[member]);
@@ -167,7 +209,7 @@ try{
   await q.locator('[data-seat="3"]:enabled').tap();
   await q.locator('[data-seat="3"][data-release]').waitFor();
   assert.ok((await places())[member]&&(await places())[other]);
-  console.log('通過幹部截止後審核、開桌人數即時增減、本人與朋友分選／換位／單獨取消、隱私和改拒絕釋位。');
+  console.log('通過幹部截止後審核、攜伴只增減所需座位、本人與朋友分選／換位／單獨取消、隱私和改拒絕釋位。');
   await q.locator('[data-seat="3"][data-release]').tap();
   await q.locator('[data-seat="3"]:not([data-release])').waitFor();
   await checkPlanner(manager,q,{wide,shot,watch});
