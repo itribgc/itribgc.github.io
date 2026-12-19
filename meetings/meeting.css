@@ -38,6 +38,21 @@
 }
 #meeting-app textarea{resize:vertical;min-height:6rem}
 #meeting-app .wide,#meeting-app .form-error{grid-column:1/-1}
+#meeting-app .seat-schedule{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+ align-items:end;gap:.85rem;border-top:1px solid var(--line);padding-top:.85rem
+}
+#meeting-app .seat-schedule input{max-width:100%;min-width:0;font-variant-numeric:tabular-nums}
+#meeting-app .schedule-help,#meeting-app .preview-note{
+ --highlight:#176861;background:#1680770e;border-inline-start:4px solid var(--highlight);
+ padding:.7rem 1rem;line-height:1.65;overflow-wrap:anywhere
+}
+.dark-mode #meeting-app :is(.schedule-help,.preview-note){--highlight:#8de5d5;background:#8de5d50d}
+#meeting-app :is(.schedule-help,.preview-note) strong{display:block;color:var(--highlight)}
+#meeting-app .schedule-help p{font-size:.91em;margin:.25em 0 0}
+#meeting-app .preview-note{margin:0 0 1rem}
+#meeting-app .preview-note time{display:inline-block;font-variant-numeric:tabular-nums}
+#meeting-app .preview-note span{display:block;margin:.15rem 0 0}
 #meeting-app .checks,#meeting-app label.check{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 #meeting-app .checks{gap:.6rem 1.5rem}
 #meeting-app label.check{min-height:46px}

@@ -25,8 +25,11 @@ export function localStore(uid){
 // Keep a single live subscription. The transaction reads the server version on every retry.
 // Staff use the same single public entry as the players. Only the separate
 // admin and archive views load a collection of meetings.
+export function previewReady(m,now=Date.now()){
+ return m?.previewAt===undefined||(Number.isSafeInteger(m.previewAt)&&m.previewAt>0&&m.previewAt<=now);
+}
 export function currentBoard(m,published,now=Date.now()){
- return m?.status==='開放選位'&&m.pilotSeats&&m.tables?.length&&(m.untilEnded||m.closes>now)&&
+ return m?.status==='開放選位'&&m.pilotSeats&&m.tables?.length&&previewReady(m,now)&&(m.untilEnded||m.closes>now)&&
     (!m.registrationId||m.registrationId===published);
 }
 export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
@@ -35,7 +38,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
  const server={source:'server'};
  async function latest(){
    const marker=(await seat.get(server)).data();
-   if(!marker?.sid)return [];
+   if(!marker?.sid||!previewReady(marker))return [];
    const published=marker.registrationId?(await head.get(server)).data()?.sid:null;
    if(marker.registrationId&&marker.registrationId!==published)return [];
    try{
@@ -45,7 +48,8 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
  }
  function watchLatest(fn,onError){
    const options={includeMetadataChanges:true};
-   let cancel=()=>{},stopBoard=()=>{},key=0,live=true;
+   let cancel=()=>{},stopBoard=()=>{},key=0,live=true,reconnectedAt=0;
+   const connectedAt=Date.now();
    const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
    const off=seat.onSnapshot(options,s=>{
      if(!live||!fresh(s))return;
@@ -56,11 +60,61 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
        if(!live||key!==token)return;
        stopBoard();
        if(marker.registrationId&&marker.registrationId!==published){fn([]);return;}
-       stopBoard=collection.doc(marker.sid).onSnapshot(options,row=>{
-         if(!live||key!==token||!fresh(row))return;
-         const m=row.data();
-         fn(currentBoard(m,published)?[m]:[]);
-       },error=>{if(live&&key===token){if(error.code==='permission-denied')fn([]);else onError(error);}});
+       // The small publication marker carries the time, never the games or roster.
+       // Don't fetch the protected board until it is due. Replacing the marker
+       // or closing this page cancels both the timer and the previous listener.
+       const ref=collection.doc(marker.sid);
+       let timer,unsubscribe,stopped=false,retried=false,received=false;
+       const active=()=>live&&!stopped&&key===token;
+       const start=()=>{
+         if(!active()||unsubscribe)return;
+         clearTimeout(timer);
+         const now=Date.now();
+         if(!previewReady(marker,now)){
+           if(Number.isSafeInteger(marker.previewAt)&&marker.previewAt>now)
+             timer=setTimeout(start,Math.min(2147000000,marker.previewAt-now+50));
+           return;
+         }
+         unsubscribe=ref.onSnapshot(options,row=>{
+           if(!active()||!fresh(row))return;
+           received=true;
+           const m=row.data();
+           fn(currentBoard(m,published)?[m]:[]);
+         },async error=>{
+           if(!active())return;
+           if(error.code!=='permission-denied'){onError(error);return;}
+           fn([]);
+           // A listen stream started before the boundary can still be denied.
+           // Reconnect once only if a new read-only transaction confirms access.
+           if(!received&&marker.previewAt>=connectedAt&&marker.previewAt!==reconnectedAt){
+             const check=await db.runTransaction(tx=>tx.get(ref)).catch(()=>null);
+             if(!active())return;
+             if(currentBoard(check?.data(),published)){
+               reconnectedAt=marker.previewAt;
+               try{
+                 try{await db.disableNetwork();}
+                 finally{await db.enableNetwork();}
+               }catch(failure){if(active())onError(failure);return;}
+               if(active()){unsubscribe=null;start();}
+               return;
+             }
+           }
+           // Firestore uses server time. Allow one retry for small clock skew.
+           if(!retried&&Math.abs(marker.previewAt-Date.now())<3000){
+             retried=true;unsubscribe=null;timer=setTimeout(start,3000);
+           }
+         });
+       };
+       const resume=()=>{if(!document.hidden)start();};
+       stopBoard=()=>{
+         stopped=true;clearTimeout(timer);unsubscribe?.();
+         globalThis.document?.removeEventListener('visibilitychange',resume);
+       };
+       if(!previewReady(marker)){
+         fn([]);
+         globalThis.document?.addEventListener('visibilitychange',resume);
+       }
+       start();
      };
      if(marker.registrationId)cancel=head.onSnapshot(options,h=>{if(fresh(h))listen(h.data()?.sid);},onError);
      else listen(null);
@@ -93,8 +147,13 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     }
     const openTime=x=>x?.status==='開放選位'&&x.pilotSeats&&x.tables?.length?x.opens:null;
     // Capture the old opening time before change mutates the meeting.
-    const previous=openTime(m),was=m?.status,wasWhen=m?.when;
+    const previous=openTime(m),was=m?.status,wasWhen=m?.when,wasPreview=m?.previewAt;
     const next=change(m);
+    const publish=!player&&m&&uid&&openTime(next)!=null;
+    const openingChanged=publish&&previous!==openTime(next);
+    const previewChanged=publish&&wasPreview!==next.previewAt;
+    if(previewChanged&&!openingChanged&&(await tx.get(seat)).data()?.sid!==id)
+      throw Error('選位場次已更新，請先確認目前發布的場次。');
     // A linked meeting has one start time. Its check-in gate and its single
     // scheduled reminder are updated atomically, even when staff reschedule.
     if(!player&&m&&next?.registrationId){
@@ -120,8 +179,12 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
       if(single||player||!next?.registrationId)throw Error('本場無法新增桌遊。');
       await stageResources(tx);
     }
-    if(!player&&m&&uid&&openTime(next)!=null&&previous!==openTime(next)){
-      tx.set(seat,{sid:id,by:uid,rev:next.rev,registrationId:next.registrationId||'',at:firebase.firestore.FieldValue.serverTimestamp()});
+    if(openingChanged||previewChanged){
+      tx.set(seat,{sid:id,by:uid,rev:next.rev,registrationId:next.registrationId||'',
+        ...(next.previewAt!==undefined?{previewAt:next.previewAt}:{}),at:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+    // Only the actual opening generates a push, never a preview reschedule.
+    if(openingChanged){
       tx.set(db.collection('clubMeetingJobs').doc('seat-'+id+'-'+next.rev),{
         kind:'seat',sid:id,by:uid,rev:next.rev,due:firebase.firestore.FieldValue.serverTimestamp()
       });

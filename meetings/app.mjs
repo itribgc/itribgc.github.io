@@ -1,6 +1,6 @@
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
-import {localStore,firestoreStore,deleteArchivedMeeting} from './store.mjs?v=g1';
+import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=preview1';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
 import {guestList} from './guest-seats.mjs?v=names1';
 const guests=guestList();
@@ -157,7 +157,8 @@ function blank(name){
  const now=Date.now(),when=now+86400000;return {id:crypto.randomUUID(),name,when,opens:when-15*60000,untilEnded:true,location:'待定',status:'草稿',cancel:true,swap:true,tables:[],roster:{[admin]:officer?'幹部':'管理員'},places:{},rev:0};
 }
 function status(m){
- if(m.status==='開放選位' && Date.now()<m.opens)return '尚未開放';
+ if(m.status==='開放選位' && !previewReady(m))return '預覽尚未開放';
+ if(m.status==='開放選位' && Date.now()<m.opens)return '桌次預覽中';
  if(m.status==='開放選位' && !m.untilEnded&&Date.now()>=m.closes)return '已截止';
  return m.status;
 }
@@ -182,25 +183,27 @@ function board(m){
   if(!Object.hasOwn(m.roster,admin))return '<p>你沒有報名本場例會，無法選位。</p>';
   if(!m.pilotSeats)return '<p>本場尚未開放社員選位，或例會已結束。</p>';
  }
+ const preview=status(m)==='桌次預覽中';
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
  const cancellable=p&&myTable?.host!==actor&&m.cancel&&status(m)==='開放選位';
+ const controls=preview?'':`${(seatOnly||m.registrationId)?(guests.has(admin)?'':'<p>選位身分：'+esc(m.roster[admin])+'</p>'):'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
+  ${guests.switcher(m,admin,actor)}
+  <p class="my-seat"><span>${guests.has(admin)?(actor===admin?'正在替本人選位':'正在替朋友選位'):'我的座位'}：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel',guests.has(admin)?(actor===admin?'取消本人座位':'取消朋友座位'):'取消選位'):''}</p>${cancellable&&!guests.has(admin)?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`;
  return `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
  <feComposite in2="SourceGraphic" operator="in"/>
  </filter></defs></svg><details class="panel" id="table-guide"><summary>查看各桌桌遊簡介</summary>${m.tables.map((t,i)=>`<section><h3>${esc(t.name)}</h3>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}" data-guide>${renderGames(t,materialFor(m).cards,true,covers)}</div>`:`<div data-rack="${i}" data-guide data-legacy-level>${tableLevels(t,covers)}</div>${picture(t)}<p class="intro">${esc(description(t)||'尚未填寫簡介')}</p>`}</section>`).join('')||'尚未新增桌次'}</details><p data-load-warning role="status"></p>
- ${(seatOnly||m.registrationId)?(guests.has(admin)?'':'<p>選位身分：'+esc(m.roster[admin])+'</p>'):'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
-  ${guests.switcher(m,admin,actor)}
-  <p class="my-seat"><span>${guests.has(admin)?(actor===admin?'正在替本人選位':'正在替朋友選位'):'我的座位'}：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel',guests.has(admin)?(actor===admin?'取消本人座位':'取消朋友座位'):'取消選位'):''}</p>${cancellable&&!guests.has(admin)?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`+m.tables.map((t,i)=>{
+ ${controls}`+m.tables.map((t,i)=>{
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
  return `<article class="seat-table"><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
- <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+`<div data-rack="${i}" data-legacy-level>${tableLevels(t,covers)}</div>`}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="選擇${esc(t.name)}的第一個可選空位" ${selectable?'':'disabled'}>點桌框自動選位</button></div>
+ <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+`<div data-rack="${i}" data-legacy-level>${tableLevels(t,covers)}</div>`}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="${preview?'預覽中，尚未開放選位':'選擇'+esc(t.name)+'的第一個可選空位'}" ${selectable?'':'disabled'}>${preview?'預覽中，尚未開放選位':'點桌框自動選位'}</button></div>
  <div class="chairs">${ids.slice(half).map(n=>chair(m,t,n)).join('')}</div>
- <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':'可選 '+free+' 席'}</p>
+ <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':(preview?'剩餘 ':'可選 ')+free+' 席'}</p>
  </article>`;
- }).join('')+(p&&!m.tables.some(t=>seats(t).some(n=>!availability(m,t,n,actor)))?'<p>目前沒有可換座位</p>':'');
+ }).join('')+(!preview&&p&&!m.tables.some(t=>seats(t).some(n=>!availability(m,t,n,actor)))?'<p>目前沒有可換座位</p>':'');
 }
 const manualTitles=value=>value.split(/[;；＋\n]/u).map(n=>n.trim()).filter(Boolean);
 function tableForm(m,t){
@@ -247,10 +250,23 @@ function bindSchedule(m,draft){
   }
   if(changed)form.dataset.review='1';
  }
- const {when,opens}=form.elements;
+ const {when,opens,previewAt,status:mode}=form.elements;
+ const summary=form.querySelector('[data-preview-summary]');
+ const describe=()=>{
+  const at=v=>v.replace('T',' ');
+  summary.textContent=mode.value==='草稿'?'草稿只供後端編輯，時間到了也不會自動發布。':
+   mode.value==='已結束'?'儲存後將停止預覽與選位。':
+   previewAt.value&&opens.value&&previewAt.value>opens.value?'開放預覽時間不可晚於開放選位。':
+   (previewAt.value?'開放預覽　'+at(previewAt.value):'儲存後即可預覽桌次')+
+   (opens.value?'　／　開放選位　'+at(opens.value):'　／　請設定開放選位時間');
+ };
  const hintState=()=>{
   hint.hidden=readSettings(form)===form.dataset.initial;
+  if(!hint.hidden&&msg==='已儲存'){
+   msg='';const line=root.querySelector('#meeting-msg');if(line)line.textContent='';
+  }
   hint.textContent=form.dataset.review?'伺服器設定已有變動，請核對修改後再儲存。':'例會設定尚未儲存，請按「儲存例會」。';
+  describe();
  };
  form.addEventListener('input',hintState);form.addEventListener('change',hintState);hintState();
  let automatic=!opens.value||datetime(parsed(when.value)-15*60000)===opens.value;
@@ -265,10 +281,15 @@ function manage(m){
  const needsIndex=m.status==='開放選位' && m.pilotSeats && !m.seatReaders;
  return `${needsIndex?'<p role="status">這場沿用舊版名單，請按一次「儲存例會」，讓符合資格的社員看見選位入口。</p>':''}<form data-kind="settings"><fieldset><legend>例會設定（臺灣時間）</legend>
  ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}
- <label>例會開始（同步開放簽到）<input type="datetime-local" name="when" value="${datetime(m.when)}"></label>
- <label>開放選位<input type="datetime-local" name="opens" value="${m.when==null?'':datetime(m.opens)}"></label>
  <label>狀態<select name="status">${options(states.map(s=>[s,s]),states.includes(m.status)?m.status:'草稿')}</select></label>
- <p class="wide">開放選位預設為例會開始前 15 分鐘，可自行提前或延後，但須早於例會開始。選位持續到手動結束例會。</p>
+ <div class="wide seat-schedule">
+ <label>開放預覽（選填）<input type="datetime-local" name="previewAt" aria-describedby="preview-help" value="${datetime(m.previewAt)}"></label>
+ <label>開放選位<input type="datetime-local" name="opens" value="${m.when==null?'':datetime(m.opens)}"></label>
+ <label>例會開始（同步開放簽到）<input type="datetime-local" name="when" value="${datetime(m.when)}"></label>
+ </div>
+ <div class="wide schedule-help"><strong data-preview-summary role="status"></strong>
+ <p id="preview-help">選「開放選位」並儲存後，社員可依排程查看桌次。預覽時間留白就立即公開，填寫與選位相同的時間就不提前預覽。</p>
+ <p>開放選位預設為例會開始前 15 分鐘，須早於例會開始。選位持續到手動結束例會。</p></div>
   <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
  <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准攜伴後，所需座位會增加 1 席，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
@@ -291,7 +312,7 @@ function render(){
  const guideOpen=root.querySelector('#table-guide')?.open;
  const noMeeting=page==='history'?'目前沒有已結束的選位紀錄。':
   '目前沒有可編輯的例會。報名截止後，系統會建立排桌草稿。也可以直接按「建立例會」手動開桌。';
- const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&(m.untilEnded||m.closes>Date.now())&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
+ const list=page==='seat'?items.filter(m=>m.status==='開放選位'&&previewReady(m)&&(m.untilEnded||m.closes>Date.now())&&m.pilotSeats&&m.tables?.length).slice(0,1):items.filter(m=>page!=='history'||m.status==='已結束');
  if(!list.some(m=>m.id===current))current=list[0]?.id;
  if(requested && list.some(m=>m.id===requested)){current=requested;requested=null;}
  if(requested)current=null;
@@ -303,7 +324,7 @@ function render(){
    else if(newApproval){
     const latest=meeting();
     selectGuest(latest);
-    if(status(latest)==='尚未開放'&&latest.tables.some(t=>t.host===admin)&&!latest.places[guestKey(admin)])actor=guestKey(admin);
+    if(status(latest)==='桌次預覽中'&&latest.tables.some(t=>t.host===admin)&&!latest.places[guestKey(admin)])actor=guestKey(admin);
    }
    render();
   }else{
@@ -320,7 +341,8 @@ function render(){
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
  ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p role="status" class="no-meeting">'+noMeeting+'</p>'}</div>
- ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · 例會開始　${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌<br>開放選位　${stamp(m.when==null?null:m.opens)}${m.status==='開放選位'&&!m.untilEnded&&m.closes?'<br>舊場次選位截止　'+stamp(m.closes):''}</p>`+
+ ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · 例會開始　${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌${m.previewAt&&page!=='seat'?'<br>開放預覽　'+stamp(m.previewAt):''}${page==='seat'&&status(m)==='桌次預覽中'?'':'<br>開放選位　'+stamp(m.when==null?null:m.opens)}${m.status==='開放選位'&&!m.untilEnded&&m.closes?'<br>舊場次選位截止　'+stamp(m.closes):''}</p>
+ ${page==='seat'&&status(m)==='桌次預覽中'?`<div class="preview-note" role="status"><strong>開放選位（臺灣時間）<time datetime="${new Date(m.opens).toISOString()}">${stamp(m.opens)}</time></strong><span>先看看各桌遊戲，時間到就能直接選位，無須重整。</span></div>`:''}`+
  (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested&&list.length?'<p role="status">找不到指定的例會，請改從上方清單選擇場次。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
@@ -358,6 +380,7 @@ function receive(rows){
  ++readVersion;
  items=rows.sort(newest);
  const next=meeting();
+ if(page==='seat'&&before?.id!==next?.id&&msg.startsWith('座位已更新'))msg='';
  const resultsPanel=root.querySelector('[data-seat-results]');
  if(page==='admin'&&before&&next&&!requested&&resultsPanel&&(planner?.state.dirty||setup(before)===setup(next))){
   if(planner?.state.dirty&&!planner.state.busy&&setup(before)!==setup(next))planner.stale();
@@ -417,7 +440,7 @@ root.addEventListener('invalid',e=>{
 },true);
 if(page==='seat')tapToRelease(root,async (expected,friend)=>{
  const m=meeting(),uid=m?.registrationId?(friend?guestKey(admin):admin):actor;
- if(!authorized()||!uid||!m)return;
+ if(!authorized()||!uid||!m||status(m)!=='開放選位')return;
  try{
   await update(m.id,old=>{
     if(current!==m.id||(!m.registrationId&&actor!==uid))throw Error('場次或身分已切換，請重新確認。');
@@ -450,6 +473,7 @@ root.onclick=async e=>{
    return;
   }
   if(action==='retry-cards'){bindMaterial(m);return;}
+  if(page==='seat'&&(!m||status(m)!=='開放選位'))return;
   if(b.dataset.rider&&page==='seat'&&m?.registrationId&&guests.has(admin)){
    actor=b.dataset.rider==='guest'?guestKey(admin):admin;
    msg='';render();return;
@@ -547,6 +571,13 @@ root.onsubmit=async e=>{
    if(!when&&d.opens)throw Error('請一起設定例會開始時間。');
    if(when===null&&(d.status==='開放選位'||old.when!=null))throw Error('請填寫例會開始時間，作為開放簽到的時間。');
    if(when!==null&&(!Number.isSafeInteger(when)||when<=opens))throw Error('例會開始時間必須晚於開放選位，請調整日期或時間。');
+   if(d.previewAt){
+    const previewAt=d.previewAt===datetime(opens)?opens:
+     d.previewAt===datetime(old.previewAt)?old.previewAt:parsed(d.previewAt);
+    if(!Number.isSafeInteger(previewAt)||previewAt<=0||when===null)throw Error('請一起設定開放預覽、開放選位及例會開始時間。');
+    if(previewAt>opens)throw Error('開放預覽時間不可晚於開放選位。');
+    old.previewAt=previewAt;
+   }else delete old.previewAt;
    const pilotSeats=d.status==='開放選位';
    if(pilotSeats&&!old.registrationId)Object.assign(old.roster,seatTesters);
    delete old.closes;

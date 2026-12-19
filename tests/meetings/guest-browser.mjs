@@ -62,7 +62,13 @@ async function actor(uid,width,theme){
   });
   return p;
 }
-try{
+if(process.argv.includes('--preview')){
+  try{
+    const {checkPreview}=await import('./preview-browser.mjs');
+    await checkPreview({actor,wide,visit,shot,watch});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}else try{
   const [p,admin,manager,q]=await Promise.all([actor(member,375,'dark'),actor(officer,1240,'light'),actor(officer,1100,'dark'),actor(other,360,'light')]);
   const staff=admin.locator('.round-record').filter({hasText:'松果'}),personal=p.locator('.guest-state');
   const open=()=>p.getByText('修改報名與開桌意願',{exact:true}).click();
