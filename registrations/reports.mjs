@@ -1,5 +1,5 @@
 import {seatTesters,MEETINGS_PUBLIC_ENABLED} from '../meetings/config.mjs';
-import {sources,planNames,choiceLabel,range} from './survey.mjs?v=g1';
+import {sources,planNames,choiceLabel,range} from './survey.mjs?v=tw2';
 import {guestStatus} from './guest.mjs?v=g1';
 
 // Taiwan does not observe DST. Use a fixed sortable format in both the UI and Excel.

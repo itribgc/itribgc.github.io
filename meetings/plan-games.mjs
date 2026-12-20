@@ -1,10 +1,10 @@
-import {choices,card} from './library.mjs?v=tw1';
-import {catalogueMatches,editionBase,editionKey,matchedTitle} from './catalog-search.mjs?v=tw1';
-import {visual,esc,levelTag} from './game-view.mjs?v=tw1';
-import {withCover} from './cover-store.mjs?v=tw1';
+import {choices,card} from './library.mjs?v=tw2';
+import {catalogueMatches,editionBase,editionKey,matchedTitle} from './catalog-search.mjs?v=tw2';
+import {visual,esc,levelTag} from './game-view.mjs?v=tw2';
+import {withCover} from './cover-store.mjs?v=tw2';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {customTitle,gameKey} from './planning.mjs?v=tw1';
-import {isCustom} from './plan-store.mjs?v=tw1';
+import {customTitle,gameKey} from './planning.mjs?v=tw2';
+import {isCustom} from './plan-store.mjs?v=tw2';
 
 // Both staff workflows edit a draft. Never change the submitted responses,
 // and never add an unrecognised survey spelling to the library implicitly.

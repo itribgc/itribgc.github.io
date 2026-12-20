@@ -1,14 +1,14 @@
-import {readLibrary} from './library-reader.mjs?v=tw1';
-import {catalogueMatches} from './catalog-search.mjs?v=tw1';
-import {listedNames as gameNames,card} from './library.mjs?v=tw1';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=tw1';
-import {gameKey,customTitle} from './planning.mjs?v=tw1';
-import {gameCatalog} from './plan-store.mjs?v=tw1';
-import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=tw1';
+import {readLibrary} from './library-reader.mjs?v=tw2';
+import {catalogueMatches} from './catalog-search.mjs?v=tw2';
+import {listedNames as gameNames,card} from './library.mjs?v=tw2';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=tw2';
+import {gameKey,customTitle} from './planning.mjs?v=tw2';
+import {gameCatalog} from './plan-store.mjs?v=tw2';
+import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=tw2';
 import {discover,validSource} from './rulebooks/discover.mjs?v=cn12';
-import {createCoverStore,withCover} from './cover-store.mjs?v=tw1';
+import {createCoverStore,withCover} from './cover-store.mjs?v=tw2';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=tw1';
+import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=tw2';
 
 const glyphs={
  games:'<path d="M12 3 2 8v9l10 5 10-5V8L12 3ZM2 8l10 5 10-5M12 13v9"/>',
@@ -91,7 +91,7 @@ function catalogue(uid,canEdit){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   const guide=import('./rulebooks/entry.mjs?v=tw1');
+   const guide=import('./rulebooks/entry.mjs?v=tw2');
    let local=false;
    if(canEdit){
     [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),guide]);

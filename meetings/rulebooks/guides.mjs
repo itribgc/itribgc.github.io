@@ -1,6 +1,6 @@
 import {publishers} from './publishers.mjs?v=cn12';
 import {supplement} from './supplement.mjs?v=cn12';
-import {taiwanGuides} from './taiwan.mjs?v=tw1';
+import {taiwanGuides} from './taiwan.mjs?v=tw2';
 import {webGuides} from './web-guides.mjs?v=cn12';
 
 // Show Chinese PDFs first. All rulebooks stay with their respective hosts.

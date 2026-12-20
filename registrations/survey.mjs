@@ -51,7 +51,7 @@ function inferNames(value,recognize){
 const pairs={'《':'》','「':'」','『':'』','（':'）','(':')','【':'】','[':']','"':'"'};
 // Punctuation inside these catalogue titles belongs to the name. Keep this
 // small list here so filling out the survey never loads the full guide.
-const punctuated=/^(?:Air,\s*Land,\s*&\s*Sea|Unmatched:\s*Battle of Legends,\s*Volume (?:One|Two)|Labyrinth:\s*The War on Terror,\s*2001\s*[–—-]\s*\?|Power Grid Deluxe:\s*Europe\/North America)(?=\s|[;；、,，/／+＋|｜]|$)/i;
+const punctuated=/^(?:海王、\s*舔狗、\s*對的人|書櫃、\s*植栽、\s*我的貓|(?:特工解碼|Secret Code)\s*13\s*[+＋]\s*4|1,\s*2,\s*3!\s*Now you see me\.{3}|Air,\s*Land,\s*&\s*Sea|Unmatched:\s*Battle of Legends,\s*Volume (?:One|Two)|Labyrinth:\s*The War on Terror,\s*2001\s*[–—-]\s*\?|Power Grid Deluxe:\s*Europe\/North America)(?=\s|[;；、,，/／+＋|｜]|$)/i;
 // Share the same boundaries with the picker so replacing a title in the
 // middle of a list never discards neighbouring games or quoted punctuation.
 export function gameSegments(input){
@@ -63,7 +63,7 @@ export function gameSegments(input){
   }
   for(let i=0;i<input.length;i++){
     const ch=input[i];
-    if(!ends.length&&!part.trim()&&/[a-z]/i.test(ch)){
+    if(!ends.length&&!part.trim()&&/[a-z1海書特]/i.test(ch)){
       const full=input.slice(i).match(punctuated);
       if(full){
         part+=full[0];

@@ -1,9 +1,9 @@
-import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=tw1';
-import {checkStock} from './club-stock.mjs?v=tw1';
-import {validWeight} from './difficulty.mjs?v=tw1';
-import {coverId} from './cover-store.mjs?v=tw1';
-import {applyChange,gameKey} from './planning.mjs?v=tw1';
-import {syncTitles,titleCollection} from './title-index.mjs?v=tw1';
+import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=tw2';
+import {checkStock} from './club-stock.mjs?v=tw2';
+import {validWeight} from './difficulty.mjs?v=tw2';
+import {coverId} from './cover-store.mjs?v=tw2';
+import {applyChange,gameKey} from './planning.mjs?v=tw2';
+import {syncTitles,titleCollection} from './title-index.mjs?v=tw2';
 import {titles} from './table-info.mjs?v=games1';
 
 export async function registrationsForTables(db,sid){

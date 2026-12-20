@@ -55,7 +55,7 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   assert.equal(await staff.locator('#documents .action').count(),1+new Set(g.aids.map(f=>f.label||'速查表')).size);
  }
  const texts=guides.filter(g=>g.text);
- for(const format of ['cloud','tutorial','text']){
+ for(const format of ['cloud','document','tutorial','text']){
   const subset=texts.filter(g=>(g.format||'text')===format);
   await staff.locator('#format').selectOption(format);
   assert.equal(await staff.locator('#selector option').count(),subset.length);

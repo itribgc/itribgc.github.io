@@ -1,9 +1,9 @@
 // Member reads never create a game, repair the title index, or sync a cover.
 // Deletions are represented by opaque blanks in the public name index.
-import {choices,listedNames,identify} from './library.mjs?v=tw1';
-import {coverId} from './cover-store.mjs?v=tw1';
-import {indexedTitles} from './title-index.mjs?v=tw1';
-import {readStock} from './club-stock.mjs?v=tw1';
+import {choices,listedNames,identify} from './library.mjs?v=tw2';
+import {coverId} from './cover-store.mjs?v=tw2';
+import {indexedTitles} from './title-index.mjs?v=tw2';
+import {readStock} from './club-stock.mjs?v=tw2';
 
 export async function readLibrary(db,active){
  const overrides=new Map();

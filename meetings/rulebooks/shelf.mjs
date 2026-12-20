@@ -1,6 +1,6 @@
-import {guides} from './guides.mjs?v=tw1';
-import {filterTitles,identify} from '../library.mjs?v=tw1';
-import {bggLink} from './entry.mjs?v=tw1';
+import {guides} from './guides.mjs?v=tw2';
+import {filterTitles,identify} from '../library.mjs?v=tw2';
+import {bggLink} from './entry.mjs?v=tw2';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -73,7 +73,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <div class="filters">
   <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
   <select id="lang" aria-label="規則語言"><option value="">全部中文</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option></select>
-  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="tutorial">圖文教學</option><option value="text">文字版</option></select>
+  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="document">雲端文件</option><option value="tutorial">圖文教學</option><option value="text">文字版</option></select>
  </div>
  <div id="shelf"></div>
  <label class="select-wrap"><span>切換桌遊</span><strong id="selection" aria-hidden="true"></strong><select id="selector" aria-label="切換桌遊"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
@@ -175,7 +175,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const shelf=$('shelf'),selector=$('selector');
  const rows=games.map((g,i)=>{
   const code=(g.books[0]||g.text)?.language||'',type=g.format||(g.text?'text':g.books.length?'pdf':'');
-  const caption=(type==='cloud'?'雲端 PDF':type==='tutorial'?'圖文教學':hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
+  const caption=(type==='cloud'?'雲端 PDF':type==='document'?'雲端文件':type==='tutorial'?'圖文教學':hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
   return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
  });
  // The mobile picker has no thumbnails. Only request covers near the visible rows.
@@ -312,7 +312,11 @@ export async function showShelf(cards,selected,controller,catalog){
     docs.append(btn);
     const language=labels.get(g.text.language);
     if(g.format==='tutorial')detail.textContent=language+'圖文教學 · 另開「'+g.source+'」閱讀完整圖文。';
-    else if(g.format==='cloud')detail.textContent=language+' PDF · 另開 Google 雲端硬碟預覽。';
+    else if(g.format==='document')detail.textContent=language+'規則書 · 另開 Google 文件閱讀。';
+    else if(g.format==='cloud'){
+     const host=new URL(g.text.url).hostname==='www.dropbox.com'?'Dropbox':'Google 雲端硬碟';
+     detail.textContent=language+' PDF · 另開 '+host+' 預覽。';
+    }
     else detail.textContent=language+'文字版 · '+(g.text.section?
      '到「村了嗎」後，展開第 '+g.text.section+' 份文件閱讀中文規則。':
      '另開「'+g.source+'」閱讀中文規則。');

@@ -1,4 +1,4 @@
-import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs?v=names1';
+import {choices,choiceLabel,sources,planNames,playerLimit,titleLimit,gameNames,range,planDetails,surveyData} from './survey.mjs?v=tw2';
 import {guestStatus,guestApproved} from './guest.mjs?v=g1';
 
 function node(tag,content='',className=''){
@@ -149,7 +149,7 @@ export function surveyForm(person,save,lookup){
       if(!event.target.matches('.survey-plan textarea'))return;
       host.removeEventListener('focusin',load);
       try{
-        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=tw1');
+        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=tw2');
         if(!host.isConnected||!lookup.active())return;
         lookupTitle=matchedTitle;
         attachSuggestions(host,lookup);

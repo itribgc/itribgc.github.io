@@ -1,8 +1,8 @@
 // Only the chosen game names and playing time go on the public board.
 // The alternatives, willingness and any borrowed-game details stay private.
-import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs?v=names1';
-import {matchedTitle} from './catalog-search.mjs?v=tw1';
-import {identify,submittedTitle} from './library.mjs?v=tw1';
+import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs?v=tw2';
+import {matchedTitle} from './catalog-search.mjs?v=tw2';
+import {identify,submittedTitle} from './library.mjs?v=tw2';
 import {saveTable,removeTable} from './model.mjs?v=g1';
 import {checkMeetingSize} from './table-info.mjs?v=games1';
 

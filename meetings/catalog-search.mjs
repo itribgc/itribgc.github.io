@@ -1,5 +1,5 @@
-import {listedTitles as gameTitles,identify,normalizeTitle,submittedTitle} from './library.mjs?v=tw1';
-import {weightId} from './difficulty.mjs?v=tw1';
+import {listedTitles as gameTitles,identify,normalizeTitle,submittedTitle} from './library.mjs?v=tw2';
+import {weightId} from './difficulty.mjs?v=tw2';
 
 const fold=s=>normalizeTitle(s).replace(/[\s:!.,'’·‐‑–—()【】「」《》-]+/gu,'');
 const han=/\p{Script=Han}/u;

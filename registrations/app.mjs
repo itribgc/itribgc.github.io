@@ -1,4 +1,4 @@
-import {time,registrations,directory} from './reports.mjs?v=g1';
+import {time,registrations,directory} from './reports.mjs?v=tw2';
 import {registrationWrite,sameEntry,guestApproved} from './guest.mjs?v=g1';
 import {node,block,link,managementTabs,meetingInfo,roundUrl,paths} from './round-ui.mjs?v=plan1';
 import {watchAttendance} from '../attendance/access.mjs';
@@ -53,7 +53,7 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=tw1');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=tw2');
       const [people,a]=await Promise.all([readPeople(),ref.collection('arrivals').doc(user.uid).get({source:'server'})]);
       if(!active())return;
       const p=people[0];
@@ -114,7 +114,7 @@ firebase.auth().onAuthStateChanged(user=>{
         if(!active())return;
         stopRoster=watchBoard(ctx);
       }else{
-        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=tw1')]);
+        const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=tw2')]);
         if(!active())return;
         if(view==='admin'){
           const {adminTools}=await import('./manage.mjs?v=plan1');

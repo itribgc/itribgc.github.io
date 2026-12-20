@@ -1,7 +1,7 @@
 import {boxes} from './photos.mjs?v=rank2';
 import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
 import {additions} from './community-games.mjs?v=stock3';
-import {taiwanGames} from './taiwan-games.mjs?v=tw1';
+import {taiwanGames} from './taiwan-games.mjs?v=tw2';
 import {fronts} from './community-art.mjs?v=stock3';
 
 // Short original table introductions. Aliases identify a game, never grant

@@ -52,7 +52,12 @@ export async function checkReader({actor,wide,visit,shot,watch}){
    [t,'臺北大空襲','台北大空襲','繁體中文圖文教學',1],
    [p,'本草','本草','Google 雲端硬碟',1],
    [p,'貓老闆的路邊攤','台灣夜市','另看集資試玩版圖解',1],
-   [t,'Kimono Memories','和服印象','基本模式',2]
+   [t,'Kimono Memories','和服印象','基本模式',2],
+   [p,'Gift Swap','交換禮物','Dropbox',1],
+   [t,'1st Band','王牌天團','Google 文件',1],
+   [p,'亞瑟傳奇','亞瑟傳奇','繁體中文圖文教學',1],
+   [t,'Dintao','拚陣頭','繁體中文圖文教學',1],
+   [p,'作伙來辦桌','作伙來辦桌','繁體中文圖文教學',1]
  ]){
   await page.locator('.catalog-find input').fill(query);
   await page.locator('[data-detail]').filter({hasText:title}).first().click();

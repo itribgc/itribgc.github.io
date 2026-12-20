@@ -1,6 +1,6 @@
-import {identify} from './library.mjs?v=tw1';
-import {coverId} from './cover-store.mjs?v=tw1';
-import {catalogueMatches} from './catalog-search.mjs?v=tw1';
+import {identify} from './library.mjs?v=tw2';
+import {coverId} from './cover-store.mjs?v=tw2';
+import {catalogueMatches} from './catalog-search.mjs?v=tw2';
 
 // An entire lending list costs one document read. No member names, prices,
 // loans, inventory notes or cover data are part of this public-to-pilot view.

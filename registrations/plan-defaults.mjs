@@ -1,8 +1,8 @@
-import {gameNames,playerLimit,range} from './survey.mjs?v=names1';
-import {matchedTitle} from '../meetings/catalog-search.mjs?v=tw1';
-import {identify} from '../meetings/library.mjs?v=tw1';
-import {weightId} from '../meetings/difficulty.mjs?v=tw1';
-import {playInfo} from '../meetings/play-data.mjs?v=tw1';
+import {gameNames,playerLimit,range} from './survey.mjs?v=tw2';
+import {matchedTitle} from '../meetings/catalog-search.mjs?v=tw2';
+import {identify} from '../meetings/library.mjs?v=tw2';
+import {weightId} from '../meetings/difficulty.mjs?v=tw2';
+import {playInfo} from '../meetings/play-data.mjs?v=tw2';
 
 export function gameInfo(name,record){
  const key=record?.bggId||weightId(name)||identify(name).id;
