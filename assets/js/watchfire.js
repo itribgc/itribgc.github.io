@@ -34,7 +34,15 @@
   const screen = login || document.createElement('main');
   screen.id = 'bgc-watchfire';
   screen.dataset.state = login ? 'idle' : 'pending';
-  let modal, host, animation, deadline, doneAt = 0, revision = 0;
+  let modal, host, animation, deadline, revision = 0;
+  let styled = Promise.resolve(), opening, finishDelay;
+  const openingMs = 3000;
+  // Count time on screen, not time spent downloading the stylesheet or checking access.
+  const firstPaint = () => new Promise(resolve => requestAnimationFrame(() =>
+    requestAnimationFrame(() => resolve(performance.now()))));
+  async function stayUntil(when) {
+    while (performance.now() < when) await sleep(when - performance.now());
+  }
   let active = true;
   let pendingHit = false;
 
@@ -43,15 +51,13 @@
   story.className = 'wf-story';
   story.innerHTML = [
     '<div class="wf-scene" aria-hidden="true">',
-      '<picture><source media="(max-width: 680px)" srcset="/assets/img/watchfire/camp-small.webp">',
-        '<img src="/assets/img/watchfire/camp.webp" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
+      '<picture><source media="(max-width: 680px)" srcset="/assets/img/watchfire/camp-small.webp?v=pixel2">',
+        '<img src="/assets/img/watchfire/camp.webp?v=pixel2" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
       '<div class="wf-shade"></div><div class="wf-light"></div>',
       '<canvas aria-hidden="true"></canvas>',
     '</div>',
     '<div class="wf-brand">',
-      '<svg viewBox="0 0 48 52" width="36" height="39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">',
-        '<path d="M24 2 45 14v24L24 50 3 38V14z M3 14l21-2 21 2-7 20-14 16-14-16z M24 2v10L10 34h28L24 12M3 38l7-4m28 0 7 4"/><path d="M24 20l1.6 4.4L30 26l-4.4 1.6L24 32l-1.6-4.4L18 26l4.4-1.6z" fill="currentColor" stroke="none"/>',
-      '</svg><span>守夜人桌遊社</span>',
+      '<span>守夜人桌遊社</span>',
     '</div>',
     '<div class="wf-caption" role="status" aria-live="polite" aria-atomic="true">',
       '<div class="wf-ornament" aria-hidden="true"><i></i></div>',
@@ -95,24 +101,27 @@
     animation?.putOut();
     state(failed ? 'error' : 'idle', failed ? text.error : text.idle);
   }
-  function light() {
+  function light(restored = !login) {
     if (!active) return;
     revision++;
     pendingHit = false;
     state('checking', text.lit, text.checking);
-    doneAt = performance.now() + (reduced.matches ? 220 : login ? 1000 : 760);
+    opening = restored ? styled.then(firstPaint) : null;
+    finishDelay = opening
+      ? opening.then(start => start + openingMs - 1050)
+      : performance.now() + (reduced.matches ? 220 : 1000);
     progress(24);
     animation?.light();
   }
   async function complete(mustChange = false) {
     const token = revision;
     progress(88);
-    await sleep(Math.max(0, doneAt - performance.now()));
+    await stayUntil(await finishDelay);
     if (!active || token !== revision) return false;
     clearTimeout(deadline);
     state('ready', text.lit, mustChange ? '第一次登入，請先修改初始密碼。' : text.ready);
     progress(100);
-    await sleep(reduced.matches ? 490 : 1020);
+    await sleep(opening ? 1050 : reduced.matches ? 490 : 1020);
     return active && token === revision;
   }
   function leave() {
@@ -147,8 +156,11 @@
     const shadow = host.attachShadow({mode:'open'});
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/assets/css/watchfire.css?v=fire1';
-    css.onerror = () => { leave(); if (showSetup) showSetup(); };
+    css.href = '/assets/css/watchfire.css?v=pixel2';
+    styled = new Promise(resolve => {
+      css.onload = resolve;
+      css.onerror = () => { leave(); if (showSetup) showSetup(); resolve(); };
+    });
     modal = document.createElement('dialog');
     modal.setAttribute('aria-label', '守夜人登入驗證');
     modal.addEventListener('cancel', e => e.preventDefault());
@@ -178,12 +190,19 @@
       progress(access === account ? 65 : 38);
       if (!ready()) return;
       if (setup === account) {
-        leave();
-        showSetup();
+        finishing = true;
+        const token = revision;
+        opening.then(start => stayUntil(start + openingMs)).then(() => {
+          if (!active || token !== revision || !ready()) return;
+          leave();
+          showSetup();
+        });
         return;
       }
       finishing = true;
+      const token = revision;
       complete().then(ok => {
+        if (token !== revision) return;
         if (ok && ready()) leave();
         else if (active) {
           finishing = false;
@@ -247,7 +266,7 @@
     window.addEventListener('pageshow', e => { if (e.persisted && active) location.reload(); });
   }
 
-  import('/assets/js/watchfire-scene.mjs?v=fire1').then(({startScene}) => {
+  import('/assets/js/watchfire-scene.mjs?v=pixel2').then(({startScene}) => {
     if (!active) return;
     animation = startScene(scene, reduced);
     if (['checking', 'ready'].includes(screen.dataset.state)) animation.light();

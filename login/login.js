@@ -108,7 +108,7 @@
     password.blur();
     email.blur();
     window.scrollTo(0, 0);
-    fire?.light();
+    fire?.light(secret === undefined);
     const access = await db.collection('clubAccess').doc(user.uid).get({source:'server'});
     if (!current()) throw Error('changed');
     if (access.data()?.enabled === false) {

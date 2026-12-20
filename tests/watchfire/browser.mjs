@@ -131,6 +131,15 @@ try{
     const p=await pageFor('manual');
     await p.goto(root+'/login/');
     await caption(p,'請點燃螢火，守夜人');
+    await p.waitForFunction(()=>document.querySelector('.wf-scene canvas')?.width===288);
+    assert.equal(await p.locator('.wf-brand svg').count(),0);
+    assert.equal(await p.locator('.wf-brand').textContent(),'守夜人桌遊社');
+    const art=()=>p.evaluate(()=>document.querySelector('.wf-scene canvas').toDataURL());
+    const idle=await art();
+    await p.fill('#email','m');
+    await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))>0);
+    assert.notEqual(await art(),idle);
+    await p.fill('#email','');
     await p.locator('#loginBtn').click();
     await caption(p,'點火失敗了守夜人..再試一次吧！');
     assert.equal(await p.evaluate(()=>window.calls),0);
@@ -176,7 +185,22 @@ try{
     await p.close();
   }
   for(const mode of ['hold','active','disabled','denied','network','visitor','setup','must']){
-    const p=await pageFor(mode);
+    const p=await pageFor(mode,390,844,mode==='active'?'reduce':'no-preference');
+    await p.addInitScript(()=>{
+      const observer=new MutationObserver(()=>{
+        const el=document.getElementById('watchfire-shell')?.shadowRoot?.getElementById('bgc-watchfire');
+        if(el?.dataset.state==='checking') window.shownAt??=performance.now();
+        if(!el&&window.shownAt){window.shownFor=performance.now()-window.shownAt;observer.disconnect();}
+      });
+      observer.observe(document,{subtree:true,childList:true});
+      const track=()=>{
+        const root=document.getElementById('watchfire-shell')?.shadowRoot;
+        if(root)observer.observe(root,{subtree:true,attributes:true,childList:true});
+        else if(!window.shownAt)requestAnimationFrame(track);
+        if(root?.getElementById('bgc-watchfire')?.dataset.state==='checking')window.shownAt??=performance.now();
+      };
+      requestAnimationFrame(track);
+    });
     await p.goto(root+(mode==='active'?'/':'/pwa-test/'));
     if(mode==='hold'||mode==='active'){
       await match(p,'checking');
@@ -188,11 +212,15 @@ try{
       }
       await match(p,'ready');
       await p.waitForSelector('#private');
+      const duration=await p.evaluate(()=>window.shownFor);
+      assert.ok(duration>=3000,'returning session shown for '+duration+' ms');
+      console.log('Welcome time (ms)',duration);
       await p.locator('#next').click();
       await dest(p,'/second/');
       assert.equal(await p.locator('#watchfire-shell').count(),0);
     }else if(mode==='setup'){
       await p.waitForSelector('.club-enroll[open]');
+      assert.ok(await p.evaluate(()=>window.shownFor>=3000));
       assert.equal(await p.locator('#watchfire-shell').count(),0);
     }else{
       await dest(p,mode==='must'?'/change-password/':'/login/');

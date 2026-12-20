@@ -77,6 +77,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   height: 100%;
 }
 .wf-scene img { object-fit: fill }
+.wf-scene canvas { image-rendering: crisp-edges; image-rendering: pixelated }
 .wf-shade {
   background: linear-gradient(180deg, #020c15ac 0%, #03132132 39%, #06122021 62%, #050e18 91%);
 }
@@ -94,7 +95,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
 .wf-no-art { background: radial-gradient(ellipse at center, #1a4352, #06131e 63%) }
 .wf-story::before {
   content: "";
-  background: linear-gradient(90deg, transparent 65%, var(--ink) 100%);
+  background: linear-gradient(90deg, transparent 81%, var(--ink) 100%);
   position: absolute;
   inset: 0 -2px 0 auto;
   width: 100%;
@@ -113,7 +114,6 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   letter-spacing: .22em;
   text-shadow: 0 2px 6px #031420, 0 0 20px #01080f;
 }
-.wf-brand svg { filter: drop-shadow(0 2px 5px #03141e); color: var(--gold) }
 .wf-caption {
   margin-top: auto;
   padding: 0 16px;
@@ -335,7 +335,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #bgc-watchfire { flex-direction: column; align-items: center; background: var(--ink) }
   #bgc-watchfire .wf-story {
     --top: max(0px, env(safe-area-inset-top));
-    --art: max(100%, clamp(530px, 87 * var(--unit), 1020px));
+    --art: max(100%, min(192vw, clamp(530px, 87 * var(--unit), 1020px)));
     --anchor: calc(51% + .45 * var(--top));
     width: 100%;
     min-height: clamp(285px, 49 * var(--unit), 590px);
@@ -343,7 +343,6 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   }
   .wf-story::before { background: linear-gradient(transparent 69%, var(--ink) 99%) }
   .wf-brand { top: calc(var(--top) + 20px); font-size: 18px; gap: 8px }
-  .wf-brand svg { width: 29px; height: 32px }
   #bgc-watchfire .wf-console {
     background: var(--ink);
     width: min(100%, 500px);
@@ -360,7 +359,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #loginForm #loginBtn { margin-top: 24px }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-console { display: none }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
-    --art: max(100%, min(111 * var(--unit), 210vw));
+    --art: max(100%, min(107 * var(--unit), 194vw));
     --anchor: 45%;
     padding-bottom: max(12 * var(--unit), env(safe-area-inset-bottom), 38px);
   }
@@ -369,7 +368,6 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
 @media (max-height: 735px) and (max-width: 900px) {
   #bgc-watchfire .wf-story { min-height: calc(max(250px, 46 * var(--unit)) + var(--top)) }
   .wf-brand { top: calc(var(--top) + 10px) }
-  .wf-brand svg { width: 25px; height: 27px }
   #bgc-watchfire .wf-console { padding-block: 16px max(12px, env(safe-area-inset-bottom)) }
   .wf-ornament { margin-bottom: 8px }
   .wf-input { margin-top: 5px; min-height: 46px }
