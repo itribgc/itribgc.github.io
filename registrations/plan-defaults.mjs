@@ -1,0 +1,111 @@
+import {gameNames,playerLimit,range} from './survey.mjs?v=names1';
+import {matchedTitle} from '../meetings/catalog-search.mjs?v=stock3';
+import {identify} from '../meetings/library.mjs?v=stock3';
+import {weightId} from '../meetings/difficulty.mjs?v=stock3';
+import {playInfo} from '../meetings/play-data.mjs?v=play1';
+
+export function gameInfo(name,record){
+ const key=record?.bggId||weightId(name)||identify(name).id;
+ return playInfo(key);
+}
+
+// A title suggestion is not a confirmed game until it is chosen or typed in
+// full. In particular, never use the base game for an unrecognised edition.
+export function referenceGames(values,resolve=matchedTitle,read=gameInfo){
+ const games=new Map();
+ for(const value of values)for(const label of gameNames(value,resolve)){
+  const name=resolve(label);
+  if(!name||games.has(name))continue;
+  const data=read(name);
+  if(data)games.set(name,{name,...data});
+ }
+ return [...games.values()];
+}
+
+export function recommended(game,bounds={}){
+ const result={minimum:'',maximum:'',minutes:''};
+ if(!game)return result;
+ const players=/^(\d+)(?:[–～-](\d+))? 人(以上|或分隊)?$/.exec(game.players);
+ if(players){
+  const min=Number(players[1]),max=Number(players[2]||players[1]);
+  if(min>=1&&min<=playerLimit)result.minimum=String(min);
+  if(!players[3]&&max>=min&&max<=playerLimit)result.maximum=String(max);
+ }
+ const time=/^(每人)?(?:約 |少於 )?(\d+)(?:[–～-](\d+))? (分鐘|小時)(?:，可分次)?$/.exec(game.time);
+ if(time){
+  const unit=time[4]==='小時'?60:1;
+  const low=Number(time[2])*unit*(time[1]?Number(bounds.minimum||result.minimum):1);
+  const high=Number(time[3]||time[2])*unit*(time[1]?Number(bounds.maximum||result.maximum):1);
+  if(low>0&&high>=low&&high<=1440)result.minutes=range(low,high);
+ }
+ return result;
+}
+
+export function attachDefaults(group,resolve,read){
+ const titles=[...group.querySelectorAll('textarea')];
+ const fields=Object.fromEntries(['minimum','maximum','minutes'].map(key=>
+  [key,group.querySelector('[name$="-'+key+'"]')]));
+ // Treat stored answers as deliberate edits, including in an older registration.
+ const edited=new Set(Object.keys(fields).filter(k=>fields[k].value));
+ const panel=document.createElement('div');
+ panel.className='survey-defaults';
+ panel.hidden=true;
+ const hint=document.createElement('small'),actions=document.createElement('div');
+ hint.setAttribute('role','status');
+ panel.append(hint,actions);
+ group.querySelector('.survey-limits').before(panel);
+ let chosen,signature;
+ function update(){
+  const games=referenceGames(titles.map(el=>el.value),resolve,read);
+  const game=games.find(g=>g.name===chosen)||games[0];
+  chosen=game?.name;
+  const values=recommended(game,{
+   minimum:edited.has('minimum')?fields.minimum.value:'',
+   maximum:edited.has('maximum')?fields.maximum.value:''
+  });
+  for(const key of Object.keys(values)){
+   if(!edited.has(key)&&fields[key].value!==values[key])fields[key].value=values[key];
+  }
+  // Keep the current button focused while unrelated input / catalogue events arrive.
+  const key=JSON.stringify([games,chosen,edited.size]);
+  if(key===signature)return;
+  signature=key;
+  panel.hidden=!game;
+  actions.replaceChildren();
+  if(!game){hint.textContent='';return;}
+  const missing=[];
+  if(!values.maximum)missing.push('最多人數');
+  if(!values.minutes)missing.push('遊玩時間');
+  const manual=edited.size?'保留已填內容，點「套用」可改用建議值。':'可自行調整。';
+  hint.textContent='《'+game.name+'》'+game.players+' · '+game.time+'。'+
+   (missing.length?'請確認並填寫'+missing.join('、')+'。':'')+manual;
+  if(games.length>1||edited.size){
+   for(const item of games){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='套用《'+item.name+'》';
+    if(games.length>1)button.setAttribute('aria-pressed',String(!edited.size&&item.name===chosen));
+    button.onclick=()=>{
+     chosen=item.name;
+     // An explicit choice may restore defaults. Never discard input for an
+     // unbounded player count or an unknown scenario duration.
+     for(const [key,value] of Object.entries(recommended(item)))if(value)edited.delete(key);
+     update();
+     if(!button.isConnected)fields.minimum.focus({preventScroll:true});
+    };
+    actions.append(button);
+   }
+  }
+ }
+ for(const area of titles){
+  area.addEventListener('input',e=>{if(!e.isComposing)update();});
+  area.addEventListener('compositionend',update);
+ }
+ for(const [key,field] of Object.entries(fields)){
+  const mark=()=>{edited.add(key);update();};
+  field.addEventListener('input',mark);
+  field.addEventListener('change',mark);
+ }
+ update();
+ return update;
+}

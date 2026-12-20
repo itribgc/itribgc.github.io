@@ -1,3 +1,4 @@
+import {attachDefaults,gameInfo} from './plan-defaults.mjs?v=play1';
 import {gameSegments,gameNames,titleLimit} from './survey.mjs?v=names1';
 import {listedNames as builtins,identify} from '../meetings/library.mjs?v=stock3';
 import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=stock3';
@@ -19,7 +20,14 @@ export function replaceGame(value,{start,end},name){
 }
 export function attachSuggestions(host,{db,staff,active}){
  const live=()=>host.isConnected&&active();
- const images=new Map();
+ const images=new Map(),titlesById=new Map();
+ let visible,records;
+ const resolve=value=>{
+  const title=matchedTitle(value)||titlesById.get(identify(value).id);
+  return title&&(!visible||visible.has(identify(title).id))?title:undefined;
+ };
+ const read=name=>gameInfo(name,records?.get(identify(name).id));
+ const refresh=Array.from(host.querySelectorAll('.survey-plan'),group=>attachDefaults(group,resolve,read));
  let pending;
  async function library(){
   if(!pending)pending=(async()=>{
@@ -28,7 +36,18 @@ export function attachSuggestions(host,{db,staff,active}){
    if(!live())return;
    const catalog=gameCatalog(db),overrides=await catalog.records();
    return {titles:await catalog.search(),overrides};
-  })().catch(()=>{pending=null;return {titles:builtins,overrides:new Set(),offline:true};});
+  })().then(data=>{
+   if(!live()||!data)return;
+   records=data.overrides instanceof Map?data.overrides:null;
+   visible=new Set();
+   for(const name of data.titles){
+    const key=identify(name).id;
+    visible.add(key);
+    if(records?.has(key))titlesById.set(key,name);
+   }
+   for(const update of refresh)update();
+   return data;
+  }).catch(()=>{pending=null;return {titles:builtins,overrides:new Set(),offline:true};});
   return pending;
  }
  // Static box art needs no Firestore read. Ask only for visible overrides
@@ -109,6 +128,8 @@ export function attachSuggestions(host,{db,staff,active}){
      const sub=label!==name?'登記名稱　'+name:game.english&&game.english!==name?game.english:club?'社產':!game.cover?'社團新增':'';
      copy.append(node('strong',label));
      if(sub)copy.append(node('small',sub));
+     const info=read(name);
+     if(info)copy.append(node('small',info.players+' · '+info.time));
      item.append(frame,copy);
      if(base&&matchedTitle(base)===name)item.append(node('small','基本版'));
      item.addEventListener('pointerdown',e=>{choosing=true;if(e.pointerType==='mouse')e.preventDefault();});

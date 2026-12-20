@@ -8,6 +8,16 @@ export async function checkForm(p,{wide,shot,watch}){
  await p.locator('input[name=choice][value="主動開桌"]').check();
  const own=p.locator('[name=plan0-own]'),club=p.locator('[name=plan0-club]');
  const results=p.locator('#plan0-own-matches');
+ const values=(index=0)=>p.locator('.survey-plan').nth(index).locator('.survey-limits select,.survey-limits input')
+   .evaluateAll(fields=>fields.map(el=>el.value));
+ const defaults=p.locator('.survey-plan').first().locator('.survey-defaults');
+ await own.fill('阿瓦');
+ await results.getByText('阿瓦隆',{exact:true}).waitFor();
+ assert.deepEqual(await values(),['','','']);
+ await own.fill('風聲');
+ assert.deepEqual(await values(),['3','9','30～60']);
+ await own.fill('找不到的遊戲');
+ assert.deepEqual(await values(),['','','']);
  await own.fill('風聲；RA 太陽；花磚物語');
  await own.evaluate(input=>{input.setSelectionRange(8,8);input.dispatchEvent(new Event('click'));});
  await results.getByText('太陽神',{exact:true}).waitFor();
@@ -21,6 +31,16 @@ export async function checkForm(p,{wide,shot,watch}){
  await own.press('ArrowDown');
  await own.press('Enter');
  assert.equal(await own.inputValue(),'阿瓦隆');
+ assert.deepEqual(await values(),['5','10','30']);
+ await own.fill('阿納克遺跡');
+ assert.deepEqual(await values(),['1','4','30～120']);
+ await p.locator('[name=plan0-minimum]').selectOption('3');
+ assert.deepEqual(await values(),['3','4','90～120']);
+ await own.fill('RA 太陽神');
+ assert.deepEqual(await values(),['3','5','45～60']);
+ await defaults.getByRole('button',{name:'套用《太陽神》'}).tap();
+ assert.deepEqual(await values(),['2','5','45～60']);
+ await own.fill('');
  await own.fill('RA 太陽神；伊斯坦堡 大盒；阿瓦龍；待移除遊戲');
  assert.equal((await call('owner','/meetingClubGames/current','PATCH',{fields:{rev:{integerValue:'1'},titles:str('花磚物語；石器時代')}})).status,200);
  await club.fill('花磚');
@@ -30,11 +50,22 @@ export async function checkForm(p,{wide,shot,watch}){
  await shot(p.locator('.survey-plan').first(),'light-suggest');
  await p.locator('#plan0-club-matches').getByText('花磚物語',{exact:true}).tap();
  assert.equal(await club.inputValue(),'花磚物語');
+ assert.deepEqual(await values(),['2','5','45～60']);
+ await defaults.getByRole('button',{name:'套用《花磚物語》'}).tap();
+ assert.deepEqual(await values(),['2','4','30～45']);
+ await wide(p);
+ await shot(p.locator('.survey-plan').first(),'plan-defaults-mobile');
  await p.locator('input[name=second]').check();
  const second=p.locator('[name=plan1-borrowed]');
  await second.fill('AzlU');
  await p.locator('#plan1-borrowed-matches').getByText('花磚物語',{exact:true}).waitFor();
  await second.press('Escape');
+ await second.fill('Avalon');
+ assert.deepEqual(await values(1),['5','10','30']);
+ await p.locator('[name=plan1-minutes]').fill('75');
+ await second.fill('風聲');
+ assert.deepEqual(await values(1),['3','9','75']);
+ assert.deepEqual(await values(),['2','4','30～45']);
  await p.locator('input[name=second]').uncheck();
  await p.locator('[name=plan0-minimum]').selectOption('2');
  await p.locator('[name=plan0-maximum]').selectOption('6');
@@ -42,6 +73,11 @@ export async function checkForm(p,{wide,shot,watch}){
  await p.locator('.survey-save').tap();
  await own.waitFor({state:'hidden'});
  await watch(p,'伊斯坦堡 大盒');
+ await p.getByText('修改報名與開桌意願',{exact:true}).tap();
+ await own.focus();
+ await results.waitFor({state:'attached'});
+ assert.deepEqual(await values(),['2','6','60～90']);
+ await p.getByText('修改報名與開桌意願',{exact:true}).tap();
  console.log('通過報名手機點選、縮圖、鍵盤、第一及第二劇本、錯字建議、版本保留和中間替換。');
  return ['RA 太陽神','伊斯坦堡 大盒','阿瓦龍','待移除遊戲','花磚物語'];
 }

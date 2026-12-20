@@ -88,7 +88,7 @@ function catalogue(uid){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=cn12')]);
+   [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),import('./rulebooks/entry.mjs?v=play1')]);
    activeNames=await store.search();
    if(!active()||seq!==version)return;
    if(stock)say(notice);

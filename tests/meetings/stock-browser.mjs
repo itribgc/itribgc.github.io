@@ -122,6 +122,8 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await club.fill('阿瓦龍');
  await results.getByText('阿瓦隆',{exact:true}).tap();
  assert.equal(await club.inputValue(),'阿瓦隆');
+ assert.deepEqual(await p.locator('.survey-plan').first().locator('.survey-limits select,.survey-limits input')
+  .evaluateAll(fields=>fields.map(el=>el.value)),['5','10','30']);
  await club.fill('阿瓦隆；');
  await results.locator('[role=option]').nth(30).waitFor({state:'attached'});
  await club.fill('阿瓦隆；社產新遊');

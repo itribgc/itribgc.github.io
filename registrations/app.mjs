@@ -53,7 +53,7 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=stock3');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=play1');
       const [people,a]=await Promise.all([readPeople(),ref.collection('arrivals').doc(user.uid).get({source:'server'})]);
       if(!active())return;
       const p=people[0];

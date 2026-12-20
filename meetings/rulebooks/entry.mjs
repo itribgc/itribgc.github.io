@@ -1,3 +1,4 @@
+import {playInfo} from '../play-data.mjs?v=play1';
 import {guides} from './guides.mjs?v=cn12';
 import {weightId} from '../difficulty.mjs?v=stock3';
 import {card} from '../library.mjs?v=stock3';
@@ -33,6 +34,6 @@ export function catalogueEntry(name,record){
  const customHow=record?.how?.trim(),customTip=record?.tip?.trim();
  const intro=customHow&&customHow!==base.how?customHow:guide?.intro||base.how||'';
  const tips=customTip&&customTip!==base.tip?tipLines(customTip):guide?.tips||tipLines(base.tip);
- return {id:base.id,books:[],aids:[],...guide,genre:base.genre,cover:base.cover,
+ return {id:base.id,books:[],aids:[],...playInfo(bgg||base.id),...guide,genre:base.genre,cover:base.cover,
   canonical:name,name:record?.displayName||name,bgg,intro,tips};
 }
