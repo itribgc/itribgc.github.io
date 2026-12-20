@@ -1,5 +1,6 @@
 import {publishers} from './publishers.mjs?v=cn12';
 import {supplement} from './supplement.mjs?v=cn12';
+import {taiwanGuides} from './taiwan.mjs?v=tw1';
 import {webGuides} from './web-guides.mjs?v=cn12';
 
 // Show Chinese PDFs first. All rulebooks stay with their respective hosts.
@@ -141,6 +142,8 @@ export const guides=[
   },
   ...publishers,
   ...supplement.filter(g=>!g.text),
+  ...taiwanGuides.filter(g=>g.books.length),
   ...webGuides,
-  ...supplement.filter(g=>g.text)
+  ...supplement.filter(g=>g.text),
+  ...taiwanGuides.filter(g=>g.text)
 ];

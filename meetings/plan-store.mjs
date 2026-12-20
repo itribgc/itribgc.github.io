@@ -1,9 +1,9 @@
-import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=stock3';
-import {checkStock} from './club-stock.mjs?v=stock3';
-import {validWeight} from './difficulty.mjs?v=stock3';
-import {coverId} from './cover-store.mjs?v=stock3';
-import {applyChange,gameKey} from './planning.mjs?v=stock3';
-import {syncTitles,titleCollection} from './title-index.mjs?v=stock3';
+import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=tw1';
+import {checkStock} from './club-stock.mjs?v=tw1';
+import {validWeight} from './difficulty.mjs?v=tw1';
+import {coverId} from './cover-store.mjs?v=tw1';
+import {applyChange,gameKey} from './planning.mjs?v=tw1';
+import {syncTitles,titleCollection} from './title-index.mjs?v=tw1';
 import {titles} from './table-info.mjs?v=games1';
 
 export async function registrationsForTables(db,sid){
@@ -17,7 +17,12 @@ export async function registrationsForTables(db,sid){
  });
 }
 
-export const isCustom=name=>gameKey(name).startsWith('?')||!!identify(name).baseOnly;
+// Supplemental titles keep their old '?' upload keys. A key alone cannot tell
+// whether a game needs creating when the officer saves a table.
+export function isCustom(name){
+ const item=identify(name);
+ return !!item.baseOnly||(!item.title&&item.id.startsWith('?'));
+}
 export function gameCatalog(db){
  const collection=db.collection('meetingGameLibrary');
  // The shipped library is a static index. Only additions and overrides

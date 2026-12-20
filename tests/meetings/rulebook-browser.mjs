@@ -55,23 +55,26 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
   assert.equal(await staff.locator('#documents .action').count(),1+new Set(g.aids.map(f=>f.label||'速查表')).size);
  }
  const texts=guides.filter(g=>g.text);
- await staff.locator('#format').selectOption('text');
- assert.equal(await staff.locator('#selector option').count(),texts.length);
- const rendered=await staff.locator('#selector').evaluate(selector=>{
-  const root=selector.getRootNode(),img=root.getElementById('cover');
-  // Exercise every selection without fetching hundreds of unrelated covers.
-  Object.defineProperty(img,'src',{configurable:true,writable:true,value:''});
-  try{
-   return Array.from(selector.options,option=>{
-    selector.value=option.value;
-    selector.dispatchEvent(new Event('change'));
-    const a=root.querySelector('#documents a')||root.querySelector('#detail a');
-    return [root.getElementById('title').textContent,a?.href,root.querySelector('#documents .main').textContent.trim(),
-     a?.rel,a?.target,root.querySelectorAll('#tips li').length,!!root.querySelector('#documents button.main')];
-   });
-  }finally{delete img.src;}
- });
- assert.deepEqual(rendered,texts.map(g=>[g.name,g.text.url,'查看規則','noopener noreferrer','_blank',8,hasIllustrations(g)]));
+ for(const format of ['cloud','tutorial','text']){
+  const subset=texts.filter(g=>(g.format||'text')===format);
+  await staff.locator('#format').selectOption(format);
+  assert.equal(await staff.locator('#selector option').count(),subset.length);
+  const rendered=await staff.locator('#selector').evaluate(selector=>{
+   const root=selector.getRootNode(),img=root.getElementById('cover');
+   // Exercise every selection without fetching hundreds of unrelated covers.
+   Object.defineProperty(img,'src',{configurable:true,writable:true,value:''});
+   try{
+    return Array.from(selector.options,option=>{
+     selector.value=option.value;
+     selector.dispatchEvent(new Event('change'));
+     const a=root.querySelector('#documents a')||root.querySelector('#detail a');
+     return [root.getElementById('title').textContent,a?.href,root.querySelector('#documents .main').textContent.trim(),
+      a?.rel,a?.target,root.querySelectorAll('#tips li').length,!!root.querySelector('#documents button.main')];
+    });
+   }finally{delete img.src;}
+  });
+  assert.deepEqual(rendered,subset.map(g=>[g.name,g.text.url,'查看規則','noopener noreferrer','_blank',8,hasIllustrations(g)]));
+ }
  for(const g of [texts.find(g=>g.name==='阿瓦隆'),texts.find(g=>g.text.section&&!hasIllustrations(g)),texts.find(g=>g.text.language==='zh-Hans'&&!hasIllustrations(g))]){
   await staff.locator('#lang').selectOption(g.text.language);
   await staff.locator('#lookup').fill(g.name);

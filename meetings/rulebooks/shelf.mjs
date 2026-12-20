@@ -1,6 +1,6 @@
-import {guides} from './guides.mjs?v=cn12';
-import {filterTitles,identify} from '../library.mjs?v=stock3';
-import {bggLink} from './entry.mjs?v=cn12';
+import {guides} from './guides.mjs?v=tw1';
+import {filterTitles,identify} from '../library.mjs?v=tw1';
+import {bggLink} from './entry.mjs?v=tw1';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -46,7 +46,6 @@ function followTheme(host,signal){
 
 // A shadow root keeps the reading view independent of Hydejack and the seat grid.
 const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
- <symbol id="die" viewBox="0 0 32 32"><path d="M16 2 29 9.3v13.4L16 30 3 22.7V9.3zM3 9.3 16 17l13-7.7M16 17v13"/><g stroke="none" fill="currentColor"><circle cx="16" cy="9.5" r="2"/><circle cx="7" cy="15.5" r="1.5"/><circle cx="12" cy="23" r="1.5"/><circle cx="20" cy="23" r="1.5"/><circle cx="22.6" cy="19.2" r="1.5"/><circle cx="25.2" cy="15.4" r="1.5"/></g></symbol>
  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
@@ -63,7 +62,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
 </svg>
 <dialog id="booklist" aria-label="桌遊詳情">
 <header><div class="shell">
- <div class="brand"><svg aria-hidden="true"><use href="#die"/></svg>守夜人桌遊社</div>
+ <div class="brand">守夜人典籍</div>
  <div class="crumb">桌遊詳情</div>
  <button type="button" id="edit-game" hidden>編輯</button>
  <button id="exit" aria-label="關閉桌遊詳情" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
@@ -74,7 +73,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <div class="filters">
   <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
   <select id="lang" aria-label="規則語言"><option value="">全部中文</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option></select>
-  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="text">文字版</option></select>
+  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="tutorial">圖文教學</option><option value="text">文字版</option></select>
  </div>
  <div id="shelf"></div>
  <label class="select-wrap"><span>切換桌遊</span><strong id="selection" aria-hidden="true"></strong><select id="selector" aria-label="切換桌遊"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
@@ -175,8 +174,8 @@ export async function showShelf(cards,selected,controller,catalog){
  const compact=window.matchMedia('(max-width:805px)');
  const shelf=$('shelf'),selector=$('selector');
  const rows=games.map((g,i)=>{
-  const code=(g.books[0]||g.text)?.language||'',type=g.text?'text':g.books.length?'pdf':'';
-  const caption=(hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
+  const code=(g.books[0]||g.text)?.language||'',type=g.format||(g.text?'text':g.books.length?'pdf':'');
+  const caption=(type==='cloud'?'雲端 PDF':type==='tutorial'?'圖文教學':hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
   return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
  });
  // The mobile picker has no thumbnails. Only request covers near the visible rows.
@@ -278,7 +277,7 @@ export async function showShelf(cards,selected,controller,catalog){
   $('tips').replaceChildren(...g.tips.map(t=>elem('li',t)));
   const docs=$('documents'),detail=$('detail');
   docs.replaceChildren();detail.replaceChildren();
-  $('source').textContent='規則書來源　'+(g.source||'Czech Games Edition');
+  $('source').textContent=(g.format==='tutorial'?'教學來源　':'規則書來源　')+(g.source||'Czech Games Edition');
   $('source').parentElement.hidden=!doc&&!g.text;
   $('connection').textContent=hasIllustrations(g)?'圖文需連線閱讀':g.text?'另開原站閱讀':'PDF 需連線閱讀';
   function link(url,text,cls){
@@ -311,10 +310,14 @@ export async function showShelf(cards,selected,controller,catalog){
     btn.innerHTML=icon('open');
     btn.append('查看規則');
     docs.append(btn);
-    detail.textContent=labels.get(g.text.language)+'文字版 · '+(g.text.section?
+    const language=labels.get(g.text.language);
+    if(g.format==='tutorial')detail.textContent=language+'圖文教學 · 另開「'+g.source+'」閱讀完整圖文。';
+    else if(g.format==='cloud')detail.textContent=language+' PDF · 另開 Google 雲端硬碟預覽。';
+    else detail.textContent=language+'文字版 · '+(g.text.section?
      '到「村了嗎」後，展開第 '+g.text.section+' 份文件閱讀中文規則。':
      '另開「'+g.source+'」閱讀中文規則。');
     if(g.note)detail.append(' '+g.note);
+    if(g.previewPhotos)detail.append('若原文圖片無法顯示，可',link(g.previewPhotos,'另看集資試玩版圖解 ↗'),'。規則以正式版為準。');
     const other=alternateIllustrations(g);
     if(other){
      const alt=elem('button','另看簡中圖解','action');

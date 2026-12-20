@@ -1,8 +1,8 @@
-import {esc,levelTag} from './game-view.mjs?v=cn13';
+import {esc,levelTag} from './game-view.mjs?v=tw1';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=stock3';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=library1';
-import {gameCatalog,prepareSteps} from './plan-store.mjs?v=cn12';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=tw1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=tw1';
+import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=tw1';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){
@@ -84,7 +84,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    const key=gameKey(n);
    const label=library?.get(key)?.hidden?'已從桌遊庫移除':
     row.newGames?.has(key)?'將新增至桌遊庫':
-    library&&row.source==='survey'&&key.startsWith('?')&&!library.has(key)?'未收錄，可調整':'';
+    library&&row.source==='survey'&&isCustom(n)&&!library.has(key)?'未收錄，可調整':'';
    return `<span>${esc(n)} ${levelTag(n,covers)}${label?'<small class="plan-flag">'+label+'</small>':''}</span>`;
   }).join('')||(picker?'請加入桌遊':'尚未提供');
   if(row.original&&JSON.stringify(row.games)!==JSON.stringify(row.original)){

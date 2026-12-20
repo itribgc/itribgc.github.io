@@ -1,8 +1,8 @@
 import {gameNames,playerLimit,range} from './survey.mjs?v=names1';
-import {matchedTitle} from '../meetings/catalog-search.mjs?v=stock3';
-import {identify} from '../meetings/library.mjs?v=stock3';
-import {weightId} from '../meetings/difficulty.mjs?v=stock3';
-import {playInfo} from '../meetings/play-data.mjs?v=play1';
+import {matchedTitle} from '../meetings/catalog-search.mjs?v=tw1';
+import {identify} from '../meetings/library.mjs?v=tw1';
+import {weightId} from '../meetings/difficulty.mjs?v=tw1';
+import {playInfo} from '../meetings/play-data.mjs?v=tw1';
 
 export function gameInfo(name,record){
  const key=record?.bggId||weightId(name)||identify(name).id;
@@ -25,13 +25,15 @@ export function referenceGames(values,resolve=matchedTitle,read=gameInfo){
 export function recommended(game,bounds={}){
  const result={minimum:'',maximum:'',minutes:''};
  if(!game)return result;
- const players=/^(\d+)(?:[–～-](\d+))? 人(以上|或分隊)?$/.exec(game.players);
+ // Keep discrete group sizes visible in the hint. The form takes their bounds.
+ const label=game.players.replace(/^(\d+)(?:、\d+)*、(\d+) 人$/,'$1–$2 人').replace(/（可加人）$/,'');
+ const players=/^(\d+)(?:[–～-](\d+))? 人(以上|或分隊)?$/.exec(label);
  if(players){
   const min=Number(players[1]),max=Number(players[2]||players[1]);
   if(min>=1&&min<=playerLimit)result.minimum=String(min);
   if(!players[3]&&max>=min&&max<=playerLimit)result.maximum=String(max);
  }
- const time=/^(每人)?(?:約 |少於 )?(\d+)(?:[–～-](\d+))? (分鐘|小時)(?:，可分次)?$/.exec(game.time);
+ const time=/^(每人)?(?:約 |少於 )?(\d+)(?:[–～-](\d+))? (分鐘|小時)(?:，可分次|以上)?$/.exec(game.time);
  if(time){
   const unit=time[4]==='小時'?60:1;
   const low=Number(time[2])*unit*(time[1]?Number(bounds.minimum||result.minimum):1);

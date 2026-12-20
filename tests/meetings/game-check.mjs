@@ -6,6 +6,7 @@ import {safeQuery,matchGame,discover} from '../../meetings/lookup.mjs';
 import {boxes} from '../../meetings/photos.mjs';
 import {fronts} from '../../meetings/community-art.mjs';
 import {withCover} from '../../meetings/cover-store.mjs';
+import {taiwanGames} from '../../meetings/taiwan-games.mjs';
 import {additions} from '../../meetings/community-games.mjs';
 import {renderGames} from '../../meetings/game-view.mjs';
 import {coverId,isCover,createCoverStore} from '../../meetings/cover-store.mjs';
@@ -61,6 +62,19 @@ for(const [title,english] of additions){
  const custom='data:image/webp;base64,'+webp.toString('base64');
  const shared=withCover(card(title),new Map([[title,{image:custom}]]));
  assert.equal(shared.cover,custom);assert.ok(!shared.credit);
+}
+for(const {slug,title,credit} of taiwanGames){
+ const record=identify(title);
+ assert.equal(record.cover,'/meetings/box-fronts/'+slug+'.webp?v=tw1');
+ assert.ok(extraFiles.delete(slug+'.webp'));
+ const webp=readFileSync(new URL('box-fronts/'+slug+'.webp',base));
+ const hash=createHash('sha256').update(webp).digest('hex');
+ assert.ok(webp.length>2000&&webp.length<24000,slug);
+ assert.ok(!hashes.has(hash),slug);
+ hashes.add(hash);
+ const page=renderGames({games:[title]},[],true);
+ assert.ok(page.includes(record.cover)&&page.includes(credit.url.replaceAll('&','&amp;')),title);
+ assert.ok(page.includes('data-rulebook='),title);
 }
 assert.deepEqual([...extraFiles],[]);
 assert.equal(identify('《花磚物語》').id,'azul');
@@ -200,4 +214,4 @@ saveTable(m,t,t.games);
 const guide=renderGames(t,[],true);
 for(const pattern of [/<img /g,/入門攻略/g,/<b>玩法/g])assert.equal(guide.match(pattern).length,3);
 assert.ok(!renderGames({games:['<script>alert(1)</script>']},[],true).includes('<script>'));
-console.log('通過 '+rows.length+' 款桌遊、'+total+' 張縮圖與來源、同義名稱、誤配排除及開桌限制。');
+console.log('通過 '+(rows.length+additions.length+taiwanGames.length)+' 款桌遊的縮圖、來源、同義名稱、誤配排除及開桌限制檢查。');

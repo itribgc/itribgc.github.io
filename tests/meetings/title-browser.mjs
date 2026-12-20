@@ -1,6 +1,7 @@
 // Driven by guest-browser.mjs on the isolated Firestore emulator.
 import assert from 'node:assert/strict';
 import {call,str} from '../chat/emulator.mjs';
+import {coverId} from '../../meetings/cover-store.mjs';
 import {fileURLToPath} from 'node:url';
 
 export async function checkForm(p,{wide,shot,watch}){
@@ -11,6 +12,15 @@ export async function checkForm(p,{wide,shot,watch}){
  const values=(index=0)=>p.locator('.survey-plan').nth(index).locator('.survey-limits select,.survey-limits input')
    .evaluateAll(fields=>fields.map(el=>el.value));
  const defaults=p.locator('.survey-plan').first().locator('.survey-defaults');
+ await own.fill('臺北大空襲');
+ // First focus lazy-loads the local library. Defaults must catch up with early input.
+ await watch(defaults,'台北大空襲');
+ assert.deepEqual(await values(),['2','4','40～60']);
+ await own.fill('Soulaween');
+ assert.deepEqual(await values(),['2','2','15～30']);
+ await own.fill('南街殷賑');
+ assert.deepEqual(await values(),['4','8','30']);
+ await watch(defaults,'4、6、8 人');
  await own.fill('阿瓦');
  await results.getByText('阿瓦隆',{exact:true}).waitFor();
  assert.deepEqual(await values(),['','','']);
@@ -41,7 +51,7 @@ export async function checkForm(p,{wide,shot,watch}){
  await defaults.getByRole('button',{name:'套用《太陽神》'}).tap();
  assert.deepEqual(await values(),['2','5','45～60']);
  await own.fill('');
- await own.fill('RA 太陽神；伊斯坦堡 大盒；阿瓦龍；待移除遊戲');
+ await own.fill('RA 太陽神；伊斯坦堡 大盒；阿瓦龍；待移除遊戲；蒐靈祭');
  assert.equal((await call('owner','/meetingClubGames/current','PATCH',{fields:{rev:{integerValue:'1'},titles:str('花磚物語；石器時代')}})).status,200);
  await club.fill('花磚');
  await p.locator('#plan0-club-matches [role=option]').first().waitFor();
@@ -79,7 +89,7 @@ export async function checkForm(p,{wide,shot,watch}){
  assert.deepEqual(await values(),['2','6','60～90']);
  await p.getByText('修改報名與開桌意願',{exact:true}).tap();
  console.log('通過報名手機點選、縮圖、鍵盤、第一及第二劇本、錯字建議、版本保留和中間替換。');
- return ['RA 太陽神','伊斯坦堡 大盒','阿瓦龍','待移除遊戲','花磚物語'];
+ return ['RA 太陽神','伊斯坦堡 大盒','阿瓦龍','待移除遊戲','蒐靈祭','花磚物語'];
 }
 
 export async function checkPlanner(manager,q,{wide,shot,watch}){
@@ -92,6 +102,10 @@ export async function checkPlanner(manager,q,{wide,shot,watch}){
  const action=(name)=>picker.getByRole('button',{name,exact:true});
  await picker.locator('[data-field=game]:enabled').waitFor();
  await action('移除 待移除遊戲').click();
+ const fromTaiwan=row.locator('[data-games]>span').filter({hasText:'蒐靈祭'});
+ await fromTaiwan.waitFor();
+ assert.doesNotMatch(await fromTaiwan.textContent(),/未收錄|將新增/);
+ assert.equal(await action('新增至桌遊庫 蒐靈祭').count(),0);
  await action('改配對 阿瓦龍').click();
  await picker.locator('[data-match]').selectOption('阿瓦隆');
  const edition=action('新增至桌遊庫 伊斯坦堡 大盒');
@@ -117,8 +131,12 @@ export async function checkPlanner(manager,q,{wide,shot,watch}){
  await row.locator('[data-choose]:checked').waitFor();
  assert.equal(await manager.locator('tr[data-source=manual]').count(),0);
  const names=await row.locator('[data-games]>span').allTextContents();
- assert.equal(names.length,5);
- for(const [i,name] of ['太陽神','伊斯坦堡 大盒','阿瓦隆','花磚物語',game].entries())assert.ok(names[i].startsWith(name),name);
+ assert.equal(names.length,6);
+ const key=await coverId('蒐靈祭');
+ for(const collection of ['meetingGameLibrary','meetingGameTitles']){
+  assert.equal((await call('owner','/'+collection+'/'+key)).status,404);
+ }
+ for(const [i,name] of ['太陽神','伊斯坦堡 大盒','阿瓦隆','蒐靈祭','花磚物語',game].entries())assert.ok(names[i].startsWith(name),name);
  await q.locator('.seat-table').getByText(game,{exact:true}).first().waitFor();
  const results=await q.evaluate(async query=>{
   const {indexedTitles}=await import('/meetings/title-index.mjs?v=names1');

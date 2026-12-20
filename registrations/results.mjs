@@ -2,7 +2,7 @@ import {node,block,optionList,searchBox} from './round-ui.mjs?v=plan1';
 import {time,report,download} from './reports.mjs?v=g1';
 import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
 import {choiceLabel,choices} from './survey.mjs';
-import {showResponse} from './survey-form.mjs?v=g1';
+import {showResponse} from './survey-form.mjs?v=tw1';
 import {canMakeUp,makeUpForm} from '../attendance/board.mjs';
 
 export function results(ctx,entries){

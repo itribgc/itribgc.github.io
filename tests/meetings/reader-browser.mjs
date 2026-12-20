@@ -46,6 +46,33 @@ export async function checkReader({actor,wide,visit,shot,watch}){
  await locked(t);
  await t.locator('.catalog-find input').fill('');
  await shot(t,'library-member-desktop');
+ // Each format uses its reviewed source, including aliases shared with registration.
+ for(const [page,query,title,format,count] of [
+   [p,'Soulaween','蒐靈祭','繁體中文 PDF',1],
+   [t,'臺北大空襲','台北大空襲','繁體中文圖文教學',1],
+   [p,'本草','本草','Google 雲端硬碟',1],
+   [p,'貓老闆的路邊攤','台灣夜市','另看集資試玩版圖解',1],
+   [t,'Kimono Memories','和服印象','基本模式',2]
+ ]){
+  await page.locator('.catalog-find input').fill(query);
+  await page.locator('[data-detail]').filter({hasText:title}).first().click();
+  const dialog=page.locator('#booklist[open]');
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('.brand').textContent(),'守夜人典籍');
+  assert.equal(await dialog.locator('#title').textContent(),title);
+  await watch(dialog.locator('#detail'),format);
+  assert.equal(await dialog.locator('#tips li').count(),8);
+  assert.equal(await dialog.locator('#documents a[target=_blank][rel~=noopener]').count(),count);
+  assert.equal(await dialog.locator('#documents a.main').textContent(),'查看規則');
+  if(title==='台灣夜市'){
+   const photoLink=dialog.locator('#detail a');
+   assert.equal(new URL(await photoLink.getAttribute('href')).hostname,'www.punchboardgame.com');
+  }
+  await dialog.locator('#cover').evaluate(img=>img.decode());
+  await locked(page);await wide(page);
+  await shot(page,'tw-reader-'+title);
+  await dialog.locator('#exit').click();
+ }
  if(full){
   await lookup.fill(label);
   await p.locator('[data-detail]').first().click();
@@ -65,9 +92,11 @@ export async function checkReader({actor,wide,visit,shot,watch}){
   await watch(p,String(listedNames.length));
  }
  await g.locator('[data-edit]').first().waitFor();
+ await g.locator('.catalog-find input').fill('塗鴉神諭');
  await g.locator('[data-detail]').first().click();
  await g.locator('#edit-game:visible').click();
  await g.locator('[name=title]').waitFor();
+ assert.equal(await g.locator('[name=title]').inputValue(),'塗鴉神諭');
  await g.evaluate(()=>window.simulateRole('member'));
  await g.locator('[data-detail]').first().waitFor();
  await locked(g);

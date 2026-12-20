@@ -1,6 +1,7 @@
 import {boxes} from './photos.mjs?v=rank2';
 import {rankedGames,rankingDate} from './bgg-games.mjs?v=rank2';
 import {additions} from './community-games.mjs?v=stock3';
+import {taiwanGames} from './taiwan-games.mjs?v=tw1';
 import {fronts} from './community-art.mjs?v=stock3';
 
 // Short original table introductions. Aliases identify a game, never grant
@@ -143,6 +144,22 @@ for(const [title,english,bgg,genre,how,tip] of additions){
   }
   const keys=names.map(normalizeTitle);
   for(const key of keys)if(!keyed.has(key)&&!equivalents.has(compact(key)))keyed.set(key,record);
+  keywords.set(id,{names:keys.map(compact),bgg});
+  listedTitles.push({id,names});
+}
+// These are catalogue entries, not club inventory. A Chinese title keeps its
+// original upload key even when an English alias or a BGG number is added.
+for(const {slug,title,aliases,bgg,genre,how,tip,credit} of taiwanGames){
+  const id='?'+submittedTitle(title),names=[title,...aliases];
+  const record={id,title,english:aliases[0]||title,bgg:bgg||undefined,genre,how,tip,credit,
+    kind:'外盒圖錄',cover:'/meetings/box-fronts/'+slug+'.webp?v=tw1',taiwanGuide:true};
+  const keys=names.map(normalizeTitle);
+  for(const key of keys){
+    const short=compact(key);
+    if(keyed.has(key)||equivalents.has(short))continue;
+    keyed.set(key,record);
+    equivalents.set(short,record);
+  }
   keywords.set(id,{names:keys.map(compact),bgg});
   listedTitles.push({id,names});
 }

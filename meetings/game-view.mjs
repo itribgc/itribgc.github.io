@@ -1,6 +1,6 @@
-import {difficulty,weightId,ratingSource,validWeight} from './difficulty.mjs?v=stock3';
-import {card,identify,licenseUrl} from './library.mjs?v=stock3';
-import {isCover,withCover} from './cover-store.mjs?v=stock3';
+import {difficulty,weightId,ratingSource,validWeight} from './difficulty.mjs?v=tw1';
+import {card,identify,licenseUrl} from './library.mjs?v=tw1';
+import {isCover,withCover} from './cover-store.mjs?v=tw1';
 import {description} from './table-info.mjs?v=games1';
 
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,7 +118,7 @@ const books=new Set([
  '?黏黏變色龍','?黑死城','?香料之路-東方奇觀','?魔城馬車','?太空之門-奧德賽','?實話實說',
  '?如何不患心肌梗塞','?犯人在哪裡','?艋舺花巷','?bang!','?空中之城'
 ]);
-export const hasBook=c=>!c.baseOnly&&books.has(c.id);
+export const hasBook=c=>!c.baseOnly&&(c.taiwanGuide===true||books.has(c.id));
 function bookButton(c){
  return hasBook(c)?`<button type="button" data-rulebook="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(c.name)} · 規則與攻略">規則與攻略</button>`:'';
 }
@@ -141,7 +141,7 @@ export function openBooks(button,names,library,onError,catalog){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=cn13')
+ import('./rulebooks/shelf.mjs?v=tw1')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller,catalog))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

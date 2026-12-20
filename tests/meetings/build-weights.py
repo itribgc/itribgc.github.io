@@ -76,7 +76,9 @@ def build(source):
         'node', '--input-type=module', '-e',
         "import {rankedGames} from './meetings/bgg-games.mjs';"
         "import {additions} from './meetings/community-games.mjs';"
-        "console.log(JSON.stringify([rankedGames.map(g=>g.bgg),additions.map(g=>g[2]).filter(Boolean)]))"
+        "import {taiwanGames} from './meetings/taiwan-games.mjs';"
+        "const extras=[...additions.map(g=>g[2]),...taiwanGames.map(g=>g.bgg)];"
+        "console.log(JSON.stringify([rankedGames.map(g=>g.bgg),extras.filter(Boolean)]))"
     ], encoding='utf-8')
     ranked, supplemental = json.loads(raw)
     numbers = [int(i) for i in BASE.values()] + ranked + supplemental

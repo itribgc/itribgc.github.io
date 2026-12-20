@@ -1,5 +1,5 @@
-import {identify} from './library.mjs?v=stock3';
-import {edition,weightFor} from './bgg-weights.mjs?v=weights2';
+import {identify} from './library.mjs?v=tw1';
+import {edition,weightFor} from './bgg-weights.mjs?v=tw1';
 
 // Integer hundredths keep editing, validation and the displayed score identical.
 // Use separate IDs for older editions: changing identify().bgg changes cover keys.
