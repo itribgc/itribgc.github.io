@@ -153,6 +153,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await second.tap();await watch(p,'沒有相符的社產');
  assert.deepEqual(await read(member),current);
  await visit(p,'/meetings/library/?view=stock');
- await watch(p,'僅開放幹部');assert.equal(await p.locator('[data-stock-games], [data-stock-manage]').count(),0);
+ await p.locator('[data-detail]').first().waitFor();
+ assert.equal(await p.locator('[data-stock-games],[data-stock-manage],[data-edit],[data-add]').count(),0);
  console.log('通過兩套劇本、空白列出全部、模糊搜尋只出社產、鍵盤、多款、自備欄獨立、移除同步、不影響既有報名。');
 }

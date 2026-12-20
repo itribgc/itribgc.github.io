@@ -26,7 +26,8 @@ export async function checkBooks({actor,wide,visit,shot,watch,online}){
  await reader.locator('#table-guide [data-rulebook="lost-ruins-of-arnak"]').first().tap();
  await reader.locator('#booklist[open]').waitFor();
  await staff.locator('#booklist[open]').waitFor();
- assert.equal(await ordinary.locator('[data-add],[data-edit],.catalog-row,#booklist').count(),0);
+ await ordinary.locator('#booklist[open]').waitFor();
+ assert.equal(await ordinary.locator('[data-add],[data-edit],#edit-game:visible').count(),0);
  assert.equal(await reader.locator('#edit-game:visible').count(),0);
  assert.equal((await reader.locator('#documents .main').textContent()).trim(),'查看規則');
  assert.equal(await reader.locator('#selector option').count(),1);

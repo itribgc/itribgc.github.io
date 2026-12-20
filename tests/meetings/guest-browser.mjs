@@ -55,6 +55,15 @@ async function actor(uid,width,theme){
             firebase.firestore().useEmulator('127.0.0.1',${port},{mockUserToken:'${token(uid)}'});
             firebase.auth=()=>({currentUser:person,onAuthStateChanged:fn=>fn(person)});
             window.BGCMemberLabPolicy={ADMIN_UID:'${policy.ADMIN_UID}',isAllowed:u=>u.uid==='${policy.ADMIN_UID}'};
+            if(location.pathname==='/meetings/library/'){
+              let current=person,staff=${uid===officer||uid===policy.ADMIN_UID},update;
+              window.BGCEnrollment={
+                ready:id=>current?.uid===id,
+                staff:id=>staff&&current?.uid===id,
+                watch(fn){update=fn;fn(current);return ()=>{};}
+              };
+              window.simulateRole=value=>{current=value==='logout'?null:person;staff=value==='staff';update(current);};
+            }
           </script><main>${panel}</main></body></html>`;
         return route.fulfill({contentType:'text/html;charset=utf-8',body});
       }
@@ -69,7 +78,13 @@ async function actor(uid,width,theme){
   });
   return p;
 }
-if(process.argv.includes('--stock')){
+if(process.argv.includes('--reader')){
+  try{
+    const {checkReader}=await import('./reader-browser.mjs');
+    await checkReader({actor,wide,visit,shot,watch});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}else if(process.argv.includes('--stock')){
   try{
     const {checkStockBrowser}=await import('./stock-browser.mjs');
     await checkStockBrowser({actor,wide,visit,shot,watch});

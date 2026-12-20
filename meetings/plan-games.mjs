@@ -84,7 +84,7 @@ export function gamePicker(el,row,offers,catalog,changed){
   create.textContent='新增「'+raw+'」';
   note.textContent=replacing>=0?'從清單選擇「'+row.games[replacing]+'」實際對應的桌遊，或輸入新名稱。':
     included?'本桌已加入這款桌遊。':!create.hidden?'找不到可新增，按「儲存排桌」才會寫入桌遊庫。':
-    survey?'只調整本桌。新增的遊戲可稍後到「桌遊資料庫」補封面、簡介和攻略。':'可多選，點已加入的名稱即可移除。';
+    survey?'只調整本桌。新增的遊戲可稍後到「守夜人典籍」補封面、簡介和攻略。':'可多選，點已加入的名稱即可移除。';
  }
  function paint(){
   const edit=replacing>=0;

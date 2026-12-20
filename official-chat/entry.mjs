@@ -1,4 +1,4 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=post2';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=library1';
 import {setCabinAccess} from '../cabin/entry.mjs?v=club19';
 import {seatTesters} from '../meetings/config.mjs';
 

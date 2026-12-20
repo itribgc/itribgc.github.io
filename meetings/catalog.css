@@ -81,7 +81,7 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog .view-switch button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 #meeting-app.catalog [data-rows]{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
 #meeting-app.catalog .catalog-row{
- position:relative;display:grid;grid-template-columns:min(30%,8.5rem) minmax(0,1fr);gap:.85rem;
+ margin:0;position:relative;display:grid;grid-template-columns:min(30%,8.5rem) minmax(0,1fr);gap:.85rem;
  grid-template-rows:1fr auto;align-items:stretch;border-radius:.9rem;padding:1rem;
  border:1px solid var(--edge);background:var(--paper);box-shadow:var(--shadow);
  transition:background-color .16s,border-color .16s;
@@ -276,3 +276,12 @@ main:has(#meeting-app.catalog) h1.page-title{
  #meeting-app.catalog .stock-tools button{padding-inline:.4rem}
 }
 #meeting-app.catalog [data-stock-more][hidden],#meeting-app.catalog [data-retry-match][hidden]{display:none}
+/* The member view has one search field and no editor column. */
+#meeting-app.catalog-reader .catalog-filter{grid-template-columns:minmax(0,1fr) auto}
+#meeting-app.catalog-reader .catalog-find{grid-column:auto}
+#meeting-app.catalog-reader .catalog-filter:has(select[hidden]){grid-template-columns:minmax(0,1fr)}
+#meeting-app.catalog-reader .catalog-row{grid-template-rows:auto}
+#meeting-app.catalog-reader [data-layout=list] .catalog-row{grid-template-columns:3.3rem minmax(0,1fr)}
+@media(max-width:36rem){
+ #meeting-app.catalog-reader .catalog-filter{grid-template-columns:minmax(0,1fr)}
+}

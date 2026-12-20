@@ -69,7 +69,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=cn13'):null,
-   staff?import('./table-planner.mjs?v=cn13'):null,
+   staff?import('./table-planner.mjs?v=library1'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;

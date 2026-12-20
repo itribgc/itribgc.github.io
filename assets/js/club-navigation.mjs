@@ -6,13 +6,14 @@ export function directoryGroups({staff,admin,tester,cabin,member=false}) {
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
+  if(member||staff) sidebar.push(['守夜人典籍','/meetings/library/']);
   if(staff&&cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) sidebar.push(['點數查詢','/rankings/']);
   if(staff) {
     if(admin) sidebar.push(['線上桌遊','/pwa-test/games/']);
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
-      ['出席管理系統','/attendance/'],['桌遊資料庫','/meetings/library/']
+      ['出席管理系統','/attendance/']
     ]]);
     management.push(['社員行政',[['活動調查管理','/activities/admin/'],['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);

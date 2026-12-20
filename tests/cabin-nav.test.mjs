@@ -45,3 +45,14 @@ test('36 profile styles with free starters and no doll parts',()=>{
   assert.deepEqual(stock.filter(p=>p.price===0).map(p=>p.slot),['avatar','banner','title']);
   assert.ok(stock.every(p=>['avatar','banner','title'].includes(p.slot)));
 });
+test('enrolled members and staff share one library entry outside administration',()=>{
+ for(const role of [{member:true},{member:true,tester:true},{staff:true},{staff:true,admin:true}]){
+  const pages=directoryGroups(role);
+  assert.deepEqual(pages.sidebar.filter(([,path])=>path==='/meetings/library/'),[['守夜人典籍','/meetings/library/']]);
+  assert.doesNotMatch(JSON.stringify(pages['club-admin']),/meetings\/library/);
+  assert.ok(!pages.sidebar.some(([name])=>name==='活動調查'));
+  if(!role.staff)assert.deepEqual(pages['club-admin'],[]);
+  else assert.match(JSON.stringify(pages['club-admin']),/activities\/admin/);
+ }
+ assert.deepEqual(directoryGroups({}).sidebar,[]);
+});
