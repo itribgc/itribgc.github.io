@@ -30,6 +30,7 @@
   });
   function show(state,existing,n,offline=false){
     if(!isCurrent(state.uid,n))return;
+    if(window.BGCWatchfire?.needsSetup?.(state.uid,()=>show(state,existing,n,offline)))return;
     dismiss();
     dialog=document.createElement('dialog');dialog.className='club-modal club-enroll';
     dialog.setAttribute('aria-labelledby','club-account-title');

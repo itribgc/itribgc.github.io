@@ -1,165 +1,54 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
-  <meta charset="UTF-8">
-  <title>守夜人-桌遊社｜登入</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      font-family: Arial, "Noto Sans TC", sans-serif;
-      background: #303437;
-    }
-
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .card {
-      width: 360px;
-      background: #ffffff;
-      padding: 32px;
-      border-radius: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-      box-sizing: border-box;
-    }
-
-    h2 {
-      margin: 0 0 24px 0;
-      text-align: center;
-      color: #222;
-      font-size: 24px;
-      font-weight: 700;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 6px;
-      color: #333;
-      font-size: 14px;
-    }
-
-    input {
-      width: 100%;
-      padding: 11px 12px;
-      margin-bottom: 14px;
-      box-sizing: border-box;
-      border: 1px solid #d6d6d6;
-      border-radius: 8px;
-      font-size: 15px;
-      outline: none;
-    }
-
-    input:focus {
-      border-color: #3366cc;
-      box-shadow: 0 0 0 2px rgba(51, 102, 204, 0.15);
-    }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      margin-top: 4px;
-      background: #3366cc;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 16px;
-      font-weight: 600;
-    }
-
-    button:hover {
-      background: #2855aa;
-    }
-
-    button:disabled {
-      background: #999;
-      cursor: not-allowed;
-    }
-
-    .link-button {
-      width: 100%;
-      margin-top: 12px;
-      padding: 0;
-      background: transparent;
-      color: #3366cc;
-      border: none;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-
-    .link-button:hover {
-      background: transparent;
-      color: #224a99;
-    }
-
-    .link-button:disabled {
-      background: transparent;
-      color: #999;
-      cursor: not-allowed;
-    }
-
-    #msg {
-      margin-top: 14px;
-      min-height: 20px;
-      color: #d93025;
-      font-size: 14px;
-      text-align: center;
-      line-height: 1.5;
-      word-break: break-word;
-    }
-
-    #msg.success {
-      color: #188038;
-    }
-
-    .hint {
-      margin-top: 16px;
-      color: #777;
-      font-size: 13px;
-      text-align: center;
-      line-height: 1.6;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06131e">
+  <meta name="color-scheme" content="dark">
+  <title>社員登入｜守夜人桌遊社</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preload" as="image" href="/assets/img/watchfire/camp.webp" media="(min-width: 681px)">
+  <link rel="preload" as="image" href="/assets/img/watchfire/camp-small.webp" media="(max-width: 680px)">
+  <link rel="stylesheet" href="/assets/css/watchfire.css?v=fire1">
+  <style>html,body{margin:0;background:#06131e}</style>
 </head>
-
 <body>
-
-  <div class="card">
-    <h2>守夜人-桌遊社 單一登入口</h2>
-
-    <label for="email">Email</label>
-    <input id="email" type="email" placeholder="請輸入 Email" autocomplete="email">
-
-    <label for="password">密碼</label>
-    <input id="password" type="password" placeholder="請輸入密碼" autocomplete="current-password">
-
-    <button id="loginBtn" type="button">登入</button>
-
-    <button id="forgotBtn" class="link-button" type="button">忘記密碼？</button>
-
-    <div id="msg"></div>
-
-    <div class="hint">
-      請使用提供給社團之電子信箱作為帳號登入<br>
-      初始密碼為 00000000，第一次登入後需先修改密碼
-    </div>
-  </div>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+  <main id="bgc-watchfire" data-state="idle">
+    <section class="wf-console" aria-labelledby="login-title">
+      <form id="loginForm" method="post" novalidate>
+        <h1 id="login-title">社員登入</h1>
+        <label for="email">電子信箱</label>
+        <div class="wf-input">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></svg>
+          <input id="email" name="email" type="email" placeholder="請輸入社團登記的 Email" inputmode="email"
+            autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+        </div>
+        <div class="wf-row">
+          <label for="password">密碼</label>
+          <button id="forgotBtn" type="button">忘記密碼？</button>
+        </div>
+        <div class="wf-input">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3"/></svg>
+          <input id="password" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" enterkeyhint="go" required>
+          <button id="showPassword" type="button" aria-label="顯示密碼" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12z"/><circle cx="12" cy="12" r="3"/><path class="wf-slash" d="M4 3 20 21"/></svg>
+          </button>
+        </div>
+        <div id="msg" role="alert" aria-live="polite"></div>
+        <button id="loginBtn" type="submit" disabled>
+          <svg viewBox="0 0 24 26" aria-hidden="true"><path fill="currentColor" stroke="none" d="M11 1c2 7-5 9-3 14-2-1-3-3-3-6-6 9 0 15 6 16-3-4 2-6 2-10 4 5 2 8 1 10 10-3 10-10 4-18 0 3-1 4-2 5C17 7 14 3 11 1Z"/></svg>
+          <span>登入</span>
+        </button>
+        <details class="wf-help">
+          <summary>第一次登入？</summary>
+          <p>請使用向社團登記的電子信箱。初始密碼為 00000000，第一次登入後需先修改密碼。</p>
+        </details>
+      </form>
+      <noscript>請啟用 JavaScript 後重新整理，即可使用社員登入。</noscript>
+    </section>
+  </main>
+  <script src="/assets/js/watchfire.js?v=fire1"></script>
   <script>
-    console.log("login 頁面 JS 已載入");
-
     const firebaseConfig = {
       apiKey: "AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8",
       authDomain: "itribgc-0.firebaseapp.com",
@@ -168,280 +57,10 @@
       messagingSenderId: "535892877472",
       appId: "1:535892877472:web:2270ac423ffd6f38b1e9c5"
     };
-
-    let auth;
-    let db;
-
-    const emailInput = document.getElementById("email");
-    const passwordInput = document.getElementById("password");
-    const loginBtn = document.getElementById("loginBtn");
-    const forgotBtn = document.getElementById("forgotBtn");
-    const msg = document.getElementById("msg");
-
-    function showMessage(text, type) {
-      msg.innerText = text || "";
-      msg.className = type === "success" ? "success" : "";
-    }
-
-    function setLoginLoading(isLoading) {
-      loginBtn.disabled = isLoading;
-      loginBtn.innerText = isLoading ? "登入中..." : "登入";
-      forgotBtn.disabled = isLoading;
-    }
-
-    function setForgotLoading(isLoading) {
-      forgotBtn.disabled = isLoading;
-      forgotBtn.innerText = isLoading ? "寄送中..." : "忘記密碼？";
-      loginBtn.disabled = isLoading;
-    }
-
-    function getFirebaseErrorMessage(error) {
-      console.error("Firebase 錯誤：", error);
-
-      if (!error || !error.code) {
-        return "操作失敗，請稍後再試。";
-      }
-
-      switch (error.code) {
-        case "auth/invalid-email":
-          return "Email 格式不正確，請重新確認。";
-
-        case "auth/user-disabled":
-          return "這個帳號已被停用，請聯絡管理者。";
-
-        case "auth/user-not-found":
-          return "找不到這個帳號，請確認 Email 是否正確。";
-
-        case "auth/wrong-password":
-          return "密碼錯誤，請重新輸入。";
-
-        case "auth/invalid-credential":
-          return "帳號或密碼錯誤，請重新確認。";
-
-        case "auth/missing-password":
-          return "請輸入密碼。";
-
-        case "auth/too-many-requests":
-          return "登入嘗試次數過多，請稍後再試。";
-
-        case "auth/network-request-failed":
-          return "網路連線異常，請確認網路後再試。";
-
-        default:
-          return "操作失敗：" + error.message;
-      }
-    }
-
-    function initFirebase() {
-      try {
-        if (typeof firebase === "undefined") {
-          showMessage("Firebase SDK 尚未載入，請檢查網路或 script 連結。");
-          console.error("firebase is undefined");
-          return;
-        }
-
-        if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
-        }
-
-        auth = firebase.auth();
-        db = firebase.firestore();
-
-        auth.languageCode = "zh-TW";
-
-        console.log("Firebase 初始化成功");
-      } catch (error) {
-        console.error("Firebase 初始化失敗：", error);
-        showMessage("Firebase 初始化失敗，請查看 Console。");
-      }
-    }
-
-    async function ensureUserDocForLogin(user, password) {
-      const userRef = db.collection("users").doc(user.uid);
-      const userDoc = await userRef.get();
-
-      if (!userDoc.exists) {
-        await userRef.set({
-          email: user.email || "",
-          displayName: "",
-          displayNameConfirmed: false,
-          mustChangePassword: password === "00000000",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        return {
-          mustChangePassword: password === "00000000"
-        };
-      }
-
-      const data = userDoc.data();
-
-      const updateData = {
-        email: user.email || data.email || "",
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-
-      if (typeof data.mustChangePassword === "undefined") {
-        updateData.mustChangePassword = password === "00000000";
-      }
-
-      if (typeof data.displayNameConfirmed === "undefined") {
-        updateData.displayNameConfirmed = false;
-      }
-
-      await userRef.update(updateData);
-
-      return {
-        mustChangePassword:
-          data.mustChangePassword === true ||
-          (typeof data.mustChangePassword === "undefined" && password === "00000000")
-      };
-    }
-
-    function notificationRedirect(fallback) {
-      const query = new URLSearchParams(location.search);
-      if (!query.has('noticeTarget') && query.get('from') !== 'notification') {
-        window.location.replace(fallback);
-        return;
-      }
-      import('/pwa-test/notification-route.mjs?v=20261218i')
-        .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
-        .catch(() => window.location.replace(fallback));
-    }
-
-    function handleLoginRedirect(userState) {
-      if (userState.mustChangePassword) {
-        showMessage("第一次登入，請先修改初始密碼。", "success");
-
-        setTimeout(function () {
-          notificationRedirect("/change-password/");
-        }, 600);
-
-        return;
-      }
-
-      showMessage("登入成功，即將進入首頁。", "success");
-
-      setTimeout(function () {
-        notificationRedirect("/");
-      }, 600);
-    }
-
-    async function doLogin() {
-      console.log("登入按鈕被點擊");
-
-      if (!auth || !db) {
-        showMessage("Firebase 尚未初始化完成，請重新整理頁面。");
-        return;
-      }
-
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-
-      showMessage("");
-
-      if (!email) {
-        showMessage("請輸入 Email。");
-        emailInput.focus();
-        return;
-      }
-
-      if (!password) {
-        showMessage("請輸入密碼。");
-        passwordInput.focus();
-        return;
-      }
-
-      try {
-        setLoginLoading(true);
-
-        console.log("開始登入：", email);
-
-        const result = await auth.signInWithEmailAndPassword(email, password);
-        const user = result.user;
-
-        console.log("登入成功，開始檢查使用者狀態");
-
-        const access = await db.collection('clubAccess').doc(user.uid).get({source:'server'});
-        if (access.data()?.enabled === false) {
-          await auth.signOut();
-          showMessage('網站訪問權已停用，請聯絡社團幹部辦理復社。');
-          setLoginLoading(false);
-          return;
-        }
-        const userState = await ensureUserDocForLogin(user, password);
-
-        console.log("使用者狀態：", userState);
-
-        handleLoginRedirect(userState);
-      } catch (error) {
-        if (auth.currentUser) await auth.signOut();
-        showMessage(getFirebaseErrorMessage(error));
-        setLoginLoading(false);
-      }
-    }
-
-    async function sendResetPasswordEmail() {
-      console.log("忘記密碼按鈕被點擊");
-
-      if (!auth) {
-        showMessage("Firebase 尚未初始化完成，請重新整理頁面。");
-        return;
-      }
-
-      const email = emailInput.value.trim();
-
-      showMessage("");
-
-      if (!email) {
-        showMessage("請先輸入您的 Email，再點選忘記密碼。");
-        emailInput.focus();
-        return;
-      }
-
-      try {
-        setForgotLoading(true);
-
-        await auth.sendPasswordResetEmail(email);
-
-        showMessage("密碼重設信已寄出。若收件匣沒有看到，請到垃圾郵件資料夾找一下。", "success");
-        setForgotLoading(false);
-      } catch (error) {
-        showMessage(getFirebaseErrorMessage(error));
-        setForgotLoading(false);
-      }
-    }
-
-    loginBtn.addEventListener("click", doLogin);
-    forgotBtn.addEventListener("click", sendResetPasswordEmail);
-
-    passwordInput.addEventListener("keydown", function(event) {
-      if (event.key === "Enter") {
-        doLogin();
-      }
-    });
-
-    emailInput.addEventListener("keydown", function(event) {
-      if (event.key === "Enter") {
-        passwordInput.focus();
-      }
-    });
-
-    initFirebase();
-
-    const params = new URLSearchParams(window.location.search);
-
-    if (params.get('access') === 'disabled') showMessage('網站訪問權已停用，請聯絡社團幹部辦理復社。');
-    if (params.get('access') === 'unavailable') showMessage('無法確認網站訪問權，請稍後再登入。');
-    if (params.get("passwordChanged") === "1") {
-      showMessage("密碼已修改完成，請使用新密碼重新登入。", "success");
-    }
-
-    if (params.get("reauth") === "1") {
-      showMessage("請重新登入後再修改密碼。");
-    }
   </script>
-
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script defer src="/login/login.js?v=fire1"></script>
 </body>
 </html>

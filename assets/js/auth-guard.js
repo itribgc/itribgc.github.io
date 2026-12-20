@@ -1,6 +1,6 @@
-console.log("auth-guard.js 已載入");
-
 (function () {
+  if (window.BGCAuthGuardInstalled) return;
+  window.BGCAuthGuardInstalled = true;
   const firebaseConfig = {
     apiKey: "AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8",
     authDomain: "itribgc-0.firebaseapp.com",
@@ -47,7 +47,7 @@ console.log("auth-guard.js 已載入");
 
   async function getMustChangePassword(user) {
     try {
-      const userDoc = await db.collection("users").doc(user.uid).get();
+      const userDoc = await db.collection("users").doc(user.uid).get({source:'server'});
 
       const profile=userDoc.data() || {};
       if (auth.currentUser?.uid === user.uid && !isStandaloneAuthPage()) {
@@ -58,17 +58,17 @@ console.log("auth-guard.js 已載入");
       }
       return profile.mustChangePassword === true;
     } catch (error) {
-      console.error("檢查 mustChangePassword 失敗：", error);
 
       /*
         如果檢查失敗，為了避免誤放行第一次登入者，
         這裡保守處理：不讓進一般頁面，導回 login。
       */
       if (auth.currentUser?.uid === user.uid && !isStandaloneAuthPage()) {
-        notificationRedirect("/login/");
+        window.BGCWatchfire?.cancel?.();
+        notificationRedirect("/login/?access=unavailable");
       }
 
-      return false;
+      return null;
     }
   }
 
@@ -92,21 +92,23 @@ console.log("auth-guard.js 已載入");
 
   auth.onAuthStateChanged(async function (user) {
     window.BGCAccountCheck = null;
-    if (!user) {
+    if (!user || user.isAnonymous) {
       /*
         未登入者：
         login 頁、change-password 頁可以停留。
         其他所有桌遊社頁面都導回 login。
       */
-      if (!isStandaloneAuthPage()) {
+      if (!isStandaloneAuthPage() && !window.BGCAccessRevoked) {
+        window.BGCWatchfire?.cancel?.();
         redirectToLogin();
       }
 
       return;
     }
 
+    window.BGCWatchfire?.begin?.(user.uid);
     const mustChangePassword = await getMustChangePassword(user);
-    if (auth.currentUser?.uid !== user.uid) return;
+    if (auth.currentUser?.uid !== user.uid || mustChangePassword === null || window.BGCAccessRevoked) return;
 
     if (mustChangePassword) {
       /*
@@ -114,6 +116,7 @@ console.log("auth-guard.js 已載入");
         只能待在 /change-password/
         任何其他頁面都強制踢回 /change-password/
       */
+      window.BGCWatchfire?.cancel?.();
       redirectToChangePassword();
       return;
     }

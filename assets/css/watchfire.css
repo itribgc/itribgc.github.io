@@ -1,0 +1,410 @@
+/* The night watch is one continuous illustration. The login form and
+   the signed-in entry dialog share the same coordinate system. */
+dialog:has(> #bgc-watchfire) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #06131e;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
+#bgc-watchfire, #bgc-watchfire * { box-sizing: border-box }
+#bgc-watchfire [hidden] { display: none !important }
+#bgc-watchfire {
+  --ink: #06131e;
+  --gold: #efc886;
+  --soft: #b4cbd0;
+  --high: #fff3d8;
+  --body: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  --title: "Songti TC", "Noto Serif TC", "PMingLiU", "MingLiU", serif;
+  --column: clamp(430px, 38vw, 660px);
+  --unit: 1vh;
+  --unit: 1svh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  background: radial-gradient(ellipse at 30% 40%, #103140 0%, #06131e 68%);
+  color: var(--high);
+  color-scheme: dark;
+  font: 16px/1.55 var(--body);
+  -webkit-text-size-adjust: 100%;
+}
+#bgc-watchfire .wf-story {
+  --art: max(126%, min(148 * var(--unit), 151%));
+  --anchor: 52%;
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  width: calc(100% - var(--column));
+  min-height: 590px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: width .65s cubic-bezier(.23,.79,.27,1);
+}
+.wf-scene {
+  position: absolute;
+  top: var(--anchor);
+  left: 50%;
+  width: var(--art);
+  aspect-ratio: 3 / 2;
+  transform: translate(-50%, -54%);
+  pointer-events: none;
+  user-select: none;
+  z-index: -2;
+  background: #071926;
+  -webkit-mask-image: linear-gradient(transparent, black 11%, black 66%, transparent 94%);
+  mask-image: linear-gradient(transparent, black 11%, black 66%, transparent 94%);
+}
+.wf-scene img, .wf-scene canvas, .wf-scene picture, .wf-light, .wf-shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wf-scene img { object-fit: fill }
+.wf-shade {
+  background: linear-gradient(180deg, #020c15ac 0%, #03132132 39%, #06122021 62%, #050e18 91%);
+}
+.wf-light {
+  opacity: var(--light, 0);
+  background:
+    radial-gradient(ellipse 18% 6% at 50% 62%, #ffa02f83, transparent),
+    radial-gradient(ellipse 41% 15% at 50% 63%, #ff7d2961, transparent 95%),
+    radial-gradient(ellipse 6% 22% at 14% 48%, #ff902a48, transparent),
+    radial-gradient(ellipse 13% 18% at 83% 46%, #ff8e3947, transparent),
+    radial-gradient(ellipse 28% 31% at 50% 48%, #fd752577, transparent 95%);
+  mix-blend-mode: screen;
+}
+.wf-scene.wf-no-art picture { display: none }
+.wf-no-art { background: radial-gradient(ellipse at center, #1a4352, #06131e 63%) }
+.wf-story::before {
+  content: "";
+  background: linear-gradient(90deg, transparent 65%, var(--ink) 100%);
+  position: absolute;
+  inset: 0 -2px 0 auto;
+  width: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.wf-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: absolute;
+  top: max(env(safe-area-inset-top), 6%);
+  color: #ffe2a9;
+  font: 700 clamp(18px, 1.6vw, 25px)/1.35 var(--title);
+  letter-spacing: .22em;
+  text-shadow: 0 2px 6px #031420, 0 0 20px #01080f;
+}
+.wf-brand svg { filter: drop-shadow(0 2px 5px #03141e); color: var(--gold) }
+.wf-caption {
+  margin-top: auto;
+  padding: 0 16px;
+  z-index: 1;
+  width: 100%;
+  text-shadow: 0 2px 5px #02090f, 0 0 18px #020c13;
+}
+.wf-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold);
+  margin: 0 auto 17px;
+}
+.wf-ornament i, .wf-ornament i::before, .wf-ornament i::after {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  position: relative;
+  box-shadow: 0 0 12px #ea9c4d78;
+}
+.wf-ornament i::before, .wf-ornament i::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border: 0;
+  background: currentColor;
+  transform: none;
+}
+.wf-ornament i::before { top: 11px; left: -7px }
+.wf-ornament i::after { bottom: 11px; right: -7px }
+.wf-ornament::before, .wf-ornament::after {
+  content: "";
+  background: linear-gradient(to right, transparent, #dda866ad);
+  height: 1px;
+  width: clamp(64px, 8vw, 132px);
+  margin: 0 6px;
+}
+.wf-ornament::after { transform: rotate(180deg) }
+.wf-call {
+  color: var(--high);
+  font: 700 clamp(22px, 2.1vw, 34px)/1.46 var(--title);
+  letter-spacing: .13em;
+  text-wrap: balance;
+}
+[data-state="error"] .wf-call { color: #ffb59a; letter-spacing: .05em }
+#bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption {
+  padding-bottom: max(30px, 12 * var(--unit));
+}
+#bgc-watchfire .wf-console {
+  flex: none;
+  width: var(--column);
+  background: radial-gradient(ellipse at 50% 42%, #102c38 0%, var(--ink) 74%);
+  display: grid;
+  place-items: center;
+  padding: 44px max(46px, 4vw) 44px 26px;
+  transition: opacity .22s ease, transform .4s ease;
+  z-index: 2;
+}
+#loginForm { width: min(100%, 394px); min-width: 0; margin: 0 }
+#login-title {
+  font: 700 clamp(25px, 2.2vw, 34px)/1.4 var(--title);
+  letter-spacing: .18em;
+  margin: 0 0 34px;
+  color: var(--high);
+}
+#loginForm label {
+  font-weight: 600;
+  color: #dce8e9;
+  font-size: 15px;
+  letter-spacing: .09em;
+}
+#loginForm button, .wf-retry {
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+#loginForm :is(button, summary):focus-visible, .wf-retry:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+#loginForm button:disabled { cursor: wait; opacity: .74 }
+.wf-input {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px 0 17px;
+  margin-top: 8px;
+  gap: 12px;
+  color: #93b6bf;
+  border-radius: 10px;
+  border: 1px solid #50707c;
+  background: #071925;
+  box-shadow: inset 0 2px 10px #02070d38;
+  transition: border-color .18s, box-shadow .18s;
+}
+.wf-input:focus-within {
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px #f9bf5924, inset 0 2px 8px #02070d38;
+}
+#loginForm svg {
+  display: block;
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wf-input input {
+  color: #fff8e8;
+  font: 16px/1.45 var(--body);
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 12px 0;
+  background: transparent;
+  caret-color: var(--gold);
+  scroll-margin-block: 36px;
+}
+.wf-input input::placeholder { color: #91a6b2 }
+.wf-input input:-webkit-autofill {
+  -webkit-text-fill-color: var(--high);
+  -webkit-box-shadow: 0 0 0 100px #071925 inset;
+}
+.wf-row { display: flex; justify-content: space-between; align-items: center; margin: 23px 0 0 }
+#loginForm #forgotBtn { color: var(--gold); font-size: 14px; padding: 9px 0 9px 10px; margin: -9px 0 }
+#loginForm #forgotBtn:hover, .wf-help summary:hover { color: #fff3d7; text-decoration: underline }
+#loginForm #showPassword { padding: 11px; margin: -3px -9px -3px -8px }
+#showPassword[aria-pressed="false"] .wf-slash { display: none }
+#msg { margin-top: 16px; font-size: 14px; line-height: 1.6; color: #ffb79e }
+#msg.success { color: #96e5ce }
+#msg:empty { display: none }
+#loginForm #loginBtn, .wf-retry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 55px;
+  color: #382113;
+  border: 1px solid #ffe5a7;
+  background: linear-gradient(#ffdfa1, #e9ae60);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px #ce8d4836, 0 3px #84542a, 0 7px 22px #080e13a3;
+  font: 700 19px/1.35 var(--body);
+  letter-spacing: .2em;
+  margin-top: 30px;
+  transition: box-shadow .2s, filter .2s;
+}
+#loginForm #loginBtn:hover, .wf-retry:hover { filter: brightness(1.09) }
+#loginForm #loginBtn:active { transform: translateY(2px) }
+.wf-help { margin-top: 24px; color: var(--soft); font-size: 14px; text-align: center }
+.wf-help summary { list-style: none; cursor: pointer; padding: 8px }
+.wf-help summary::-webkit-details-marker { display: none }
+.wf-help summary::after { content: "⌄"; display: inline-block; margin-left: 6px; color: var(--gold) }
+.wf-help[open] summary::after { transform: rotate(180deg) }
+.wf-help p { text-align: left; padding: 0 6px; margin: 8px 0 0 }
+#bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-console { visibility: hidden; opacity: 0; pointer-events: none }
+#bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
+  --art: max(100%, 138 * var(--unit));
+  --anchor: 46%;
+  width: 100%;
+  min-height: max(100vh, 550px);
+  min-height: max(100svh, 550px);
+  padding-bottom: max(7 * var(--unit), env(safe-area-inset-bottom), 32px);
+}
+#bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story::before {
+  background: linear-gradient(transparent 50%, #06131e55 71%, var(--ink) 95%);
+}
+.wf-check { color: #ffe3af; margin-top: 14px; letter-spacing: .06em; font: 500 clamp(16px, 1.45vw, 22px)/1.65 var(--body) }
+.wf-meter {
+  flex: none;
+  width: min(76%, 356px);
+  height: 8px;
+  margin: 22px auto 0;
+  border-radius: 10px;
+  border: 1px solid #ce9d5c80;
+  background: #020e14;
+  overflow: hidden;
+}
+.wf-meter span {
+  display: block;
+  height: 100%;
+  width: var(--progress, 0%);
+  border-radius: inherit;
+  background: linear-gradient(to right, #d76b2d, #ffdd8a);
+  transition: width .4s ease;
+  position: relative;
+  overflow: hidden;
+}
+.wf-meter span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 18%, #ffffeb 50%, transparent 82%);
+  animation: wf-stream 1.4s ease-in-out infinite;
+}
+[data-state="ready"] .wf-meter span::after { animation: none; opacity: 0 }
+.wf-story .wf-retry { width: min(68%, 238px); min-height: 48px; font-size: 16px }
+@keyframes wf-stream { from { transform: translateX(-110%) } to { transform: translateX(110%) } }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  #bgc-watchfire { flex-direction: column; align-items: center; background: var(--ink) }
+  #bgc-watchfire .wf-story {
+    --top: max(0px, env(safe-area-inset-top));
+    --art: max(100%, clamp(530px, 87 * var(--unit), 1020px));
+    --anchor: calc(51% + .45 * var(--top));
+    width: 100%;
+    min-height: clamp(285px, 49 * var(--unit), 590px);
+    min-height: calc(clamp(285px, 49 * var(--unit), 590px) + var(--top));
+  }
+  .wf-story::before { background: linear-gradient(transparent 69%, var(--ink) 99%) }
+  .wf-brand { top: calc(var(--top) + 20px); font-size: 18px; gap: 8px }
+  .wf-brand svg { width: 29px; height: 32px }
+  #bgc-watchfire .wf-console {
+    background: var(--ink);
+    width: min(100%, 500px);
+    padding: clamp(22px, 3.3vh, 38px) clamp(22px, 7.5vw, 48px) max(18px, env(safe-area-inset-bottom));
+  }
+  #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption { padding-bottom: 0 }
+  .wf-call { font-size: clamp(20px, 5.5vw, 28px); letter-spacing: .08em }
+  [data-state="error"] .wf-call { font-size: clamp(18px, 5vw, 24px); letter-spacing: .02em }
+  .wf-ornament { margin-bottom: 12px }
+  #login-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .wf-row { margin-top: 18px }
+  .wf-help { margin-top: 14px }
+  .wf-input { min-height: 52px }
+  #loginForm #loginBtn { margin-top: 24px }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-console { display: none }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
+    --art: max(100%, min(111 * var(--unit), 210vw));
+    --anchor: 45%;
+    padding-bottom: max(12 * var(--unit), env(safe-area-inset-bottom), 38px);
+  }
+  .wf-check { font-size: clamp(14px, 4vw, 18px); letter-spacing: .01em }
+}
+@media (max-height: 735px) and (max-width: 900px) {
+  #bgc-watchfire .wf-story { min-height: calc(max(250px, 46 * var(--unit)) + var(--top)) }
+  .wf-brand { top: calc(var(--top) + 10px) }
+  .wf-brand svg { width: 25px; height: 27px }
+  #bgc-watchfire .wf-console { padding-block: 16px max(12px, env(safe-area-inset-bottom)) }
+  .wf-ornament { margin-bottom: 8px }
+  .wf-input { margin-top: 5px; min-height: 46px }
+  .wf-row { margin-top: 12px }
+  #loginForm #loginBtn { margin-top: 17px; min-height: 49px }
+  .wf-help { margin-top: 10px }
+}
+@media (max-height: 570px) and (min-width: 620px) {
+  #bgc-watchfire { flex-direction: row; align-items: stretch; --column: 44% }
+  #bgc-watchfire .wf-story { width: 56%; --art: 129%; --anchor: 49%; min-height: 380px }
+  #bgc-watchfire .wf-console { padding: 12px 24px; width: 44% }
+  .wf-story::before { background: linear-gradient(90deg, transparent 70%, var(--ink)) }
+  #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption { padding-bottom: 18px }
+  .wf-call { font-size: 20px }
+  .wf-brand { top: 12px; font-size: 16px }
+  #login-title { display: none }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
+    --anchor: 41%;
+    --art: max(78%, 155 * var(--unit));
+    min-height: max(360px, 100svh);
+    padding-bottom: 20px;
+  }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story::before {
+    background: linear-gradient(90deg, var(--ink) 11%, transparent 27% 73%, var(--ink) 89%);
+  }
+  .wf-ornament { display: none }
+  .wf-check, .wf-meter { margin-top: 7px }
+}
+@media (max-width: 379px) {
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-call {
+    font-size: clamp(16px, 5.6vw, 20px);
+    letter-spacing: .025em;
+  }
+  .wf-check { font-size: 13.5px; letter-spacing: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bgc-watchfire *, #bgc-watchfire *::after { animation: none !important; transition: none !important }
+}
