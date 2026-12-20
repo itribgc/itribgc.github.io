@@ -102,6 +102,17 @@ await verify('填滿 8 題各 10 個選項',set(user,max+'/responses/'+user,fill
 await verify('幹部本人填滿 8 題',set(gm,max+'/responses/'+gm,filled));
 await verify('幹部本人修改 8 題',patch(gm,max+'/responses/'+gm,{...filled,version:2}));
 const simple='clubSurveys/'+id();
+const placed='clubSurveys/'+id();
+await denied('發布位置不可為文字',set(gm,placed,{...draft,onHome:'home'}));
+await denied('不可發布到空白位置',set(gm,placed,{...draft,status:'open',onHome:false,onForum:false}));
+await verify('只刊登首頁',set(gm,placed,{...draft,status:'open',onHome:true,onForum:false}));
+await denied('社員不能改刊登位置',patch(user,placed,{onForum:true,version:2,updatedBy:user}));
+await denied('刊登時不能改題目',patch(gm,placed,{onForum:true,title:'不同',version:2,updatedBy:gm}));
+await denied('不允許第三方連結',patch(gm,placed,{onForum:true,url:'test',version:2,updatedBy:gm}));
+await verify('幹部可同時刊登兩處',patch(gm,placed,{onForum:true,version:2,updatedBy:gm}));
+await verify('管理員可改為只刊登論壇',patch(admin,placed,{onHome:false,version:3,updatedBy:admin}));
+await verify('關閉已刊登問卷',patch(gm,placed,{status:'closed',version:4,updatedBy:gm}));
+await denied('不能重刊已截止的問卷',patch(gm,placed,{onHome:true,version:5,updatedBy:gm}));
 await verify('管理員直接發布簡單調查',set(admin,simple,{...draft,status:'open',blocks:[],updatedBy:admin,createdBy:admin}));
 await verify('僅回答參加意願',set(other,simple+'/responses/'+other,{version:1,going:true,answers:{}}));
 await owner('clubRoles/'+gm,{active:false});

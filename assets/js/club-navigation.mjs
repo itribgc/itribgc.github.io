@@ -6,7 +6,6 @@ export function directoryGroups({staff,admin,tester,cabin,member=false}) {
   const weekly=staff||tester ? [
     ['例會報名','/registrations/'],['例會選位','/meetings/'],['例會簽到','/attendance/check-in/']
   ] : [];
-  if(member||staff) sidebar.push(['活動調查','/activities/']);
   if(staff&&cabin) sidebar.push(['個人小屋','/cabin/']);
   if(staff) sidebar.push(['點數查詢','/rankings/']);
   if(staff) {

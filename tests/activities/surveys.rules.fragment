@@ -15,11 +15,16 @@
              opts.join('\n').matches('[^\r\n]{1,80}(\n[^\r\n]{1,80})+')) :
             (opts==[] && (q.kind=='text' || (q.kind=='info' && !q.required))));
       }
+      function surveyChannels(d) {
+        return d.get('onHome',false) is bool && d.get('onForum',false) is bool &&
+          (d.status=='draft' || d.get('onHome',false) || d.get('onForum',false) ||
+           !d.keys().hasAny(['onHome','onForum']));
+      }
       function validSurvey(d) {
         let qs=d.blocks;
         let n=qs.size();
         return d.keys().hasOnly(['title','description','blocks','closesAt','status',
-          'createdAt','createdBy','updatedAt','updatedBy','version']) &&
+          'createdAt','createdBy','updatedAt','updatedBy','version','onHome','onForum']) && surveyChannels(d) &&
           d.title is string && d.title.size()>0 && d.title.size()<=80 &&
           d.description is string && d.description.size()<=3000 &&
           d.status in ['open','draft'] &&
@@ -37,6 +42,9 @@
         return surveyStamp(d) && d.version==old.version+1 &&
           d.createdBy==old.createdBy && d.createdAt==old.createdAt &&
           ((old.status=='draft' && validSurvey(d)) ||
+           (old.status=='open' && d.status=='open' && (old.closesAt==null || request.time<old.closesAt) &&
+            (d.get('onHome',false) || d.get('onForum',false)) && surveyChannels(d) &&
+            d.diff(old).affectedKeys().hasOnly(['onHome','onForum','updatedAt','updatedBy','version'])) ||
            (old.status=='open' && d.status=='closed' &&
             d.diff(old).affectedKeys().hasOnly(['status','updatedAt','updatedBy','version'])));
       }

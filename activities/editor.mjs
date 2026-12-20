@@ -1,5 +1,5 @@
-import {limits,kinds,block,editable,definition} from './model.mjs?v=a1';
-import {esc,notice,errorText,focusSection,mountForm} from './form.mjs?v=a1';
+import {limits,kinds,block,editable,definition,channels} from './model.mjs?v=post2';
+import {esc,notice,errorText,focusSection,mountForm,locationPicker} from './form.mjs?v=post2';
 
 const button=(action,label,extra='',style='')=>`<button type="button" class="${style}" data-do="${action}" ${extra}>${label}</button>`;
 function toggle(field,label,on){
@@ -37,6 +37,7 @@ export function edit(ctx,original,copy){
         <label class="sv-field">回覆截止時間（臺灣時間）<input type="datetime-local" data-main="deadline" value="${esc(draft.deadline)}" aria-describedby="sv-until"></label>
         <p class="sv-note" id="sv-until">留空即可手動截止。所有時間均以臺灣時間為準。</p>
       </div>
+      ${locationPicker(draft)}
       <div class="sv-fixed"><strong>是否參加</strong><span>固定必答，選擇「我要參加」或「不參加」。</span></div>
       <div data-parts></div>
       <div class="sv-add">
@@ -64,7 +65,8 @@ export function edit(ctx,original,copy){
   }
   editor.oninput=e=>{
     const el=e.target,d=el.dataset;
-    if(d.main)draft[d.main]=el.value;
+    if(d.place)draft[d.place]=el.checked;
+    else if(d.main)draft[d.main]=el.value;
     else {
       const q=draft.blocks[Number(el.closest('[data-part]')?.dataset.part)];
       if(!q)return;
@@ -93,7 +95,7 @@ export function edit(ctx,original,copy){
       const id=await store.save(saved,data,publish);
       if(!valid())return;
       dirty(false);
-      replace(publish?'?view=results&id='+id:'',publish?'調查已發布，全體社員可以開始填答。':'草稿已儲存，社員尚未看到這份調查。');
+      replace(publish?'?view=results&id='+id:'',publish?'調查已發布至'+channels(data)+'，社員可開始填答。':'草稿已儲存，社員尚未看到這份調查。');
     }finally{area.inert=false;busy=false;}
   };
   const onClick=async e=>{
@@ -107,7 +109,7 @@ export function edit(ctx,original,copy){
       if(act==='preview'){
         const data=fields(true);
         preview.innerHTML=`<div class="sv-row"><h2>社員填答預覽</h2>${button('back','返回編輯')}</div>
-          <p class="sv-note">可以試選各項答案，預覽不會留下回覆。</p>
+          <p>發布位置　<strong>${channels(data)}</strong></p><p class="sv-note">可以試選各項答案，預覽不會留下回覆。</p>
           <div data-form></div>
           <footer class="sv-bottom"><p>發布後，所有啟用中的社員都能填答，題目與截止時間將固定。需要改題時可複製為新調查。</p>
           <div data-error></div><div class="sv-actions">${button('back','返回編輯')}${button('publish','確認發布','','sv-primary')}</div></footer>`;

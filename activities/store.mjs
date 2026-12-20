@@ -1,4 +1,4 @@
-import {open} from './model.mjs?v=a1';
+import {open,placement} from './model.mjs?v=post2';
 
 const server={source:'server'};
 const read=doc=>doc.exists?{...doc.data(),id:doc.id}:null;
@@ -30,14 +30,34 @@ export function surveys(db,user) {
     return names.get(uid);
   }
   return {
-    async list(admin,cursor=null){
+    async list(cursor=null){
       guard();
-      let query=admin?forms.orderBy('updatedAt','desc').limit(20):forms.where('status','==','open');
-      if(admin&&cursor)query=query.startAfter(cursor);
+      let query=forms.orderBy('updatedAt','desc').limit(20);
+      if(cursor)query=query.startAfter(cursor);
       const batch=await query.get(server);
       const items=batch.docs.map(read);
-      return admin?{items,cursor:items.length===20?batch.docs.at(-1):null}:
-        {items:items.filter(s=>open(s)).sort((a,b)=>b.updatedAt.toMillis()-a.updatedAt.toMillis())};
+      return {items,cursor:items.length===20?batch.docs.at(-1):null};
+    },
+    posted(channel,show,failed){
+      guard();
+      requireState(['onHome','onForum'].includes(channel),'不支援的發布位置。');
+      // No answer documents or private names are needed for a posting.
+      return forms.where('status','==','open').where(channel,'==',true)
+        .onSnapshot({includeMetadataChanges:true},snap=>{
+          if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+          show(snap.docs.map(read).filter(s=>open(s)&&s[channel]===true)
+            .sort((a,b)=>b.updatedAt.toMillis()-a.updatedAt.toMillis()));
+        },failed);
+    },
+    async move(old,places){
+      guard();
+      const ref=byId(old.id),selection=placement(places);
+      await db.runTransaction(async tx=>{
+        const now=read(await tx.get(ref));
+        guard();
+        requireState(now&&open(now)&&now.version===old.version,conflict);
+        tx.update(ref,{...selection,version:now.version+1,updatedAt:stamp(),updatedBy:user.uid});
+      });
     },
     async one(id){
       guard();

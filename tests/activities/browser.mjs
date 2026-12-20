@@ -43,8 +43,10 @@ async function actor(uid,width,theme='light'){
     try{
       if(path==='/theme.css')return route.fulfill({contentType:'text/css',body:css});
       if(path==='/assets/js/club-navigation.mjs')return route.fulfill({contentType:'text/javascript',body:nav});
-      if(['/activities/','/activities/admin/','/club-admin/'].includes(path)){
-        const html=(await read(path.slice(1)+'index.html')).split('---')[2];
+      if(['/activities/','/activities/admin/','/club-admin/','/','/guides/','/pwa-test/'].includes(path)){
+        const html=['/','/guides/','/pwa-test/'].includes(path)?
+          (await read('_includes/activity-posts.html')).replace('{{ include.channel }}',path==='/guides/'?'forum':'home'):
+          (await read(path.slice(1)+'index.html')).split('---')[2];
         const body=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/assets/css/club-navigation.css">
           <body class="${theme}-mode"><nav class="sidebar-nav" hidden><ul></ul></nav>
@@ -142,10 +144,12 @@ try{
   surveyId=new URL(gm.url()).searchParams.get('id');
   const path='/activities/?id='+surveyId;
   await at(me,'/activities/admin/');await wait(me,'此頁限現任幹部');
-  assert.deepEqual(await me.locator('.club-sidebar-entry a').allTextContents(),['活動調查']);
-  await at(me,'/activities/');
-  await me.locator('[data-feed]').filter({hasText:'目前沒有開放'}).or(me.locator('.sv-list-item').first()).first().waitFor();
-  assert.equal(await me.locator('[href="?id='+surveyId+'"]').count(),0);
+  assert.equal(await me.locator('.club-sidebar-entry a[href*="activities"]').count(),0);
+  await at(me,'/activities/');await wait(me,'請從首頁或社員論壇');
+  assert.equal(await me.locator('.sv-list-item').count(),0);
+  await gm.locator('[data-place="onHome"]').uncheck();
+  await click(gm,'preview');await wait(gm,'請選擇要發布到首頁');
+  await gm.locator('[data-place="onHome"]').check();
   await click(gm,'preview');await wait(gm,'社員填答預覽');
   await gm.locator('[name=going][value=yes]').check();
   await gm.locator('[name=q0][value="0"]').check();
@@ -155,11 +159,32 @@ try{
   await snap(gm,'publish','[data-preview] footer');
   await click(gm,'publish');await wait(gm,'還沒有社員回覆');
   console.log('PASS controls, role guard, draft, preview, publish, empty results');
-  await at(me,'/activities/');
-  const link=me.locator('[href="?id='+surveyId+'"]');
-  await link.waitFor();await check(me);
-  await snap(me,'directory');
-  await link.click();
+  const card=p=>p.locator('.sv-post[href*="id='+surveyId+'"]');
+  await at(me,'/');
+  const link=card(me);
+  await link.waitFor();
+  await snap(me,'directory','[data-survey-board]');
+  assert.ok((await link.getAttribute('href')).endsWith('from=home'));
+  const forum=await actor(member,390);
+  await at(forum,'/guides/');
+  await forum.waitForFunction(()=>window.BGCEnrollment?.ready(firebase.auth().currentUser.uid));
+  assert.equal(await card(forum).count(),0);
+  await gm.locator('details[data-location] summary').click();
+  await gm.locator('[data-place=onForum]').check();
+  await gm.locator('[data-apply]').click();
+  await wait(gm,'已更新發布位置');
+  await card(forum).waitFor();
+  assert.equal(await link.count(),1);
+  await snap(forum,'forum-card','[data-survey-board]');
+  await gm.locator('details[data-location] summary').click();
+  await gm.locator('[data-place=onHome]').uncheck();
+  await gm.locator('[data-apply]').click();
+  await link.waitFor({state:'detached'});
+  await card(forum).waitFor();
+  await at(me,'/guides/');
+  await card(me).click();
+  await wait(me,'返回社員論壇');
+  console.log('PASS share one survey on two boards and relocate it without a duplicate');
   await me.locator('form button[type=submit]').click();await wait(me,'請選擇是否參加');
   const btn=p=>p.locator('form button[type=submit]');
   const rsvp=(p,s)=>p.locator('[name=going][value='+s+']').check();
@@ -225,9 +250,9 @@ try{
   assert.equal(await field(gm,'deadline').inputValue(),'');
   await gm.setViewportSize({width:320,height:930});await check(gm);
   await gm.setViewportSize({width:390,height:930});await check(gm);
-  await at(me,'/activities/');
-  await me.locator('[data-feed]').filter({hasText:'目前沒有開放'}).or(me.locator('.sv-list-item').first()).first().waitFor();
-  assert.equal(await me.locator('[href="?id='+surveyId+'"]').count(),0);
+  await at(me,'/activities/');await wait(me,'請從首頁或社員論壇');
+  assert.equal(await me.locator('.sv-list-item').count(),0);
+  await card(forum).waitFor({state:'detached'});
   await manager.evaluate(()=>window.revoke());await wait(manager,'請先登入社員帳號');
   assert.equal(await manager.locator('.sv-person').count(),0);
   assert.deepEqual(errors,[]);

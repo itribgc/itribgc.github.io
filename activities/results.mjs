@@ -1,5 +1,5 @@
-import {time,questions,valueFor,stats,csv,open,stateLabel} from './model.mjs?v=a1';
-import {esc,notice,errorText,deadline,alarm} from './form.mjs?v=a1';
+import {time,questions,valueFor,stats,csv,open,stateLabel,channels} from './model.mjs?v=post2';
+import {esc,notice,errorText,deadline,alarm,locationPicker} from './form.mjs?v=post2';
 
 function download(survey,rows){
   const url=URL.createObjectURL(new Blob([csv(survey,rows)],{type:'text/csv;charset=utf-8'}));
@@ -29,6 +29,12 @@ export function results(ctx,survey){
     <header class="sv-head">
       <div class="sv-row"><h2>${esc(survey.title)}</h2><strong data-state></strong></div>
       <p class="sv-time" data-time></p>
+      <p data-placed></p>
+      <details data-location>
+        <summary>調整發布位置</summary>
+        <div data-picker></div>
+        <button type="button" data-apply>儲存發布位置</button>
+      </details>
       <div class="sv-actions">
         <a href="${url}" class="sv-btn">查看填答頁</a>
         <button type="button" data-copy>複製填答連結</button>
@@ -45,7 +51,7 @@ export function results(ctx,survey){
     </div>
     <div data-people></div>
     <p class="sv-note">時間採臺灣時間。匯出包含本場所有回覆，請妥善保管社員資料。</p>`;
-  const el=s=>root.querySelector(s),people=el('[data-people]'),search=el('input'),filter=el('select'),exporter=el('[data-export]'),close=el('[data-close]');
+  const el=s=>root.querySelector(s),people=el('[data-people]'),search=el('input[type=search]'),filter=el('select'),exporter=el('[data-export]'),close=el('[data-close]');
   const msg=el('[data-msg]');
   let rows=[],hasLoaded=false;
   function draw(){
@@ -82,7 +88,32 @@ export function results(ctx,survey){
       const field=el('[data-msg] input');field.value=link;field.select();
     }
   };
+  const locationPanel=el('[data-location]'),picker=el('[data-picker]'),apply=el('[data-apply]');
+  let editing;
+  locationPanel.ontoggle=()=>{
+    if(!locationPanel.open)return;
+    editing=survey;
+    picker.innerHTML=locationPicker(editing);
+    msg.replaceChildren();
+  };
+  apply.onclick=async()=>{
+    if(!valid()||!open(survey)||apply.disabled||!editing)return;
+    const selected=Object.fromEntries([...picker.querySelectorAll('[data-place]')].map(b=>[b.dataset.place,b.checked]));
+    apply.disabled=true;
+    try{
+      await store.move(editing,selected);
+      if(valid()){
+        locationPanel.open=false;
+        msg.innerHTML=notice('已更新發布位置。填答連結與回覆都會保留。');
+      }
+    }catch(e){if(valid()){
+      if(survey.version!==editing.version)locationPanel.open=false;
+      msg.innerHTML=notice(errorText(e),'alert');
+    }}finally{apply.disabled=false;}
+  };
   function phase(){
+    el('[data-placed]').textContent=(open(survey)?'發布位置　':'原發布位置　')+channels(survey);
+    locationPanel.hidden=!open(survey);
     close.hidden=!open(survey);
     el('[data-state]').textContent=stateLabel(survey);
     el('[data-state]').className=open(survey)?'sv-yes':'sv-note';

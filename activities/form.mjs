@@ -1,4 +1,4 @@
-import {limits,hidden,response,time,open} from './model.mjs?v=a1';
+import {limits,hidden,response,time,open} from './model.mjs?v=post2';
 
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const deadline=s=>s.closesAt?'回覆截止　'+time(s.closesAt)+'（臺灣時間）':'由幹部手動截止';
@@ -25,6 +25,14 @@ export function alarm(survey,fn){
   check();
   document.addEventListener('visibilitychange',check);
   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};
+}
+
+export function locationPicker(survey){
+  const option=(key,label)=>`<label class="sv-toggle"><input type="checkbox" data-place="${key}"${survey[key]===true?' checked':''}>${label}</label>`;
+  return `<fieldset class="sv-location"><legend>發布位置</legend>
+    <div class="sv-actions">${option('onHome','首頁')}${option('onForum','社員論壇')}</div>
+    <small class="sv-note">可同時選兩處。兩邊共用同一份問卷，截止後自動下架。</small>
+  </fieldset>`;
 }
 
 function choice(name,type,value,label,selected){

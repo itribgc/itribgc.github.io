@@ -5,7 +5,15 @@ export function block(kind) {
   return {kind,label:'',options:['single','multi'].includes(kind)?['','']:[],required:false,onlyGoing:kind!=='info'};
 }
 export function blank(){
-  return {title:'',description:'',deadline:'',blocks:[]};
+  return {title:'',description:'',deadline:'',blocks:[],onHome:true,onForum:false};
+}
+export function placement(data,required=true){
+  const onHome=data.onHome===true,onForum=data.onForum===true;
+  if(required&&!onHome&&!onForum)throw Error('請選擇要發布到首頁、社員論壇，或同時勾選兩處。');
+  return {onHome,onForum};
+}
+export function channels(survey){
+  return [survey.onHome===true?'首頁':'',survey.onForum===true?'社員論壇':''].filter(Boolean).join('、')||'尚未選擇';
 }
 export function time(value,seconds=false) {
   if(!value)return '';
@@ -22,6 +30,7 @@ export function parseDeadline(value){
 export function editable(data,copy=false){
   if(!data)return blank();
   return {title:data.title,description:data.description,deadline:copy?'':time(data.closesAt).replace(' ','T'),
+    ...placement(data,false),
     blocks:data.blocks.map(q=>({...q,options:[...q.options]}))};
 }
 export function expired(survey,now=Date.now()){
@@ -56,7 +65,7 @@ export function definition(draft,publish=false,now=Date.now()){
       throw Error(prefix+'選項重複了，請修改。');
     return {kind:q.kind,label,options,required:!info&&q.required===true,onlyGoing:q.onlyGoing===true};
   });
-  return {title,description,blocks,closesAt};
+  return {title,description,blocks,closesAt,...placement(draft,publish)};
 }
 export const hidden=(q,going)=>q.onlyGoing&&going!==true;
 function missing(message,field){throw Object.assign(Error(message),{field});}

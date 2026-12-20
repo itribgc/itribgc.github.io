@@ -142,3 +142,11 @@ body.dark-mode #activity-surveys {
 @media(max-width:360px) {
   #activity-surveys .sv-rsvp .sv-choices { grid-template-columns:1fr; }
 }
+
+#activity-surveys .sv-location {
+  min-width:0; padding:0; margin:1.3rem 0; border:0;
+}
+#activity-surveys .sv-location legend { padding:0; font-weight:700; color:var(--sv-key); }
+#activity-surveys .sv-location .sv-actions { justify-content:flex-start; gap:.5rem 1.6rem; }
+#activity-surveys [data-location] { padding:.65rem 0; margin-bottom:1rem; border-block:1px solid var(--sv-line); }
+#activity-surveys [data-location] summary { color:var(--sv-key); cursor:pointer; }

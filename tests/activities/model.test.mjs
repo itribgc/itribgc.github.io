@@ -4,6 +4,18 @@ import {definition,blank,block,editable,open,stateLabel,response,questions,time,
 import {esc} from '../../activities/form.mjs';
 
 const base=()=>({...blank(),title:' 活動測試 ',description:'一起出發。'});
+test('問卷可只刊登在首頁、只刊登在論壇或兩處一起，舊問卷不擅自刊登',()=>{
+  for(const [onHome,onForum] of [[true,false],[false,true],[true,true]]){
+    const form=definition({...base(),onHome,onForum},true);
+    assert.equal(form.onHome,onHome);assert.equal(form.onForum,onForum);
+    assert.equal(editable(form).onForum,onForum);
+  }
+  const old=editable({title:'舊問卷',description:'',blocks:[]});
+  assert.equal(old.onHome,false);
+  assert.equal(old.onForum,false);
+  assert.throws(()=>definition(old,true),/發布/);
+  assert.equal(definition(old,false).onHome,false);
+});
 const data=()=>definition({...base(),blocks:[
   {...block('info'),label:'請準時到場。'},
   {...block('single'),label:'時段',required:true,options:['早','晚']},

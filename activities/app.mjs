@@ -1,10 +1,14 @@
-import {open,stateLabel,time,questions,valueFor} from './model.mjs?v=a1';
-import {esc,notice,errorText,deadline,alarm,mountForm,focusSection} from './form.mjs?v=a1';
-import {surveys} from './store.mjs?v=a1';
+import {open,stateLabel,time,questions,valueFor,channels} from './model.mjs?v=post2';
+import {esc,notice,errorText,deadline,alarm,mountForm,focusSection} from './form.mjs?v=post2';
+import {surveys} from './store.mjs?v=post2';
 
 const root=document.querySelector('#activity-surveys');
 const office=root.dataset.mode==='admin';
 const home=office?'/activities/admin/':'/activities/';
+const from=new URLSearchParams(location.search).get('from');
+const back=from==='forum'?'/guides/':from==='app'?'/pwa-test/':'/';
+const backLabel=from==='forum'?'返回社員論壇':'返回首頁';
+const returnLink=`<a class="sv-back" href="${back}">← ${backLabel}</a>`;
 const auth=firebase.auth();
 let end=()=>{},unsaved=false;
 window.addEventListener('beforeunload',e=>{if(unsaved){e.preventDefault();e.returnValue='';}});
@@ -17,13 +21,13 @@ function start(user,banner=''){
   root.replaceChildren();
   if(!user||user.isAnonymous){root.innerHTML=notice('請先登入社員帳號。');return;}
   const staff=window.BGCEnrollment.staff(user.uid);
-  if(office&&!staff){root.innerHTML=notice('此頁限現任幹部與管理員使用。')+'<a href="/activities/">前往活動調查</a>';return;}
+  if(office&&!staff){root.innerHTML=notice('此頁限現任幹部與管理員使用。') +returnLink;return;}
   const valid=()=>live&&auth.currentUser?.uid===user.uid&&window.BGCEnrollment.ready(user.uid)&&
     (!office||window.BGCEnrollment.staff(user.uid));
   const fail=err=>{
     if(!valid())return;
     end();unsaved=false;
-    root.innerHTML=notice(errorText(err),'alert')+'<a class="sv-back" href="'+home+'">返回調查清單</a>';
+    root.innerHTML=notice(errorText(err),'alert')+(office?'<a class="sv-back" href="'+home+'">返回調查清單</a>':returnLink);
   };
   const region=document.createElement('div');
   if(banner)root.innerHTML=notice(banner);
@@ -46,52 +50,52 @@ async function route(ctx){
   root.innerHTML=notice('讀取中…');
   if(office&&['new','edit','copy'].includes(view)){
     if(view!=='new'&&!id)throw Error('請先選擇一份調查。');
-    const [{edit},source]=await Promise.all([import('./editor.mjs?v=a1'),view==='new'?null:store.one(id)]);
+    const [{edit},source]=await Promise.all([import('./editor.mjs?v=post2'),view==='new'?null:store.one(id)]);
     if(valid())edit(ctx,source,view==='copy');
     return;
   }
   if(office&&id){
-    const [{results},survey]=await Promise.all([import('./results.mjs?v=a1'),store.one(id)]);
+    const [{results},survey]=await Promise.all([import('./results.mjs?v=post2'),store.one(id)]);
     if(valid())results(ctx,survey);
     return;
   }
   if(id)return member(ctx,id);
-  await directory(ctx);
+  if(office)return directory(ctx);
+  root.innerHTML=notice('請從首頁或社員論壇的活動貼文進入填答。')+
+    '<div class="sv-actions"><a class="sv-btn" href="/">首頁</a><a class="sv-btn" href="/guides/">社員論壇</a></div>';
 }
 async function directory(ctx){
-  const {root,staff,store,valid,dispose}=ctx;
+  const {root,store,valid,dispose}=ctx;
   const newLink='<a class="sv-btn sv-primary" href="?view=new">＋ 新增調查</a>';
-  root.innerHTML=`<header class="sv-row sv-head"><h2>${office?'調查清單':'進行中的活動'}</h2>
-    ${office?newLink:staff?'<a class="sv-btn" href="/activities/admin/">管理調查</a>':''}</header>
-    <p class="sv-note">${office?'草稿僅限幹部與管理員查看。發布後，可在「回覆結果」查看統計與名單。':'選擇活動即可填答或修改自己的回覆。活動調查與例會報名分開記錄。'}</p>
+  root.innerHTML=`<header class="sv-row sv-head"><h2>調查清單</h2>${newLink}</header>
+    <p class="sv-note">草稿僅限幹部與管理員查看。發布後，可從「回覆結果」調整發布位置、查看統計與名單。</p>
     <div class="sv-list"></div><div data-feed role="status"></div>
     <button type="button" data-more hidden>載入更多</button>`;
   const list=root.querySelector('.sv-list'),message=root.querySelector('[data-feed]'),more=root.querySelector('[data-more]');
   let cursor;
   function empty(){
-    message.innerHTML=list.childElementCount?'':notice(office?'還沒有活動調查。按「新增調查」建立第一份。':'目前沒有開放填答的活動。');
+    message.innerHTML=list.childElementCount?'':notice('還沒有活動調查。按「新增調查」建立第一份。');
   }
   async function load(){
     more.disabled=true;
     message.textContent='正在讀取活動…';
     try{
-      const batch=await store.list(office,cursor);
+      const batch=await store.list(cursor);
       if(!valid())return;
       cursor=batch.cursor;
       for(const survey of batch.items){
         const row=document.createElement('article');
         const id=encodeURIComponent(survey.id),draft=survey.status==='draft';
-        const action=office?(draft?`<a class="sv-btn" href="?view=edit&amp;id=${id}">編輯草稿</a>`:
-          `<a class="sv-btn" href="?view=results&amp;id=${id}">回覆結果</a>`):
-          `<a class="sv-btn sv-primary" href="?id=${id}">填答或修改</a>`;
+        const action=draft?`<a class="sv-btn" href="?view=edit&amp;id=${id}">編輯草稿</a>`:
+          `<a class="sv-btn" href="?view=results&amp;id=${id}">回覆結果</a>`;
         row.className='sv-list-item';
-        row.innerHTML=`<div><span class="sv-state">${stateLabel(survey)}</span><h3>${esc(survey.title)}</h3>
+        row.innerHTML=`<div><span class="sv-state">${stateLabel(survey)}</span><h3>${esc(survey.title)}</h3><small>發布位置　${channels(survey)}</small>
            ${survey.description?'<p class="sv-blurb">'+esc(survey.description)+'</p>':''}
            <p class="sv-note">${survey.status==='closed'?'已於 '+time(survey.updatedAt)+' 截止（臺灣時間）':deadline(survey)}</p></div>
-           <div class="sv-actions">${action}${office?'<a class="sv-link" href="?view=copy&amp;id='+id+'">複製</a>':''}</div>`;
+           <div class="sv-actions">${action}<a class="sv-link" href="?view=copy&amp;id=${id}">複製</a></div>`;
         list.append(row);
         const phase=()=>{
-          if(!open(survey)&&!office){row.remove();empty();return;}
+
           const status=row.querySelector('.sv-state');
           status.textContent=stateLabel(survey);
           status.classList.toggle('sv-yes',open(survey));
@@ -121,7 +125,7 @@ function member(ctx,id){
   function render(){
     if(!valid()||!ready||!form||shown)return;
     shown=true;
-    root.innerHTML='<a class="sv-back" href="/activities/">← 活動調查清單</a><div data-availability></div><div data-sheet></div>';
+    root.innerHTML=returnLink+'<div data-availability></div><div data-sheet></div>';
     const sheet=root.querySelector('[data-sheet]');
     async function submit(answer){
       const original=prior;
@@ -133,8 +137,8 @@ function member(ctx,id){
         <dl><dt>是否參加</dt><dd>${answer.going?'我要參加':'不參加'}</dd>
           ${questions(form).filter(q=>!q.onlyGoing||answer.going).map(q=>`<dt>${esc(q.label)}</dt><dd class="sv-copy">${esc(valueFor(q,answer))}</dd>`).join('')}</dl>
         <div class="sv-actions sv-bottom">
-          <a class="sv-btn sv-primary" href="/activities/">返回活動清單</a>
-          <a class="sv-btn" href="?id=${encodeURIComponent(id)}" data-edit>修改回覆</a></div>`;
+          <a class="sv-btn sv-primary" href="${back}">${backLabel}</a>
+          <a class="sv-btn" href="?id=${encodeURIComponent(id)}&amp;from=${from==='forum'?'forum':from==='app'?'app':'home'}" data-edit>修改回覆</a></div>`;
       focusSection(sheet.querySelector('h2'));close();
     }
     lock=mountForm(sheet,form,prior,submit,dirty);
@@ -143,7 +147,7 @@ function member(ctx,id){
   }
   dispose(store.watch(id,data=>{
     if(!valid())return;
-    if(!data){fail(Error('這份調查不存在。'));return;}
+    if(!data||data.status==='draft'){fail(Error('這份調查尚未開放或不存在。'));return;}
     form=data;render();close();
   },fail));
   return store.own(id).then(data=>{prior=data;ready=true;render();});

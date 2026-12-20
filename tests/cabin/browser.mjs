@@ -110,7 +110,7 @@ try{
     await page.goto(origin+'/cabin/'+query+'#shop');
     await page.waitForSelector('html[data-community="member"]');
     await wait('目前僅開放');
-    assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),['活動調查']);
+    assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),[]);
     assert.equal(await page.locator('.club-weekly a').count(),3);
     assert.equal(await page.locator('.nw-coins,.nw-profile,.club-face,.club-bell,a[href="/cabin/"],a[href="/club-admin/"]').count(),0);
     // Simulate an independent officer appointment. The test identity must never manage the store.
@@ -168,7 +168,7 @@ try{
   await page.waitForFunction(()=>window.ready);
   await wait('目前僅開放');
   assert.equal(await page.locator('night-author .club-face,.nw-profile').count(),0);
-  assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),['活動調查']);
+  assert.deepEqual(await page.locator('.club-sidebar-entry a').allTextContents(),[]);
   assert.deepEqual(errors,[]);
   console.log('PASS member navigation, checkout, receipts, visiting, role restrictions, sign-out and ordinary account');
 } catch(e){
