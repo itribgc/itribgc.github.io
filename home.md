@@ -15,6 +15,7 @@ permalink: /home/
 {% assign newsletter_posts = site.posts | where_exp: "post", "post.name contains 'newsletter'" | sort: "date" | reverse %}
 {% assign latest_newsletter = newsletter_posts | first %}
 
+<link rel="stylesheet" href="/news/home-carousel.css?v=swipe1">
 <style>
 .member-bar {
   width: 100%;
@@ -50,13 +51,25 @@ permalink: /home/
 }
 
 .carousel-track {
-  display: flex;
-  transition: transform 0.6s ease;
+  position: relative;
+  height: 360px;
 }
 
 .carousel-slide {
-  min-width: 100%;
-  position: relative;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.carousel-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.carousel-slide a {
+  display: block;
+  height: 100%;
 }
 
 .carousel-slide img {
@@ -71,7 +84,7 @@ permalink: /home/
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 20px 24px;
+  padding: 20px 24px 36px;
   color: white;
   background: linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0));
 }
@@ -88,41 +101,11 @@ permalink: /home/
   color: white;
 }
 
-.carousel-btn {
+.home-carousel-dots {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(0,0,0,0.4);
-  color: white;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  cursor: pointer;
-  z-index: 3;
-}
-
-.prev { left: 10px; }
-.next { right: 10px; }
-
-.carousel-dots {
-  position: absolute;
-  bottom: 10px;
+  bottom: 6px;
   right: 16px;
   z-index: 4;
-}
-
-.carousel-dots button {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: none;
-  margin: 0 4px;
-  background: rgba(255,255,255,0.5);
-}
-
-.carousel-dots .active {
-  background: white;
 }
 </style>
 
@@ -132,8 +115,8 @@ permalink: /home/
 </div>
 
 
-<div class="home-carousel" id="carousel">
-  <div class="carousel-track">
+<div class="home-carousel" id="carousel" role="region" aria-label="精選文章" aria-roledescription="輪播">
+  <div class="carousel-track home-carousel-track">
 
     {% for post in blog_posts limit:3 %}
       {% assign filename = post.name | remove: ".md" %}
@@ -163,66 +146,26 @@ permalink: /home/
 
   </div>
 
-  <button class="carousel-btn prev">‹</button>
-  <button class="carousel-btn next">›</button>
-
-  <div class="carousel-dots"></div>
+  <div class="home-carousel-dots"></div>
 </div>
 
-<script>
-const track = document.querySelector(".carousel-track");
-const slides = document.querySelectorAll(".carousel-slide");
-const prevBtn = document.querySelector(".prev");
-const nextBtn = document.querySelector(".next");
-const dotsContainer = document.querySelector(".carousel-dots");
-
-let index = 0;
-let timer;
-
-if (slides.length > 0) {
-  slides.forEach((_, i) => {
-    const dot = document.createElement("button");
-    dot.addEventListener("click", () => goToSlide(i));
-    dotsContainer.appendChild(dot);
-  });
-
-  const dots = dotsContainer.querySelectorAll("button");
-
-  function update() {
-    track.style.transform = `translateX(-${index * 100}%)`;
-    dots.forEach((d, i) => d.classList.toggle("active", i === index));
+<script type="module">
+  import {mountCarousel} from '/news/home-carousel.mjs?v=swipe1';
+  const root=document.getElementById('carousel');
+  const slides=root.querySelectorAll('.carousel-slide');
+  root.hidden=!slides.length;
+  slides[0]?.classList.add('active');
+  if(slides.length>1){
+    const dots=root.querySelector('.home-carousel-dots');
+    slides.forEach((slide,i)=>{
+      const dot=document.createElement('button');
+      dot.type='button';
+      dot.className='home-carousel-dot';
+      dot.setAttribute('aria-label','切換到第 '+(i+1)+' 張');
+      dots.append(dot);
+    });
+    mountCarousel(root,{interval:3000});
   }
-
-  function goToSlide(i) {
-    index = (i + slides.length) % slides.length;
-    update();
-  }
-
-  function next() {
-    goToSlide(index + 1);
-  }
-
-  function prev() {
-    goToSlide(index - 1);
-  }
-
-  nextBtn.onclick = next;
-  prevBtn.onclick = prev;
-
-  function start() {
-    timer = setInterval(next, 3000);
-  }
-
-  function stop() {
-    clearInterval(timer);
-  }
-
-  document.getElementById("carousel").addEventListener("mouseenter", stop);
-  document.getElementById("carousel").addEventListener("mouseleave", start);
-
-  update();
-  start();
-}
 </script>
 
 <script>

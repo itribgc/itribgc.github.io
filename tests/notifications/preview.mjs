@@ -62,7 +62,8 @@ async function body(path,u) {
  if(path==='/official-chat/'||path==='/officer-center/')return file('_includes/'+(path==='/official-chat/'?'official-chat-thread':'officer-inbox')+'.html');
  if(path.startsWith('/meetings/'))return '<link href="/attendance/session.css" rel="stylesheet"><link href="/meetings/meeting.css" rel="stylesheet"><div class="meeting-office">'+await tabs(path.includes('admin')?'admin':'history')+'<p>例會場次</p><hr><p>測試例會</p></div>';
  if(path==='/post/')return '<article><h1>本機桌遊記事</h1><p>社團遊戲</p></article><script>window.BGC_POST_PAGE=true;window.BGC_POST_URL="/post/"</script><script src="/assets/js/post-interactions.js"></script>';
- return '<div id="pwa-entry"></div><h1>本機檢查</h1><section class="home-carousel" id="homeCarousel">舊版輪播</section><div class="home-post-section"><h2>最新文章</h2><div class="home-post-list"></div></div><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
+ const homeStyles=(await file('_includes/club-home.html')).split('<div id="pwa-entry">')[0];
+ return homeStyles+'<div id="pwa-entry"></div><h1>本機檢查</h1><section class="home-carousel" id="homeCarousel">舊版輪播</section><div class="home-post-section"><h2>最新文章</h2><div class="home-post-list"></div></div><div class="sidebar-nav"><ul><li><a href="/newsletter/">電子報報</a></li><li><a href="/guides/">社員論壇</a></li><li><a href="/example/">文章列表</a></li></ul></div>';
 }
 const local='http://127.0.0.1:8278';
 http.createServer(async(req,res)=>{

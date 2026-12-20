@@ -2,7 +2,7 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=layout1';
+import {mountCarousel} from './home-carousel.mjs?v=swipe1';
 
 function storyLink(meta,slide=false){
   const a=link('',meta.href,slide?'':'home-post-card');
@@ -32,13 +32,7 @@ function fillCarousel(root,slides){
   });
   root.replaceChildren(track);
   root.hidden=!slides.length;
-  if(slides.length>1){
-    for(const [side,text,label] of [['prev','‹','上一張'],['next','›','下一張']]){
-      const button=el('button','home-carousel-btn '+side,text);
-      button.type='button';button.setAttribute('aria-label',label);root.append(button);
-    }
-    root.append(dots);
-  }
+  if(slides.length>1)root.append(dots);
   mountCarousel(root);
 }
 

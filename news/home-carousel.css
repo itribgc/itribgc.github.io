@@ -1,0 +1,45 @@
+/* Keep vertical scrolling and browser zoom available on the card. */
+.swipe-enabled {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.swipe-enabled a, .swipe-enabled img {
+  -webkit-user-drag: none;
+  cursor: grab;
+}
+.swipe-enabled.swiping, .swipe-enabled.swiping a, .swipe-enabled.swiping img {
+  cursor: grabbing;
+}
+.home-carousel-dots {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+}
+.home-carousel .home-carousel-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.home-carousel-dot::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.48);
+  box-shadow: 0 0 2px rgba(0,0,0,.6);
+}
+.home-carousel-dot.active::before {
+  background: white;
+}
+.home-carousel-dot:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  border-radius: 50%;
+}

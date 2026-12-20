@@ -1,42 +1,163 @@
 const running=new WeakMap();
 
-// Jekyll and the staff preview use the same controls, timing and layout.
-export function mountCarousel(root){
+// The original homepage, curated slides and editor preview share one set of
+// gestures. Replacing a staff selection also drops the previous timer/drag.
+export function mountCarousel(root,{interval=3500,paused=false}={}){
   if(!root)return;
   running.get(root)?.();
-  const slides=[...root.querySelectorAll('.home-carousel-slide')];
-  const dots=[...root.querySelectorAll('.home-carousel-dot')];
-  if(slides.length<2)return;
-  const controller=new AbortController();
-  const on=(el,type,fn)=>el?.addEventListener(type,fn,{signal:controller.signal});
-  let index=0,timer;
-  const pause=()=>clearInterval(timer);
-  const dispose=()=>{pause();controller.abort();running.delete(root);};
-  running.set(root,dispose);
-  function show(next){
-    index=(next+slides.length)%slides.length;
+  const track=root.querySelector('.home-carousel-track,.press-rail');
+  if(!track||track.children.length<2)return;
+  const slides=[...track.children],dots=[...root.querySelectorAll('.home-carousel-dot,.press-pins button')];
+  const linkOf=slide=>slide.matches('a')?slide:slide.querySelector('a');
+  const play=root.querySelector('.press-pause');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const controller=new AbortController(),{signal}=controller;
+  const on=(el,type,fn,options)=>el?.addEventListener(type,fn,{signal,...options});
+  let index=0,timer,hover=false,drag,blockClick=false,animations=[];
+  const wrap=i=>(i+slides.length)%slides.length;
+  const stop=()=>clearTimeout(timer);
+  function schedule(){
+    stop();
+    if(signal.aborted||drag||paused||document.hidden||(!play&&motion.matches))return;
+    if(document.activeElement!==play&&(hover||root.contains(document.activeElement)))return;
+    timer=setTimeout(()=>root.isConnected?go(index+1):dispose(),interval);
+  }
+  function dispose(){
+    stop();controller.abort();cancelMotion();clearDrag();
+    track.classList.remove('swipe-enabled');
+    running.delete(root);
+  }
+  function select(next){
+    index=wrap(next);
     slides.forEach((slide,i)=>{
-      slide.classList.toggle('active',i===index);
-      slide.inert=i!==index;
-      dots[i]?.classList.toggle('active',i===index);
-      dots[i]?.setAttribute('aria-pressed',String(i===index));
+      const active=i===index;
+      slide.classList.toggle('active',active);
+      slide.inert=!active;
+      slide.setAttribute('aria-hidden',String(!active));
+      dots[i]?.classList.toggle('active',active);
+      dots[i]?.setAttribute('aria-pressed',String(active));
     });
   }
-  function resume(){
-    pause();
-    if(!root.isConnected)return dispose();
-    if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      timer=setInterval(()=>root.isConnected?show(index+1):dispose(),3500);
+  function cancelMotion(){
+    for(const animation of animations)animation.cancel();
+    animations=[];
   }
-  function go(i){show(i);resume();}
-  on(root.querySelector('.next'),'click',()=>go(index+1));
-  on(root.querySelector('.prev'),'click',()=>go(index-1));
+  function animate(slide,frames,duration){
+    if(!motion.matches&&slide.animate)animations.push(slide.animate(frames,{duration,easing:'ease-out'}));
+  }
+  function go(next){
+    if(drag)return;
+    const before=slides[index];
+    cancelMotion();
+    select(next);
+    if(before!==slides[index]){
+      animate(before,[{opacity:1},{opacity:0}],450);
+      animate(slides[index],[{opacity:0},{opacity:1}],450);
+    }
+    schedule();
+  }
+
+  const offset=x=>'translate3d('+x+'px,0,0)';
+  function reset(slide){
+    if(!slide)return;
+    slide.style.removeProperty('transform');
+    slide.style.removeProperty('opacity');
+  }
+  function clearDrag(){
+    if(!drag)return;
+    const {link,id,other}=drag;
+    drag=null;
+    reset(slides[index]);reset(other);
+    track.classList.remove('swiping');
+    if(link.hasPointerCapture(id))link.releasePointerCapture(id);
+  }
+  function move(e){
+    if(e.pointerId!==drag?.id)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.axis){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      blockClick=true;
+      drag.axis=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+    }
+    if(drag.axis!=='x')return;
+    const {width}=drag,delta=Math.max(-width,Math.min(width,dx));
+    const direction=delta<0?1:-1,other=slides[wrap(index+direction)];
+    if(drag.other!==other)reset(drag.other);
+    Object.assign(drag,{other,direction,delta});
+    track.classList.add('swiping');
+    slides[index].style.transform=offset(delta);
+    other.style.opacity='1';
+    other.style.transform=offset(delta+direction*width);
+  }
+  function finish(e,cancel=false){
+    if(e.pointerId!==drag?.id)return;
+    if(!cancel)move(e);
+    const {other,direction,delta,width}=drag;
+    clearDrag();
+    if(other){
+      const change=!cancel&&Math.abs(delta)>=Math.min(64,width*.14);
+      const end=change?-direction*width:0;
+      const leaving=change?slides[index]:other;
+      if(change)select(index+direction);
+      const frames=shift=>[delta,end].map(x=>({transform:offset(x+shift),opacity:1}));
+      animate(leaving,frames(change?0:direction*width),230);
+      // The selected link must stay under the entire viewport, even if the
+      // reader taps before its image and caption have finished sliding in.
+      for(const child of linkOf(slides[index]).children){
+        animate(child,frames(change?direction*width:0),230);
+      }
+    }
+    schedule();
+  }
+  on(track,'pointerdown',e=>{
+    if(drag){
+      if(!e.isPrimary){blockClick=true;finish({pointerId:drag.id},true);}
+      return;
+    }
+    if(e.button!==0||!e.isPrimary)return;
+    stop();cancelMotion();blockClick=false;
+    // Keep the link as the capture target so a normal tap still follows it.
+    const link=e.target.closest('a')||track;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,width:track.clientWidth,link};
+    link.setPointerCapture(e.pointerId);
+  });
+  on(track,'pointermove',move);
+  // Avoid a browser fling consuming the next tap. Never intercept scrolling
+  // or pinch zoom, and leave pointer events in charge of advancing the slide.
+  on(track,'touchmove',e=>{
+    if(drag?.axis==='x'&&e.touches.length===1&&e.cancelable)e.preventDefault();
+  },{passive:false});
+  on(track,'pointerup',e=>finish(e));
+  for(const type of ['pointercancel','lostpointercapture'])on(track,type,e=>finish(e,true));
+  on(track,'dragstart',e=>e.preventDefault());
+  on(track,'click',e=>{
+    if(!blockClick||e.detail===0)return;
+    e.preventDefault();e.stopImmediatePropagation();
+  },{capture:true});
+
   dots.forEach((dot,i)=>on(dot,'click',()=>go(i)));
-  on(root,'mouseenter',pause);
-  on(root,'mouseleave',resume);
-  on(root,'focusin',pause);
-  on(root,'focusout',resume);
-  on(document,'visibilitychange',resume);
+  on(root,'keydown',e=>{
+    if(drag||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    go(index+(e.key==='ArrowRight'?1:-1));
+    const slide=slides[index];
+    if(e.target!==play)(dots.includes(e.target)?dots[index]:linkOf(slide))?.focus({preventScroll:true});
+  });
+  function state(){
+    if(!play)return;
+    play.textContent=paused?'▶':'Ⅱ';
+    play.setAttribute('aria-label',paused?'播放輪播':'暫停輪播');
+  }
+  on(play,'click',()=>{paused=!paused;state();schedule();});
+  on(root,'pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;stop();}});
+  on(root,'pointerleave',e=>{if(e.pointerType==='mouse'){hover=false;schedule();}});
+  on(root,'focusin',stop);
+  on(root,'focusout',()=>queueMicrotask(schedule));
+  on(document,'visibilitychange',()=>{if(document.hidden)clearDrag();schedule();});
   on(document,'hy-push-state-load',()=>{if(!root.isConnected)dispose();});
-  show(0);resume();
+  on(motion,'change',()=>{if(motion.matches){cancelMotion();if(play)paused=true;}state();schedule();});
+  track.classList.add('swipe-enabled');
+  running.set(root,dispose);
+  select(0);state();schedule();
+  return dispose;
 }

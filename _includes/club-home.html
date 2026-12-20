@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="/news/home-carousel.css?v=swipe1">
 <style>
   .home-carousel {
     position: relative;
@@ -21,7 +22,6 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 0.8s ease;
     pointer-events: none;
   }
 
@@ -49,7 +49,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 52px 28px 26px 28px;
+    padding: 52px 28px 32px;
     background: linear-gradient(
       to top,
       rgba(0, 0, 0, 0.78),
@@ -78,57 +78,12 @@
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
-  .home-carousel-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 3;
-    width: 42px;
-    height: 42px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.45);
-    color: #fff;
-    font-size: 26px;
-    line-height: 42px;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .home-carousel-btn:hover {
-    background: rgba(0, 0, 0, 0.65);
-  }
-
-  .home-carousel-btn.prev {
-    left: 16px;
-  }
-
-  .home-carousel-btn.next {
-    right: 16px;
-  }
-
   .home-carousel-dots {
     position: absolute;
     z-index: 4;
     left: 50%;
-    bottom: 14px;
+    bottom: 6px;
     transform: translateX(-50%);
-    display: flex;
-    gap: 8px;
-  }
-
-  .home-carousel-dot {
-    width: 9px;
-    height: 9px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.45);
-    cursor: pointer;
-  }
-
-  .home-carousel-dot.active {
-    background: #fff;
   }
 
   .home-post-section {
@@ -213,22 +168,7 @@
     }
 
     .home-carousel-overlay {
-      padding: 42px 18px 24px 18px;
-    }
-
-    .home-carousel-btn {
-      width: 34px;
-      height: 34px;
-      font-size: 22px;
-      line-height: 34px;
-    }
-
-    .home-carousel-btn.prev {
-      left: 10px;
-    }
-
-    .home-carousel-btn.next {
-      right: 10px;
+      padding: 42px 18px 32px;
     }
 
     .home-post-list {
@@ -244,7 +184,7 @@
 
 {% assign carousel_count = 0 %}
 
-<div class="home-carousel" id="homeCarousel">
+<div class="home-carousel" id="homeCarousel" role="region" aria-label="精選文章" aria-roledescription="輪播">
   <div class="home-carousel-track">
 
     {% for post in site.posts limit: 10 %}
@@ -272,9 +212,6 @@
   </div>
 
   {% if carousel_count > 1 %}
-    <button class="home-carousel-btn prev" type="button" aria-label="上一張">‹</button>
-    <button class="home-carousel-btn next" type="button" aria-label="下一張">›</button>
-
     <div class="home-carousel-dots">
       {% assign dot_count = 0 %}
       {% for post in site.posts limit: 10 %}
@@ -282,7 +219,7 @@
           <button
             class="home-carousel-dot {% if dot_count == 0 %}active{% endif %}"
             type="button"
-            aria-label="切換輪播圖片"
+            aria-label="切換到第 {{ dot_count | plus: 1 }} 張"
             data-index="{{ dot_count }}">
           </button>
           {% assign dot_count = dot_count | plus: 1 %}
@@ -324,6 +261,6 @@
 </div>
 
 <script type="module">
-  import {mountCarousel} from '/news/home-carousel.mjs?v=layout1';
+  import {mountCarousel} from '/news/home-carousel.mjs?v=swipe1';
   mountCarousel(document.querySelector('main #homeCarousel'));
 </script>

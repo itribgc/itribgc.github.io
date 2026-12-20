@@ -2,7 +2,7 @@ import {importedPath} from './originals.mjs';
 import {articleInfo,articlePage} from '../site-notices/articles.mjs?v=20261218r';
 import {MAX_SLIDES,readableError} from './store.mjs';
 import {button,el,picture,kind} from './views.mjs?v=20261218r';
-import {rotation} from './rotation.mjs?v=20261218r';
+import {rotation} from './rotation.mjs?v=swipe1';
 
 export async function curate(host,db,store,session) {
   const config=await store.settings();
@@ -11,7 +11,7 @@ export async function curate(host,db,store,session) {
   const selected=await Promise.all((config?.items||[]).map(async path=>[path,await lookup(path)]));
   if(!session.active())return;
   host.innerHTML='<div class="press-row press-between"><h2>首頁輪播</h2><button type="button" class="press-main">儲存輪播</button></div>'+
-    '<p class="press-hint">依清單順序播放，最多 6 篇。點選輪播會開啟原文。移除全部並儲存，可關閉輪播。</p>'+
+    '<p class="press-hint">依清單順序播放，最多 6 篇。左右滑動或拖曳切換，點選可開啟原文。移除全部並儲存，可關閉輪播。</p>'+
     '<div role="status" class="press-feedback"></div><div class="press-reel"></div>'+
     '<div class="press-row press-between"><h3>播放順序</h3><strong data-count></strong></div><ol class="press-lineup"></ol>'+
     '<section class="press-picker"><h3>加入文章</h3><div class="press-row"><select aria-label="文章來源">'+

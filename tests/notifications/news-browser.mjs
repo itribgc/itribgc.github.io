@@ -68,9 +68,19 @@ try{
         if(actor==='admin')await p.getByText('稍後再選').click({timeout:3300}).catch(()=>{});
         assert.equal(await L('.home-carousel-slide').count(),3);
         assert.ok((await L('.home-carousel-slide.active a').textContent()).includes(label));
-        await L('.home-carousel-btn.next').click();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/guides/post/?id=localGuide');
-        await L('.home-carousel-btn.next').click();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/post/2026-12-18-promo/');
-        await L('.home-carousel-btn.next').click();
+        assert.equal(await L('.home-carousel-btn').count(),0);
+        const rail=L('.home-carousel-track');
+        await rail.scrollIntoViewIfNeeded();
+        const {x,y,width,height}=await rail.boundingBox();
+        const next=async()=>{
+          await p.mouse.move(x+width*.8,y+height*.5);
+          await p.mouse.down();
+          await p.mouse.move(x+width*.2,y+height*.5,{steps:8});
+          await p.mouse.up();
+        };
+        await next();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/guides/post/?id=localGuide');
+        await next();assert.equal(await L('.home-carousel-slide.active a').getAttribute('href'),'/post/2026-12-18-promo/');
+        await next();
         const key=(await L('.home-carousel-slide.active a').getAttribute('href')).slice(10);
         await go('/news/',actor,'&id='+key);
         await L('.press-story img').first().waitFor();assert.ok((await L('.press-story').innerText()).includes('新手場'));

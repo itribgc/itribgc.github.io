@@ -80,7 +80,7 @@ function homepage(user,staff){
   const version=++homeVersion;
   stopHomepage();stopHomepage=()=>{};
   if(!staff||!(document.querySelector('#homeCarousel,#carousel')||location.pathname==='/example/'))return;
-  import('../news/home.mjs?v=club19').then(({staffHome})=>{
+  import('../news/home.mjs?v=swipe1').then(({staffHome})=>{
     if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=staffHome(firebase.firestore(),user);
   }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
 }

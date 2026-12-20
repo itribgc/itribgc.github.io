@@ -103,7 +103,7 @@ window.BGCEnrollment?.watch(user=>{
         }
         more.click();
       }else if(section==='carousel'){
-        const {curate}=await import('./curate.mjs?v=archive1');
+        const {curate}=await import('./curate.mjs?v=swipe1');
         if(active())await curate(body,db,store,state);
       }else{
         const [{editor},previous]=await Promise.all([import('./editor.mjs?v=archive1'),id?store.read(id,true):null]);
