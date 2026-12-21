@@ -51,8 +51,8 @@
   story.className = 'wf-story';
   story.innerHTML = [
     '<div class="wf-scene" aria-hidden="true">',
-      '<picture><source media="(max-aspect-ratio: 4/5)" srcset="/assets/img/watchfire/camp-small.webp?v=moon1">',
-        '<img src="/assets/img/watchfire/camp.webp?v=moon1" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
+      '<picture><source media="(max-aspect-ratio: 4/5)" srcset="/assets/img/watchfire/camp-small.webp?v=blade2">',
+        '<img src="/assets/img/watchfire/camp.webp?v=blade2" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
       '<div class="wf-shade"></div><div class="wf-light"></div>',
       '<canvas aria-hidden="true"></canvas>',
     '</div>',
@@ -163,7 +163,7 @@
     const shadow = host.attachShadow({mode:'open'});
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/assets/css/watchfire.css?v=moon1';
+    css.href = '/assets/css/watchfire.css?v=blade2';
     styled = new Promise(resolve => {
       css.onload = resolve;
       css.onerror = () => { leave(); if (showSetup) showSetup(); resolve(); };
@@ -273,7 +273,7 @@
     window.addEventListener('pageshow', e => { if (e.persisted && active) location.reload(); });
   }
 
-  import('/assets/js/watchfire-scene.mjs?v=moon1').then(({startScene}) => {
+  import('/assets/js/watchfire-scene.mjs?v=blade2').then(({startScene}) => {
     if (!active) return;
     animation = startScene(scene, reduced);
     if (!animation) return;

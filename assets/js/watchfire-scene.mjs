@@ -1,6 +1,6 @@
 // The fire pit is painted into each plate. Anchor the animated layers to the
 // foot of its blade so the stone rim, fire and reflected light stay registered.
-import {glow,createFlame,paintFire,reflectedLight,bladeSpark,paintBladeSpark} from './watchfire-sprites.mjs?v=moon1';
+import {glow,createFlame,paintFire,reflectedLight,bladeSpark,paintBladeSpark,steelTop} from './watchfire-sprites.mjs?v=blade2';
 
 const {min,max,sin,exp,PI}=Math;
 const clamp=n=>min(1,max(0,n));
@@ -34,7 +34,7 @@ export function startScene(scene,reduced) {
     lamp.replaceChildren();
     if(!picture.naturalWidth)return;
     try {
-      const map=reflectedLight(picture,picture.naturalWidth===1024 ? 938 : 708);
+      const map=reflectedLight(picture,picture.naturalWidth===1024 ? 1048 : 708);
       if (map) {
         place(map,450);
         lamp.append(map);
@@ -48,8 +48,8 @@ export function startScene(scene,reduced) {
 
   function ember(bright=false) {
     embers.push({
-      x:between(-128,128),y:between(-138,-18),
-      vx:between(-91,91),vy:between(-288,-108),
+      x:between(-102,102),y:between(-91,-15),
+      vx:between(-80,80),vy:between(-207,-84),
       size:between(1.15,bright?4.7:3.2),life:between(.66,1.67),age:0,phase:between(0,2*PI)
     });
   }
@@ -59,14 +59,15 @@ export function startScene(scene,reduced) {
     for(let i=embers.length-1;i>=0;i--) {
       const s=embers[i];
       s.age+=dt;
-      if(s.age>=s.life||s.y<=-310) { embers.splice(i,1);continue; }
+      if(s.age>=s.life||s.y<=steelTop) { embers.splice(i,1);continue; }
       // Rising embers cool and disappear below the guard as well.
       s.vy-=33*dt;
       s.vx+=sin(t*8+s.phase)*189*dt;
       s.x+=s.vx*dt;
       s.y+=s.vy*dt;
-      const fade=clamp((s.life-s.age)*3.7)*clamp((s.y+310)/64);
+      const fade=clamp((s.life-s.age)*3.7)*clamp((s.y-steelTop)/48);
       const r=s.size*fade;
+      if(!r)continue;
       if(s.size>2.7)glow(ctx,s.x,s.y,r*4,r*4,'#ff6c19',.36*fade);
       ctx.strokeStyle=s.age<s.life*.52?'#fff1ac':'#ff8730';
       ctx.globalAlpha=fade;

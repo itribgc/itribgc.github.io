@@ -42,7 +42,8 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   -webkit-text-size-adjust: 100%;
 }
 #bgc-watchfire .wf-story {
-  --art: min(134 * var(--unit), 151%);
+  /* Keep the old trees and the campsite visible beside the login form. */
+  --art: min(134 * var(--unit), 119%);
   --anchor: 46%;
   --plate-w: 1536;
   --plate-h: 1024;
@@ -79,9 +80,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   width: 100%;
   height: 100%;
 }
-/* Match the original cool mist on the artwork only. The fire, glints and
-   interface keep their own colours. */
-.wf-scene img { object-fit: fill; filter: saturate(.8) brightness(.93) }
+.wf-scene img { object-fit: fill; filter: brightness(1.06) }
 /* Keep both layers on the buried blade in the same layout pass as rotation.
    The picture may not fire its load event until several frames later. */
 .wf-scene canvas {
@@ -92,19 +91,27 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   transform: translateX(-50%);
 }
 .wf-shade {
-  background: radial-gradient(ellipse 52% 65% at 50% 65%, transparent 15%, #060e2232 59%, #04081891 96%);
+  /* The moon lights the mist behind the travellers. Only the separate
+     warm layer responds to a spark or a flare. */
+  background:
+    radial-gradient(ellipse 39% 33% at 55% 38%, #5484b326, transparent),
+    radial-gradient(ellipse 64% 80% at 50% 55%, transparent 26%, #05112c15 62%, #04081895 96%);
 }
 /* The central illustration can end above the status text or inside an ultrawide
    display. Feather all four edges to the same ink colour, without stretching it. */
 .wf-scene::after {
   content: "";
+  /* Cover fractional image edges when the responsive plate is translated. */
+  inset: -1px;
+  width: auto;
+  height: auto;
   background:
-    linear-gradient(90deg, var(--ink) -.1%, transparent 10% 90%, var(--ink) 100%),
-    linear-gradient(180deg, var(--ink) 0%, transparent 15% 79%, var(--ink) 100%);
+    linear-gradient(90deg, var(--ink) 2px, transparent 10% 90%, var(--ink) calc(100% - 2px)),
+    linear-gradient(180deg, var(--ink) 2px, transparent 8% 79%, var(--ink) calc(100% - 2px));
 }
 .wf-light {
   opacity: var(--light, 0);
-  background: radial-gradient(ellipse 42% 34% at 50% var(--bed), #f398477a, #c032071a 52%, transparent 98%);
+  background: radial-gradient(ellipse 36% 29% at 50% var(--bed), #ef8c456b, #c0390810 53%, transparent 98%);
 }
 .wf-scene.wf-no-art picture { display: none }
 .wf-no-art { background: radial-gradient(ellipse, #183950, var(--ink) 66%) }
@@ -116,7 +123,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
 }
 .wf-story::before {
   content: "";
-  background: linear-gradient(90deg, transparent 82%, var(--ink) 100%);
+  background: linear-gradient(90deg, transparent 86%, var(--ink) 100%);
   position: absolute;
   inset: 0 -2px 0 auto;
   width: 100%;
@@ -364,7 +371,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
 }
 @media (max-height: 570px) and (min-width: 520px) {
   #bgc-watchfire { flex-direction: row; align-items: stretch; --column: 44% }
-  #bgc-watchfire .wf-story { width: 56%; --art: min(129%, 151 * var(--unit)); --anchor: 49%; min-height: 320px }
+  #bgc-watchfire .wf-story { width: 56%; --art: min(119%, 151 * var(--unit)); --anchor: 49%; min-height: 320px }
   #bgc-watchfire .wf-console { padding: 12px 24px; width: 44% }
   .wf-story::before { background: linear-gradient(90deg, transparent 70%, var(--ink)) }
   #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption { padding-bottom: 18px }
@@ -383,26 +390,34 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   .wf-ornament { display: none }
   .wf-check, .wf-meter { margin-top: 7px }
 }
-/* Same condition as the picture element. The sword is grounded at 61% on
-   the portrait plate and 70% on the wide plate. */
+/* Match the picture element. Each plate has its own sword and fire bed. */
 @media (max-aspect-ratio: 4/5) {
   #bgc-watchfire .wf-story {
     --plate-w: 1024;
     --plate-h: 1536;
-    --bed-y: 938;
-    --art: min(110%, clamp(232px, 47 * var(--unit), 552px));
+    --bed-y: 1048;
+    /* Scale smoothly on short screens to leave room between the crescent
+       and the club name without moving the fire pit behind the caption. */
+    --art: min(106%, 530px, 45 * var(--unit), max(200px, 60 * var(--unit) - 140px));
     --anchor: calc(50% + .5 * var(--top));
-    --lift: -47%;
+    --lift: -52.5%;
   }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
-    --art: min(115%, max(100%, 62 * var(--unit)));
+    --art: min(106%, max(100%, 60 * var(--unit)));
     --anchor: 45%;
-    --lift: -50%;
+    --lift: -56%;
+  }
+  /* The portrait sword is 85% of the landscape sword. Scale its flames
+     and sparks around the soil, leaving the full camp reflection in place. */
+  .wf-scene img { filter: brightness(.96) saturate(.8) }
+  .wf-scene > canvas {
+    transform-origin: 50% calc(100% * var(--origin) / var(--h));
+    transform: translateX(-50%) scale(.85);
   }
   .wf-scene::after {
     background:
-      linear-gradient(90deg, var(--ink), transparent 9% 91%, var(--ink)),
-      linear-gradient(var(--ink), transparent 21% 74%, var(--ink));
+      linear-gradient(90deg, var(--ink) 2px, transparent 9% 91%, var(--ink) calc(100% - 2px)),
+      linear-gradient(var(--ink) 2px, transparent 21% 74%, var(--ink) calc(100% - 2px));
   }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-brand {
     top: max(calc(env(safe-area-inset-top) + 17px), 8%);
@@ -410,7 +425,6 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   }
 }
 @media (max-width: 379px) and (max-height: 631px) {
-  #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-story { --art: min(100%, 43 * var(--unit)); }
   #bgc-watchfire .wf-console { padding-top: 10px }
 }
 @media (max-width: 379px) {

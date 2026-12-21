@@ -179,7 +179,7 @@ try{
     await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))>.55);
     await p.waitForFunction(previous=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))!==previous,await strength());
     assert.equal(await p.evaluate(()=>window.calls),0);
-    for(const [width,height,artWidth,bed] of [[390,844,1024,938],[844,390,1536,708],[390,844,1024,938]]){
+    for(const [width,height,artWidth,bed] of [[390,844,1024,1048],[844,390,1536,708],[390,844,1024,1048]]){
       await p.setViewportSize({width,height});
       await p.waitForFunction(expected=>document.querySelector('.wf-scene img').naturalWidth===expected &&
         !!document.querySelector('.wf-light canvas'),artWidth);
@@ -192,7 +192,13 @@ try{
           const r=canvas.getBoundingClientRect();
           return Math.abs(r.left+r.width/2-innerWidth/2)<1 && Math.abs(r.top+r.height*anchor/canvas.height-y)<1;
         };
-        return ok('.wf-scene > canvas',654) && ok('.wf-light canvas',450) &&
+        // The portrait artwork uses a smaller sword. Its spark ceiling must
+        // fall just below the guard in the illustration after each rotation.
+        const ink=document.querySelector('.wf-scene > canvas').getBoundingClientRect();
+        const guard=img.naturalWidth===1024 ? 869 : 508;
+        const highest=(ink.top+ink.height*(654-192)/760-rect.top)*img.naturalHeight/rect.height;
+        return highest>guard && highest<guard+22 &&
+          ok('.wf-scene > canvas',654) && ok('.wf-light canvas',450) &&
           y<document.querySelector('.wf-caption').getBoundingClientRect().top;
       },bed);
       assert.ok(aligned,'campfire must track the illustration on rotation');
@@ -215,7 +221,7 @@ try{
     await p.goto(root+'/login/');
     await p.waitForSelector('.wf-scene.wf-drawn');
     const result=await p.evaluate(async()=>{
-      const {bladeSpark,paintBladeSpark}=await import('/assets/js/watchfire-sprites.mjs');
+      const {bladeSpark,paintBladeSpark,steelTop}=await import('/assets/js/watchfire-sprites.mjs');
       const canvas=document.createElement('canvas');
       canvas.width=400;
       canvas.height=600;
@@ -224,17 +230,17 @@ try{
       let previous;
       for(let i=0;i<512;i++){
         const point=bladeSpark(previous);
-        if(Math.abs(point.x)>30||point.y< -278||point.y> -46)return 'outside the steel';
-        if(previous!=null&&Math.abs(point.y-previous)<63.99)return 'overlapping strikes';
+        if(Math.abs(point.x)>4||point.y< -168||point.y> -32)return 'outside the steel';
+        if(previous!=null&&Math.abs(point.y-previous)<45.99)return 'overlapping strikes';
         previous=point.y;
         if(i>=16)continue;
-        for(const y of [-278,-46,point.y]){
+        for(const y of [-168,-32,point.y]){
           for(const t of [.07,.18,.32,.49])paintBladeSpark(ctx,{...point,y},t,1);
         }
       }
       const ink=(y,h)=>ctx.getImageData(0,y,400,h).data.some(v=>v!==0);
-      if(ink(0,285))return 'particles above the blade';
-      return ink(285,315)?'ok':'no spark drawn';
+      if(steelTop!==-192||ink(0,600+steelTop))return 'particles above the blade';
+      return ink(600+steelTop,-steelTop)?'ok':'no spark drawn';
     });
     assert.equal(result,'ok');
     await p.close();
