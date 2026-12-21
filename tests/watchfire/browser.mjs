@@ -100,7 +100,7 @@ async function enter(p,v='demo') {
 }
 try{
  if(testing){
-  for(const [w,h] of [[1440,900],[390,844],[360,640],[844,390],[1024,768],[768,1024],[1920,1080],[320,568]]){
+  for(const [w,h] of [[1440,900],[390,844],[360,640],[844,390],[1024,768],[768,1024],[1920,1080],[320,568],[568,320]]){
     const p=await pageFor('preview',w,h);
     await p.goto(root+'/login/');
     await p.waitForTimeout(280);
@@ -131,14 +131,16 @@ try{
     const p=await pageFor('manual');
     await p.goto(root+'/login/');
     await caption(p,'請點燃螢火，守夜人');
-    await p.waitForFunction(()=>document.querySelector('.wf-scene canvas')?.width===288);
+    await p.waitForSelector('.wf-scene.wf-drawn > canvas');
     assert.equal(await p.locator('.wf-brand svg').count(),0);
     assert.equal(await p.locator('.wf-brand').textContent(),'守夜人桌遊社');
-    const art=()=>p.evaluate(()=>document.querySelector('.wf-scene canvas').toDataURL());
+    const art=()=>p.evaluate(()=>document.querySelector('.wf-scene > canvas').toDataURL());
     const idle=await art();
     await p.fill('#email','m');
     await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))>0);
     assert.notEqual(await art(),idle);
+    await p.waitForFunction(()=>document.querySelector('.wf-scene').style.getPropertyValue('--light')==='0.000');
+    assert.equal((await art())===idle,true,'a typing spark should fade away');
     await p.fill('#email','');
     await p.locator('#loginBtn').click();
     await caption(p,'點火失敗了守夜人..再試一次吧！');
@@ -167,6 +169,98 @@ try{
     assert.equal(await p.locator('#watchfire-shell').count(),0);
     await p.close();
     console.log('OK login, error, retry, reset, password visibility, keyboard, single submit, handoff');
+  }
+  {
+    const p=await pageFor('manual',390,844);
+    await p.goto(root+'/login/');
+    await p.waitForSelector('.wf-scene.wf-drawn .wf-light canvas');
+    const strength=()=>p.locator('.wf-scene').evaluate(el=>Number(el.style.getPropertyValue('--light')));
+    await p.evaluate(()=>window.BGCWatchfire.light(true));
+    await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))>.55);
+    await p.waitForFunction(previous=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))!==previous,await strength());
+    assert.equal(await p.evaluate(()=>window.calls),0);
+    for(const [width,height,artWidth,bed] of [[390,844,1024,938],[844,390,1536,708],[390,844,1024,938]]){
+      await p.setViewportSize({width,height});
+      await p.waitForFunction(expected=>document.querySelector('.wf-scene img').naturalWidth===expected &&
+        !!document.querySelector('.wf-light canvas'),artWidth);
+      const aligned=await p.evaluate(bed=>{
+        const img=document.querySelector('.wf-scene img');
+        const rect=img.getBoundingClientRect();
+        const y=rect.top+rect.height*bed/img.naturalHeight;
+        const ok=(selector,anchor)=>{
+          const canvas=document.querySelector(selector);
+          const r=canvas.getBoundingClientRect();
+          return Math.abs(r.left+r.width/2-innerWidth/2)<1 && Math.abs(r.top+r.height*anchor/canvas.height-y)<1;
+        };
+        return ok('.wf-scene > canvas',654) && ok('.wf-light canvas',450) &&
+          y<document.querySelector('.wf-caption').getBoundingClientRect().top;
+      },bed);
+      assert.ok(aligned,'campfire must track the illustration on rotation');
+    }
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.waitForFunction(()=>document.querySelector('.wf-scene').style.getPropertyValue('--light')==='0.850');
+    const still=()=>p.locator('.wf-scene > canvas').evaluate(c=>c.toDataURL());
+    const before=await still();
+    await p.waitForTimeout(180);
+    assert.equal((await still())===before,true,'reduced motion must stop the flicker');
+    await p.evaluate(()=>window.BGCWatchfire.reset(true));
+    await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))===0);
+    await p.close();
+    console.log('OK illustrated scene, flicker, orientation changes, reduced motion and extinguish');
+  }
+  {
+    // The two plates share the same local sword coordinates. Exercise the
+    // high and low extremes of the particle fan as well as random strikes.
+    const p=await pageFor('manual');
+    await p.goto(root+'/login/');
+    await p.waitForSelector('.wf-scene.wf-drawn');
+    const result=await p.evaluate(async()=>{
+      const {bladeSpark,paintBladeSpark}=await import('/assets/js/watchfire-sprites.mjs');
+      const canvas=document.createElement('canvas');
+      canvas.width=400;
+      canvas.height=600;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.translate(200,600);
+      let previous;
+      for(let i=0;i<512;i++){
+        const point=bladeSpark(previous);
+        if(Math.abs(point.x)>30||point.y< -278||point.y> -46)return 'outside the steel';
+        if(previous!=null&&Math.abs(point.y-previous)<63.99)return 'overlapping strikes';
+        previous=point.y;
+        if(i>=16)continue;
+        for(const y of [-278,-46,point.y]){
+          for(const t of [.07,.18,.32,.49])paintBladeSpark(ctx,{...point,y},t,1);
+        }
+      }
+      const ink=(y,h)=>ctx.getImageData(0,y,400,h).data.some(v=>v!==0);
+      if(ink(0,285))return 'particles above the blade';
+      return ink(285,315)?'ok':'no spark drawn';
+    });
+    assert.equal(result,'ok');
+    await p.close();
+    console.log('OK random strikes and spark trails stay below the guard');
+  }
+  // A missing WebP or an unavailable Canvas must never block authentication.
+  for(const missing of ['painting','canvas']){
+    const p=await pageFor('manual',390,844,'reduce');
+    if(missing==='painting'){
+      await p.route('**/assets/img/watchfire/**',r=>r.fulfill({contentType:'image/webp',body:'invalid'}));
+    }else{
+      await p.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});
+    }
+    await p.goto(root+'/login/');
+    if(missing==='painting')await p.waitForSelector('.wf-scene.wf-no-art');
+    assert.ok(await p.locator('#loginBtn').isEnabled());
+    await enter(p);
+    await match(p,'checking');
+    if(missing==='canvas'){
+      assert.equal(await p.locator('.wf-drawn').count(),0);
+      assert.equal(await p.locator('.wf-light').evaluate(el=>getComputedStyle(el).opacity),'1');
+    }
+    await dest(p,'/');
+    assert.equal(await p.locator('#watchfire-shell').count(),0);
+    await p.close();
+    console.log('OK login without',missing);
   }
   for(const mode of ['disabled','network','must','restore','notification']){
     const p=await pageFor(mode,1280,720,'reduce');

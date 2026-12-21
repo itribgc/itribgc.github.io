@@ -10,18 +10,18 @@ dialog:has(> #bgc-watchfire) {
   margin: 0;
   padding: 0;
   border: 0;
-  background: #06131e;
+  background: #040918;
   color-scheme: dark;
   overscroll-behavior: contain;
 }
-dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
+dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
 #bgc-watchfire, #bgc-watchfire * { box-sizing: border-box }
 #bgc-watchfire [hidden] { display: none !important }
 #bgc-watchfire {
-  --ink: #06131e;
+  --ink: #040918;
   --gold: #efc886;
   --soft: #b4cbd0;
-  --high: #fff3d8;
+  --high: #fff5e3;
   --body: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   --title: "Songti TC", "Noto Serif TC", "PMingLiU", "MingLiU", serif;
   --column: clamp(430px, 38vw, 660px);
@@ -35,15 +35,19 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
-  background: radial-gradient(ellipse at 30% 40%, #103140 0%, #06131e 68%);
+  background: var(--ink);
   color: var(--high);
   color-scheme: dark;
   font: 16px/1.55 var(--body);
   -webkit-text-size-adjust: 100%;
 }
 #bgc-watchfire .wf-story {
-  --art: max(126%, min(148 * var(--unit), 151%));
-  --anchor: 52%;
+  --art: min(134 * var(--unit), 151%);
+  --anchor: 46%;
+  --plate-w: 1536;
+  --plate-h: 1024;
+  --bed-y: 708;
+  --lift: -50%;
   position: relative;
   flex: none;
   isolation: isolate;
@@ -60,42 +64,59 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   top: var(--anchor);
   left: 50%;
   width: var(--art);
-  aspect-ratio: 3 / 2;
-  transform: translate(-50%, -54%);
+  aspect-ratio: var(--plate-w) / var(--plate-h);
+  --bed: calc(100% * var(--bed-y) / var(--plate-h));
+  transform: translate(-50%, var(--lift));
   pointer-events: none;
   user-select: none;
   z-index: -2;
-  background: #071926;
-  -webkit-mask-image: linear-gradient(transparent, black 11%, black 66%, transparent 94%);
-  mask-image: linear-gradient(transparent, black 11%, black 66%, transparent 94%);
+  background: var(--ink);
 }
-.wf-scene img, .wf-scene canvas, .wf-scene picture, .wf-light, .wf-shade {
+.wf-scene img, .wf-scene canvas, .wf-scene picture, .wf-light, .wf-shade, .wf-scene::after {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
-.wf-scene img { object-fit: fill }
-.wf-scene canvas { image-rendering: crisp-edges; image-rendering: pixelated }
+/* Match the original cool mist on the artwork only. The fire, glints and
+   interface keep their own colours. */
+.wf-scene img { object-fit: fill; filter: saturate(.8) brightness(.93) }
+/* Keep both layers on the buried blade in the same layout pass as rotation.
+   The picture may not fire its load event until several frames later. */
+.wf-scene canvas {
+  left: 50%;
+  top: calc(100% * (var(--bed-y) - var(--origin)) / var(--plate-h));
+  width: calc(100% * var(--w) / var(--plate-w));
+  height: calc(100% * var(--h) / var(--plate-h));
+  transform: translateX(-50%);
+}
 .wf-shade {
-  background: linear-gradient(180deg, #020c15ac 0%, #03132132 39%, #06122021 62%, #050e18 91%);
+  background: radial-gradient(ellipse 52% 65% at 50% 65%, transparent 15%, #060e2232 59%, #04081891 96%);
+}
+/* The central illustration can end above the status text or inside an ultrawide
+   display. Feather all four edges to the same ink colour, without stretching it. */
+.wf-scene::after {
+  content: "";
+  background:
+    linear-gradient(90deg, var(--ink) -.1%, transparent 10% 90%, var(--ink) 100%),
+    linear-gradient(180deg, var(--ink) 0%, transparent 15% 79%, var(--ink) 100%);
 }
 .wf-light {
   opacity: var(--light, 0);
-  background:
-    radial-gradient(ellipse 18% 6% at 50% 62%, #ffa02f83, transparent),
-    radial-gradient(ellipse 41% 15% at 50% 63%, #ff7d2961, transparent 95%),
-    radial-gradient(ellipse 6% 22% at 14% 48%, #ff902a48, transparent),
-    radial-gradient(ellipse 13% 18% at 83% 46%, #ff8e3947, transparent),
-    radial-gradient(ellipse 28% 31% at 50% 48%, #fd752577, transparent 95%);
-  mix-blend-mode: screen;
+  background: radial-gradient(ellipse 42% 34% at 50% var(--bed), #f398477a, #c032071a 52%, transparent 98%);
 }
 .wf-scene.wf-no-art picture { display: none }
-.wf-no-art { background: radial-gradient(ellipse at center, #1a4352, #06131e 63%) }
+.wf-no-art { background: radial-gradient(ellipse, #183950, var(--ink) 66%) }
+/* A steady ember if Canvas is disabled or the animation module is unavailable. */
+:is([data-state="checking"],[data-state="ready"]) .wf-scene:not(.wf-drawn) .wf-light {
+  opacity: 1;
+  background: radial-gradient(ellipse 12% 6% at 50% var(--bed), #ffefbd, #f87a24a8 42%, transparent),
+              radial-gradient(ellipse 36% 31% at 50% var(--bed), #f9702178, transparent);
+}
 .wf-story::before {
   content: "";
-  background: linear-gradient(90deg, transparent 81%, var(--ink) 100%);
+  background: linear-gradient(90deg, transparent 82%, var(--ink) 100%);
   position: absolute;
   inset: 0 -2px 0 auto;
   width: 100%;
@@ -103,60 +124,26 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   pointer-events: none;
 }
 .wf-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
   position: absolute;
-  top: max(env(safe-area-inset-top), 6%);
-  color: #ffe2a9;
-  font: 700 clamp(18px, 1.6vw, 25px)/1.35 var(--title);
-  letter-spacing: .22em;
-  text-shadow: 0 2px 6px #031420, 0 0 20px #01080f;
+  top: max(calc(env(safe-area-inset-top) + 10px), 5%);
+  color: #fff1d9;
+  font: 700 clamp(19px, 1.65vw, 28px)/1.35 var(--title);
+  letter-spacing: .26em;
+  padding-left: .26em;
+  text-shadow: 0 2px 6px #030105, 0 0 18px #fad9c461;
 }
 .wf-caption {
   margin-top: auto;
   padding: 0 16px;
   z-index: 1;
   width: 100%;
-  text-shadow: 0 2px 5px #02090f, 0 0 18px #020c13;
+  text-shadow: 0 2px 6px #010103, 0 0 14px #041129;
 }
 .wf-ornament {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
   color: var(--gold);
-  margin: 0 auto 17px;
+  margin: 0 auto clamp(6px, 1.2vh, 14px);
 }
-.wf-ornament i, .wf-ornament i::before, .wf-ornament i::after {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
-  position: relative;
-  box-shadow: 0 0 12px #ea9c4d78;
-}
-.wf-ornament i::before, .wf-ornament i::after {
-  content: "";
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border: 0;
-  background: currentColor;
-  transform: none;
-}
-.wf-ornament i::before { top: 11px; left: -7px }
-.wf-ornament i::after { bottom: 11px; right: -7px }
-.wf-ornament::before, .wf-ornament::after {
-  content: "";
-  background: linear-gradient(to right, transparent, #dda866ad);
-  height: 1px;
-  width: clamp(64px, 8vw, 132px);
-  margin: 0 6px;
-}
-.wf-ornament::after { transform: rotate(180deg) }
+.wf-ornament svg { display: block; width: clamp(150px, 17vw, 240px); height: auto; margin: auto }
 .wf-call {
   color: var(--high);
   font: 700 clamp(22px, 2.1vw, 34px)/1.46 var(--title);
@@ -165,12 +152,12 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
 }
 [data-state="error"] .wf-call { color: #ffb59a; letter-spacing: .05em }
 #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption {
-  padding-bottom: max(30px, 12 * var(--unit));
+  padding-bottom: max(30px, 10 * var(--unit));
 }
 #bgc-watchfire .wf-console {
   flex: none;
   width: var(--column);
-  background: radial-gradient(ellipse at 50% 42%, #102c38 0%, var(--ink) 74%);
+  background: radial-gradient(ellipse at 45% 47%, #112a43 0%, var(--ink) 71%);
   display: grid;
   place-items: center;
   padding: 44px max(46px, 4vw) 44px 26px;
@@ -186,7 +173,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
 }
 #loginForm label {
   font-weight: 600;
-  color: #dce8e9;
+  color: #dce8ee;
   font-size: 15px;
   letter-spacing: .09em;
 }
@@ -212,17 +199,17 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   padding: 0 14px 0 17px;
   margin-top: 8px;
   gap: 12px;
-  color: #93b6bf;
+  color: #a3bccc;
   border-radius: 10px;
-  border: 1px solid #50707c;
-  background: #071925;
-  box-shadow: inset 0 2px 10px #02070d38;
+  border: 1px solid #526d85;
+  background: #081222;
+  box-shadow: inset 0 2px 10px #0106185c;
   transition: border-color .18s, box-shadow .18s;
 }
 .wf-input:focus-within {
   color: var(--gold);
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px #f9bf5924, inset 0 2px 8px #02070d38;
+  box-shadow: 0 0 0 3px #f9bf5924, inset 0 2px 8px #0106185c;
 }
 #loginForm svg {
   display: block;
@@ -249,10 +236,10 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   caret-color: var(--gold);
   scroll-margin-block: 36px;
 }
-.wf-input input::placeholder { color: #91a6b2 }
+.wf-input input::placeholder { color: #a0b1c4 }
 .wf-input input:-webkit-autofill {
   -webkit-text-fill-color: var(--high);
-  -webkit-box-shadow: 0 0 0 100px #071925 inset;
+  -webkit-box-shadow: 0 0 0 100px #081222 inset;
 }
 .wf-row { display: flex; justify-content: space-between; align-items: center; margin: 23px 0 0 }
 #loginForm #forgotBtn { color: var(--gold); font-size: 14px; padding: 9px 0 9px 10px; margin: -9px 0 }
@@ -269,11 +256,11 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   gap: 10px;
   width: 100%;
   min-height: 55px;
-  color: #382113;
+  color: #2d140f;
   border: 1px solid #ffe5a7;
-  background: linear-gradient(#ffdfa1, #e9ae60);
+  background: linear-gradient(#ffdfa8, #e4a456);
   border-radius: 10px;
-  box-shadow: inset 0 0 0 3px #ce8d4836, 0 3px #84542a, 0 7px 22px #080e13a3;
+  box-shadow: inset 0 0 0 3px #ce8d4836, 0 3px #784023, 0 7px 22px #040105a3;
   font: 700 19px/1.35 var(--body);
   letter-spacing: .2em;
   margin-top: 30px;
@@ -289,25 +276,25 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
 .wf-help p { text-align: left; padding: 0 6px; margin: 8px 0 0 }
 #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-console { visibility: hidden; opacity: 0; pointer-events: none }
 #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
-  --art: max(100%, 138 * var(--unit));
-  --anchor: 46%;
+  --art: min(114%, max(640px, 135 * var(--unit)));
+  --anchor: 42%;
   width: 100%;
   min-height: max(100vh, 550px);
   min-height: max(100svh, 550px);
   padding-bottom: max(7 * var(--unit), env(safe-area-inset-bottom), 32px);
 }
 #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story::before {
-  background: linear-gradient(transparent 50%, #06131e55 71%, var(--ink) 95%);
+  background: linear-gradient(transparent 56%, #04091828 71%, var(--ink) 94%);
 }
-.wf-check { color: #ffe3af; margin-top: 14px; letter-spacing: .06em; font: 500 clamp(16px, 1.45vw, 22px)/1.65 var(--body) }
+.wf-check { color: #d0deed; margin-top: 14px; letter-spacing: .06em; font: 500 clamp(16px, 1.45vw, 22px)/1.65 var(--body) }
 .wf-meter {
   flex: none;
-  width: min(76%, 356px);
-  height: 8px;
+  width: min(72%, 356px);
+  height: 6px;
   margin: 22px auto 0;
   border-radius: 10px;
   border: 1px solid #ce9d5c80;
-  background: #020e14;
+  background: #050e1b;
   overflow: hidden;
 }
 .wf-meter span {
@@ -315,7 +302,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   height: 100%;
   width: var(--progress, 0%);
   border-radius: inherit;
-  background: linear-gradient(to right, #d76b2d, #ffdd8a);
+  background: linear-gradient(to right, #8e321e, #f4914b, #fff1bf);
   transition: width .4s ease;
   position: relative;
   overflow: hidden;
@@ -335,13 +322,13 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #bgc-watchfire { flex-direction: column; align-items: center; background: var(--ink) }
   #bgc-watchfire .wf-story {
     --top: max(0px, env(safe-area-inset-top));
-    --art: max(100%, min(192vw, clamp(530px, 87 * var(--unit), 1020px)));
-    --anchor: calc(51% + .45 * var(--top));
+    --art: min(135%, clamp(394px, 73 * var(--unit), 923px));
+    --anchor: calc(49% + .45 * var(--top));
     width: 100%;
     min-height: clamp(285px, 49 * var(--unit), 590px);
     min-height: calc(clamp(285px, 49 * var(--unit), 590px) + var(--top));
   }
-  .wf-story::before { background: linear-gradient(transparent 69%, var(--ink) 99%) }
+  .wf-story::before { background: linear-gradient(transparent 82%, var(--ink) 100%) }
   .wf-brand { top: calc(var(--top) + 20px); font-size: 18px; gap: 8px }
   #bgc-watchfire .wf-console {
     background: var(--ink);
@@ -359,9 +346,9 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #loginForm #loginBtn { margin-top: 24px }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-console { display: none }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
-    --art: max(100%, min(107 * var(--unit), 194vw));
-    --anchor: 45%;
-    padding-bottom: max(12 * var(--unit), env(safe-area-inset-bottom), 38px);
+    --art: min(135%, 129 * var(--unit));
+    --anchor: 42%;
+    padding-bottom: max(10 * var(--unit), env(safe-area-inset-bottom), 38px);
   }
   .wf-check { font-size: clamp(14px, 4vw, 18px); letter-spacing: .01em }
 }
@@ -375,9 +362,9 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #loginForm #loginBtn { margin-top: 17px; min-height: 49px }
   .wf-help { margin-top: 10px }
 }
-@media (max-height: 570px) and (min-width: 620px) {
+@media (max-height: 570px) and (min-width: 520px) {
   #bgc-watchfire { flex-direction: row; align-items: stretch; --column: 44% }
-  #bgc-watchfire .wf-story { width: 56%; --art: 129%; --anchor: 49%; min-height: 380px }
+  #bgc-watchfire .wf-story { width: 56%; --art: min(129%, 151 * var(--unit)); --anchor: 49%; min-height: 320px }
   #bgc-watchfire .wf-console { padding: 12px 24px; width: 44% }
   .wf-story::before { background: linear-gradient(90deg, transparent 70%, var(--ink)) }
   #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-caption { padding-bottom: 18px }
@@ -386,15 +373,45 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #06131e }
   #login-title { display: none }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
     --anchor: 41%;
-    --art: max(78%, 155 * var(--unit));
-    min-height: max(360px, 100svh);
+    --art: min(114%, max(367px, 119 * var(--unit)));
+    min-height: max(320px, 100svh);
     padding-bottom: 20px;
   }
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story::before {
-    background: linear-gradient(90deg, var(--ink) 11%, transparent 27% 73%, var(--ink) 89%);
+    background: linear-gradient(transparent 61%, var(--ink) 92%);
   }
   .wf-ornament { display: none }
   .wf-check, .wf-meter { margin-top: 7px }
+}
+/* Same condition as the picture element. The sword is grounded at 61% on
+   the portrait plate and 70% on the wide plate. */
+@media (max-aspect-ratio: 4/5) {
+  #bgc-watchfire .wf-story {
+    --plate-w: 1024;
+    --plate-h: 1536;
+    --bed-y: 938;
+    --art: min(110%, clamp(232px, 47 * var(--unit), 552px));
+    --anchor: calc(50% + .5 * var(--top));
+    --lift: -47%;
+  }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-story {
+    --art: min(115%, max(100%, 62 * var(--unit)));
+    --anchor: 45%;
+    --lift: -50%;
+  }
+  .wf-scene::after {
+    background:
+      linear-gradient(90deg, var(--ink), transparent 9% 91%, var(--ink)),
+      linear-gradient(var(--ink), transparent 21% 74%, var(--ink));
+  }
+  #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-brand {
+    top: max(calc(env(safe-area-inset-top) + 17px), 8%);
+    font-size: clamp(19px, 5vw, 26px);
+  }
+}
+@media (max-width: 379px) and (max-height: 631px) {
+  #bgc-watchfire:is([data-state="idle"],[data-state="error"]) .wf-story { --art: min(100%, 43 * var(--unit)); }
+  #bgc-watchfire .wf-console { padding-top: 10px }
 }
 @media (max-width: 379px) {
   #bgc-watchfire:not([data-state="idle"],[data-state="error"]) .wf-call {

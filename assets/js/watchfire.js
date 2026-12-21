@@ -51,8 +51,8 @@
   story.className = 'wf-story';
   story.innerHTML = [
     '<div class="wf-scene" aria-hidden="true">',
-      '<picture><source media="(max-width: 680px)" srcset="/assets/img/watchfire/camp-small.webp?v=pixel2">',
-        '<img src="/assets/img/watchfire/camp.webp?v=pixel2" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
+      '<picture><source media="(max-aspect-ratio: 4/5)" srcset="/assets/img/watchfire/camp-small.webp?v=moon1">',
+        '<img src="/assets/img/watchfire/camp.webp?v=moon1" alt="" width="1536" height="1024" fetchpriority="high" draggable="false"></picture>',
       '<div class="wf-shade"></div><div class="wf-light"></div>',
       '<canvas aria-hidden="true"></canvas>',
     '</div>',
@@ -60,7 +60,13 @@
       '<span>守夜人桌遊社</span>',
     '</div>',
     '<div class="wf-caption" role="status" aria-live="polite" aria-atomic="true">',
-      '<div class="wf-ornament" aria-hidden="true"><i></i></div>',
+      '<div class="wf-ornament" aria-hidden="true">',
+        '<svg viewBox="0 0 180 26" width="180" height="26" fill="none" stroke="currentColor">',
+          '<path d="M1 15Q41 14 57 14C66 14 68 6 60 7C54 8 59 16 68 15Q77 15 82 10C78 20 71 21 68 19M179 15Q139 14 123 14C114 14 112 6 120 7C126 8 121 16 112 15Q103 15 98 10C102 20 109 21 112 19" />',
+          '<path d="M90 2Q91 10 96 13Q91 15 90 23Q89 15 84 13Q89 10 90 2Z" fill="currentColor"/>',
+          '<path d="M45 14l3-2 3 2-3 2ZM135 14l-3-2-3 2 3 2Z" fill="currentColor"/>',
+        '</svg>',
+      '</div>',
       '<div class="wf-call"></div>',
       '<div class="wf-check" hidden></div>',
     '</div>',
@@ -75,6 +81,7 @@
   const scene = story.querySelector('.wf-scene');
   const picture = scene.querySelector('img');
   picture.addEventListener('error', () => scene.classList.add('wf-no-art'));
+  picture.addEventListener('load', () => scene.classList.remove('wf-no-art'));
   retry.onclick = () => location.reload();
   call.textContent = text.idle;
   function progress(value) {
@@ -148,7 +155,7 @@
     const html = document.documentElement;
     const guardStyle = document.createElement('style');
     guardStyle.id = 'watchfire-veil';
-    guardStyle.textContent = 'html[data-watchfire]{overflow:hidden!important;background:#06131e!important}html[data-watchfire] body>*:not(#watchfire-shell){visibility:hidden!important}';
+    guardStyle.textContent = 'html[data-watchfire]{overflow:hidden!important;background:#040918!important}html[data-watchfire] body>*:not(#watchfire-shell){visibility:hidden!important}';
     document.head.append(guardStyle);
     html.setAttribute('data-watchfire', '');
     host = document.createElement('div');
@@ -156,7 +163,7 @@
     const shadow = host.attachShadow({mode:'open'});
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/assets/css/watchfire.css?v=pixel2';
+    css.href = '/assets/css/watchfire.css?v=moon1';
     styled = new Promise(resolve => {
       css.onload = resolve;
       css.onerror = () => { leave(); if (showSetup) showSetup(); resolve(); };
@@ -266,9 +273,10 @@
     window.addEventListener('pageshow', e => { if (e.persisted && active) location.reload(); });
   }
 
-  import('/assets/js/watchfire-scene.mjs?v=pixel2').then(({startScene}) => {
+  import('/assets/js/watchfire-scene.mjs?v=moon1').then(({startScene}) => {
     if (!active) return;
     animation = startScene(scene, reduced);
+    if (!animation) return;
     if (['checking', 'ready'].includes(screen.dataset.state)) animation.light();
     else if (pendingHit) animation.strike();
   }).catch(() => { /* The painted scene and all login controls remain usable. */ });
