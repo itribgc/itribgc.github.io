@@ -171,6 +171,42 @@ try{
     console.log('OK login, error, retry, reset, password visibility, keyboard, single submit, handoff');
   }
   {
+    // No flame or sparks here. Check the actual artwork moves and that
+    // the rim leaves the lap, reaches the hood, and settles back down.
+    for(const [width,height] of [[1440,900],[390,844]]){
+      const p=await pageFor('manual',width,height);
+      await p.clock.install({time:new Date('2026-01-20T08:00:00Z')});
+      await p.clock.pauseAt(new Date('2026-01-20T08:00:03Z'));
+      await p.goto(root+'/login/');
+      await p.waitForSelector('.wf-keepers canvas',{state:'attached'});
+      const pose=()=>p.evaluate(()=>{
+        const people=[...document.querySelectorAll('.wf-keepers canvas')];
+        const cup=people[1], c=cup.getContext('2d');
+        const bright=(x,y,w,h)=>{
+          const px=c.getImageData(x*cup.width,y*cup.height,w*cup.width,h*cup.height).data;
+          let n=0;
+          for(let i=0;i<px.length;i+=4)if(px[i+1]>140)n++;
+          return n;
+        };
+        const actors=people.map(el=>el.toDataURL());
+        return {actors,low:bright(.52,.66,.18,.09),high:bright(.52,.37,.18,.13)};
+      });
+      await p.clock.runFor(120);
+      const resting=await pose();
+      await p.clock.runFor(1390);
+      const lifted=await pose();
+      await p.clock.runFor(1310);
+      const returned=await pose();
+      assert.equal(resting.actors.length,3);
+      assert.ok(resting.actors.every((src,i)=>src!==lifted.actors[i]),'every traveller moves');
+      assert.ok(resting.low>lifted.low && returned.low>lifted.low,'the bowl returns to the lap');
+      assert.ok(lifted.high>resting.high && lifted.high>returned.high,'the traveller takes a sip');
+      assert.equal(await p.evaluate(()=>window.calls),0);
+      await p.close();
+    }
+    console.log('OK three independent idle poses and full sip on both illustrations');
+  }
+  {
     const p=await pageFor('manual',390,844);
     await p.goto(root+'/login/');
     await p.waitForSelector('.wf-scene.wf-drawn .wf-light canvas');
@@ -197,20 +233,30 @@ try{
         const ink=document.querySelector('.wf-scene > canvas').getBoundingClientRect();
         const guard=img.naturalWidth===1024 ? 869 : 508;
         const highest=(ink.top+ink.height*(654-192)/760-rect.top)*img.naturalHeight/rect.height;
-        return highest>guard && highest<guard+22 &&
+        const figures=[...document.querySelectorAll('.wf-keepers canvas')];
+        return figures.length===3 && figures.every(actor=>{
+          const r=actor.getBoundingClientRect();
+          return Math.abs(r.width/rect.width*img.naturalWidth-actor.width)<1 &&
+            Math.abs(r.height/rect.height*img.naturalHeight-actor.height)<1;
+        }) && highest>guard && highest<guard+22 &&
           ok('.wf-scene > canvas',654) && ok('.wf-light canvas',450) &&
           y<document.querySelector('.wf-caption').getBoundingClientRect().top;
       },bed);
       assert.ok(aligned,'campfire must track the illustration on rotation');
     }
     await p.emulateMedia({reducedMotion:'reduce'});
+    await p.waitForSelector('.wf-keepers',{state:'detached'});
     await p.waitForFunction(()=>document.querySelector('.wf-scene').style.getPropertyValue('--light')==='0.850');
+    assert.equal(await p.locator('.wf-keepers').count(),0,'reduced motion uses the original still poses');
     const still=()=>p.locator('.wf-scene > canvas').evaluate(c=>c.toDataURL());
     const before=await still();
     await p.waitForTimeout(180);
     assert.equal((await still())===before,true,'reduced motion must stop the flicker');
     await p.evaluate(()=>window.BGCWatchfire.reset(true));
     await p.waitForFunction(()=>Number(document.querySelector('.wf-scene').style.getPropertyValue('--light'))===0);
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.waitForSelector('.wf-keepers canvas',{state:'attached'});
+    assert.equal(await p.locator('.wf-keepers canvas').count(),3);
     await p.close();
     console.log('OK illustrated scene, flicker, orientation changes, reduced motion and extinguish');
   }

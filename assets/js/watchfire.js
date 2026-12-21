@@ -163,7 +163,7 @@
     const shadow = host.attachShadow({mode:'open'});
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/assets/css/watchfire.css?v=blade2';
+    css.href = '/assets/css/watchfire.css?v=watch1';
     styled = new Promise(resolve => {
       css.onload = resolve;
       css.onerror = () => { leave(); if (showSetup) showSetup(); resolve(); };
@@ -273,7 +273,7 @@
     window.addEventListener('pageshow', e => { if (e.persisted && active) location.reload(); });
   }
 
-  import('/assets/js/watchfire-scene.mjs?v=blade2').then(({startScene}) => {
+  import('/assets/js/watchfire-scene.mjs?v=watch1').then(({startScene}) => {
     if (!active) return;
     animation = startScene(scene, reduced);
     if (!animation) return;

@@ -80,7 +80,9 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   width: 100%;
   height: 100%;
 }
-.wf-scene img { object-fit: fill; filter: brightness(1.06) }
+.wf-scene img, .wf-keepers canvas { object-fit: fill; filter: brightness(1.06) }
+.wf-keepers { position: absolute; inset: 0 }
+.wf-scene .wf-keepers canvas { inset: auto; transform: none }
 /* Keep both layers on the buried blade in the same layout pass as rotation.
    The picture may not fire its load event until several frames later. */
 .wf-scene canvas {
@@ -409,7 +411,7 @@ dialog:has(> #bgc-watchfire)::backdrop { background: #040918 }
   }
   /* The portrait sword is 85% of the landscape sword. Scale its flames
      and sparks around the soil, leaving the full camp reflection in place. */
-  .wf-scene img { filter: brightness(.96) saturate(.8) }
+  .wf-scene img, .wf-keepers canvas { filter: brightness(.96) saturate(.8) }
   .wf-scene > canvas {
     transform-origin: 50% calc(100% * var(--origin) / var(--h));
     transform: translateX(-50%) scale(.85);

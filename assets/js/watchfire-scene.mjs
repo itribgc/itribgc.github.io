@@ -1,6 +1,7 @@
 // The fire pit is painted into each plate. Anchor the animated layers to the
 // foot of its blade so the stone rim, fire and reflected light stay registered.
 import {glow,createFlame,paintFire,reflectedLight,bladeSpark,paintBladeSpark,steelTop} from './watchfire-sprites.mjs?v=blade2';
+import {createKeepers} from './watchfire-keepers.mjs?v=watch1';
 
 const {min,max,sin,exp,PI}=Math;
 const clamp=n=>min(1,max(0,n));
@@ -21,6 +22,7 @@ export function startScene(scene,reduced) {
   let point=null,hit=-Infinity,nextHit=false;
   const sparkMs=550, spacing=390;
   let nextPop=0,pop=-Infinity,burst=0;
+  let keepers,poseTime=0,lastPose=0,painted=false;
   // Just the fire and drifting sparks need repainting, including on large displays.
   canvas.width=848;
   canvas.height=760;
@@ -31,15 +33,23 @@ export function startScene(scene,reduced) {
     layer.style.setProperty('--origin',offset);
   }
   function reflect() {
+    keepers?.destroy();
+    keepers=null;
     lamp.replaceChildren();
     if(!picture.naturalWidth)return;
     try {
-      const map=reflectedLight(picture,picture.naturalWidth===1024 ? 1048 : 708);
+      const bed=picture.naturalWidth===1024 ? 1048 : 708;
+      const map=reflectedLight(picture,bed);
       if (map) {
         place(map,450);
         lamp.append(map);
+        if(!reduced.matches){
+          keepers=createKeepers(scene,picture,map,bed);
+          lastPose=performance.now();
+        }
       }
     } catch { /* The gradient still works if image sampling is unavailable. */ }
+    schedule();
   }
   place(canvas,654);
   picture.addEventListener('load',reflect);
@@ -88,10 +98,12 @@ export function startScene(scene,reduced) {
     frame=0;
     if(stopped||document.hidden)return;
     const still=reduced.matches;
-    if(!still&&now-last<26){ schedule();return; }
+    const active=lit||nextHit||now<end||now-hit<sparkMs||embers.length;
+    if(!still&&now-last<(active?26:40)){ schedule();return; }
     const dt=min(.058,(now-last)/1000);
     last=now;
-    ctx.clearRect(-424,-654,848,760);
+    if(painted)ctx.clearRect(-424,-654,848,760);
+    painted=!!active;
     let light=0;
     // Coalesce rapid input. A held key should not strobe the whole scene.
     if(nextHit&&now-hit>=spacing) {
@@ -123,12 +135,18 @@ export function startScene(scene,reduced) {
       paintBladeSpark(ctx,point,still ? .102 : age/1000,flash);
       light=max(light,flash*(.52+point.y*.00095));
     }
-    scene.style.setProperty('--light',light.toFixed(3));
-    if(!still&&(lit||nextHit||now<end||age<sparkMs||embers.length))schedule();
+    if(keepers&&!still){
+      poseTime+=max(0,min(100,now-lastPose))/1000;
+      lastPose=now;
+      keepers.draw(poseTime,light);
+    }
+    const value=light.toFixed(3);
+    if(scene.style.getPropertyValue('--light')!==value)scene.style.setProperty('--light',value);
+    if(!still&&(keepers||active))schedule();
   }
   function resume() {
     if(document.hidden){cancelAnimationFrame(frame);frame=0;}
-    else schedule();
+    else {lastPose=performance.now();schedule();}
   }
   function stopSpark(){
     clearTimeout(dimTimer);
@@ -138,6 +156,8 @@ export function startScene(scene,reduced) {
   function motionChanged(){
     stopSpark();
     embers.length=0;
+    poseTime=0;
+    reflect();
     resume();
   }
   document.addEventListener('visibilitychange',resume);
@@ -171,6 +191,7 @@ export function startScene(scene,reduced) {
     },
     destroy(){
       stopped=true;
+      keepers?.destroy();
       stopSpark();
       cancelAnimationFrame(frame);
       picture.removeEventListener('load',reflect);
