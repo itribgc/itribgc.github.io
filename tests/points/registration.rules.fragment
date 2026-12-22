@@ -28,6 +28,15 @@
         request.resource.data.deadline>request.time && request.resource.data.reward is int && request.resource.data.reward>=0 &&
         request.resource.data.reward<=1000000 && request.resource.data.by==request.auth.uid && request.resource.data.at==request.time &&
         request.resource.data.state=='scheduled' && existsAfter(/databases/$(database)/documents/clubMeetingJobs/$(sid));
+      function editForm(r,d){
+        return r.state in ['scheduled','open'] && !('deletedAt' in r) && !('seatingId' in r) &&
+          request.time<r.deadline && d.diff(r).affectedKeys().hasOnly(['title','deadline']) &&
+          d.title is string && d.title.size()<=100 && d.title.matches('.*[^[:space:]　].*') &&
+          !d.title.matches('(?s).*[\\r\\n].*') && d.deadline is timestamp &&
+          d.deadline>request.time && d.deadline>r.opens && (r.starts==null || d.deadline<=r.starts) &&
+          (r.state=='scheduled' || get(/databases/$(database)/documents/clubMeetingState/current).data.sid==sid);
+      }
+      allow update: if staffRound() && editForm(resource.data,request.resource.data);
       function removeForm(r,d){
         let cleanup=getAfter(/databases/$(database)/documents/clubMeetingJobs/$('remove-'+sid)).data;
         return !('deletedAt' in r) && d.deletedAt==request.time && d.deletedBy==request.auth.uid &&

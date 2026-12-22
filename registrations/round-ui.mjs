@@ -60,10 +60,10 @@ export function statusLabel(r){
 export function meetingInfo(parent,r,personal){
   const section=block(parent,r.title,'round-facts');
   const list=node('dl');
-  const row=(key,value)=>list.append(node('dt',key),node('dd',value));
-  row('報名狀態',statusLabel(r));
+  const row=(key,value,cls)=>list.append(node('dt',key),node('dd',value,cls));
+  row('報名狀態',statusLabel(r),'round-state');
   row('開放報名',time(r.opens));
-  row('報名截止',time(r.deadline));
+  row('報名截止',time(r.deadline),'round-deadline');
   row('例會開始',r.starts?time(r.starts):'待設定');
   if(personal){
     row('我的報名',personal.p?'已報名':'尚未報名');
@@ -74,4 +74,12 @@ export function meetingInfo(parent,r,personal){
   row('簽到點數',r.state==='cancelled'?'已取消，不結算':awarded!=null?'已發 '+awarded+' 點':r.reward+' 點'+(r.state==='archived'?'':r.state==='settling'?'（結算中）':'（例會結束後入帳）'));
   section.append(list);
   return section;
+}
+
+// Leave the survey and any unsaved answers mounted when staff edit a form.
+export function updateMeetingInfo(section,r){
+  if(!section)return;
+  section.querySelector('h2').textContent=r.title;
+  section.querySelector('.round-state').textContent=statusLabel(r);
+  section.querySelector('.round-deadline').textContent=time(r.deadline);
 }

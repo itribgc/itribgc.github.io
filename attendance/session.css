@@ -69,6 +69,8 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 }
 :is(#club-rounds,.meeting-office) .round-tabs a:hover {background:var(--survey-wash)}
 #club-rounds .round-picker {grid-template-columns:minmax(0,1fr) auto}
+#club-rounds .round-picker label {overflow:clip;overflow-clip-margin:6px}
+#club-rounds .round-picker select {text-overflow:ellipsis}
 #club-rounds .round-controls {display:flex;align-items:center;gap:.65rem .85rem;flex-wrap:wrap;margin:.75rem 0}
 #club-rounds .round-controls :is(label,select,input) {flex:1 1 10rem}
 #club-rounds .round-controls small {flex-basis:100%}
@@ -90,6 +92,10 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 #club-rounds .round-facts dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.38rem 1.4rem;margin-bottom:.65rem;font-variant-numeric:tabular-nums}
 #club-rounds .round-facts :is(dt,dd) {padding:0;margin:0}
 #club-rounds .round-facts dt {color:var(--survey-ink);font-weight:bold}
+#club-rounds .round-edit-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;align-items:end;margin:1rem 0 .5rem}
+#club-rounds .round-edit small {display:block;margin-bottom:.5rem}
+#club-rounds .round-edit .round-controls {margin-bottom:0}
+#club-rounds .round-edit input[type="datetime-local"] {min-width:0;max-width:100%}
 #club-rounds [data-publish] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem;align-items:end}
 #club-rounds [data-publish] .full-line {grid-column:1/-1}
 #club-rounds [data-publish] p {font-size:.94rem}

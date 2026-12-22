@@ -1,3 +1,5 @@
+import {updateMeetingInfo} from './round-ui.mjs?v=edit1';
+
 // "This week" is the last form actually published by the club, including a
 // form whose registration window crosses Sunday. A future draft never wins.
 export function openRegistration(r,now=Date.now()){
@@ -13,13 +15,20 @@ export function watchRegistration({db,rounds,detail,active,say,error},render){
     if(!live||!active())return;
     clear();round=null;say(error(e),true);
   }
+  function schedule(){
+    clearTimeout(timer);
+    if(round?.state==='open'){
+      const next=Date.now()<round.opens.toMillis()?round.opens.toMillis():round.deadline.toMillis();
+      if(next>Date.now())timer=setTimeout(()=>{
+        if(openRegistration(round)!==visibleForm)show();
+        else schedule();
+      },Math.min(2147000000,next-Date.now()+10));
+    }
+  }
   function show(){
     if(!live||!active())return;
     clear();
-    if(round?.state==='open'){
-      const next=Date.now()<round.opens.toMillis()?round.opens.toMillis():round.deadline.toMillis();
-      if(next>Date.now())timer=setTimeout(show,Math.min(2147000000,next-Date.now()+10));
-    }
+    schedule();
     visibleForm=openRegistration(round);
     if(!visibleForm){
       say('');detail.textContent='目前沒有例會可以報名';return;
@@ -40,8 +49,15 @@ export function watchRegistration({db,rounds,detail,active,say,error},render){
     stop=ref.onSnapshot({includeMetadataChanges:true},row=>{
       if(!live||!active()||ref?.id!==sid||row.metadata.fromCache||row.metadata.hasPendingWrites)return;
       const next=row.exists?{...row.data(),id:sid}:null;
-      if(round&&next&&round.state===next.state&&round.deadline.isEqual(next.deadline)&&
-        round.opens.isEqual(next.opens)&&round.title===next.title&&round.reward===next.reward)return;
+      if(round&&next&&round.state===next.state&&round.opens.isEqual(next.opens)&&
+        round.reward===next.reward&&visibleForm===openRegistration(next)){
+        if(round.deadline.isEqual(next.deadline)&&round.title===next.title)return;
+        // The submit handler also holds this object and must see the new deadline.
+        Object.assign(round,next);
+        schedule();
+        if(visibleForm)updateMeetingInfo(detail.querySelector('.round-facts'),round);
+        return;
+      }
       round=next;show();
     },e=>{if(ref?.id===sid)fail(e);});
   },fail);

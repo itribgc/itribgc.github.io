@@ -1,6 +1,6 @@
 import {time,registrations,directory} from './reports.mjs?v=tw2';
 import {registrationWrite,sameEntry,guestApproved} from './guest.mjs?v=g1';
-import {node,block,link,managementTabs,meetingInfo,roundUrl,paths} from './round-ui.mjs?v=plan1';
+import {node,block,link,managementTabs,meetingInfo,updateMeetingInfo,roundUrl,paths} from './round-ui.mjs?v=edit1';
 import {watchAttendance} from '../attendance/access.mjs';
 
 const root=document.querySelector('#club-rounds'),view=root.dataset.view;
@@ -11,6 +11,7 @@ const body=el('body'),detail=el('detail'),selector=el('round'),form=el('publish'
 const totals=document.querySelector('#attendance-totals');
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const empty=()=>{};
+const roundLabel=r=>(r.state==='cancelled'?'已取消 · ':'')+r.title+' · '+(r.starts?time(r.starts):'報名截止 '+time(r.deadline));
 const error=err=>err.code==='permission-denied'?'操作未完成，請確認場次、時段與帳號權限後更新畫面。':err.message;
 let generation=0,stopRole=empty,stopView=empty;
 function reset(){
@@ -41,14 +42,16 @@ firebase.auth().onAuthStateChanged(user=>{
     const fail=err=>say(error(err),true);
     const common={user,db,rounds,jobs,detail,say,error,form,active:alive};
     stopView=()=>{stopRoster();if(totals)totals.ontoggle=null;};
-    function button(title,work){
+    function button(title,work,submitForm){
       const b=node('button',title);
-      b.type='button';
-      b.onclick=async()=>{
+      b.type=submitForm?'submit':'button';
+      const run=async()=>{
         if(busy||!alive()||!b.isConnected)return;
         busy=true;b.disabled=true;
         try{await work();}catch(err){fail(err);}finally{busy=false;b.disabled=false;}
       };
+      if(submitForm)submitForm.onsubmit=event=>{event.preventDefault();run();};
+      else b.onclick=run;
       return b;
     }
     async function member(r,ref,active,reload){
@@ -109,6 +112,7 @@ firebase.auth().onAuthStateChanged(user=>{
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,staffView);
       const ctx={...common,r,ref,members,active,readMembers,readPeople,refresh,button};
       const info=meetingInfo(detail,r);
+      let syncEditor=empty;
       if(view==='overview'){
         const {watchBoard}=await import('../attendance/board.mjs?v=plan1');
         if(!active())return;
@@ -117,8 +121,9 @@ firebase.auth().onAuthStateChanged(user=>{
         const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=tw2')]);
         if(!active())return;
         if(view==='admin'){
-          const {adminTools}=await import('./manage.mjs?v=plan1');
+          const {adminTools,registrationEditor}=await import('./manage.mjs?v=edit1');
           if(!active())return;
+          syncEditor=registrationEditor(ctx,info);
           adminTools(ctx);
         }
         stopRoster=results(ctx,entries);
@@ -136,7 +141,13 @@ firebase.auth().onAuthStateChanged(user=>{
         if(fresh.state!==r.state||fresh.reward!==r.reward||fresh.seatingId!==r.seatingId||
             fresh.starts?.toMillis()!==r.starts?.toMillis()||!!fresh.deletedAt!==!!r.deletedAt){
           Object.assign(r,fresh);
+          selector.selectedOptions[0].textContent=roundLabel(r);
           show().catch(fail);
+        }else if(fresh.title!==r.title||!r.deadline.isEqual(fresh.deadline)){
+          Object.assign(r,fresh);
+          selector.selectedOptions[0].textContent=roundLabel(r);
+          updateMeetingInfo(info,r);
+          syncEditor();
         }
       },err=>{if(active()){if(err.code==='permission-denied')detail.replaceChildren();fail(err);}});
       stopRoster=()=>{unwatch();stopLive();};
@@ -153,7 +164,7 @@ firebase.auth().onAuthStateChanged(user=>{
       if(profiles)members=profiles;
       items=snapshot.docs.map(d=>({id:d.id,...d.data()}))
         .filter(r=>view==='admin'?!r.deletedAt:r.state!=='cancelled'||r.retainedAttendance).sort((a,b)=>(b.starts??b.deadline).toMillis()-(a.starts??a.deadline).toMillis());
-      selector.replaceChildren(...items.map(r=>new Option((r.state==='cancelled'?'已取消 · ':'')+r.title+' · '+(r.starts?time(r.starts):'報名截止 '+time(r.deadline)),r.id)));
+      selector.replaceChildren(...items.map(r=>new Option(roundLabel(r),r.id)));
       const target=wanted||latest?.data()?.sid;
       if(items.some(r=>r.id===target))selector.value=target;
       else if(wanted&&wanted===new URLSearchParams(location.search).get('id')){
@@ -167,10 +178,10 @@ firebase.auth().onAuthStateChanged(user=>{
       say('');
       if(view==='admin'||view==='publish')managementTabs(body,view);
       if(view==='publish'){
-        const {publication}=await import('./manage.mjs?v=plan1');
+        const {publication}=await import('./manage.mjs?v=edit1');
         if(alive())publication(common);
       }else if(view==='member'){
-        const {watchRegistration}=await import('./current.mjs');
+        const {watchRegistration}=await import('./current.mjs?v=edit1');
         if(alive())stopRoster=watchRegistration(common,member);
       }else if(view==='checkin'){
         const {watchCheckin}=await import('../attendance/checkin.mjs?v=plan1');

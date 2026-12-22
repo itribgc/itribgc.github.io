@@ -144,6 +144,17 @@ await expect(commit(officer,[oldArrival('核對到場者')]),200);
 await expect(call(officer,path+'/participants'),200);await expect(call(pilot,path+'/participants'),403);
 const seatPath='/meetingAdminPilot/round-'+sid;
 await expect(call('owner',seatPath),404);
+// Edit the live round, then run the actual worker before and after the cutoff.
+// The existing invitation must remain a single send and the draft uses the new name.
+const amended={title:str('改期後的模擬例會'),deadline:ts(now+15.5*86400000)};
+const queued=await get(job),pushCount=push.length;
+await expect(commit(officer,[{...write(path,amended),updateMask:{fieldPaths:['title','deadline']}}]),200);
+runWorker();
+assert.equal(push.length,pushCount);
+assert.equal((await entries('meeting-registration',sid)).length,1);
+assert.deepEqual(await get(job),queued);
+assert.equal((await get(path)).state.stringValue,'open');
+await expect(call('owner',seatPath),404);
 const manual='/meetingAdminPilot/'+id();
 await expect(commit(officer,[write(manual,{name:str('手動例會'),status:str('草稿')})]),200);
 const earlyId=id(),early='/clubMeetingRounds/'+earlyId;
@@ -171,7 +182,7 @@ assert.equal((await get(path)).gamePoolReady.booleanValue,true);
 await expect(call(officer,poolPath),200);
 await expect(call(pilot,poolPath),403);
 await expect(commit(officer,[write(poolPath,{titles:arr(str('私加桌遊'))})]),403);
-assert.equal(draft.name.stringValue,'模擬例會');assert.equal(draft.status.stringValue,'草稿');
+assert.deepEqual(draft.name,amended.title);assert.equal(draft.status.stringValue,'草稿');
 assert.deepEqual(Object.keys(draft.roster.mapValue.fields).sort(),[pilot,absent,officer].sort());
 await expect(call(pilot,seatPath),403);await expect(call(normal,seatPath),403);
 await expect(commit(officer,[write(seatPath,{...draft,location:str('編輯過的地點')})]),200);

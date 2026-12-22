@@ -1,4 +1,4 @@
-import {node,block,link,roundUrl} from './round-ui.mjs?v=plan1';
+import {node,block,link,roundUrl} from './round-ui.mjs?v=edit1';
 import {time} from './reports.mjs?v=plan1';
 
 function toDate(value,label){
@@ -62,13 +62,105 @@ function fold(parent,title){
   return box;
 }
 
+const localMinute=value=>time(value).slice(0,16).replace(' ','T');
+const editable=r=>r&&!r.deletedAt&&!r.seatingId&&['open','scheduled'].includes(r.state)&&r.deadline.toMillis()>Date.now();
+const sameForm=(a,b)=>a.state===b.state&&a.title===b.title&&a.deadline.isEqual(b.deadline)&&
+  a.opens.isEqual(b.opens)&&a.starts?.toMillis()===b.starts?.toMillis();
+const conflict='這張報名單已變更。請取消編輯，確認最新資料後再修改。';
+
+export async function editRegistration(db,ref,shown,title,value,active){
+  title=title.trim();
+  value=value.trim().replace(' ','T');
+  if(!title||title.length>100||/[\r\n]/.test(title))throw Error('請輸入 1 至 100 字的例會名稱。');
+  if(!editable(shown))throw Error('報名已截止或關閉，無法再修改。');
+  const changes={};
+  if(title!==shown.title)changes.title=title;
+  // Keep the exact server timestamp (including seconds) on a name-only edit.
+  if(value!==localMinute(shown.deadline)){
+    const deadline=toDate(value,'報名截止');
+    if(localMinute(deadline)!==value)throw Error('請重新選擇報名截止時間。');
+    if(deadline.toMillis()<=Date.now())throw Error('請選擇尚未經過的截止時間。');
+    if(deadline.toMillis()<=shown.opens.toMillis())throw Error('報名截止時間須晚於發布時間。');
+    if(shown.starts&&deadline.toMillis()>shown.starts.toMillis())throw Error('報名截止時間不可晚於例會開始時間。');
+    changes.deadline=deadline;
+  }
+  if(!Object.keys(changes).length)return false;
+  await db.runTransaction(async tx=>{
+    const live=(await tx.get(ref)).data();
+    if(!active()||!editable(live))throw Error('場次已切換、截止或關閉，變更未儲存。');
+    if(!sameForm(live,shown))throw Error(conflict);
+    tx.update(ref,changes);
+  });
+  return true;
+}
+
+export function registrationEditor({db,ref,r,active,say,error,button},info){
+  if(!editable(r))return ()=>{};
+  const form=node('form','','round-edit');
+  form.hidden=true;
+  form.setAttribute('aria-label','編輯報名單');
+  const fields=node('div','','round-edit-fields');
+  function field(label,name,type){
+    const wrapper=node('label',label),input=node('input');
+    input.name=name;input.type=type;input.required=true;
+    wrapper.append(input);fields.append(wrapper);
+    return input;
+  }
+  const title=field('例會名稱','title','text');
+  title.maxLength=100;
+  const deadline=field('報名截止（臺灣時間）','deadline','datetime-local');
+  if(deadline.type==='text')deadline.placeholder='YYYY-MM-DD HH:mm';
+  if(r.starts)deadline.max=localMinute(r.starts);
+  const message=node('p','','form-error');
+  message.setAttribute('role','alert');
+  let shown;
+  const edit=button('編輯報名單',()=>{
+    if(!editable(r))throw Error('報名已截止，請更新場次。');
+    shown={...r};
+    title.value=shown.title;
+    const minute=localMinute(shown.deadline);
+    deadline.value=deadline.type==='text'?minute.replace('T',' '):minute;
+    // A legacy cutoff may have seconds remaining within this same minute.
+    const firstMinute=Math.max(Date.now(),shown.opens.toMillis())+60000;
+    deadline.min=localMinute(firebase.firestore.Timestamp.fromMillis(Math.min(firstMinute,shown.deadline.toMillis())));
+    message.textContent='';say('');
+    edit.hidden=true;form.hidden=false;title.focus();
+  });
+  function close(){
+    form.hidden=true;edit.hidden=!editable(r);shown=null;edit.focus();
+  }
+  const cancel=button('取消',close);
+  const save=button('儲存變更',async()=>{
+    if(!shown||!active())return;
+    title.disabled=deadline.disabled=cancel.disabled=true;
+    message.textContent='';
+    try{
+      const saved=await editRegistration(db,ref,shown,title.value,deadline.value,active);
+      if(!active())return;
+      close();
+      say(saved?'已更新報名單，原有報名資料已保留。':'名稱和截止時間沒有變更。');
+    }catch(err){
+      if(active())message.textContent=error(err);
+    }finally{title.disabled=deadline.disabled=cancel.disabled=false;}
+  },form);
+  save.className='primary-action';
+  const controls=node('div','','round-controls');
+  controls.append(save,cancel);
+  form.append(fields,node('small','保留原有報名和攜伴審核，不會重新發送通知。'),message,controls);
+  info.append(edit,form);
+  return ()=>{
+    if(!shown)edit.hidden=!editable(r);
+    else if(!save.disabled&&!sameForm(shown,r))message.textContent=conflict;
+  };
+}
+
 // Cancel live operations immediately. Only the trusted worker cleans up
 // form responses and old reminders. It never reopens settlement or pays out.
 export async function removeRegistration(db,ref,shown,user){
   return db.runTransaction(async tx=>{
     const live=(await tx.get(ref)).data();
     if(!live||live.deletedAt)return;
-    if(live.title!==shown.title||live.state!==shown.state||live.seatingId!==shown.seatingId)
+    if(live.title!==shown.title||!live.deadline.isEqual(shown.deadline)||live.state!==shown.state||live.seatingId!==shown.seatingId)
       throw Error('場次狀態已變動，請更新場次後再確認刪除。');
     const cancel=['scheduled','open','closed'].includes(live.state);
     const head=db.collection('clubMeetingState').doc('current');
@@ -105,7 +197,7 @@ export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,
       '已結束的例會、簽到、出席與點數紀錄會保留，進行中的結算會繼續。':
       '會一併取消本場例會、選位與後續提醒。已簽到紀錄會保留，取消不會發放點數或增加出席。';
     if(!confirm('確定刪除「'+r.title+'」的報名單？\n'+impact+'\n報名內容刪除後無法復原。'))return;
-    await removeRegistration(db,ref,r,user);
+    await removeRegistration(db,ref,{...r},user);
     if(active())await refresh('');
     say('已刪除「'+r.title+'」的報名單。');
   });
