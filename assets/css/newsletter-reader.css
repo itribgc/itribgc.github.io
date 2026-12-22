@@ -72,3 +72,39 @@ body.dark-mode .club-reader {--reader-ink:#a4f2de;--reader-tint:#87e9e817;--read
   .club-reader .reader-bar a {min-height:32px}
   .club-reader .reader-paging {gap:3px;font-size:.86rem}
 }
+/* Use the area beside Hydejack's drawer only on a newsletter issue.
+   The article reading column and the phone's single-page layout stay intact. */
+@media screen and (min-width:761px) {
+  #_main:has(.club-reader) {
+    max-width:none;
+    margin-inline:.5rem 0;
+    padding:5.65rem clamp(1rem,2vw,2.5rem) 1.5rem;
+  }
+  #_main:has(.club-reader) #breadcrumbs,
+  #_main:has(.club-reader) .page>header>.note-sm {display:none}
+  #_main:has(.club-reader) .page>header {margin:0}
+  .club-reader .reader-bar {
+    display:flex;
+    max-width:max(38rem,var(--reader-spread,100%));
+    margin-bottom:.5rem;
+    gap:clamp(.6rem,1.4vw,1.5rem);
+  }
+  .club-reader .reader-bar .page-title {
+    flex:1 0 auto;
+    width:auto;
+    max-width:100%;
+    font-size:clamp(1.25rem,1.45vw,1.8rem);
+    line-height:1.25;
+    margin:0;
+    text-align:left;
+  }
+  .club-reader .reader-bar a:last-child {margin-left:auto}
+  .club-reader .reader-paging {margin-top:.6rem}
+  .club-reader [data-tip] {min-height:1.5em;line-height:1.5;margin-top:.25rem}
+}
+@media screen and (min-width:64em) {
+  #_main:has(.club-reader) {margin-left:var(--sidebar-width,21rem)}
+}
+@media screen and (min-width:104rem) {
+  #_main:has(.club-reader) {margin-left:calc(50% - var(--half-content,31rem))}
+}

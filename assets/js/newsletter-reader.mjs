@@ -29,6 +29,14 @@ export function mountReader(root) {
   if(root.dataset.ready)return;
   root.dataset.ready='yes';
   const get=s=>root.querySelector(s);
+  const main=root.closest('#_main');
+  const header=main?.querySelector('.page>header'),title=header?.querySelector('.page-title');
+  const bar=get('.reader-bar'),desktop=matchMedia('screen and (min-width:761px)');
+  function placeTitle(){
+    if(!title)return;
+    if(desktop.matches)bar.firstElementChild.after(title);
+    else header.prepend(title);
+  }
   const stage=get('.reader-stage'), book=get('.reader-book'), progress=get('[data-position]');
   const back=get('[data-page="-1"]'),next=get('[data-page="1"]'), zoom=get('[data-fit]');
   const loading=get('.reader-loading'),warning=get('[data-error]'),tip=get('[data-tip]');
@@ -146,13 +154,24 @@ export function mountReader(root) {
     if(!doc || !alive)return;
     const narrow=innerWidth<=760 || root.clientWidth<630 ||
       (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth,innerHeight)<550);
-    const maxHeight=Math.max(210,(window.visualViewport?.height||innerHeight)-Math.min(208,innerHeight*.24));
+    // Measure relative to the document, so paging or scrolling never changes
+    // the fit. Leave the zoom bar, paging controls and help in view.
+    const viewport=window.visualViewport?.height||innerHeight;
+    let reserved=Math.min(208,innerHeight*.24);
+    if(!narrow && main){
+      const box=stage.getBoundingClientRect();
+      const above=box.top-main.getBoundingClientRect().top;
+      const below=tip.getBoundingClientRect().bottom-box.bottom;
+      reserved=above+below+12;
+    }
+    const maxHeight=Math.max(210,viewport-reserved);
     const fit=fitPage(root.clientWidth,maxHeight,ratio,narrow);
     if(!force && single===narrow && width===fit.width && height===fit.height)return;
     cancelAnimationFrame(frame);clearTimeout(sharpenId);pointers.clear();turn=null;gesture=null;
     single=narrow;width=fit.width;height=fit.height;
     const version=++paint;
     busy=true;transform(home());warning.hidden=true;
+    (main||root).style.setProperty('--reader-spread',width+'px');
     stage.style.width=width+'px';stage.style.height=height+'px';
     try {
       const sheets=await spread(page);
@@ -334,6 +353,9 @@ export function mountReader(root) {
   },opts);
   const resize=()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>layout(),170);};
   const observer=new ResizeObserver(resize);observer.observe(root);
+  placeTitle();
+  desktop.addEventListener('change',placeTitle,opts);
+  observer.observe(bar);
   window.addEventListener('resize',resize,opts);
   async function start() {
     try{
@@ -352,6 +374,8 @@ export function mountReader(root) {
   function stop() {
     alive=false;cancelAnimationFrame(frame);clearTimeout(resizeId);clearTimeout(sharpenId);
     observer.disconnect();lifecycle.abort();
+    (main||root).style.removeProperty('--reader-spread');
+    if(title && bar.contains(title))header.prepend(title);
     for (const op of tasks)op.cancel();
     cache.clear();task?.destroy();delete root.dataset.ready;
   }
