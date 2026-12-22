@@ -156,6 +156,13 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 #club-rounds .roll-grid button:is(:hover,:focus-visible):not(:disabled) {background:white;color:#922635;outline-color:white;border-color:white}
 #club-rounds .roll-empty {grid-column:1/-1}
 #attendance-totals {margin:1.5rem 0}
+@media(max-width:40rem){
+  #club-rounds .round-admin > .round-controls:has(> button + button) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.5rem .65rem
+  }
+  #club-rounds .round-admin > .round-controls > :is(a,small) {grid-column:1/-1;justify-self:start}
+  #club-rounds .round-admin > .round-controls > button:not(:only-of-type) {padding-inline:.3rem}
+}
 @media(max-width:33rem){
   #club-rounds .roll-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   #club-rounds .round-picker {grid-template-columns:minmax(0,1fr)}
