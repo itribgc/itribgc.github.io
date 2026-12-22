@@ -56,7 +56,8 @@ test('published news and meeting notifications point only to their respective pa
   assert.equal(newsMeta(id,{status:'published'}).href,'/news/?id='+id);
   const target='news:'+id;
   assert.equal(toNotice('b',id,{target},'reader').postPath,target);
-  for(const [kind,path] of [['meeting-seat','/meetings/?id='+id],['meeting-registration','/registrations/?id='+id],['meeting-checkin','/attendance/check-in/']]){
+  assert.equal(toNotice('b',id,{kind:'meeting-checkin',sid:id},'reader'),null);
+  for(const [kind,path] of [['meeting-seat','/meetings/?id='+id],['meeting-registration','/registrations/?id='+id]]){
     assert.equal(toNotice('b',id,{kind,sid:id},'reader').href,path);
     assert.equal(toNotice('b',id,{kind,sid:'../other'},'reader'),null);
   }

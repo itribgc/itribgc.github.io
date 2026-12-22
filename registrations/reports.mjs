@@ -63,14 +63,13 @@ export async function directory(db,admin){
   }]));
 }
 
-export function report(members,people,signed){
+export function report(members,people){
   const ids=new Set(people.map(p=>p.uid));
   const name=uid=>members.get(uid)?.name||'姓名待匯入';
   const registered=people.map(p=>{
-    const profile=members.get(p.uid),a=signed.get(p.uid);
+    const profile=members.get(p.uid);
     const access=!profile?.active?'非現役':profile.eligible?'本場範圍':'尚未開放';
-    const self=a?.actor===p.uid&&a?.reason==='本人簽到';
-    return {...p,name:name(p.uid),access,arrival:a,actor:a?name(a.actor):'',method:a?(self?'本人簽到':'幹部補簽'):'未簽到'};
+    return {...p,name:name(p.uid),access};
   });
   const missing=Array.from(members,([uid,m])=>({uid,...m})).filter(m=>m.active&&!ids.has(m.uid))
     .sort((a,b)=>Number(b.eligible)-Number(a.eligible)||a.name.localeCompare(b.name,'zh-Hant'));
@@ -93,10 +92,6 @@ export function csv(round,data,kind){
         const plan=p.plans[i]||{};
         return [...Object.keys(sources).map(key=>plan[key]),plan.minimum||'',plan.maximum||'',range(plan.minutes,plan.minutesMax)];
       }),p.plans[0]?.legacyGame,p.notes,p.access,p.guestName||'',guestStatus(p),time(p.guestDecision?.at)]);
-  }else if(kind==='簽到名單'){
-    columns.push('簽到狀態','簽到時間（臺灣時間）','登記人','補簽原因','結算時間（臺灣時間）','實發點數');
-    rows=registered.map(p=>[p.name,p.method,time(p.arrival?.at),p.actor,p.method==='幹部補簽'?p.arrival.reason:'',
-      time(p.arrival?.settledAt),p.arrival?.awarded??'']);
   }else throw Error('未知的報表類型');
   const quote=value=>'"'+String(value??'').replace(/^(?=\s*[=+@-]|[\t\r\n])/,"'").replaceAll('"','""')+'"';
   return '\uFEFF'+[columns,...rows.map(row=>[round.title,round.starts?time(round.starts):'待設定',...row])]

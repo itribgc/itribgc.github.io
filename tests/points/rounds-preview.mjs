@@ -27,7 +27,7 @@ const sampleId=await createSurvey();
 const theme=process.env.ROUNDS_TEST_CSS?await readFile(process.env.ROUNDS_TEST_CSS,'utf8'):'';
 const root=new URL('../../',import.meta.url);
 const files=['/registrations/guest.mjs','/registrations/app.mjs','/registrations/current.mjs','/registrations/reports.mjs','/registrations/survey.mjs','/registrations/survey-form.mjs','/officer-center/role.mjs','/attendance/access.mjs','/attendance/session.css','/meetings/config.mjs',
- '/registrations/round-ui.mjs','/registrations/manage.mjs','/registrations/results.mjs','/attendance/board.mjs','/attendance/checkin.mjs','/attendance/record.mjs'];
+ '/registrations/round-ui.mjs','/registrations/manage.mjs','/registrations/results.mjs'];
 const fixture=async()=>{
   const current=id(),old=id();
   const players=[member,admin,...Object.keys(seatTesters).slice(1),...Array.from({length:8},(_,i)=>'preview'+i)];
@@ -53,7 +53,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname==='/board-test'){
     const data=await fixture();
     res.setHeader('Content-Type','text/html;charset=utf-8');
-    return res.end('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會簽到流程測試</title><body><pre>準備測試…</pre><script type="module" src="/board-browser.mjs?'+new URLSearchParams(data)+'"></script></body></html>');
+    return res.end('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>例會報名與封存流程測試</title><body><pre>準備測試…</pre><script type="module" src="/board-browser.mjs?'+new URLSearchParams(data)+'"></script></body></html>');
   }
   if(url.pathname==='/new-round'&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:8271'){
     const next=await createSurvey();
@@ -78,14 +78,14 @@ http.createServer(async(req,res)=>{
     return res.end(await readFile(new URL(url.pathname.slice(1),root)));
   }
   const view=url.pathname.slice(1);
-  if(!['admin','publish','overview','member','checkin','history','manager','seat','library'].includes(view)){res.writeHead(404);return res.end();}
-  const uid=url.searchParams.has('officer')?'planOfficer':(url.searchParams.has('asAdmin')||['admin','publish','overview','history','manager','library'].includes(view))&&!url.searchParams.has('tester')?admin:member;
+  if(!['admin','publish','member','history','manager','seat','library'].includes(view)){res.writeHead(404);return res.end();}
+  const uid=url.searchParams.has('officer')?'planOfficer':(url.searchParams.has('asAdmin')||['admin','publish','history','manager','library'].includes(view))&&!url.searchParams.has('tester')?admin:member;
   res.setHeader('Content-Type','text/html;charset=utf-8');
   const desk=['seat','manager','library'].includes(view);
   const panel=desk?(await readFile(new URL(view==='seat'?'meetings/index.html':view==='library'?'meetings/library/index.html':'meetings/admin/index.html',root),'utf8')).split('---').at(-1):
     (await readFile(new URL('_includes/rounds.html',root),'utf8')).replace('{{ include.view }}',view)
     .replace(/{% if include.view == "publish" %}([\s\S]+?){% else %}([\s\S]+?){% endif %}/,(_,first,other)=>view==='publish'?first:other)
-    .replace(/{% unless include.view == "checkin" or include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>['checkin','member'].includes(view)?'':picker);
+    .replace(/{% unless include.view == "member" %}([\s\S]+?){% endunless %}/,(_,picker)=>view==='member'?'':picker);
   res.end('<!doctype html><html lang="zh-Hant" data-service-role="staff"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>本機驗收</title>'+
     '<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="https://itribgc.github.io/assets/css/hydejack-9.2.1.css"><link rel="stylesheet" href="https://itribgc.github.io/assets/css/custom.css">'+
     '<body class="'+(url.searchParams.has('dark')?'dark-mode':'light-mode')+'"><main style="padding:12px;max-width:56rem;margin:auto">'+

@@ -97,7 +97,7 @@
       window.location.replace(fallback);
       return;
     }
-    import('/pwa-test/notification-route.mjs?v=20261218i')
+    import('/pwa-test/notification-route.mjs?v=paper1')
       .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
       .catch(() => window.location.replace(fallback));
   }

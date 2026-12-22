@@ -1,6 +1,6 @@
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
-import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=preview1';
+import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=paper1';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
 import {guestList} from './guest-seats.mjs?v=tw2';
 const guests=guestList();
@@ -290,7 +290,7 @@ function manage(m){
  <div class="wide seat-schedule">
  <label>開放預覽（選填）<input type="datetime-local" name="previewAt" aria-describedby="preview-help" value="${datetime(m.previewAt)}"></label>
  <label>開放選位<input type="datetime-local" name="opens" value="${m.when==null?'':datetime(m.opens)}"></label>
- <label>例會開始（同步開放簽到）<input type="datetime-local" name="when" value="${datetime(m.when)}"></label>
+ <label>例會開始<input type="datetime-local" name="when" value="${datetime(m.when)}"></label>
  </div>
  <div class="wide schedule-help"><strong data-preview-summary role="status"></strong>
  <p id="preview-help">選「開放選位」並儲存後，社員可依排程查看桌次。預覽時間留白就立即公開，填寫與選位相同的時間就不提前預覽。</p>
@@ -550,7 +550,7 @@ root.onsubmit=async e=>{
  const ending=f.dataset.kind==='settings'&&d.status==='已結束';
  if(f.dataset.saving)return;
  if(f.dataset.review&&!confirm('其他幹部已修改這場例會。要以畫面上的設定儲存嗎？'))return;
- if(ending&&!confirm('確定結束「'+m.name+'」？將停止選位'+(m.registrationId?'與簽到，並按簽到紀錄結算出席和點數':'')+'。結束後無法再編輯場次。'))return;
+ if(ending&&!confirm('確定結束「'+m.name+'」？將停止選位。結束後無法再編輯場次。'))return;
  const file=f.elements.namedItem('picture')?.files[0];
  const newImage=file?await thumbnail(file):null;
  let edit;
@@ -587,7 +587,7 @@ root.onsubmit=async e=>{
     old.when!=null&&d.opens===datetime(old.opens)?old.opens:parsed(d.opens);
    if(!Number.isSafeInteger(opens))throw Error('請填寫開放選位時間。');
    if(!when&&d.opens)throw Error('請一起設定例會開始時間。');
-   if(when===null&&(d.status==='開放選位'||old.when!=null))throw Error('請填寫例會開始時間，作為開放簽到的時間。');
+   if(when===null&&(d.status==='開放選位'||old.when!=null))throw Error('請填寫例會開始時間。');
    if(when!==null&&(!Number.isSafeInteger(when)||when<=opens))throw Error('例會開始時間必須晚於開放選位，請調整日期或時間。');
    if(d.previewAt){
     const previewAt=d.previewAt===datetime(opens)?opens:
@@ -619,7 +619,7 @@ root.onsubmit=async e=>{
   }
   checkMeetingSize(old);
   return old;
- },ending&&m.registrationId?'例會已結束，已排入出席與點數結算。':'已儲存',null,edit?.cards);
+ },ending&&m.registrationId?'例會已結束，封存後可從歷屆例會查看。':'已儲存',null,edit?.cards);
  }catch(err){fail(err,f);}
  finally{if(f.dataset.saving){delete f.dataset.saving;f.inert=false;}}
 };

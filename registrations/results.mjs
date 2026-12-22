@@ -1,13 +1,12 @@
-import {node,block,optionList,searchBox} from './round-ui.mjs?v=plan1';
-import {time,report,download} from './reports.mjs?v=tw2';
+import {node,block,optionList,searchBox} from './round-ui.mjs?v=paper1';
+import {time,report,download} from './reports.mjs?v=paper1';
 import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
 import {choiceLabel,choices} from './survey.mjs';
-import {showResponse} from './survey-form.mjs?v=tw2';
-import {canMakeUp,makeUpForm} from '../attendance/board.mjs';
+import {showResponse} from './survey-form.mjs?v=paper1';
 
 export function results(ctx,entries){
   const {r,detail,ref,members,active,say,button,error,readMembers,readPeople}=ctx;
-  let people=entries,signed=new Map(),revision=0,connected=false;
+  let people=entries,revision=0;
   const roster=block(detail,'報名結果'),counts=node('p','','roll-counts');
   const controls=node('div','','round-controls');
   const choice=optionList('篩選開桌意願',['全部意願',...Object.values(choices)]);
@@ -15,9 +14,7 @@ export function results(ctx,entries){
   const names=new Map();
   controls.append(choice);
   const totals=node('div','','survey-totals'),seats=node('div','','survey-totals');
-  roster.append(counts,totals,seats,controls);
-  const makeup=makeUpForm(roster,ctx);
-  roster.append(ul);
+  roster.append(counts,totals,seats,controls,ul);
   const unregistered=node('details','','round-tools'),summary=node('summary','未報名社員');
   const missingList=node('ul','','missing-list');
   const scope=optionList('未報名範圍',['本場範圍','尚未開放','全部有效社員']);
@@ -28,11 +25,10 @@ export function results(ctx,entries){
     node('small','依上方範圍匯出，不受姓名搜尋影響。'),missingList);
   detail.append(unregistered);
   const byScope=rows=>rows.filter(m=>scope.value==='全部有效社員'||m.eligible===(scope.value==='本場範圍'));
-  const receipts=snap=>new Map(snap.docs.map(d=>[d.id,d.data()]));
   missingTools.append(button('匯出未報名社員 CSV',async()=>{
     const [profiles,participants,latest]=await Promise.all([readMembers(),readPeople(),ref.get({source:'server'})]);
     if(!active())return;
-    const data=report(profiles,participants,signed);
+    const data=report(profiles,participants);
     data.missing=byScope(data.missing);
     download(latest.data(),data,'未報名社員');
     say('已匯出未報名社員，共 '+data.missing.length+' 人。');
@@ -68,12 +64,10 @@ export function results(ctx,entries){
     body.append(row);
   }
   function draw(){
-    if(!active()||!connected)return;
-    makeup.sync(signed);
-    const {registered,missing}=report(members,people,signed);
-    const checked=registered.filter(m=>m.arrival).length,pending=missing.filter(m=>m.eligible).length;
-    counts.replaceChildren(node('span','已報名 '+registered.length+' 人'),node('span','已簽到 '+checked+' 人'),
-      node('span','未簽到 '+(registered.length-checked)+' 人'));
+    if(!active())return;
+    const {registered,missing}=report(members,people);
+    const pending=missing.filter(m=>m.eligible).length;
+    counts.textContent='已報名 '+registered.length+' 人';
     const willing=registered.filter(m=>m.choice==='主動開桌'||m.choice==='需要時可協助').length;
     totals.replaceChildren(node('strong','有開桌意願 '+willing+' 人'),
       ...Object.entries(choices).map(([value,title])=>
@@ -97,17 +91,13 @@ export function results(ctx,entries){
     ul.replaceChildren();
     for(const m of registered){
       if(choice.value!=='全部意願'&&choice.value!==choiceLabel(m.choice))continue;
-      const state=m.arrival?'已簽到':'未簽到';
       const li=node('li','','attendance-person');
       const body=node('div','','round-record');
-      body.append(node('strong',m.name+' · '+(m.arrival?'已簽到（'+m.method+'）':state)+(m.access==='本場範圍'?'':' · '+m.access)));
+      body.append(node('strong',m.name+(m.access==='本場範圍'?'':' · '+m.access)));
       showResponse(body,m);
       actions(body,m);
       body.append(node('small','報名時間 '+time(m.created)),node('small','最後修改時間 '+time(m.modified)));
-      if(m.arrival)body.append(node('small','簽到時間 '+time(m.arrival.at)+(m.method==='幹部補簽'?' · '+m.actor+' · '+m.arrival.reason:'')+
-        (r.state==='archived'&&!m.arrival.settledAt?' · 等待補算':'')));
       li.append(body);
-      if(canMakeUp(r,m))li.append(button('補簽',()=>makeup.open(m)));
       ul.append(li);
     }
     if(!ul.children.length)ul.append(node('li','沒有符合條件的報名社員。'));
@@ -118,12 +108,9 @@ export function results(ctx,entries){
     if(err.code==='permission-denied')detail.replaceChildren();
     say(error(err),true);
   };
-  const listeners=[ref.collection('arrivals').onSnapshot({includeMetadataChanges:true},snap=>{
-    if(!active()||snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
-    signed=receipts(snap);connected=true;draw();
-  },fail)];
-  // Preserve original createTime from REST. Only re-fetch when a submission
-  // actually changed, not for every check-in or local filter operation.
+  draw();
+  const listeners=[];
+  // Keep the original REST createTime and only re-fetch on submission changes.
   if(['open','closed'].includes(r.state)){
     listeners.push(ref.collection('participants').onSnapshot({includeMetadataChanges:true},async snap=>{
       if(!active()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;

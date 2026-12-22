@@ -7,5 +7,5 @@ export const seatTesters = Object.freeze({
   IyV8qPfu5DN4iFVor0xIvPTwzVV2: '測試社員 3'
 });
 
-// Registration, linked seating and check-in only. Match meetingsPublic() in Firestore.
+// Registration and linked seating only. Match meetingsPublic() in Firestore.
 export const MEETINGS_PUBLIC_ENABLED = false;

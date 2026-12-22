@@ -28,11 +28,11 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('notificationclick', event => {
   const tag=event.notification.tag,d=event.notification.data||{};
-  if(tag.startsWith('bgc-announcement-')||tag.startsWith('bgc-seat-')||tag.startsWith('bgc-checkin-')){
-    const seat=tag.startsWith('bgc-seat-'),news=tag.startsWith('bgc-announcement-');
+  if(tag.startsWith('bgc-announcement-')||tag.startsWith('bgc-seat-')){
+    const news=tag.startsWith('bgc-announcement-');
     const id=news?d.runId:d.sid;
-    if(!validMember(id)||(!seat&&!/^[a-zA-Z0-9]{20}$/.test(id)))return;
-    const path=news?'?from=notification&alerts='+id:seat?'meetings/?from=notification&id='+id:'attendance/check-in/?from=notification';
+    if(!validMember(id)||(news&&!/^[a-zA-Z0-9]{20}$/.test(id)))return;
+    const path=news?'?from=notification&alerts='+id:'meetings/?from=notification&id='+id;
     event.notification.close();event.waitUntil(openAppChat(null,null,path));return;
   }
   if(event.notification.tag.startsWith('bgc-meeting-')){
@@ -104,13 +104,6 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
         !(Date.now()>=Number(meeting.opens?.integerValue)&&(meeting.untilEnded?.booleanValue||Date.now()<Number(meeting.closes?.integerValue))))return;
     await self.registration.showNotification('例會開放選位',{body:meeting.name.stringValue,tag:'bgc-seat-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
   }
-  if(kind==='meeting-checkin'){
-    const root='clubMeetingRounds/'+sid;
-    const [head,round,entry,arrival]=await Promise.all([read('clubMeetingState/current'),read(root),read(root+'/participants/'+key),read(root+'/arrivals/'+key)]);
-    if(auth.currentUser?.uid!==uid||head?.sid?.stringValue!==sid||!entry||arrival||
-        !['open','closed'].includes(round?.state?.stringValue)||!(Date.now()>=Date.parse(round.starts?.timestampValue)))return;
-    await self.registration.showNotification('例會開始，記得簽到',{body:round.title.stringValue,tag:'bgc-checkin-'+sid,data:{sid},icon:'/pwa-test/icon-192.png'});return;
-  }
   if(kind==='meeting-registration'){
     const [head,round]=await Promise.all([read('clubMeetingState/current'),read('clubMeetingRounds/'+sid)]);
     if(auth.currentUser?.uid!==uid||head?.sid?.stringValue!==sid||round?.state?.stringValue!=='open'||
@@ -140,7 +133,7 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
-  if(['meeting-registration','meeting-seat','meeting-checkin','site-announcement','scheduled-broadcast','staff-inbox'].includes(payload?.kind)){event.waitUntil(officialNotice(payload));return;}
+  if(['meeting-registration','meeting-seat','site-announcement','scheduled-broadcast','staff-inbox'].includes(payload?.kind)){event.waitUntil(officialNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

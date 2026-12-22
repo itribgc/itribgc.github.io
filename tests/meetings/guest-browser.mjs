@@ -155,7 +155,7 @@ if(process.argv.includes('--reader')){
   await summary(admin,0,2,1);
   await watch(admin,'不開桌 1 人');
   await watch(admin,'已報名 1 人');
-  await watch(admin,'未簽到 1 人');
+  assert.equal(await admin.getByText(/簽到|補簽/).count(),0);
   await wide(admin);
   await shot(admin.locator('.round-block').filter({hasText:'報名結果'}).last(),'registration-summary-desktop');
   await q.locator('.survey-direct').tap();
@@ -183,7 +183,7 @@ if(process.argv.includes('--reader')){
     await watch(admin,title+' 1 人');
     await summary(admin,1,2,0);
   }
-  console.log('通過單人不開桌攜伴、核准才多一席、社員簽到人數不變、主動與被動開桌各只計本人。');
+  console.log('通過單人不開桌攜伴、核准才多一席、社員人數不變、主動與被動開桌各只計本人。');
   const submitted=await read(other);
   await close(['阿瓦隆',...titles]);
   await watch(p,'目前沒有例會可以報名');

@@ -1,4 +1,4 @@
-import {updateMeetingInfo} from './round-ui.mjs?v=edit1';
+import {updateMeetingInfo} from './round-ui.mjs?v=paper1';
 
 // "This week" is the last form actually published by the club, including a
 // form whose registration window crosses Sunday. A future draft never wins.

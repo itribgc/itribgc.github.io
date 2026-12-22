@@ -24,9 +24,9 @@
         request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=100 &&
         request.resource.data.opens is timestamp && request.resource.data.deadline is timestamp &&
         request.resource.data.opens<request.resource.data.deadline &&
-        (request.resource.data.starts==null || (request.resource.data.starts is timestamp && request.resource.data.deadline<=request.resource.data.starts)) &&
-        request.resource.data.deadline>request.time && request.resource.data.reward is int && request.resource.data.reward>=0 &&
-        request.resource.data.reward<=1000000 && request.resource.data.by==request.auth.uid && request.resource.data.at==request.time &&
+        request.resource.data.starts==null && request.resource.data.deadline>request.time &&
+        request.resource.data.reward is int && request.resource.data.reward==0 &&
+        request.resource.data.by==request.auth.uid && request.resource.data.at==request.time &&
         request.resource.data.state=='scheduled' && existsAfter(/databases/$(database)/documents/clubMeetingJobs/$(sid));
       function editForm(r,d){
         return r.state in ['scheduled','open'] && !('deletedAt' in r) && !('seatingId' in r) &&
@@ -52,22 +52,19 @@
         let next=request.resource.data;
         let path=/databases/$(database)/documents/meetingAdminPilot/$('round-'+sid);
         let m=getAfter(path).data;
-        let job=getAfter(/databases/$(database)/documents/clubMeetingJobs/$('checkin-'+sid)).data;
         return resource.data.state=='closed' && resource.data.seatingId=='round-'+sid &&
           next.diff(resource.data).affectedKeys().hasOnly(['starts']) &&
           next.starts is timestamp && next.starts!=resource.data.starts &&
           m.registrationId==sid && m.untilEnded==true && m.status!='已結束' &&
-          m.rev==get(path).data.rev+1 && next.starts==timestamp.value(m.when) && m.when>m.opens &&
-          job.kind=='checkin' && job.sid==sid && job.due==next.starts;
+          m.rev==get(path).data.rev+1 && next.starts==timestamp.value(m.when) && m.when>m.opens;
       }
       allow update: if staffRound() && request.resource.data.starts!=resource.data.starts && pairedStart();
       allow update: if staffRound() && (
         resource.data.state in ['scheduled','open'] && request.resource.data.state=='closed' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']) ||
         resource.data.state in ['open','closed'] && request.resource.data.state=='settling' &&
-        request.resource.data.reward is int && request.resource.data.reward>=0 && request.resource.data.reward<=1000000 &&
         request.resource.data.closedBy==request.auth.uid && request.resource.data.closedAt==request.time &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reward','closedBy','closedAt']));
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','closedBy','closedAt']));
       match /participants/{uid} {
         function gameList(value){
           return value is string && value.size()<=250 &&
@@ -93,50 +90,18 @@
         allow delete: if roundUser() && uid==request.auth.uid && writable();
       }
       match /arrivals/{uid}{
-        function pairedMakeup(){
-          let jobId='makeup-'+sid+'-'+uid;
-          let j=getAfter(/databases/$(database)/documents/clubMeetingJobs/$(jobId)).data;
-          return j.kind=='makeup' && j.sid==sid && j.uid==uid && j.by==request.auth.uid && j.due==request.time;
-        }
-        function permittedArrival(r,d){
-          return r.starts is timestamp && request.time>=r.starts && (
-            d.reason=='本人簽到' && uid==request.auth.uid && r.state in ['open','closed'] &&
-              get(/databases/$(database)/documents/clubMeetingState/current).data.sid==sid ||
-            d.reason!='本人簽到' && attStaff() && d.reason.matches('(?s).*[^[:space:]　].*') &&
-              (r.state in ['open','closed'] || r.state=='archived' && pairedMakeup()));
-        }
+        // Existing records are read-only, including for officers and the administrator.
         allow get: if roundUser() && (uid==request.auth.uid || attStaff());
         allow list: if staffRound();
-        allow create: if roundUser() && activeRoundMember(uid) &&
-          exists(/databases/$(database)/documents/clubMeetingRounds/$(sid)/participants/$(uid)) &&
-          request.resource.data.keys().hasOnly(['at','actor','reason']) && request.resource.data.at==request.time &&
-          request.resource.data.actor==request.auth.uid && request.resource.data.reason is string && request.resource.data.reason.size()<=200 &&
-          permittedArrival(round(),request.resource.data);
       }
     }
     match /clubMeetingJobs/{jid}{
-      function validMakeup(d){
-        let receipt=/databases/$(database)/documents/clubMeetingRounds/$(d.sid)/arrivals/$(d.uid);
-        return d.keys().hasOnly(['kind','sid','uid','by','due']) && d.by==request.auth.uid && d.due==request.time &&
-          d.sid.matches('^[a-zA-Z0-9]{20}$') && d.uid.matches('^[^/]{1,128}$') && jid=='makeup-'+d.sid+'-'+d.uid &&
-          get(/databases/$(database)/documents/clubMeetingRounds/$(d.sid)).data.state=='archived' &&
-          !exists(receipt) && getAfter(receipt).data.at==request.time && getAfter(receipt).data.actor==request.auth.uid;
-      }
       function removeJob(d){
         let r=getAfter(/databases/$(database)/documents/clubMeetingRounds/$(d.sid)).data;
         return d.keys().hasOnly(['kind','sid','due','by']) && jid=='remove-'+d.sid &&
           d.sid.matches('^[a-zA-Z0-9_-]{1,120}$') && d.by==request.auth.uid && d.due==request.time &&
           r.deletedAt==request.time && r.deletedBy==request.auth.uid;
       }
-      function validCheckin(d){
-        let path=/databases/$(database)/documents/clubMeetingRounds/$(d.sid);
-        let r=getAfter(path).data;
-        return jid=='checkin-'+d.sid && d.sid.matches('^[a-zA-Z0-9]{20}$') &&
-          d.keys().hasOnly(['sid','kind','due']) && d.kind=='checkin' &&
-          d.due is timestamp && d.due==r.starts && r.state=='closed' && get(path).data.starts!=d.due;
-      }
-      allow update: if attUser() && attStaff() && resource.data.kind=='checkin' &&
-        resource.data.sid==request.resource.data.sid && validCheckin(request.resource.data);
       function validJob(){
         let d=request.resource.data;
         let r=getAfter(/databases/$(database)/documents/clubMeetingRounds/$(d.sid)).data;
@@ -149,9 +114,8 @@
       allow create: if attUser() && attStaff() &&
         (request.resource.data.kind=='announcement' ? validAnnouncement(jid,request.resource.data) :
          request.resource.data.kind=='remove' ? removeJob(request.resource.data) :
-         request.resource.data.kind=='checkin' ? validCheckin(request.resource.data) :
          request.resource.data.kind=='seat' ? validSeatJob(jid,request.resource.data) :
-         request.resource.data.kind=='makeup' ? validMakeup(request.resource.data) : validJob());
+         validJob());
       allow delete: if attUser() && attStaff() && resource.data.kind=='remind';
     }
     match /pilotBroadcastPhones/{uid}{

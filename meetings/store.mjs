@@ -154,8 +154,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     const previewChanged=publish&&wasPreview!==next.previewAt;
     if(previewChanged&&!openingChanged&&(await tx.get(seat)).data()?.sid!==id)
       throw Error('選位場次已更新，請先確認目前發布的場次。');
-    // A linked meeting has one start time. Its check-in gate and its single
-    // scheduled reminder are updated atomically, even when staff reschedule.
+    // Keep the start time on the linked registration and its meeting in sync.
     if(!player&&m&&next?.registrationId){
       const sid=next.registrationId,round=db.collection('clubMeetingRounds').doc(sid);
       const ending=was!=='已結束'&&next.status==='已結束';
@@ -169,7 +168,6 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
           if(!Number.isSafeInteger(next.when)||next.when<=next.opens)throw Error('例會開始時間必須晚於開放選位。');
           const starts=firebase.firestore.Timestamp.fromMillis(next.when);
           tx.update(round,{starts});
-          tx.set(db.collection('clubMeetingJobs').doc('checkin-'+sid),{kind:'checkin',sid,due:starts});
         }
       }
     }

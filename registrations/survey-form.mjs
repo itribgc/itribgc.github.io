@@ -168,7 +168,7 @@ export function surveyForm(person,save,lookup){
   name.value=person?.guestName||'';
   name.maxLength=50;name.autocomplete='off';name.placeholder='請填寫一位朋友的姓名';
   guestLabel.append(name);
-  const guestInfo=node('small','幹部同意後，開放選位時可替朋友選一席。朋友不列入社員簽到。');
+  const guestInfo=node('small','幹部同意後，開放選位時可替朋友選一席。');
   guestFields.append(guestLabel,guestInfo);
   if(person?.guest)guestFields.append(node('small',person.guestName?
     '更換朋友姓名後須由幹部重新審核。':'原報名仍有效，請補填朋友姓名後儲存。'));

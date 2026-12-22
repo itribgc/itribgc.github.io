@@ -3,7 +3,7 @@ const destinations = new Set(['/pwa-test/official-chat/', '/pwa-test/games/', '/
 
 export function notificationTarget(path) {
   if(path==='/pwa-test/' || path==='/pwa-test/#install')return path;
-  if(typeof path==='string' && /^\/pwa-test\/(?:\?alerts=[a-zA-Z0-9]{20}|meetings\/\?id=[a-zA-Z0-9_-]{1,128}|attendance\/check-in\/)$/.test(path))return path;
+  if(typeof path==='string' && /^\/pwa-test\/(?:\?alerts=[a-zA-Z0-9]{20}|meetings\/\?id=[a-zA-Z0-9_-]{1,128})$/.test(path))return path;
   return (typeof path==='string' && /^\/pwa-test\/registrations\/\?id=[a-zA-Z0-9]{20}$/.test(path)) || destinations.has(path) || (typeof path==='string' && /^\/pwa-test\/officer-center\/\?member=[a-zA-Z0-9_-]{1,128}$/.test(path)) ? path : null;
 }
 

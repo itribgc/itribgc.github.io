@@ -266,6 +266,9 @@ exclude:
   - scripts
   - tests
   - server
+  - DEVELOPMENT_PROGRESS.md
+  - DEVELOPMENT_ROADMAP.md
+  - FEATURE_SPEC.md
 
 include:
   - _routes.json

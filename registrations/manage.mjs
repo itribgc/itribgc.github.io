@@ -1,4 +1,4 @@
-import {node,block,link,roundUrl} from './round-ui.mjs?v=edit1';
+import {node,block,link,roundUrl} from './round-ui.mjs?v=paper1';
 import {time} from './reports.mjs?v=plan1';
 
 function toDate(value,label){
@@ -34,14 +34,14 @@ export function publication({form,rounds,jobs,user,db,active,detail,say,error}){
     try{
       const title=d.title.trim();
       if(!title)throw Error('請輸入例會名稱。');
-      if(!d.deadline||!d.reward)throw Error('請填寫報名截止及簽到點數。若欄位未顯示，請重新整理頁面。');
+      if(!d.deadline)throw Error('請填寫報名截止時間。若欄位未顯示，請重新整理頁面。');
       const first=d.mode==='now'?now():toDate(d.opens,'首次發布時間');
       const deadline=toDate(d.deadline,'報名截止');
       if(d.mode!=='now'&&first.toMillis()<=Date.now())throw Error('請將首次發布時間設在現在之後。');
       if(first.toMillis()>=deadline.toMillis())throw Error('報名截止時間須晚於發布時間。');
       submit.disabled=true;
       const ref=rounds.doc(),batch=db.batch();
-      batch.set(ref,{title,opens:first,deadline,starts:null,reward:Number(d.reward),by:user.uid,state:'scheduled',at:stamp()});
+      batch.set(ref,{title,opens:first,deadline,starts:null,reward:0,by:user.uid,state:'scheduled',at:stamp()});
       batch.set(jobs.doc(ref.id),{sid:ref.id,by:user.uid,kind:'publish',weekly:d.mode==='weekly',due:first});
       await batch.commit();
       if(!active())return;
@@ -187,15 +187,15 @@ export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,
   controls.append(link('例會管理與手動開桌','/meetings/admin/'));
   if(['scheduled','open'].includes(r.state)){
     controls.append(button('手動關閉報名',async()=>{
-      if(!confirm('關閉後停止接受報名與發送提醒。已報名者仍可於本場開放時簽到。'))return;
+      if(!confirm('關閉後停止接受報名與發送提醒。已報名者的資料會保留。'))return;
       await ref.update({state:'closed'});
       if(active())await refresh(r.id);
     }));
   }
   const remove=button('刪除報名單',async()=>{
     const impact=['settling','archived'].includes(r.state)?
-      '已結束的例會、簽到、出席與點數紀錄會保留，進行中的結算會繼續。':
-      '會一併取消本場例會、選位與後續提醒。已簽到紀錄會保留，取消不會發放點數或增加出席。';
+      '已結束的例會與歷史紀錄會保留，進行中的封存會繼續。':
+      '會一併取消本場例會、選位與後續提醒。既有的歷史紀錄會保留。';
     if(!confirm('確定刪除「'+r.title+'」的報名單？\n'+impact+'\n報名內容刪除後無法復原。'))return;
     await removeRegistration(db,ref,{...r},user);
     if(active())await refresh('');
@@ -242,19 +242,11 @@ export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,
     };
   }
   if(['open','closed'].includes(r.state)){
-    const box=fold(tools,'結束例會與結算點數');
-    const amount=node('input');
-    amount.type='number';amount.min='0';amount.max='1000000';amount.value=r.reward;
-    const label=node('label','每位簽到社員獲得點數');
-    label.append(amount);
-    const end=button('結束例會並封存',async()=>{
-      const reward=Number(amount.value);
-      if(!amount.value||!Number.isSafeInteger(reward)||reward<0||reward>1000000)throw Error('請填寫 0 到 1000000 的整數。');
-      if(!confirm('確定結束「'+r.title+'」？將停止本人簽到，依簽到紀錄逐人增加出席及 '+reward+' 點。'))return;
-      await ref.update({state:'settling',reward,closedBy:user.uid,closedAt:stamp()});
-      if(active()){say('已關閉簽到，結算完成後可從歷屆例會查看。');await refresh(r.id);}
-    });
-    const row=node('div','','round-controls');
-    row.append(label,end);box.append(row);
+    const box=fold(tools,'結束例會');
+    box.append(button('結束例會並封存',async()=>{
+      if(!confirm('確定結束「'+r.title+'」？將停止報名與選位，結束後無法再編輯場次。'))return;
+      await ref.update({state:'settling',closedBy:user.uid,closedAt:stamp()});
+      if(active()){say('例會已結束，封存後可從歷屆例會查看。');await refresh(r.id);}
+    }));
   }
 }

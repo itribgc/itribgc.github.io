@@ -169,7 +169,12 @@ async function open(db,user){
     if(append&&lastHistory)query=query.startAfter(lastHistory);
     const page=await query.get({source:'server'});if(!alive()||!manager||field('history').value!==uid)return;
     if(!append)list('history').replaceChildren();
-    for(const doc of page.docs){const e=doc.data();list('history').append(element('p',date(e.at)+' · '+e.before+' → '+e.balance+' 點 · 出席 '+e.attendanceCount+' 次 · '+e.reason+' · 操作者 '+name(e.actor)));}
+    for(const doc of page.docs){
+      const e=doc.data();
+      // Use a neutral label for archived entries, preserving the original audit record.
+      const reason=e.source==='archive'?String(e.reason).replace(/^例會補簽：/,'例會更正：'):e.reason;
+      list('history').append(element('p',date(e.at)+' · '+e.before+' → '+e.balance+' 點 · 出席 '+e.attendanceCount+' 次 · '+reason+' · 操作者 '+name(e.actor)));
+    }
     if(!list('history').childElementCount)list('history').textContent='尚無異動。';
     historyOwner=uid;lastHistory=page.docs.at(-1);action('older').hidden=page.size<25;
   }

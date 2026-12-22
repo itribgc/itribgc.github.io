@@ -25,7 +25,7 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
     --survey-error:#ffa9a9;
   }
 }
-#club-rounds [hidden],#attendance-totals[hidden] {display:none!important}
+#club-rounds [hidden] {display:none!important}
 :is(#club-rounds,.meeting-office) {--rule:color-mix(in srgb,var(--survey-line),transparent 45%);--metal:#b68442;overflow-wrap:anywhere}
 #club-rounds :is(section,div,fieldset,label,form,ul,li,input,button,select,textarea,details,dl,dd,dt,nav) {box-sizing:border-box;min-width:0}
 #club-rounds [data-body] {
@@ -84,7 +84,7 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
   line-height:1.4;font-size:1.22rem;color:var(--survey-ink)
 }
 #club-rounds .round-block h2::before {content:"";background:var(--metal);flex:none;width:.48rem;height:.48rem;transform:rotate(45deg)}
-#club-rounds details > summary,#attendance-totals > summary {padding:.65rem 0;cursor:pointer;font-weight:bold;line-height:1.5}
+#club-rounds details > summary {padding:.65rem 0;cursor:pointer;font-weight:bold;line-height:1.5}
 #club-rounds .round-tools {padding-top:.3rem;margin-top:.7rem}
 #club-rounds .round-tools .round-controls {align-items:end}
 #club-rounds .round-admin .round-controls {margin:.25rem 0}
@@ -110,52 +110,7 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 #club-rounds .round-record strong {color:inherit}
 #club-rounds .round-record span {white-space:pre-wrap}
 #club-rounds .missing-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.4rem;margin-top:.7rem}
-#club-rounds .makeup-form {display:grid;gap:.5rem;border-block:1px solid var(--rule);padding:.8rem 0;margin:.8rem 0;scroll-margin-top:6rem}
-#club-rounds .makeup-form .round-controls {margin:.2rem 0}
-#club-rounds[data-view="checkin"] {max-width:34rem;margin-inline:auto}
-#club-rounds[data-view="checkin"] .round-facts dl {padding-block:.5rem .95rem;margin:0;gap:.7rem 1.2rem}
-#club-rounds[data-view="checkin"] .round-facts dd {text-align:right}
-#club-rounds .checkin-button {
-  display:flex;align-items:center;justify-content:center;gap:.75rem;width:100%;min-height:78px;
-  font-size:1.42rem;letter-spacing:.08em;color:#fff8e3;
-  border:2px solid #ce9d50;border-radius:1rem;
-  background:radial-gradient(ellipse at top,#227a6f,#0c514e);
-  box-shadow:inset 0 0 0 3px #104c4b,inset 0 0 0 4px #d8b678,0 4px #70421d;
-  text-shadow:0 2px 0 #17332a;transition:transform .12s;
-  margin:.8rem 0 1rem;
-}
-#club-rounds .checkin-button svg {width:2.25rem;height:2.25rem;flex:none}
-#club-rounds .checkin-button::after {content:'✦';font-size:1.25rem;color:#ffd694}
-#club-rounds .checkin-button:hover:not(:disabled) {border-color:#fbc86e;filter:brightness(1.08)}
-#club-rounds .checkin-button:active:not(:disabled) {transform:translateY(3px)}
-#club-rounds .checkin-button:disabled {background:#4c5b5e;border-color:#879391;box-shadow:none;opacity:1;font-size:1.12rem}
-#club-rounds .checkin-button.checked-in {background:#136346;border-color:#90b49b}
-#club-rounds .checkin-help {text-align:center;display:block;margin:.25rem 0}
 #club-rounds .roll-counts {display:flex;align-items:center;gap:.35rem 1.05rem;flex-wrap:wrap;font-weight:bold}
-#club-rounds .arrived-label {color:var(--survey-ink)}
-#club-rounds .waiting-label {color:var(--survey-error)}
-#club-rounds progress {display:block;width:100%;height:.6rem;border:none;margin:.6rem 0;background:var(--survey-wash);border-radius:.4rem;overflow:hidden;accent-color:#19734b}
-#club-rounds progress::-webkit-progress-bar {background:var(--survey-wash)}
-#club-rounds progress::-webkit-progress-value {background:#19734b}
-#club-rounds .sync-state {color:var(--survey-ink)}
-#club-rounds .roll-grid {
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.3rem),1fr));gap:.5rem;
-  margin:1rem 0;
-}
-#club-rounds .roll-grid :is(.roll-in,.roll-out) {
-  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.28rem;
-  color:white;text-align:center;border-radius:.6rem;padding:.8rem .35rem;
-  min-height:7.3rem;box-shadow:inset 0 -4px #0002
-}
-#club-rounds .roll-grid .roll-in {background:#146846}
-#club-rounds .roll-grid .roll-out {background:#a7333e}
-#club-rounds .roll-grid :is(strong,span,small) {color:white;max-width:100%}
-#club-rounds .roll-grid strong {font-size:1.12rem;line-height:1.3}
-#club-rounds .roll-grid span {font-size:.92rem}
-#club-rounds .roll-grid button {color:white;border:1px solid #fffd;background:#72192580;padding:.25rem .6rem;min-width:80%;min-height:44px}
-#club-rounds .roll-grid button:is(:hover,:focus-visible):not(:disabled) {background:white;color:#922635;outline-color:white;border-color:white}
-#club-rounds .roll-empty {grid-column:1/-1}
-#attendance-totals {margin:1.5rem 0}
 @media(max-width:40rem){
   #club-rounds .round-admin > .round-controls:has(> button + button) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.5rem .65rem
@@ -164,20 +119,15 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
   #club-rounds .round-admin > .round-controls > button:not(:only-of-type) {padding-inline:.3rem}
 }
 @media(max-width:33rem){
-  #club-rounds .roll-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   #club-rounds .round-picker {grid-template-columns:minmax(0,1fr)}
   #club-rounds .round-picker button,#club-rounds [data-publish] button {width:100%}
-  #club-rounds .round-facts dl,#club-rounds[data-view="checkin"] .round-facts dl {column-gap:.5rem;font-size:.92rem}
+  #club-rounds .round-facts dl {column-gap:.5rem;font-size:.92rem}
   #club-rounds input[type=datetime-local] {padding-inline:.28rem}
   :is(#club-rounds,.meeting-office) .round-tabs a {font-size:.88rem}
 }
 @media(max-width:22rem){
   #club-rounds .round-facts dl {font-size:.85rem}
   #club-rounds .round-facts dd {font-size:.84rem}
-  #club-rounds .checkin-button {gap:.3rem;letter-spacing:0}
-}
-@media (prefers-reduced-motion:reduce){
-  #club-rounds .checkin-button {transition:none}
 }
 #club-rounds form.survey-form {
   grid-template-columns:minmax(0,1fr);

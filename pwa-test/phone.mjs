@@ -110,7 +110,7 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     const blocked=Notification.permission==='denied';
     title.textContent=registered?'這支手機已開啟通知':blocked?'手機通知已被封鎖':'要開啟手機通知嗎？';
     text.textContent=blocked?'請至系統或瀏覽器設定允許通知，再回到此處開啟。':
-      (staff?'接收例會、廣播及聊天室來訊，鎖定畫面可能顯示姓名和內容。':'接收例會報名、選位與簽到提醒。')+
+      (staff?'接收例會、廣播及聊天室來訊，鎖定畫面可能顯示姓名和內容。':'接收例會報名與選位提醒。')+
       (saved && saved.device!==device?' 啟用後將取代原本接收通知的手機。':' 每個帳號可使用一支手機。');
     status.textContent=message;
     action.hidden=blocked && !registered;

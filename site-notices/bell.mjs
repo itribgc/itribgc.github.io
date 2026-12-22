@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {mountPhone} from '../pwa-test/phone.mjs?v=20261218r';
+import {mountPhone} from '../pwa-test/phone.mjs?v=paper1';
 
 const LIMIT=5;
 const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -22,7 +22,6 @@ export function toNotice(source,id,d,uid) {
       if(d.kind==='meeting-seat')return {...meta,kind:'例會選位',href:'/meetings/?id='+d.sid};
       if(!/^[A-Za-z0-9]{20}$/.test(d.sid))return null;
       if(d.kind==='meeting-registration')return {...meta,kind:'例會報名',href:'/registrations/?id='+d.sid};
-      if(d.kind==='meeting-checkin')return {...meta,kind:'例會簽到',href:'/attendance/check-in/'};
       return null;
     }
     return {...meta,kind:'官方廣播',postPath:d.target||null};

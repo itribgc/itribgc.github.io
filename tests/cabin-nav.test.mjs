@@ -25,7 +25,7 @@ test('the three seat testers keep meetings without access to the officer-only ro
     const pages=directoryGroups({tester:true,cabin});
     assert.deepEqual(pages.sidebar,[]);
     assert.deepEqual(pages['club-admin'],[]);
-    assert.equal(pages.weekly.length,3);
+    assert.deepEqual(pages.weekly.map(([name])=>name),['例會報名','例會選位']);
     // An independent officer appointment must not enable catalog management for pilots.
     const dual=cabinRole({uid},true);
     assert.equal(dual,'member');
@@ -35,6 +35,8 @@ test('the three seat testers keep meetings without access to the officer-only ro
 test('existing staff and administrators keep their management links',()=>{
   for(const role of [{staff:true},{staff:true,admin:true}]){
     const pages=directoryGroups({...role,cabin:cabinRole({uid:'staff'},role.staff)});
+    assert.deepEqual(pages.weekly.map(([name])=>name),['例會報名','例會選位']);
+    assert.doesNotMatch(JSON.stringify(pages),/attendance|簽到|補簽|出席管理/);
     assert.ok(pages.sidebar.some(([label,url])=>label==='個人小屋'&&url==='/cabin/'));
     assert.match(JSON.stringify(pages['club-admin']),/cabin\/admin/);
   }

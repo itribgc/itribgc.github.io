@@ -1,4 +1,4 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=library1';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=paper1';
 import {setCabinAccess} from '../cabin/entry.mjs?v=club19';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -37,7 +37,7 @@ function syncNotices(user,staff) {
     // The meeting pilot still has device settings on Home, independent of the staff bell.
     const anchor=document.querySelector('#pwa-entry');
     if(anchor&&Object.hasOwn(seatTesters,user.uid)){
-      import('../pwa-test/phone.mjs?v=20261218r').then(({mountPhone})=>{
+      import('../pwa-test/phone.mjs?v=paper1').then(({mountPhone})=>{
         if(current!==noticeVersion||auth.currentUser?.uid!==user.uid)return;
         const settings=document.createElement('div');anchor.after(settings);
         const stop=mountPhone({db:firebase.firestore(),user,staff:false,tester:true,settings,closeList(){}});
@@ -46,7 +46,7 @@ function syncNotices(user,staff) {
     }
     return;
   }
-  import('../site-notices/bell.mjs?v=club19').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=paper1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
