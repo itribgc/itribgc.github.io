@@ -11,7 +11,10 @@ const check=async(result,code)=>{const r=await result;assert.equal(r.status,code
 function pair(actor,source,rev,before,delta,prevAtt,att){
   const batch=id(),common={actor:str(actor),revision:num(rev),balance:num(before+delta),attendanceCount:num(att)};
   const write=(path,fields)=>({update:{name:base+path,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]});
-  return [write(target,{...common,lastEvent:str(batch)}),write(target+'/transactions/'+batch,{...common,uid:str(member),batchId:str(batch),source:str(source),before:num(before),delta:num(delta),previousAttendance:num(prevAtt),reason:str('驗證')})];
+  const row={...common,uid:str(member),batchId:str(batch),source:str(source),before:num(before),delta:num(delta),previousAttendance:num(prevAtt),reason:str('驗證')};
+  const writes=[write(target,{...common,lastEvent:str(batch)}),write(target+'/transactions/'+batch,row)];
+  if(source==='manual')writes.push(write('/clubPointFeed/'+member+'_'+batch,row));
+  return writes;
 }
 await check(commit(member,pair(member,'manual',1,0,5,0,0)),403);
 await check(commit(officer,pair(officer,'import',1,0,5,0,4)),403);

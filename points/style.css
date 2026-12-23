@@ -9,3 +9,45 @@
 #club-points details{margin:1em 0}
 #points-status{white-space:pre-line}
 .point-tools,.point-stepper{display:flex;align-items:center;gap:.35rem}.point-tools{flex-wrap:wrap;margin-bottom:1rem}.point-stepper button{min-width:44px;margin:0!important}.point-stepper input[type=number]{width:5rem;text-align:center}.points-table td{vertical-align:middle}.points-table small{overflow-wrap:anywhere}.points-table table{min-width:0}@media(max-width:520px){#club-points fieldset{padding:.5rem}.point-stepper{gap:0}.point-stepper input[type=number]{width:3.3rem}.points-table td{padding:.25rem}}
+
+#club-points .point-tools{align-items:end}
+#club-points .point-tools label{margin:.2rem 0;flex:1 1 9rem}
+#club-points .point-tools input:not([type=number]){width:100%}
+#club-points .points-table table{display:table;border-collapse:collapse;margin:0}
+#club-points .points-table td{padding:.55rem .25rem;border-bottom:1px solid var(--op-line)}
+#club-points .points-table td:first-child{width:32%;max-width:14rem}
+#club-points .points-table input[type=checkbox]{width:1rem;height:1rem;min-height:0;accent-color:#15776b;margin:0;padding:0}
+#club-points .points-table label{margin:.2rem 0}
+#club-points .point-stepper{justify-content:center}
+#club-points .point-stepper button{min-width:42px}
+#club-points .points-table .point-stepper input{width:5.5rem}
+#club-points .point-save small:empty{display:none}
+#club-points .points-table th{padding:.4rem}
+#club-points .points-table small{color:inherit;line-height:1.35;opacity:.85}
+#club-points .point-save{display:grid;grid-template-columns:minmax(5rem,1fr) auto;align-items:center;gap:.25rem}
+#club-points .point-save input{width:100%}
+#club-points .point-save small{grid-column:1/-1;color:var(--op-ink)}
+#club-points .point-save [role=alert]{color:var(--op-alert)}
+#club-points .ledger-line{display:grid;grid-template-columns:minmax(6rem,1fr) auto minmax(9rem,auto);align-items:center;gap:.2rem .9rem}
+#club-points .ledger-line strong{color:var(--op-ink);font-variant-numeric:tabular-nums}
+#club-points .ledger-line p,#club-points .ledger-line small{grid-column:1/-1;margin:.1rem 0}
+#club-points [data-section=year]{margin:1.5rem 0;padding:1rem 0;border-top:1px solid var(--op-line)}
+#club-points [data-section=year] summary{font-weight:bold;color:var(--op-alert)}
+@media(max-width:840px){
+ #club-points .points-table table,#club-points .points-table tbody{display:block;width:100%;margin:0}
+ #club-points .points-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+ #club-points .points-table tr{display:grid;grid-template-columns:minmax(4rem,1fr) auto;align-items:center;gap:.3rem;padding:.7rem 0;border-bottom:1px solid var(--op-line)}
+ #club-points .points-table td,#club-points .points-table td:first-child{display:block;width:auto;max-width:none;padding:.1rem;border:0}
+ #club-points .points-table td:last-child{grid-column:1/-1}
+ #club-points .ledger-line{grid-template-columns:1fr auto}
+ #club-points .ledger-line time{grid-column:1/-1}
+}
+@media(max-width:520px){
+ #club-points .points-table .point-stepper input{width:4.25rem}
+ #club-points .point-stepper{gap:.2rem}
+ #club-points .point-tools label{flex-basis:11rem}
+ #club-points .point-tools [data-field=uniform]{width:5rem}
+}
+@media(max-width:350px){
+ #club-points .points-table tr{grid-template-columns:1fr}
+}

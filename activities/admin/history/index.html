@@ -1,0 +1,17 @@
+---
+layout: page
+title: 特殊活動管理
+sitemap: false
+---
+{% include activity-tabs.html view="history" %}
+<div class="ops" id="event-admin" data-mode="history">
+ <p role="status">請使用幹部或管理員帳號。</p>
+ <section hidden>
+  <div class="bar"><h2>特殊活動履歷</h2><button data-all class="right">匯出全部 CSV</button></div>
+  <p class="note">展開活動查看各角色與得點名單。可單獨匯出一場，手機可選「儲存到檔案」，不支援時由瀏覽器下載。</p>
+  <div data-list></div>
+  <button data-next hidden>更早活動</button>
+ </section>
+ <div role="alert"></div>
+</div>
+<script type="module" src="/activities/awards.mjs?v=ops1"></script>

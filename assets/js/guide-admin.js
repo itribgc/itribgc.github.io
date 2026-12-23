@@ -17,14 +17,6 @@ console.log("guide-admin.js 已載入");
   const auth = firebase.auth();
   const db = firebase.firestore();
 
-  const ADMIN_EMAIL = "itribgc@gmail.com";
-
-  // 請貼上你的 Apps Script Web App URL
-  const APPS_SCRIPT_NOTIFY_URL = "https://script.google.com/macros/s/AKfycbygV-qWpana-D-0JSoA8_nJL61tPRYrmCW-ArVhjYJKhA2sdrUeHJl11-mwUzMPqHJJ/exec";
-
-  // 請貼上你在 Apps Script 裡設定的 ADMIN_SECRET
-  const APPS_SCRIPT_SECRET = "itribgc2026";
-
   let currentUser = null;
   let unsubscribePendingGuides = null;
   let unsubscribePublishedGuides = null;
@@ -38,9 +30,6 @@ console.log("guide-admin.js 已載入");
     msgEl.className = type === "success" ? "guide-admin-msg success" : "guide-admin-msg";
   }
 
-  function isAdmin(user) {
-    return user && user.email === ADMIN_EMAIL;
-  }
 
   function escapeHtml(text) {
     return String(text || "")
@@ -77,7 +66,7 @@ console.log("guide-admin.js 已載入");
       pendingSection.className = "guide-admin-section";
       pendingSection.innerHTML = `
         <h2>貼文發布審核</h2>
-        <p class="guide-admin-section-desc">社員送出的文章會先出現在這裡，管理員審核通過後才會公開。</p>
+        <p class="guide-admin-section-desc">社員送出的文章會先出現在這裡，幹部或管理員審核通過後才會公開。</p>
         <div id="pendingGuideList" class="reported-guide-list">
           <div class="reported-guide-empty">待審核貼文載入中...</div>
         </div>
@@ -90,8 +79,8 @@ console.log("guide-admin.js 已載入");
       const publishedSection = document.createElement("section");
       publishedSection.className = "guide-admin-section";
       publishedSection.innerHTML = `
-        <h2>已公開文章通知管理</h2>
-        <p class="guide-admin-section-desc">文章審核通過並公開後，可以在這裡寄出「上架通知」給所有社員。</p>
+        <h2>已公開文章</h2>
+        <p class="guide-admin-section-desc">首次公開的文章會自動通知社員。</p>
         <div id="publishedGuideList" class="reported-guide-list">
           <div class="reported-guide-empty">已公開文章載入中...</div>
         </div>
@@ -127,27 +116,49 @@ console.log("guide-admin.js 已載入");
     return document.getElementById("reportedGuideList");
   }
 
+  const canReview = () => !!currentUser && window.BGCEnrollment.staff(currentUser.uid);
+  const pendingDocs = new Map();
+  async function submitReview(guideId, patch) {
+    const original = pendingDocs.get(guideId);
+    if (!original || !canReview()) throw Error("請重新載入投稿。");
+    const user = currentUser;
+    const ref = db.collection("guides").doc(guideId);
+    const {publishNotice}=await import('/guides/publication.mjs?v=ops1');
+    await db.runTransaction(async tx => {
+      const latest = (await tx.get(ref)).data();
+      if (user.uid !== currentUser?.uid || !canReview() || latest?.status !== "pending" ||
+        (latest.updatedAt?.toMillis?.() ?? 0) !== (original.updatedAt?.toMillis?.() ?? 0)) {
+        throw Error("文章已更新，請重新確認。");
+      }
+      if(patch.status==="published"){
+        const at=publishNotice(db,tx,guideId,latest,user.uid);
+        tx.update(ref,{...patch,forumNotifiedAt:at});
+      }else tx.update(ref,patch);
+    });
+  }
+
   async function approveGuide(guideId) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
+    if (!canReview()) {
+      setMsg("請使用幹部或管理員帳號。");
       return;
     }
 
-    const ok = confirm("確定審核通過並公開這篇文章嗎？");
+    const ok = confirm("確定審核通過並公開這篇文章嗎？首次公開會自動通知全體社員。");
     if (!ok) return;
 
     try {
-      await db.collection("guides").doc(guideId).update({
+      await submitReview(guideId, {
         status: "published",
         reviewStatus: "approved",
+        rejectionReason: firebase.firestore.FieldValue.delete(),
         noticeAt: firebase.firestore.FieldValue.serverTimestamp(),
         reviewedBy: currentUser.uid,
-        reviewedByEmail: currentUser.email,
+        reviewedByEmail: firebase.firestore.FieldValue.delete(),
         reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      setMsg("文章已審核通過並公開。可到「已公開文章通知管理」寄出上架通知。", "success");
+      setMsg("文章已審核通過並公開。", "success");
     } catch (error) {
       console.error("審核通過失敗：", error);
       setMsg("審核通過失敗，請稍後再試。");
@@ -155,8 +166,8 @@ console.log("guide-admin.js 已載入");
   }
 
   async function rejectGuide(guideId) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
+    if (!canReview()) {
+      setMsg("請使用幹部或管理員帳號。");
       return;
     }
 
@@ -167,12 +178,12 @@ console.log("guide-admin.js 已載入");
     const reasonText = reason.trim() || "這篇文章未通過審核，可修改後重新送審。";
 
     try {
-      await db.collection("guides").doc(guideId).update({
+      await submitReview(guideId, {
         status: "rejected",
         reviewStatus: "rejected",
         rejectionReason: reasonText,
         reviewedBy: currentUser.uid,
-        reviewedByEmail: currentUser.email,
+        reviewedByEmail: firebase.firestore.FieldValue.delete(),
         reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -180,13 +191,13 @@ console.log("guide-admin.js 已載入");
       setMsg("文章已標記為審核失敗。", "success");
     } catch (error) {
       console.error("標記審核失敗失敗：", error);
-      setMsg("標記審核失敗失敗，請稍後再試。");
+      setMsg("未能退回文章，請確認文章是否已由其他幹部處理。");
     }
   }
 
   async function deleteGuideByAdmin(guideId, title) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
+    if (!canReview()) {
+      setMsg("請使用幹部或管理員帳號。");
       return;
     }
 
@@ -194,118 +205,11 @@ console.log("guide-admin.js 已載入");
     if (!ok) return;
 
     try {
-      await (await import("/guides/rich.mjs")).deleteGuide(db,guideId);
+      await (await import("/guides/rich.mjs?v=ops1")).deleteGuide(db,guideId);
       setMsg("文章已刪除。", "success");
     } catch (error) {
       console.error("刪除文章失敗：", error);
       setMsg("刪除文章失敗，請稍後再試。");
-    }
-  }
-
-  async function getAllMemberEmails() {
-    const snapshot = await db.collection("users").get();
-
-    return [...new Set(
-      snapshot.docs
-        .map(function (doc) {
-          const data = doc.data();
-          return String(data.email || "").trim();
-        })
-        .filter(function (email) {
-          return email && email.includes("@");
-        })
-    )];
-  }
-
-  async function sendPublishedNotice(guideId) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
-      return;
-    }
-
-    if (!APPS_SCRIPT_NOTIFY_URL || APPS_SCRIPT_NOTIFY_URL.includes("請貼上")) {
-      alert("尚未設定 Apps Script Web App URL。");
-      return;
-    }
-
-    if (!APPS_SCRIPT_SECRET || APPS_SCRIPT_SECRET.includes("請貼上")) {
-      alert("尚未設定 Apps Script Secret。");
-      return;
-    }
-
-    try {
-      const guideDoc = await db.collection("guides").doc(guideId).get();
-
-      if (!guideDoc.exists) {
-        setMsg("找不到這篇文章。");
-        return;
-      }
-
-      const guide = guideDoc.data();
-
-      if (guide.status !== "published") {
-        alert("這篇文章尚未公開，不能寄送上架通知。");
-        return;
-      }
-
-      if (guide.publishedNotifySent === true) {
-        alert("這篇文章已經寄送過上架通知。");
-        return;
-      }
-
-      const emails = await getAllMemberEmails();
-
-      if (emails.length === 0) {
-        alert("找不到可通知的社員信箱。");
-        return;
-      }
-
-      const ok = confirm(
-        "確定要寄出上架通知嗎？\n\n" +
-        "文章：" + (guide.title || "未命名文章") + "\n" +
-        "通知人數：" + emails.length + " 位社員\n\n" +
-        "信件會透過你的 Gmail 寄出，社員信箱會放在 BCC。"
-      );
-
-      if (!ok) return;
-
-      setMsg("上架通知寄送中，請稍候...");
-
-      const postUrl = "https://itribgc.github.io/guides/post/?id=" + encodeURIComponent(guideId);
-
-      const payload = {
-        secret: APPS_SCRIPT_SECRET,
-        postTitle: guide.title || "未命名文章",
-        category: guide.category || "未分類",
-        gameName: guide.gameName || "",
-        authorName: (await window.BGCDiscussion.forumIds(db,[guide.authorUid])).get(guide.authorUid) || "社員",
-        summary: guide.summary || "無摘要",
-        postUrl: postUrl,
-        emails: emails
-      };
-
-      await fetch(APPS_SCRIPT_NOTIFY_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      await db.collection("guides").doc(guideId).update({
-        publishedNotifySent: true,
-        publishedNotifySentAt: firebase.firestore.FieldValue.serverTimestamp(),
-        publishedNotifySentBy: currentUser.uid,
-        publishedNotifySentByEmail: currentUser.email,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-
-      setMsg("已送出上架通知，並標記為已通知。", "success");
-
-    } catch (error) {
-      console.error("寄送上架通知失敗：", error);
-      setMsg("寄送上架通知失敗，請稍後再試。");
     }
   }
 
@@ -331,11 +235,13 @@ console.log("guide-admin.js 已載入");
     const listEl = getPendingListEl();
     if (!listEl) return;
 
-    if (!isAdmin(currentUser)) {
+    if (!canReview()) {
       listEl.innerHTML = `<div class="reported-guide-empty">你沒有審核文章權限。</div>`;
       return;
     }
 
+    pendingDocs.clear();
+    for (const doc of snapshot.docs) pendingDocs.set(doc.id, doc.data());
     if (snapshot.empty) {
       listEl.innerHTML = `<div class="reported-guide-empty">目前沒有待審核貼文。</div>`;
       return;
@@ -350,7 +256,7 @@ console.log("guide-admin.js 已載入");
     let html = "";
 
     const ids=await window.BGCDiscussion.forumIds(db,docs.map(doc=>doc.data().authorUid));
-    if(!isAdmin(currentUser)||version!==revisions.pending)return;
+    if(!canReview()||version!==revisions.pending)return;
     docs.forEach(function (doc) {
       const data = doc.data();
       const title = data.title || "未命名文章";
@@ -395,7 +301,7 @@ console.log("guide-admin.js 已載入");
               <a class="reported-guide-read-btn" href="/guides/post/?id=${encodeURIComponent(doc.id)}">查看文章</a>
               <button class="reported-guide-approve-btn" type="button" data-guide-id="${escapeHtml(doc.id)}">審核通過</button>
               <button class="reported-guide-reject-btn" type="button" data-guide-id="${escapeHtml(doc.id)}">審核失敗</button>
-              <button class="reported-guide-delete-btn" type="button" data-guide-id="${escapeHtml(doc.id)}" data-title="${escapeHtml(title)}">刪除文章</button>
+              ${canReview() ? `<button class="reported-guide-delete-btn" type="button" data-guide-id="${escapeHtml(doc.id)}" data-title="${escapeHtml(title)}">刪除文章</button>` : ""}
             </div>
           </div>
         </article>
@@ -428,7 +334,7 @@ console.log("guide-admin.js 已載入");
     const listEl = getPublishedListEl();
     if (!listEl) return;
 
-    if (!isAdmin(currentUser)) {
+    if (!canReview()) {
       listEl.innerHTML = `<div class="reported-guide-empty">你沒有管理文章權限。</div>`;
       return;
     }
@@ -447,7 +353,7 @@ console.log("guide-admin.js 已載入");
     let html = "";
 
     const ids=await window.BGCDiscussion.forumIds(db,docs.map(doc=>doc.data().authorUid));
-    if(!isAdmin(currentUser)||version!==revisions.published)return;
+    if(!canReview()||version!==revisions.published)return;
     docs.forEach(function (doc) {
       const data = doc.data();
       const title = data.title || "未命名文章";
@@ -456,7 +362,6 @@ console.log("guide-admin.js 已載入");
       const summary = data.summary || "";
       const coverImage = data.coverImage || "";
       const authorName = ids.get(data.authorUid) || "社員";
-      const notified = data.publishedNotifySent === true;
 
       html += `
         <article class="reported-guide-card">
@@ -480,11 +385,6 @@ console.log("guide-admin.js 已載入");
               <span>・${escapeHtml(authorName)}</span>
               <span class="reported-guide-pill">${escapeHtml(category)}</span>
               <span class="reported-guide-pill published">已公開</span>
-              ${
-                notified
-                  ? `<span class="reported-guide-pill notified">已通知</span>`
-                  : `<span class="reported-guide-pill pending">尚未通知</span>`
-              }
             </div>
 
             <p class="reported-guide-summary">${escapeHtml(summary || "這篇文章沒有摘要。")}</p>
@@ -492,20 +392,10 @@ console.log("guide-admin.js 已載入");
             <div class="reported-reason-box pending-box">
               <strong>公開時間：</strong>
               <div>${escapeHtml(formatTime(data.reviewedAt) || "未記錄")}</div>
-              ${
-                notified
-                  ? `<small>通知時間：${escapeHtml(formatTime(data.publishedNotifySentAt) || "未記錄")}</small>`
-                  : ``
-              }
             </div>
 
             <div class="reported-guide-actions">
               <a class="reported-guide-read-btn" href="/guides/post/?id=${encodeURIComponent(doc.id)}">查看文章</a>
-              ${
-                notified
-                  ? `<button class="reported-guide-notified-btn" type="button" disabled>已通知</button>`
-                  : `<button class="reported-guide-notify-btn" type="button" data-guide-id="${escapeHtml(doc.id)}">上架通知</button>`
-              }
               <button class="reported-guide-delete-btn" type="button" data-guide-id="${escapeHtml(doc.id)}" data-title="${escapeHtml(title)}">刪除文章</button>
             </div>
           </div>
@@ -515,11 +405,6 @@ console.log("guide-admin.js 已載入");
 
     listEl.innerHTML = html;
 
-    listEl.querySelectorAll(".reported-guide-notify-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        sendPublishedNotice(btn.dataset.guideId);
-      });
-    });
 
     listEl.querySelectorAll(".reported-guide-delete-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -529,8 +414,8 @@ console.log("guide-admin.js 已載入");
   }
 
   async function markReportResolved(reportId) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
+    if (!canReview()) {
+      setMsg("請使用幹部或管理員帳號。");
       return;
     }
 
@@ -541,7 +426,7 @@ console.log("guide-admin.js 已載入");
       await db.collection("reports").doc(reportId).update({
         status: "resolved",
         handledBy: currentUser.uid,
-        handledByEmail: currentUser.email,
+        handledByEmail: firebase.firestore.FieldValue.delete(),
         handledAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -554,8 +439,8 @@ console.log("guide-admin.js 已載入");
   }
 
   async function deleteReportedGuide(guideId, reportId, title) {
-    if (!isAdmin(currentUser)) {
-      setMsg("你沒有管理員權限。");
+    if (!canReview()) {
+      setMsg("請使用幹部或管理員帳號。");
       return;
     }
 
@@ -563,17 +448,15 @@ console.log("guide-admin.js 已載入");
     if (!ok) return;
 
     try {
-      await (await import("/guides/rich.mjs")).deleteGuide(db,guideId);
-
-      await db.collection("reports").doc(reportId).update({
+      await (await import("/guides/rich.mjs?v=ops1")).deleteGuide(db,guideId,db.collection("reports").doc(reportId),{
         status: "deleted",
         handledBy: currentUser.uid,
-        handledByEmail: currentUser.email,
+        handledByEmail: firebase.firestore.FieldValue.delete(),
         handledAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      setMsg("文章已刪除，疑慮回報已標記為 deleted。", "success");
+      setMsg("文章已刪除，檢舉已結案。", "success");
     } catch (error) {
       console.error("刪除被回報文章失敗：", error);
       setMsg("刪除失敗，請稍後再試。");
@@ -585,7 +468,7 @@ console.log("guide-admin.js 已載入");
     const listEl = getReportListEl();
     if (!listEl) return;
 
-    if (!isAdmin(currentUser)) {
+    if (!canReview()) {
       listEl.innerHTML = `<div class="reported-guide-empty">你沒有審核文章權限。</div>`;
       return;
     }
@@ -617,7 +500,7 @@ console.log("guide-admin.js 已載入");
     let html = "";
 
     const ids=await window.BGCDiscussion.forumIds(db,rows.map(r=>r.guide?.data.authorUid||r.report.guideAuthorUid));
-    if(!isAdmin(currentUser)||version!==revisions.reports)return;
+    if(!canReview()||version!==revisions.reports)return;
     rows.forEach(function (row) {
       const report = row.report;
       const guide = row.guide;
@@ -661,7 +544,6 @@ console.log("guide-admin.js 已載入");
               <div>${escapeHtml(report.reason || "未填寫")}</div>
               <small>
                 回報者：${escapeHtml(report.reporterName || "未命名社員")}
-                ・${escapeHtml(report.reporterEmail || "")}
                 ・${escapeHtml(formatTime(report.createdAt))}
               </small>
             </div>
@@ -823,10 +705,6 @@ console.log("guide-admin.js 已載入");
         background: rgba(143, 209, 158, 0.14);
       }
 
-      .reported-guide-pill.notified {
-        border-color: rgba(79,177,186,0.55);
-        background: rgba(79,177,186,0.16);
-      }
 
       .reported-guide-summary {
         margin: 0.45rem 0 0 0 !important;
@@ -867,9 +745,7 @@ console.log("guide-admin.js 已載入");
       .reported-guide-delete-btn,
       .reported-guide-resolve-btn,
       .reported-guide-approve-btn,
-      .reported-guide-reject-btn,
-      .reported-guide-notify-btn,
-      .reported-guide-notified-btn {
+      .reported-guide-reject-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -895,20 +771,6 @@ console.log("guide-admin.js 已載入");
       .reported-guide-approve-btn {
         border-color: rgba(79,177,186,0.45);
         background: rgba(79,177,186,0.12);
-      }
-
-      .reported-guide-notify-btn {
-        border-color: rgba(79,177,186,0.45);
-        background: rgba(79,177,186,0.12);
-      }
-
-      .reported-guide-notify-btn:hover {
-        border-color: rgb(79,177,186);
-      }
-
-      .reported-guide-notified-btn {
-        opacity: 0.55;
-        cursor: not-allowed;
       }
 
       .reported-guide-reject-btn {
@@ -994,34 +856,20 @@ console.log("guide-admin.js 已載入");
 
   injectStyles();
 
-  auth.onAuthStateChanged(function (user) {
+  const stopRole = window.BGCEnrollment.watch(user => {
+    clearSubscriptions();
+    ++revisions.pending; ++revisions.published; ++revisions.reports;
     currentUser = user;
-
-    if (!user) {
-      clearSubscriptions();
-      setMsg("請先登入管理員帳號。");
+    pendingDocs.clear();
+    const controls = document.querySelector("[data-admin-controls]");
+    if (controls) controls.hidden = !canReview();
+    for (const el of [getPendingListEl(), getPublishedListEl(), getReportListEl()]) el?.replaceChildren();
+    if (!canReview()) {
+      setMsg(user ? "請使用幹部或管理員帳號。" : "請先登入。");
       return;
     }
-
-    if (!isAdmin(user)) {
-      clearSubscriptions();
-      ensureAdminLayout();
-
-      const pendingEl = getPendingListEl();
-      const publishedEl = getPublishedListEl();
-      const reportEl = getReportListEl();
-
-      if (pendingEl) pendingEl.innerHTML = `<div class="reported-guide-empty">你沒有審核文章權限。</div>`;
-      if (publishedEl) publishedEl.innerHTML = `<div class="reported-guide-empty">你沒有管理文章權限。</div>`;
-      if (reportEl) reportEl.innerHTML = `<div class="reported-guide-empty">你沒有疑慮審核權限。</div>`;
-
-      setMsg("你沒有管理員權限。");
-      return;
-    }
-
     setMsg("");
     startAdminListeners();
   });
-
-  window.addEventListener("beforeunload", clearSubscriptions);
+  window.addEventListener("beforeunload", () => {stopRole(); clearSubscriptions();});
 })();

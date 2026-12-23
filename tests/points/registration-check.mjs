@@ -22,7 +22,7 @@ await expect(ownerPatch('/clubRoles/'+officer,{active:{booleanValue:true}}),200)
 const props=new Map();
 const push=[],warnings=[],ctx=vm.createContext({console:{warn:m=>warnings.push(m)},ScriptApp:{getOAuthToken:()=> 'owner'},
  PropertiesService:{getScriptProperties:()=>({getProperty:key=>props.get(key),setProperty:(k,v)=>props.set(k,v)})},
- Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},
+ Utilities:{formatDate:d=>new Date(d.getTime()+28800000).toISOString().slice(0,10).replaceAll('-','/'),DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>Array.from(createHash(a).update(s).digest())},
  UrlFetchApp:{fetch:(url,opts)=>{
    if(url.startsWith('https://fcm.googleapis.com/')){push.push(JSON.parse(opts.payload).message.data);return {getResponseCode:()=>200};}
    assert.ok(url.startsWith('https://firestore.googleapis.com/v1/'));
@@ -31,7 +31,7 @@ const push=[],warnings=[],ctx=vm.createContext({console:{warn:m=>warnings.push(m
     {input:opts.payload||'',encoding:'utf8'});
    const split=out.lastIndexOf('\n');return {getResponseCode:()=>Number(out.slice(split+1)),getContentText:()=>out.slice(0,split)};
  }}});
-for(const file of ['Code.gs','MeetingForms.gs'])vm.runInContext(readFileSync(new URL('../../server/notifications/'+file,import.meta.url),'utf8').replaceAll('itribgc-0','demo-club-chat'),ctx);
+for(const file of ['Code.gs','MeetingForms.gs','ClubOperations.gs'])vm.runInContext(readFileSync(new URL('../../server/notifications/'+file,import.meta.url),'utf8').replaceAll('itribgc-0','demo-club-chat'),ctx);
 const phone={device:str('a'.repeat(36)),token:str('t'.repeat(40)),since:ts(now-20000)};
 await expect(ownerPatch('/pilotBroadcastPhones/'+pilot,phone),200);
 await expect(ownerPatch('/pilotBroadcastPhones/'+normal,phone),200);
@@ -299,7 +299,11 @@ badEnd.updateMask={fieldPaths:['state','reward','closedBy']};
 await expect(commit(officer,[badEnd]),403);
 const end=write(path,{state:str('settling'),closedBy:str(officer)},'closedAt');
 end.updateMask={fieldPaths:['state','closedBy']};
-await expect(commit(officer,[end]),200);await expect(commit(absent,[checkin(absent)]),403);
+await expect(commit(officer,[end]),403);
+// For the retired arrival feature, explicitly configure zero seat points and assert no balance changes.
+await expect(commit(officer,[write('/clubPointSettings/meeting',{by:str(officer),host:num(0),attendee:num(0)},'at')]),200);
+const closing=write('/clubMeetingJobs/close-round-'+sid,{by:str(officer),kind:str('closePoints'),sid:str('round-'+sid),host:num(0),attendee:num(0)},'due');
+await expect(commit(officer,[end,closing]),200);await expect(commit(absent,[checkin(absent)]),403);
 assert.deepEqual(await get(account),beforeAttendance);
 await play(won,'2',0,403);
 const absentAccount=await get('/pilotMemberPoints/'+absent);

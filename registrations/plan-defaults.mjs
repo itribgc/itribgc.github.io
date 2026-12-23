@@ -1,7 +1,7 @@
 import {gameNames,playerLimit,range} from './survey.mjs?v=tw2';
-import {matchedTitle} from '../meetings/catalog-search.mjs?v=tw2';
+import {matchedTitle} from '../meetings/catalog-search.mjs?v=ops1';
 import {identify} from '../meetings/library.mjs?v=tw2';
-import {weightId} from '../meetings/difficulty.mjs?v=tw2';
+import {weightId} from '../meetings/difficulty.mjs?v=ops1';
 import {playInfo} from '../meetings/play-data.mjs?v=tw2';
 
 export function gameInfo(name,record){

@@ -39,6 +39,11 @@ console.log("guide-detail.js 已載入");
     return currentUser && currentGuideData && currentGuideData.authorUid === currentUser.uid;
   }
 
+  function canDeleteArticle(){
+    return canManageArticle() || (!!currentGuideData && window.BGCEnrollment.staff(currentUser?.uid) &&
+      ['pending','published'].includes(currentGuideData.status));
+  }
+
   function canManageArticle() {
     return currentUser && currentGuideData && (isOwner() || isAdmin());
   }
@@ -46,7 +51,7 @@ console.log("guide-detail.js 已載入");
   function canViewArticle() {
     if (!currentUser || !currentGuideData) return false;
     if (currentGuideData.status === "published") return true;
-    return isOwner() || isAdmin();
+    return isOwner() || isAdmin() || (currentGuideData.status === "pending" && window.BGCEnrollment.staff(currentUser.uid));
   }
 
   function escapeHtml(text) {
@@ -278,7 +283,7 @@ console.log("guide-detail.js 已載入");
   }
 
   function openDeleteModal() {
-    if (!canManageArticle()) return;
+    if (!canDeleteArticle()) return;
 
     createDeleteModal();
 
@@ -318,7 +323,7 @@ console.log("guide-detail.js 已載入");
       return;
     }
 
-    if (!canManageArticle()) {
+    if (!canDeleteArticle()) {
       msg.innerText = "你沒有刪除這篇文章的權限。";
       return;
     }
@@ -327,7 +332,7 @@ console.log("guide-detail.js 已載入");
       confirmBtn.disabled = true;
       confirmBtn.innerText = "刪除中...";
 
-      await (await import("/guides/rich.mjs")).deleteGuide(db,currentGuideId);
+      await (await import("/guides/rich.mjs?v=ops1")).deleteGuide(db,currentGuideId);
 
       window.location.href = "/guides/";
     } catch (error) {
@@ -807,7 +812,7 @@ console.log("guide-detail.js 已載入");
       </div>
 
       ${
-        canManageArticle()
+        canDeleteArticle()
           ? `
             <div class="guide-detail-owner-actions">
               ${
@@ -815,7 +820,7 @@ console.log("guide-detail.js 已載入");
                   ? `<span class="guide-admin-note">管理員模式</span>`
                   : ""
               }
-              <a class="guide-detail-edit-btn" href="/guides/edit/?id=${encodeURIComponent(currentGuideId)}">編輯文章</a>
+              ${canManageArticle()?`<a class="guide-detail-edit-btn" href="/guides/edit/?id=${encodeURIComponent(currentGuideId)}">編輯文章</a>`:""}
               <button class="guide-detail-delete-btn" id="guideDetailDeleteBtn" type="button">刪除文章</button>
             </div>
           `
@@ -867,7 +872,7 @@ console.log("guide-detail.js 已載入");
   function loadBody(version) {
     if (!version) return null;
     if (cachedBody?.version === version) return cachedBody.result;
-    const result = import("/guides/rich.mjs").then(async mod => ({
+    const result = import("/guides/rich.mjs?v=ops1").then(async mod => ({
       display:mod.displayBody, html:await mod.readBody(db,currentGuideId,version)
     })).catch(() => {
       if (cachedBody?.result === result) cachedBody = null;
@@ -938,7 +943,8 @@ console.log("guide-detail.js 已載入");
       stop?.(); stop = null;
       currentUser = user;
       currentGuideData = null;
-      if (!user) {guideDetail.replaceChildren(); return;}
+      guideDetail.replaceChildren();
+      if (!user) return;
       stop = listenGuide();
     });
   }

@@ -300,7 +300,7 @@ console.log("guide-edit.js 已載入");
           setMsg("這篇文章使用幹部測試中的圖文編輯器，請聯絡管理員協助修改。");
           return;
         }
-        const {compose} = await import("/guides/compose.mjs?v=archive1");
+        const {compose} = await import("/guides/compose.mjs?v=ops1");
         if (session !== editingSession) return;
         const binding = await compose({db,user:currentUser,input:contentInput,id:currentGuideId,old:currentGuideData});
         if (session !== editingSession) { binding.cleanup(); return; }
@@ -407,7 +407,7 @@ console.log("guide-edit.js 已載入");
 
       const ref = db.collection("guides").doc(currentGuideId);
       if (composer) await composer.save(ref,updateData);
-      else await ref.update(updateData);
+      else await (await import('/guides/publication.mjs?v=ops1')).savePlain(db, ref, updateData, currentGuideData);
 
       setMsg(
         isAdmin()

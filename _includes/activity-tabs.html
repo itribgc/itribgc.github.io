@@ -1,0 +1,6 @@
+<link rel="stylesheet" href="/points/operations.css?v=ops1">
+<nav class="ops-tabs" aria-label="特殊活動管理分頁">
+ <a href="/activities/admin/"{% if include.view == "surveys" %} aria-current="page"{% endif %}>活動調查</a>
+ <a href="/activities/admin/event/"{% if include.view == "event" %} aria-current="page"{% endif %}>登錄特殊活動</a>
+ <a href="/activities/admin/history/"{% if include.view == "history" %} aria-current="page"{% endif %}>特殊活動履歷</a>
+</nav>

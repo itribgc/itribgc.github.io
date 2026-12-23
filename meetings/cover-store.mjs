@@ -1,6 +1,6 @@
 import {identify,submittedTitle} from './library.mjs?v=tw2';
 
-import {validWeight} from './difficulty.mjs?v=tw2';
+import {validWeight} from './difficulty.mjs?v=ops1';
 
 // Stable across meetings and the known aliases of one game. No raw input,
 // filename, user ID or meeting name is stored in the document or its path.

@@ -1,7 +1,7 @@
 import {sheet,writer} from '../news/writer.mjs?v=archive1';
 import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from '../news/content.mjs?v=archive1';
 import {bytes,readableError} from '../news/store.mjs';
-import {readBody,saveBody,displayBody} from './rich.mjs';
+import {readBody,saveBody,displayBody} from './rich.mjs?v=ops1';
 
 // A picker replaces only the current text node. Preserve formatting around
 // the caret and keep the selection when a touch moves focus to a suggestion.

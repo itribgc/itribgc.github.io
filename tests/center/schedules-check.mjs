@@ -20,7 +20,8 @@ const write={update:{name:base+path,fields},updateTransforms:[{fieldPath:'create
 const device='12345678-1234-4234-8234-123456789abc',phone='/pilotBroadcastPhones/'+uid;
 const registration={update:{name:base+phone,fields:{device:str(device),token:str('emulator-only-registration-token')}},updateTransforms:[{fieldPath:'since',setToServerValue:'REQUEST_TIME'}]};
 await good(commit(admin,[registration]),403);
-await good(commit(member,[{...registration,update:{...registration.update,name:base+'/pilotBroadcastPhones/'+member}}]),403);
+await good(commit(member,[{...registration,update:{...registration.update,name:base+'/pilotBroadcastPhones/'+member}}]),200);
+await good(call(member,'/pilotBroadcastPhones/'+member,'DELETE'),200);
 await good(commit(uid,[registration]),200);
 await good(call(member,phone),403);
 let attempts=0;

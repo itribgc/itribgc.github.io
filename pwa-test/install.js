@@ -121,7 +121,7 @@ function start(){
       expanded=requested()||(!deferred&&!new URLSearchParams(location.search).has('alerts'));
       render();
       if(!pilot)return;
-      if(navigator.serviceWorker)navigator.serviceWorker.register('/pwa-test/sw.js',{scope:'/pwa-test/',updateViaCache:'none'}).catch(()=>{});
+      if(navigator.serviceWorker)navigator.serviceWorker.register('/pwa-test/sw.js?v=ops1',{scope:'/pwa-test/',updateViaCache:'none'}).catch(()=>{});
     }catch{
       if(current()&&requested())mount.textContent='無法確認登入狀態，請連線後重新整理。';
     }

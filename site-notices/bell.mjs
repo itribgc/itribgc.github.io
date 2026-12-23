@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {mountPhone} from '../pwa-test/phone.mjs?v=paper1';
+import {mountPhone} from '../pwa-test/phone.mjs?v=ops1';
 
 const LIMIT=5;
 const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -15,6 +15,8 @@ const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'$1').replace(
 export function toNotice(source,id,d,uid) {
   if(!validId(id))return null;
   const key=source+':'+id;
+  if(source==='f')return {key,forumId:id,at:d.at,authorUid:d.authorUid,kind:'社員 在社員論壇發表了文章',
+    mark:'◆',title:d.title,href:'/guides/post/?id='+id};
   if(source==='b'){
     const meta={key,id,at:d.at,mark:'◆',title:d.title,body:d.body};
     if(d.kind){
@@ -38,7 +40,8 @@ export function toNotice(source,id,d,uid) {
     authorUid:d.uid,kind:'社員'+(tag?' 在留言中標記了你':direct?' 回覆了你的留言':' 回覆了你參與的討論')};
 }
 export function newest(sources) {
-  return [...sources.values()].flat().filter(v=>v?.at?.toDate)
+  const posts=new Set((sources.get('f')||[]).map(item=>item?.href));
+  return [...sources.values()].flat().filter(v=>v?.at?.toDate&&!(v.key?.startsWith('g:')&&posts.has(v.href)))
     .sort((a,b)=>b.at.seconds-a.at.seconds || b.at.nanoseconds-a.at.nanoseconds || b.key.localeCompare(a.key))
     .slice(0,LIMIT);
 }
@@ -50,7 +53,7 @@ export function addSeen(seen,key) {
 }
 
 export function mountBell(db,user,staff) {
-  if(!staff || !window.BGCEnrollment?.staff(user?.uid))return ()=>{};
+  if(!user?.uid || !window.BGCEnrollment?.ready(user.uid))return ()=>{};
   const uid=user.uid, owner=db.collection('webNoticeReads').doc(uid);
   const chat=db.collection('pilotOfficialChats').doc(uid);
   const lookup=articleInfo(db);
@@ -121,7 +124,7 @@ export function mountBell(db,user,staff) {
     summary.textContent=count?count+' 則未讀':'最近 5 則';
     const focus=list.contains(document.activeElement)?document.activeElement.dataset.key:null;
     list.replaceChildren();
-    const loading=seen===null || streams.size<(staff?3:2);
+    const loading=seen===null || streams.size<(staff?4:1);
     if(!rows.length || seen===null) {
       list.append(element('p','club-alert-empty',loading?'正在讀取通知…':errors.size?'暫時無法顯示全部通知。':'目前沒有新通知。'));
     } else {
@@ -161,6 +164,10 @@ export function mountBell(db,user,staff) {
           if(!current()||!row.isConnected)return;
           byline=(names.get(item.authorUid)||'社員')+item.kind.slice(2);update();
         });
+        if(item.forumId)lookup('guide:'+item.forumId).then(meta=>{
+          if(!current()||!row.isConnected||!meta)return;
+          item.title=meta.title;copy.children[1].textContent=item.title;update(meta);
+        });
         if(item.postPath)lookup(item.postPath).then(meta=>{if(current() && row.isConnected)update(meta);});
         row.onclick=()=>openItem(item);
         list.append(row);
@@ -176,7 +183,7 @@ export function mountBell(db,user,staff) {
     busy=true;status.textContent='正在開啟…';
     try {
       let message,href=item.href;
-      if(item.id&&href&&location.pathname.startsWith('/pwa-test/'))href='/pwa-test'+href;
+      if((item.id||item.forumId)&&href&&location.pathname.startsWith('/pwa-test/'))href='/pwa-test'+href;
       if(item.id&&item.postPath)href=(await articleInfo(db)(item.postPath))?.href;
       // Only historic broadcasts need a conversation lookup.
       if(item.id && typeof item.body!=='string' && !href) {
@@ -265,8 +272,9 @@ export function mountBell(db,user,staff) {
     }));
   }
   watch('seen',owner);
-  watch('c',db.collection('comments').where('notifyUids','array-contains',uid).orderBy('createdAt','desc').limit(LIMIT));
-  watch('g',db.collection('guides').where('status','==','published').where('notifyUids','array-contains',uid).orderBy('noticeAt','desc').limit(LIMIT));
+  watch('f',db.collection('clubForumPosts').orderBy('at','desc').limit(LIMIT));
+  if(staff)watch('c',db.collection('comments').where('notifyUids','array-contains',uid).orderBy('createdAt','desc').limit(LIMIT));
+  if(staff)watch('g',db.collection('guides').where('status','==','published').where('notifyUids','array-contains',uid).orderBy('noticeAt','desc').limit(LIMIT));
   if(staff)watch('b',chat.collection('notices').orderBy('at','desc').limit(LIMIT));
   return ()=>{
     live=false;abort.abort();stopPhone();

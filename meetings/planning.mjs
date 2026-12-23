@@ -1,7 +1,7 @@
 // Only the chosen game names and playing time go on the public board.
 // The alternatives, willingness and any borrowed-game details stay private.
 import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs?v=tw2';
-import {matchedTitle} from './catalog-search.mjs?v=tw2';
+import {matchedTitle} from './catalog-search.mjs?v=ops1';
 import {identify,submittedTitle} from './library.mjs?v=tw2';
 import {saveTable,removeTable} from './model.mjs?v=g1';
 import {checkMeetingSize} from './table-info.mjs?v=games1';
@@ -106,8 +106,7 @@ function planTable(m,row,existing,offers){
  const interval=manual?row.players.trim()?duration(row.players.trim().replace(/人$/,'')):null:row;
  if(manual&&row.players.trim()&&(!interval||interval.minutesMax>40))fail('players','適合人數請填 1 至 40 的整數或範圍，如 5～8。');
  const minimum=manual?interval?.minutes:row.minimum,maximum=manual?interval?.minutesMax:row.maximum;
- if(!whole(row.capacity,40)||Number(row.capacity)<minimum||Number(row.capacity)>maximum)
-  fail('capacity','安排人數須符合 '+(range(minimum,maximum)||'1～40')+' 人，包含桌長。');
+ if(!whole(row.capacity,40))fail('capacity','安排人數請填 1～40 人，包含桌長。');
  if(!whole(row.order,999))fail('order','請輸入 1 至 999 的整數桌號。');
  const capacity=Number(row.capacity),order=Number(row.order);
  const table={...(existing||{locked:[],holds:{},closed:false,description:''}),

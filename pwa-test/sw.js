@@ -28,6 +28,10 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('notificationclick', event => {
   const tag=event.notification.tag,d=event.notification.data||{};
+  if(tag.startsWith('bgc-forum-')){
+    if(!/^[a-zA-Z0-9]{20}$/.test(d.runId||'')||tag!=='bgc-forum-'+d.runId)return;
+    event.notification.close();event.waitUntil(openAppChat(null,null,'guides/post/?from=notification&id='+d.runId));return;
+  }
   if(tag.startsWith('bgc-announcement-')||tag.startsWith('bgc-seat-')){
     const news=tag.startsWith('bgc-announcement-');
     const id=news?d.runId:d.sid;
@@ -72,7 +76,7 @@ async function openAppChat(member,sid,page) {
   return self.clients.openWindow(target.href);
 }
 
-async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}){
+async function officialNotice({uid,runId,device,format,kind,member,sid,reminder,adminAuthor}){
   const id=kind.startsWith('meeting-')?sid:runId;
   if(!validMember(uid)||!validMember(id)||(kind!=='meeting-seat'&&!/^[a-zA-Z0-9]{20}$/.test(id))||typeof device!=='string')return;
   const auth=firebase.auth();
@@ -87,6 +91,21 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
   const key=encodeURIComponent(uid);
   const phone=await read('pilotBroadcastPhones/'+key);
   if(phone?.device?.stringValue!==device)return;
+  if(kind==='forum-post'){
+    const notice=await read('clubForumPosts/'+runId),post=await read('guides/'+runId);
+    const author=post?.authorUid?.stringValue;
+    if(!notice||post?.status?.stringValue!=='published'||!validMember(author)||notice.authorUid?.stringValue!==author)return;
+    const profile=adminAuthor==='1'?null:await read('users/'+author);
+    const name=profile?.displayName?.stringValue;
+    const by=adminAuthor==='1'?'管理員':name&&name!==author&&profile.displayNameConfirmed?.booleanValue!==false?name:'社員';
+    const cover=post.coverImage?.stringValue||'';
+    const thumbnail=/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(cover)||/^\/(?!\/)/.test(cover)?cover:'';
+    if(auth.currentUser?.uid!==uid)return;
+    await self.registration.showNotification(by+' 在社員論壇發表了文章',{
+      body:post.title.stringValue,tag:'bgc-forum-'+runId,data:{runId},
+      icon:thumbnail||'/pwa-test/icon-192.png',...(thumbnail?{image:thumbnail}:{})
+    });return;
+  }
   if(kind==='site-announcement'){
     const notice=await read('pilotOfficialChats/'+key+'/notices/'+runId);
     if(auth.currentUser?.uid!==uid||!notice?.title?.stringValue||!notice.body?.stringValue||notice.kind)return;
@@ -133,7 +152,7 @@ async function officialNotice({uid,runId,device,format,kind,member,sid,reminder}
 self.addEventListener('push', event => {
   let payload;
   try { payload = event.data?.json()?.data; } catch { return; }
-  if(['meeting-registration','meeting-seat','site-announcement','scheduled-broadcast','staff-inbox'].includes(payload?.kind)){event.waitUntil(officialNotice(payload));return;}
+  if(['forum-post','meeting-registration','meeting-seat','site-announcement','scheduled-broadcast','staff-inbox'].includes(payload?.kind)){event.waitUntil(officialNotice(payload));return;}
   if (payload?.kind !== 'pilot-device-test' || !/^[a-zA-Z0-9]{20}$/.test(payload.requestId)) return;
   event.waitUntil(self.registration.showNotification('守夜人桌遊社', {
     body:'已收到社團發送的背景測試通知。點此前往官方聊天室。',

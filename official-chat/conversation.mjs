@@ -1,4 +1,4 @@
-import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=20261218r';
+import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=ops1';
 import {articleInfo} from '../site-notices/articles.mjs?v=20261218r';
 const limit=25;
 const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
@@ -55,13 +55,45 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
  document.addEventListener('visibilitychange',observeAgain);
  window.addEventListener('focus',observeAgain);
  window.addEventListener('online',observeAgain);
+ // Only the private service inbox resolves audit records. Never attach staff names to messages.
+ const audits=new Map(),staffNames=new Map();
+ async function resolveStaff(ids){
+  const missing=ids.filter(id=>!audits.has(id));
+  for(let i=0;i<missing.length;i+=10){
+   const keys=missing.slice(i,i+10);
+   const result=chat.collection('replyAudit').where(firebase.firestore.FieldPath.documentId(),'in',keys)
+    .get({source:'server'}).then(s=>new Map(s.docs.map(d=>[d.id,d.data()]))).catch(()=>{
+     for(const id of keys)audits.delete(id);
+     return new Map();
+    });
+   for(const id of keys)audits.set(id,result);
+  }
+  for(const label of list.querySelectorAll('[data-staff-reply]')){
+   const id=label.dataset.staffReply;
+   const audit=(await audits.get(id))?.get(id);
+   if(!active||!list.contains(label))return;
+   if(!audit?.senderUid||audit.scheduled)continue;
+   const uid=audit.senderUid;
+   if(!staffNames.has(uid))staffNames.set(uid,memberRealName(db,uid,{includeAdmin:true}).catch(()=>{
+    staffNames.delete(uid);return '本名待補';
+   }));
+   const name=await staffNames.get(uid);
+   if(active&&list.contains(label))label.textContent=name;
+  }
+ }
  function render(){
   observer.disconnect();unread.clear();list.replaceChildren();
   for(const snap of [...docs].reverse()){
    const m=snap.data(),mine=m.senderMode===(staff?'official':'member'),li=document.createElement('li');
    if(mine)li.className='mine';
    const who=document.createElement('strong'),p=document.createElement('p'),meta=document.createElement('small');
-   if(m.senderMode==='official')who.append(...officialPortrait());
+   if(m.senderMode==='official'){
+    who.append(...officialPortrait());
+    if(staff&&!m.system){
+     const label=document.createElement('span');label.dataset.staffReply=snap.id;
+     label.textContent=who.lastChild.textContent;who.lastChild.replaceWith(label);
+    }
+   }
    else {
     const icon=document.createElement('night-author'),label=document.createElement('span');
     icon.dataset.uid=memberUid;icon.dataset.faceOnly='';
@@ -82,6 +114,7 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    }
    list.append(li);
   }
+   if(staff)void resolveStaff(Array.from(list.querySelectorAll('[data-staff-reply]'),el=>el.dataset.staffReply));
   older.hidden=!more;older.disabled=loading;
   status.textContent=docs.length?'已顯示 '+docs.length+' 則訊息':'尚無訊息，可以開始對話。';
  }

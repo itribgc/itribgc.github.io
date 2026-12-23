@@ -1,9 +1,9 @@
 import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} from './library.mjs?v=tw2';
-import {checkStock} from './club-stock.mjs?v=tw2';
-import {validWeight} from './difficulty.mjs?v=tw2';
-import {coverId} from './cover-store.mjs?v=tw2';
-import {applyChange,gameKey} from './planning.mjs?v=tw2';
-import {syncTitles,titleCollection} from './title-index.mjs?v=tw2';
+import {checkStock} from './club-stock.mjs?v=ops1';
+import {validWeight} from './difficulty.mjs?v=ops1';
+import {coverId} from './cover-store.mjs?v=ops1';
+import {applyChange,gameKey} from './planning.mjs?v=ops1';
+import {syncTitles,titleCollection} from './title-index.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
 
 export async function registrationsForTables(db,sid){
@@ -81,8 +81,8 @@ export function gameCatalog(db){
    if(image||rating){
     // One existing per-game listener supplies both the cover and its optional
     // score, even for an already-open table. Never fetch the staff catalogue at a seat.
-    if(rating&&rating.value!==null&&!validWeight(rating.value))throw Error('難度超出範圍。');
-    if(image&&rating&&image.rev!==rating.rev)throw Error('封面或難度已更新，請重新開啟桌遊。');
+    if(rating&&rating.value!==null&&!validWeight(rating.value))throw Error('複雜度超出範圍。');
+    if(image&&rating&&image.rev!==rating.rev)throw Error('封面或複雜度已更新，請重新開啟桌遊。');
     const data={};
     if(image)data.image=image.data;
     if(rating)data.weight100=rating.value;

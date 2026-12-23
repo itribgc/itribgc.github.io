@@ -1,3 +1,4 @@
+import {closeRegistration} from '../meetings/rewards.mjs?v=ops1';
 import {node,block,link,roundUrl} from './round-ui.mjs?v=paper1';
 import {time} from './reports.mjs?v=plan1';
 
@@ -244,8 +245,8 @@ export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,
   if(['open','closed'].includes(r.state)){
     const box=fold(tools,'結束例會');
     box.append(button('結束例會並封存',async()=>{
-      if(!confirm('確定結束「'+r.title+'」？將停止報名與選位，結束後無法再編輯場次。'))return;
-      await ref.update({state:'settling',closedBy:user.uid,closedAt:stamp()});
+      if(!confirm('確定結束「'+r.title+'」？將停止報名與選位，依最後座位結算點數，排除請假及攜伴。結束後無法再編輯，請先確認請假名單。'))return;
+      await closeRegistration(db,ref,user);
       if(active()){say('例會已結束，封存後可從歷屆例會查看。');await refresh(r.id);}
     }));
   }

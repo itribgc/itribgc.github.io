@@ -1,0 +1,66 @@
+/* Shared staff tabs and compact rosters inherit the current light/dark theme. */
+.ops,.ops-tabs,#club-points{
+ --op-line:color-mix(in srgb,currentColor 28%,transparent);
+ --op-wash:color-mix(in srgb,var(--accent-color,#20847c) 10%,transparent);
+ --op-ink:#09655f;--op-paper:#fff;--op-alert:#a42e27;--op-soft:#e7f4f1;
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+body.dark-mode :is(.ops,.ops-tabs,#club-points){
+ --op-ink:#8ce2d9;--op-paper:#303738;--op-alert:#ffafa3;--op-soft:#224743;
+}
+@media(prefers-color-scheme:dark){
+ body:not(.light-mode) :is(.ops,.ops-tabs,#club-points){
+  --op-ink:#8ce2d9;--op-paper:#303738;--op-alert:#ffafa3;--op-soft:#224743;
+ }
+}
+.ops-tabs{display:flex;align-items:stretch;margin:0 0 1.35rem;border-bottom:1px solid var(--op-line)}
+.ops-tabs>a,.ops-tabs>button,#club-points .ops-tabs>button{
+ color:inherit;position:relative;display:grid;place-content:center;flex:1;line-height:1.45;text-align:center;
+ min-width:0;border:none;border-radius:0;background:none;box-shadow:none;margin:0;padding:.8rem .2rem;
+ font:inherit;font-weight:bold;text-decoration:none;cursor:pointer
+}
+.ops-tabs>:is(a,button)[aria-current=page],#club-points .ops-tabs>button[aria-current=page]{
+ color:var(--op-ink);box-shadow:inset 0 -3px var(--op-ink)
+}
+.ops-tabs>[aria-current=page]::after{content:"";position:absolute;bottom:-.15rem;left:calc(50% - .2rem);width:.4rem;height:.4rem;background:#c18a3e;transform:rotate(45deg)}
+.ops [hidden],.ops-tabs[hidden],.ops[hidden]{display:none!important}
+.ops fieldset,#club-points fieldset{min-width:0;max-width:100%}
+.ops section,.ops article{border:0;border-bottom:1px solid var(--op-line);padding:1.2rem 0;margin:0}
+.ops h2,.ops h3{margin:.35rem 0 .75rem;line-height:1.4}
+.ops p,.ops summary{margin:.55rem 0;line-height:1.6}
+.ops :is(button,select,input),#club-points :is(button,select,input){
+ font:inherit;font-size:max(16px,.92rem);line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;
+ color:inherit;background:var(--op-paper);border:1px solid var(--op-line);border-radius:.45rem;padding:.48rem .62rem;
+ min-height:44px
+}
+.ops :is(button,summary),#club-points button{cursor:pointer}
+.ops label{display:flex;flex-direction:column;gap:.28rem;min-width:0}
+.ops button,#club-points button{color:var(--op-ink);background:var(--op-wash);font-weight:bold}
+:is(.ops,#club-points) button.primary{color:white;background:#12665f;border-color:#328d85}
+:is(.ops,#club-points) button.danger{color:var(--op-alert);border:1px solid currentColor;background:none}
+:is(.ops,#club-points) button:hover:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
+:is(.ops,#club-points) :disabled{opacity:.55;cursor:default}
+:is(.ops,.ops-tabs,#club-points) :focus-visible{outline:3px solid var(--op-ink);outline-offset:2px}
+.ops .bar,.ops .row,.ops .pair{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin:.7rem 0}
+.ops .bar>label,.ops .row>label:first-child{flex:1 1 12rem}
+.ops .pair>label{flex:1 1 6rem}
+.ops .row{align-items:center;border-bottom:1px solid var(--op-line);padding:.5rem 0;margin:0}
+.ops .row>span,.ops .row>strong{flex:1 1 8rem}
+.ops .row input[type=number]{width:6rem}
+.ops [data-members]{display:flex;flex-wrap:wrap;align-content:flex-start;gap:.38rem;max-height:13rem;overflow:auto;padding:.35rem .2rem}
+.ops [data-members] button{font-size:.9rem}
+.ops .summary,.ops [role=status]:not(:empty){padding:.7rem .9rem;margin:.72rem 0;background:var(--op-soft);border-left:3px solid var(--op-ink)}
+:is(.ops,#club-points) [role=alert]{color:var(--op-alert)}
+.ops .note,.ops small,.ops time{font-size:.88rem;line-height:1.55}
+.ops .tag{display:inline-block;color:var(--op-ink);font-weight:bold;background:var(--op-wash);border-radius:.35rem;padding:.15rem .45rem}
+.ops .right{margin-inline-start:auto}
+.ops .lines{white-space:pre-line}
+@media(max-width:520px){
+ .ops-tabs>a,.ops-tabs>button,#club-points .ops-tabs>button{font-size:.87rem}
+ .ops .row,.ops .bar{gap:.35rem}
+ .ops .row>label:first-child{flex:1 1 6rem}
+ .ops .row>select{width:100%;max-width:12rem}
+ .ops [data-roster] .row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .ops [data-roster] .row>span,.ops [data-roster] .row>strong{grid-column:1/-1}
+ .ops [data-roster] .row>select{max-width:none}
+}

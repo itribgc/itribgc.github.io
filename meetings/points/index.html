@@ -1,0 +1,40 @@
+---
+layout: page
+title: 例會點數設定
+sitemap: false
+---
+<link rel="stylesheet" href="/attendance/session.css?v=tabs2">
+<link rel="stylesheet" href="/meetings/meeting.css?v=ops1">
+<link rel="stylesheet" href="/points/operations.css?v=ops1">
+<p class="meeting-access-message">此頁僅開放幹部與管理員使用。</p>
+<div class="meeting-office">
+{% include meeting-tabs.html view="points" %}
+<div id="meeting-rewards" class="ops" hidden>
+ <section>
+  <h2>每場例會點數</h2>
+  <p>手動結束例會時，依最後座位計點。桌長只領桌長點數。未選位、請假及攜伴都不計點。</p>
+  <form data-rates>
+   <div class="pair"><label>桌長<input name="host" type="number" inputmode="numeric" min="0" max="999999" required></label>
+   <label>一般參加者<input name="attendee" type="number" inputmode="numeric" min="0" max="999999" required></label></div>
+   <div class="bar"><button class="primary">儲存點數設定</button><small>儲存後沿用至下次修改，已結束的例會不受影響。</small></div>
+   <div role="status"></div>
+  </form>
+ </section>
+ <section>
+  <h2>請假與結算</h2>
+  <div class="bar"><label>例會場次<select data-meeting></select></label><a data-open>返回本場例會</a></div>
+  <div data-summary class="summary"></div>
+  <div data-leave hidden>
+   <label>請假社員本名或 ID<input type="search" placeholder="搜尋社員並點選姓名"></label>
+   <div data-members></div>
+   <h3>本場請假名單</h3>
+   <div data-absent></div>
+   <small>加入或取消請假會立即儲存，只影響本場計點，座位照常保留。</small>
+  </div>
+  <div class="lines" data-result></div>
+  <div role="status"></div>
+ </section>
+</div>
+<p id="meeting-rewards-state" role="status"></p>
+</div>
+<script type="module" src="/meetings/reward-settings.mjs?v=ops1"></script>

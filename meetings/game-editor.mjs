@@ -1,7 +1,7 @@
 import {choices,identify,card,guideFields} from './library.mjs?v=tw2';
-import {withCover} from './cover-store.mjs?v=tw2';
+import {withCover} from './cover-store.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
-import {esc,visual,reference,levelTag} from './game-view.mjs?v=tw2';
+import {esc,visual,reference,levelTag} from './game-view.mjs?v=ops1';
 import {discover} from './lookup.mjs?v=tw2';
 
 const pending=new Map();
@@ -65,7 +65,7 @@ export function mountGameEditors(root,m,submitted,cards,library,syncCovers){
     const details=card(selected,cards);
     slot.innerHTML=`<div class="game-preview"><div data-thumb></div><div>
      <p data-lookup role="status"></p><div data-credit></div>
-     <a data-manage-cover target="_blank" rel="noopener">編輯桌遊資料與難度 ↗</a>
+     <a data-manage-cover target="_blank" rel="noopener">編輯桌遊資料與複雜度 ↗</a>
      <details><summary>查看或調整本場介紹</summary>
      <label>玩法<textarea maxlength="650" data-how></textarea></label>
      <label>入門攻略<textarea maxlength="400" data-tip></textarea></label>

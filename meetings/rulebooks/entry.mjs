@@ -1,6 +1,6 @@
 import {playInfo} from '../play-data.mjs?v=tw2';
 import {guides} from './guides.mjs?v=tw2';
-import {weightId} from '../difficulty.mjs?v=tw2';
+import {weightId} from '../difficulty.mjs?v=ops1';
 import {card} from '../library.mjs?v=tw2';
 import {matchedGuide} from './discover.mjs?v=cn12';
 

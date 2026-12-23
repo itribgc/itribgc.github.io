@@ -10,6 +10,7 @@ export function project(before,delta,attendance){
 }
 
 export async function adjust(db,actor,batch,item){
+  if(!batch.reason?.trim()||batch.reason.length>200)throw Error('請填寫 1～200 字的調整事由。');
   const account=db.collection('pilotMemberPoints').doc(item.uid);
   const event=account.collection('transactions').doc(batch.id);
   return db.runTransaction(async tx=>{
@@ -32,7 +33,11 @@ export async function adjust(db,actor,batch,item){
     const realName=['import','name'].includes(batch.source)?item.realName:prev.realName;
     const enabled=['attendance','name'].includes(batch.source)?prev.enabled!==false:batch.source!=='disable';
     tx.set(account,{...common,...(realName?{realName}:{}),enabled,lastEvent:batch.id});
-    tx.set(event,{...common,uid:item.uid,batchId:batch.id,source:batch.source,reason:batch.reason,
-      before:prev.balance,delta:item.delta,previousAttendance:prev.attendanceCount});
+    const record={...common,uid:item.uid,batchId:batch.id,source:batch.source,reason:batch.reason,
+      before:prev.balance,delta:item.delta,previousAttendance:prev.attendanceCount};
+    tx.set(event,record);
+    if(batch.source!=='attendance'&&batch.source!=='name'){
+      tx.set(db.collection('clubPointFeed').doc(item.uid+'_'+batch.id),record);
+    }
   });
 }

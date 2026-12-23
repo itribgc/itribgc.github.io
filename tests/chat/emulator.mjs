@@ -19,8 +19,9 @@ export async function seedMember(uid,name,enrolled=true){
   if(!row.ok)throw Error(await row.text());
  }
 }
-export function pair(uid,mid,text,mode='member'){
- const name=base+'/officialChats/'+uid;
+export const pilotPair=(uid,mid,text,mode='member')=>pair(uid,mid,text,mode,'pilotOfficialChats');
+export function pair(uid,mid,text,mode='member',collection='officialChats'){
+ const name=base+'/'+collection+'/'+uid;
  const write=(name,fields,time)=>({update:{name,fields},updateTransforms:[{fieldPath:time,setToServerValue:'REQUEST_TIME'}]});
  return [write(name,{lastId:str(mid),lastMode:str(mode),lastText:str(text)},'lastAt'),
   write(name+'/messages/'+mid,{senderMode:str(mode),senderUid:str(mode==='member'?uid:'demo-official'),text:str(text),read:{booleanValue:false}},'sentAt')];

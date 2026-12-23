@@ -1,8 +1,9 @@
-import {esc,levelTag} from './game-view.mjs?v=tw2';
+import {duration} from '../registrations/survey.mjs?v=tw2';
+import {esc,levelTag} from './game-view.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=tw2';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=tw2';
-import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=tw2';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=ops1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=ops1';
+import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=ops1';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){
@@ -25,7 +26,7 @@ function infoRow(row,m){
    ${manual?'':'<button type="button" data-adjust aria-expanded="false">調整桌遊</button>'}</td>
   <td class="plan-time" data-label="時間（分）">${manual?input('hours','遊玩時間',row.hours,'60～120'):esc(playTime(row)||'未填')}</td>
   <td class="plan-players" data-label="適合人數">${manual?input('players','適合人數（選填）',row.players,'選填'):esc(playerRange(row)||'未填')}</td>
-  <td class="plan-cap" data-label="安排人數">${input('capacity','安排人數',row.capacity,'人',true)}</td>
+  <td class="plan-cap" data-label="安排人數">${input('capacity','安排人數',row.capacity,'人',true)}<small data-range-note hidden>與建議人數不同，將採用安排人數。</small></td>
   <td class="plan-order" data-label="桌號">${input('order','桌號',row.order,'桌',true)}</td>`;
  return tr;
 }
@@ -75,6 +76,12 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   q('[data-guests]').textContent=guests===null?'攜伴人數確認中':('社員 '+Object.keys(m.roster).length+' 人、核准攜伴 '+guests+' 人');
   for(const b of slot.querySelectorAll('[data-total]'))b.textContent=values[b.dataset.total];
   q('[data-extra]').hidden=!values.extra;
+  for(const [row,{tr}] of controls){
+   const proposed=row.source==='manual'?duration(row.players.trim().replace(/人$/,'')):{minutes:row.minimum,minutesMax:row.maximum};
+   const n=Number(row.capacity);
+   tr.querySelector('[data-range-note]').hidden=!(row.selected&&n>0&&n<=40&&proposed?.minutes&&
+    (n<proposed.minutes||n>(proposed.minutesMax||proposed.minutes)));
+  }
  }
  const listedGames=()=>rows.flatMap(r=>r.source==='survey'||r.selected?r.games:[]);
  function paintRow(row){

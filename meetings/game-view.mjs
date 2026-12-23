@@ -1,6 +1,6 @@
-import {difficulty,weightId,ratingSource,validWeight} from './difficulty.mjs?v=tw2';
+import {difficulty,weightId,ratingSource,validWeight} from './difficulty.mjs?v=ops1';
 import {card,identify,licenseUrl} from './library.mjs?v=tw2';
-import {isCover,withCover} from './cover-store.mjs?v=tw2';
+import {isCover,withCover} from './cover-store.mjs?v=ops1';
 import {description} from './table-info.mjs?v=games1';
 
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,7 +141,7 @@ export function openBooks(button,names,library,onError,catalog){
  controller.signal.addEventListener('abort',()=>{
   queueMicrotask(()=>{if(button.isConnected)button.focus({preventScroll:true});});
  },{once:true});
- import('./rulebooks/shelf.mjs?v=tw2')
+ import('./rulebooks/shelf.mjs?v=ops1')
   .then(({showShelf})=>showShelf(cards,button.dataset.rulebook,controller,catalog))
   .catch(()=>{if(!controller.signal.aborted){close();onError('無法載入規則與攻略，請稍後再試。');}})
   .finally(()=>button.removeAttribute('aria-busy'));

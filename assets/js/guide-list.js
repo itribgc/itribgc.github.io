@@ -178,9 +178,9 @@ console.log("guide-list.js 已載入");
               <a href="/guides/post/?id=${encodeURIComponent(guideId)}">閱讀全文</a>
 
               ${
-                canManageGuide(guide)
+                canManageGuide(guide) || window.BGCEnrollment?.staff(currentUser?.uid)
                   ? `
-                    <a href="/guides/edit/?id=${encodeURIComponent(guideId)}">編輯文章</a>
+                    ${canManageGuide(guide)?`<a href="/guides/edit/?id=${encodeURIComponent(guideId)}">編輯文章</a>`:""}
                     <button type="button" class="guide-delete-btn" data-guide-id="${escapeHtml(guideId)}" data-title="${escapeHtml(title)}">
                       刪除文章
                     </button>
@@ -397,7 +397,7 @@ console.log("guide-list.js 已載入");
       confirmBtn.disabled = true;
       confirmBtn.innerText = "刪除中...";
 
-      await db.collection("guides").doc(guideId).delete();
+      await (await import("/guides/rich.mjs?v=ops1")).deleteGuide(db,guideId);
 
       allGuides = allGuides.filter(function (item) {
         return item.id !== guideId;

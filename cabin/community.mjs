@@ -11,14 +11,15 @@ export function officialPortrait(){
   const img=new Image();img.src='/cabin/avatars/official.webp';img.className='club-chat-img';img.alt='';
   return [img,document.createTextNode(iconName)];
 }
-export async function memberRealName(db,uid) {
+export async function memberRealName(db,uid,{includeAdmin=false}={}) {
   if(!validId(uid))return '本名待補';
-  if(uid===window.BGCMemberLabPolicy?.ADMIN_UID)return '管理員';
+  const admin=uid===window.BGCMemberLabPolicy?.ADMIN_UID;
+  if(admin&&!includeAdmin)return '管理員';
   const name=(await db.collection('memberNames').doc(uid).get(server)).data()?.realName;
   if(name)return name;
   // Before a member completes onboarding, only staff may see an imported roster name.
   const imported=(await db.collection('pilotMemberPoints').doc(uid).get(server).catch(()=>null))?.data()?.realName;
-  return imported || '本名待補';
+  return imported || (admin?'管理員（本名待補）':'本名待補');
 }
 function modal(title,signal) {
   const dialog=el('dialog','','club-modal'),top=el('div','','club-modal-head');

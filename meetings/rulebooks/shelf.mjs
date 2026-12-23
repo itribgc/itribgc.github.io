@@ -1,6 +1,6 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
-import {bggLink} from './entry.mjs?v=tw2';
+import {bggLink} from './entry.mjs?v=ops1';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 

@@ -1,3 +1,4 @@
+import {writeGuide} from './publication.mjs?v=ops1';
 import {cleanBody} from '../news/content.mjs';
 
 const bodyRef=(db,id)=>db.collection('guideRichBodies').doc(id);
@@ -20,18 +21,23 @@ export async function saveBody(db,ref,data,post,old){
   const version=(old?.richVersion||0)+1;
   const attrs={...data,richVersion:version,coverImage:data.coverImage||post.cover};
   const batch=db.batch();
-  if(old)batch.update(ref,attrs);
-  else batch.set(ref,attrs);
+  writeGuide(db,batch,ref,attrs,old);
   batch.set(bodyRef(db,ref.id),{version,html:post.html,at:firebase.firestore.FieldValue.serverTimestamp()});
   await batch.commit();
 }
 
-// Keep the forum's existing author/admin delete checks, removing pictures in the same commit.
-export async function deleteGuide(db,id){
+// Clear the rich body and close the associated report in the same transaction.
+export async function deleteGuide(db,id,report=null,outcome=null){
   const ref=db.collection('guides').doc(id);
   await db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
+    if(report){
+      const entry=(await tx.get(report)).data();
+      if(entry?.status!=='open'||entry.guideId!==id)throw Error('這筆檢舉已變更。');
+      tx.update(report,outcome);
+    }
     if(!doc.exists)return;
+    if(doc.data().forumNotifiedAt&&doc.data().status==='published')tx.delete(db.collection('clubForumPosts').doc(id));
     if(doc.data().richVersion)tx.delete(bodyRef(db,id));
     tx.delete(ref);
   });

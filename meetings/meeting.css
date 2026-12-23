@@ -164,3 +164,8 @@
 html:not([data-service-role="staff"]) .meeting-office .round-tabs {display:none!important}
 .meeting-office #club-rounds[data-view="history"] [data-body] {border:0;padding:0;background:none}
 .meeting-office .round-tabs a:focus-visible {outline:3px solid var(--survey-accent)}
+
+:is(#club-rounds,.meeting-office).meeting-office nav.round-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:510px){
+ :is(#club-rounds,.meeting-office).meeting-office nav.round-tabs a{font-size:clamp(.66rem,3.15vw,.94rem);padding-inline:.05rem;min-height:44px;display:grid;place-content:center}
+}

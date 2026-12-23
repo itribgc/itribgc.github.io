@@ -1,14 +1,14 @@
-import {readLibrary} from './library-reader.mjs?v=tw2';
-import {catalogueMatches} from './catalog-search.mjs?v=tw2';
+import {readLibrary} from './library-reader.mjs?v=ops1';
+import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=tw2';
-import {gameKey,customTitle} from './planning.mjs?v=tw2';
-import {gameCatalog} from './plan-store.mjs?v=tw2';
-import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=tw2';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=ops1';
+import {gameKey,customTitle} from './planning.mjs?v=ops1';
+import {gameCatalog} from './plan-store.mjs?v=ops1';
+import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
 import {discover,validSource} from './rulebooks/discover.mjs?v=cn12';
-import {createCoverStore,withCover} from './cover-store.mjs?v=tw2';
+import {createCoverStore,withCover} from './cover-store.mjs?v=ops1';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=tw2';
+import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=ops1';
 
 const glyphs={
  games:'<path d="M12 3 2 8v9l10 5 10-5V8L12 3ZM2 8l10 5 10-5M12 13v9"/>',
@@ -91,7 +91,7 @@ function catalogue(uid,canEdit){
   clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   const guide=import('./rulebooks/entry.mjs?v=tw2');
+   const guide=import('./rulebooks/entry.mjs?v=ops1');
    let local=false;
    if(canEdit){
     [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),guide]);
@@ -178,7 +178,7 @@ function catalogue(uid,canEdit){
       <label><select aria-label="前往第幾頁" data-pages></select><span data-total></span></label>
       <button type="button" data-next aria-label="下一頁">${icon('right')}</button>
     </nav>
-    <small class="catalog-source">難度由 1 到 5，數字愈高愈複雜。<br>
+    <small class="catalog-source">複雜度由 1 到 5，數字愈高愈複雜。<br>
     <a href="https://boardgamegeek.com/wiki/page/Weight" target="_blank" rel="noopener noreferrer">BGG 社群評分</a> ·
     <a href="https://www.kaggle.com/datasets/sylvainballerini/bgg-data-full/versions/3" target="_blank" rel="noopener noreferrer">Sylvain Ballerini，2026-09-22 資料節錄與四捨五入</a> ·
     <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></small>`;
@@ -455,16 +455,16 @@ function catalogue(uid,canEdit){
        <button type="button" data-retry-match hidden>再找一次</button></small>
      </div>
      <div class="weight-form">
-      <label for="weight-score">難度</label>
+      <label for="weight-score">複雜度</label>
       <div><input id="weight-score" name="difficulty" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="未設定" aria-describedby="weight-help">
-       <span>/ 5</span><button type="button" data-reset-score>${baseText?'還原'+defaultLabel+'難度':'清除難度'}</button></div>
-      <small id="weight-help">${baseText?(sourceNote?sourceNote.label+'評測 ':'BGG 難度 ')+baseText+'。':'尚無可確認的 BGG 難度。'}可填 1～5，最多兩位小數。${baseText?'清空後使用'+defaultLabel+'難度。':''}</small>
+       <span>/ 5</span><button type="button" data-reset-score>${baseText?'還原'+defaultLabel+'複雜度':'清除複雜度'}</button></div>
+      <small id="weight-help">${baseText?(sourceNote?sourceNote.label+'評測 ':'BGG 複雜度 ')+baseText+'。':'尚無可確認的 BGG 複雜度。'}可填 1～5，最多兩位小數。${baseText?'清空後使用'+defaultLabel+'複雜度。':''}</small>
       <small data-score-status role="status"></small>
      </div>
      <label>桌遊簡介／玩法<textarea name="how" maxlength="650" placeholder="這款遊戲的目標是什麼？輪到玩家時可以做什麼？"></textarea></label>
      <label>實戰小技巧<textarea name="tip" maxlength="400" rows="8" placeholder="每行一則，儲存後會自動編號。" aria-describedby="tip-help"></textarea></label>
      <small id="tip-help">每行一則，最多 400 字。<span data-tip-count></span></small>
-     <small>封面和難度會同步到例會。簡介及技巧套用到新安排的桌次。改名會保留原本的報名和選位紀錄。</small>
+     <small>封面和複雜度會同步到例會。簡介及技巧套用到新安排的桌次。改名會保留原本的報名和選位紀錄。</small>
     </div>
    </div>
    <div class="catalog-actions">
@@ -570,7 +570,7 @@ function catalogue(uid,canEdit){
    score.disabled=resetScore.disabled=!ready;
    if(!scoreTouched){
     score.value=weightValue(source?.weight100??baseScore);scoreRev=source?.rev||0;
-    scoreState.textContent=ready?'':source?.failed?'無法讀取共用難度，請返回列表後重試。':'正在讀取難度…';
+    scoreState.textContent=ready?'':source?.failed?'無法讀取共用複雜度，請返回列表後重試。':'正在讀取複雜度…';
    }else if(name&&source?.rev!==scoreRev)scoreState.textContent='共用資料已更新，請重新開啟桌遊。';
    const view=name?withCover(card(name),covers):{name:title.value};
    if(image)Object.assign(view,{cover:image.data,kind:'封面預覽'});

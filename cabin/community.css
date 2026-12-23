@@ -2,7 +2,7 @@
 /* Render ordinary content immediately. Only protected extras wait for a server response. */
 html:not([data-community="staff"]) .meeting-office,
 html:not([data-community="staff"]) .firebase-comment-subtitle,
-html:not([data-community="staff"]) :is(.club-mention-tools,.club-reply-form,.club-reply,.club-parent,.club-bell,.club-alerts,.club-like-count,night-author),
+html:not([data-community="staff"]) :is(.club-mention-tools,.club-reply-form,.club-reply,.club-parent,.club-like-count,night-author),
 html:not([data-community="member"]) .meeting-access-message {display:none!important}
 .club-modal {
   --ink:#302b24;--paper:#fffaf0;--line:#cfc1aa;--muted:#625b51;--green:#126760;--warn:#aa2032;

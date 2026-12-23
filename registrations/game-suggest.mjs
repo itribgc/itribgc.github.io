@@ -1,10 +1,10 @@
-import {attachDefaults,gameInfo} from './plan-defaults.mjs?v=tw2';
+import {attachDefaults,gameInfo} from './plan-defaults.mjs?v=ops1';
 import {gameSegments,gameNames,titleLimit} from './survey.mjs?v=tw2';
 import {listedNames as builtins,identify} from '../meetings/library.mjs?v=tw2';
-import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=tw2';
-import {indexedTitles} from '../meetings/title-index.mjs?v=tw2';
-import {coverId,isCover} from '../meetings/cover-store.mjs?v=tw2';
-import {readStock,stockMatches,stockKey} from '../meetings/club-stock.mjs?v=tw2';
+import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=ops1';
+import {indexedTitles} from '../meetings/title-index.mjs?v=ops1';
+import {coverId,isCover} from '../meetings/cover-store.mjs?v=ops1';
+import {readStock,stockMatches,stockKey} from '../meetings/club-stock.mjs?v=ops1';
 export {matchedTitle};
 
 const node=(kind,text='')=>Object.assign(document.createElement(kind),{textContent:text});
@@ -32,7 +32,7 @@ export function attachSuggestions(host,{db,staff,active}){
  async function library(){
   if(!pending)pending=(async()=>{
    if(!staff)return indexedTitles(db,live);
-   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=tw2');
+   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=ops1');
    if(!live())return;
    const catalog=gameCatalog(db),overrides=await catalog.records();
    return {titles:await catalog.search(),overrides};

@@ -1,4 +1,6 @@
-import {conversation} from './conversation.mjs?v=20261218r';
+import {seatTesters} from '../meetings/config.mjs';
+import {hostMail} from './host-mail.mjs?v=ops1';
+import {conversation} from './conversation.mjs?v=ops1';
 import {watchStaff} from '../officer-center/role.mjs?v=2';
 const root=document.querySelector('#official-chat');
 let stop=()=>{};
@@ -13,6 +15,7 @@ function openChat(db,user,countIncoming=true){
   close(); close=()=>{};
   root.textContent='測試期間僅開放現任幹部及網站管理員使用。';
   if(allowed)close=conversation(root,db,user,user.uid,{countIncoming});
+  else if(Object.hasOwn(seatTesters,user.uid)&&window.BGCEnrollment?.ready(user.uid))close=hostMail(root,db,user.uid);
  });
  stop=()=>{release();close();root.replaceChildren();};
 }

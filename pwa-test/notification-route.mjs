@@ -2,6 +2,7 @@
 const destinations = new Set(['/pwa-test/official-chat/', '/pwa-test/games/', '/official-chat/', '/guides/', '/meetings/', '/officer-center/', '/']);
 
 export function notificationTarget(path) {
+  if(typeof path==='string' && /^\/pwa-test\/guides\/post\/\?id=[a-zA-Z0-9]{20}$/.test(path))return path;
   if(path==='/pwa-test/' || path==='/pwa-test/#install')return path;
   if(typeof path==='string' && /^\/pwa-test\/(?:\?alerts=[a-zA-Z0-9]{20}|meetings\/\?id=[a-zA-Z0-9_-]{1,128})$/.test(path))return path;
   return (typeof path==='string' && /^\/pwa-test\/registrations\/\?id=[a-zA-Z0-9]{20}$/.test(path)) || destinations.has(path) || (typeof path==='string' && /^\/pwa-test\/officer-center\/\?member=[a-zA-Z0-9_-]{1,128}$/.test(path)) ? path : null;
@@ -16,7 +17,7 @@ export function redirectForNotification(fallback, current) {
   const target = notificationTarget(query.get('noticeTarget') ||
     (query.get('from') === 'notification' ? current.pathname+
       (current.pathname==='/pwa-test/'?'?alerts='+encodeURIComponent(query.get('alerts')||''):
-       current.pathname==='/pwa-test/registrations/'||current.pathname==='/pwa-test/meetings/'?'?id='+encodeURIComponent(query.get('id')||''):current.pathname==='/pwa-test/officer-center/'?'?member='+encodeURIComponent(query.get('member')||''):'') : home));
+       current.pathname==='/pwa-test/registrations/'||current.pathname==='/pwa-test/meetings/'||current.pathname==='/pwa-test/guides/post/'?'?id='+encodeURIComponent(query.get('id')||''):current.pathname==='/pwa-test/officer-center/'?'?member='+encodeURIComponent(query.get('member')||''):'') : home));
   if (!target) return fallback;
   if (fallback === '/') return target;
   const separator = fallback.includes('?') ? '&' : '?';

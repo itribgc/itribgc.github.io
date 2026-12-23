@@ -181,6 +181,14 @@ function removeForm_(job){
 
 function roundJob_(job){
   const kind=job.fields.kind.stringValue;
+  if(kind==='forum'){
+    if(!job.fields.nextTry||Date.now()>=Date.parse(job.fields.nextTry.timestampValue))opForum_(job);
+    return;
+  }
+  if(kind==='hosts')return opHosts_(job);
+  if(kind==='activity')return opEvent_(job);
+  if(kind==='yearReset')return opYear_(job);
+  if(kind==='closePoints')return finishPoints_(job);
   if(kind==='remove')return removeForm_(job);
   if(kind==='announcement')return announcementJob_(job);
   if(kind==='seat')return timedMeetingAlert_(job);
@@ -221,7 +229,8 @@ function roundJob_(job){
 }
 function settleRound_(round){
   const root=round.name.slice(DB_NAME_.length),sid=root.split('/').pop();
-  // Archive the linked records atomically. No member ledger is involved.
+  // Legacy sessions without an explicit staff close order only archive.
+  // Never issue points by scanning past meetings or by closing registration.
   const finish=[change_(round,{state:textField_('archived'),archivedAt:stamp_(Date.now())})];
   const seating=getDoc_('meetingAdminPilot/'+round.fields.seatingId.stringValue);
   // Firestore does not delete child documents with a parent. Keep the
@@ -237,6 +246,8 @@ function settleRound_(round){
     if(seating.fields.guideRev)finish.push({delete:seating.name+'/guides/weekly'});
     finish.push(change_(seating,{status:textField_('已結束'),pilotSeats:{booleanValue:false},seatReaders:{arrayValue:{values:[]}},
       rev:roundInt_(Number(seating.fields.rev.integerValue)+1),tables},['guideRev']));
+    const order=getDoc_('clubMeetingJobs/close-'+round.fields.seatingId.stringValue);
+    if(order?.fields.due)return finishPoints_(order,{round,board:seating,writes:finish});
   }
   commit_(finish);
 }

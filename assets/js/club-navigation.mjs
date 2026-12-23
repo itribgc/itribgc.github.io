@@ -14,12 +14,13 @@ export function directoryGroups({staff,admin,tester,cabin,member=false}) {
     management.push(['例會作業',[
       ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/']
     ]]);
-    management.push(['社員行政',[['活動調查管理','/activities/admin/'],['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
+    management.push(['社員行政',[['特殊活動管理','/activities/admin/'],['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
   if(staff) {
     const links=[['首頁貼文管理','/news/admin/'],['首頁輪播','/news/admin/#carousel']];
-    if(admin)links.push(['審核文章','/guides/admin/'],['幹部權限管理','/admin/officers/']);
+    links.push(['審核文章','/guides/admin/']);
+    if(admin)links.push(['幹部權限管理','/admin/officers/']);
     management.push(['網站管理',links]);
   }
   if(management.length) sidebar.push(['後端管理','/club-admin/']);

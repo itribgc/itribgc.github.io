@@ -1,0 +1,129 @@
+    // Shared administrative records are staff-only. The clock is the only writer
+    // of automatic ledger entries and completion receipts.
+    function opsUser(){return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid));}
+    function opsStaff(){return staff() && exists(/databases/$(database)/documents/users/$(request.auth.uid));}
+    function validRate(n){return n is int && n>=0 && n<=999999;}
+    function opsOrder(id){return /databases/$(database)/documents/clubMeetingJobs/$(id);}
+    function opsBoard(id){return /databases/$(database)/documents/meetingAdminPilot/$(id);}
+    function opsPost(id){return /databases/$(database)/documents/clubForumPosts/$(id);}
+    function opsLinked(job,kind,id){
+      let path=opsOrder(job);
+      let j=getAfter(path).data;
+      return !exists(path) && j.kind==kind && j.sid==id && j.by==request.auth.uid && j.due==request.time;
+    }
+    function freshPublication(id,d,prior){
+      return d.forumNotifiedAt==prior.get('forumNotifiedAt',request.time) &&
+        getAfter(opsPost(id)).data.at==d.forumNotifiedAt &&
+        ('forumNotifiedAt' in prior || opsLinked('forum-'+id,'forum',id));
+    }
+    match /clubForumPosts/{id}{
+      allow get: if opsUser();
+      allow list: if opsUser() && request.query.limit<=5;
+      function samePost(d){
+        let path=/databases/$(database)/documents/guides/$(id);
+        let post=getAfter(path).data;
+        return d.keys().hasOnly(['title','authorUid','at']) && d.title==post.title &&
+          post.authorUid==d.authorUid && post.status=='published' && d.at==post.forumNotifiedAt &&
+          (!exists(path) || get(path).data.status=='pending');
+      }
+      allow create: if opsStaff() && samePost(request.resource.data);
+      allow delete: if opsUser() && (staff() || request.auth.uid==resource.data.authorUid) &&
+        (!existsAfter(/databases/$(database)/documents/guides/$(id)) ||
+         getAfter(/databases/$(database)/documents/guides/$(id)).data.status!='published');
+    }
+    match /clubPointSettings/meeting {
+      allow get: if opsStaff();
+      allow create,update: if opsStaff() &&
+        request.resource.data.keys().hasOnly(['host','attendee','by','at']) &&
+        validRate(request.resource.data.host) && validRate(request.resource.data.attendee) &&
+        request.resource.data.by==request.auth.uid && request.resource.data.at==request.time;
+    }
+    match /clubMeetingLeave/{id}{
+      allow get: if opsStaff();
+      function validLeave(d){
+        let m=get(opsBoard(id)).data;
+        return d.keys().hasOnly(['members','by','at']) && d.members is list &&
+          d.members.size()==d.members.toSet().size() && d.by==request.auth.uid && d.at==request.time &&
+          m.status!='已結束' && !existsAfter(opsOrder('close-'+id)) &&
+          (!('registrationId' in m) || getAfter(/databases/$(database)/documents/clubMeetingRounds/$(m.registrationId)).data.state=='closed');
+      }
+      allow create,update: if opsStaff() && validLeave(request.resource.data);
+    }
+    match /clubPointFeed/{id}{
+      allow get: if opsStaff();
+      allow list: if opsStaff() && request.query.limit<=100;
+      function pairedEntry(d){
+        let entry=/databases/$(database)/documents/pilotMemberPoints/$(d.uid)/transactions/$(d.batchId);
+        return siteId(d.uid) && id==d.uid+'_'+d.batchId && !exists(entry) && getAfter(entry).data==d &&
+          d.actor==request.auth.uid && d.at==request.time;
+      }
+      allow create: if opsStaff() && pairedEntry(request.resource.data);
+    }
+    match /clubSpecialActivities/{id}{
+      allow get: if opsStaff();
+      allow list: if opsStaff() && request.query.limit<=50;
+      function validEvent(d){
+        return id.matches('^[a-f0-9]{20}$') && d.keys().hasOnly(['title','day','roles','members','by','at','state']) &&
+          d.by==request.auth.uid && d.at==request.time && d.state=='pending' &&
+          d.title is string && d.title.size()>=1 && d.title.size()<=60 && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          d.roles is list && d.roles.size()>0 && d.roles[0].name=='一般參加者' && validRate(d.roles[0].points) &&
+          d.members is map && d.members.size()>0 && opsLinked('event-'+id,'activity',id);
+      }
+      allow create: if opsStaff() && validEvent(request.resource.data);
+    }
+    match /clubPointYears/{year}{
+      allow get: if opsStaff();
+      function validYear(d){
+        return d.keys().hasOnly(['year','by','at','job','state','reason','revisions']) &&
+          d.by==request.auth.uid && d.at==request.time && d.state=='pending' &&
+          d.year is int && year==string(d.year) && d.year==(request.time+duration.value(8,'h')).year() &&
+          d.reason is string && d.reason.size()<=140 && d.reason.matches('(?s).*[^[:space:]　].*') &&
+          d.revisions is map && d.revisions.size()>0 && d.job.matches('^[a-zA-Z0-9]{20}$') &&
+          opsLinked(d.job,'yearReset',year);
+      }
+      allow create: if opsStaff() && validYear(request.resource.data);
+    }
+    function closingRates(d){
+      let p=/databases/$(database)/documents/clubPointSettings/meeting;
+      return !exists(p) ? (d.host==4 && d.attendee==1) :
+        (d.host==get(p).data.host && d.attendee==get(p).data.attendee);
+    }
+    function linkedEnding(id,sid){
+      let path=/databases/$(database)/documents/clubMeetingRounds/$(sid);
+      let after=getAfter(path).data;
+      return get(path).data.state=='closed' && after.state=='settling' &&
+        after.closedBy==request.auth.uid && after.closedAt==request.time && after.seatingId==id;
+    }
+    function clockAction(job,d){
+      let path=opsBoard(d.sid);
+      let m=get(path).data;
+      let n=getAfter(path).data;
+      return m.status!='已結束' && m.id==d.sid && n.id==d.sid && (
+        d.kind=='hosts' && d.keys().hasOnly(['kind','sid','by','rev','ids','due']) &&
+          d.ids is list && d.ids.size()>0 && d.ids.size()<=n.tables.size() &&
+          job=='hosts-'+d.sid+'-'+string(d.rev) && n.rev==d.rev && n.rev==m.rev+1 &&
+          n.status!='已結束' && n.when is int ||
+        d.kind=='closePoints' && d.keys().hasOnly(['kind','sid','by','host','attendee','due']) &&
+          job=='close-'+d.sid && closingRates(d) && m.places==n.places && m.roster==n.roster &&
+          (('registrationId' in m) ? linkedEnding(d.sid,m.registrationId) : n.status=='已結束'));
+    }
+    function validOpsJob(job,d){
+      return opsStaff() && d.by==request.auth.uid && d.due==request.time && siteId(d.sid) &&
+        (d.kind in ['hosts','closePoints'] ? clockAction(job,d) :
+         d.keys().hasOnly(['kind','sid','due','by']) && (
+          d.kind=='activity' && job=='event-'+d.sid &&
+            getAfter(/databases/$(database)/documents/clubSpecialActivities/$(d.sid)).data.at==request.time ||
+          d.kind=='yearReset' && getAfter(/databases/$(database)/documents/clubPointYears/$(d.sid)).data.job==job &&
+            getAfter(/databases/$(database)/documents/clubPointYears/$(d.sid)).data.at==request.time ||
+          d.kind=='forum' && job=='forum-'+d.sid && !exists(opsPost(d.sid)) && getAfter(opsPost(d.sid)).data.at==request.time));
+    }
+    function tableNotice(uid,mid,d){
+      let m=get(opsBoard(d.board)).data;
+      let j=get(opsOrder('hosts-'+d.board+'-'+string(d.rev))).data;
+      return staff() && d.keys().hasOnly(['system','board','rev','table','senderMode','sentAt','read','text']) &&
+        d.system=='host' && d.senderMode=='official' && j.kind=='hosts' && j.by==request.auth.uid &&
+        j.due is timestamp && mid in j.ids && m.rev==d.rev && m.status!='已結束' &&
+        d.table is int && d.table>=0 && d.table<m.tables.size() && m.tables[d.table].host==uid &&
+        !m.tables[d.table].get('closed',false) && m.places[uid].table==m.tables[d.table].id && m.places[uid].seat=='1' &&
+        activeRoundMember(uid) && getAfter(/databases/$(database)/documents/pilotOfficialChats/$(uid)/replyAudit/$(mid)).data.scheduled==true;
+    }

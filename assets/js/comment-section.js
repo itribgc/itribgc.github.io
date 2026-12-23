@@ -51,7 +51,7 @@ console.log("comment-section.js 已載入");
   }
 
   function isGuidePostPage() {
-    return window.location.pathname === "/guides/post/" || window.location.pathname === "/guides/post/index.html";
+    return /^\/(?:pwa-test\/)?guides\/post\/(?:index\.html)?$/.test(window.location.pathname);
   }
 
   function getPostPath() {

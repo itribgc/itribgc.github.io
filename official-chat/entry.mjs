@@ -1,5 +1,6 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=paper1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=club19';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=ops1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=ops1';
+import {watchHostMail} from './host-mail.mjs?v=ops1';
 import {seatTesters} from '../meetings/config.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -33,20 +34,7 @@ function syncNotices(user,staff) {
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  if(!staff){
-    // The meeting pilot still has device settings on Home, independent of the staff bell.
-    const anchor=document.querySelector('#pwa-entry');
-    if(anchor&&Object.hasOwn(seatTesters,user.uid)){
-      import('../pwa-test/phone.mjs?v=paper1').then(({mountPhone})=>{
-        if(current!==noticeVersion||auth.currentUser?.uid!==user.uid)return;
-        const settings=document.createElement('div');anchor.after(settings);
-        const stop=mountPhone({db:firebase.firestore(),user,staff:false,tester:true,settings,closeList(){}});
-        stopNotices=()=>{stop();settings.remove();};
-      }).catch(()=>console.warn('暫時無法載入例會手機通知設定。'));
-    }
-    return;
-  }
-  import('../site-notices/bell.mjs?v=paper1').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=ops1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -71,6 +59,7 @@ function watchCounts(db, uid) {
 }
 function clearCounts() {
   stopCounts();
+  delete document.documentElement.dataset.hostMail;
   stopCounts = () => {};
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
@@ -94,5 +83,12 @@ function session(user) {
   syncNotices(user,staff);
   homepage(user,staff);
   if(staff)stopCounts=watchCounts(firebase.firestore(),user.uid);
+  else if(user&&Object.hasOwn(seatTesters,user.uid)){
+    stopCounts=watchHostMail(firebase.firestore(),user.uid,docs=>{
+      if(user.uid!==auth.currentUser?.uid)return;
+      document.documentElement.dataset.hostMail=docs.length?'ready':'';
+      counts.set('/official-chat/',docs.filter(d=>!d.data().read).length);renderBadges();
+    });
+  }
 }
 window.BGCEnrollment?.watch(session);

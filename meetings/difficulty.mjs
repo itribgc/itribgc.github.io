@@ -28,7 +28,7 @@ export function parseWeight(text){
   const score=Math.round(Number(value)*100);
   if(validWeight(score))return score;
  }
- throw Error('難度請填 1 到 5 之間的數字，最多兩位小數。');
+ throw Error('複雜度請填 1 到 5 之間的數字，最多兩位小數。');
 }
 export const weightValue=n=>validWeight(n)?(n/100).toFixed(2):'';
 export function level(name,library){
@@ -38,6 +38,6 @@ export function level(name,library){
 export function difficulty(name,library){
  const override=library?.get(name)?.weight100;
  const number=weightValue(validWeight(override)?override:defaultWeight(name));
- if(!number)return '難度未設定';
- return '難度 '+number+' / 5'+(!validWeight(override)&&ratingSource(name)?'（評測）':'');
+ if(!number)return '複雜度未設定';
+ return '複雜度 '+number+' / 5'+(!validWeight(override)&&ratingSource(name)?'（評測）':'');
 }

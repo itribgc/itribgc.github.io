@@ -253,7 +253,7 @@
         window.location.replace(fallback);
         return;
       }
-      import('/pwa-test/notification-route.mjs?v=paper1')
+      import('/pwa-test/notification-route.mjs?v=ops1')
         .then(({redirectForNotification}) => window.location.replace(redirectForNotification(fallback, location)))
         .catch(() => window.location.replace(fallback));
     }

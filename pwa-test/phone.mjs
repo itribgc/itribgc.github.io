@@ -20,7 +20,7 @@ async function phoneToken() {
   const api = await messaging();
   let reg = await navigator.serviceWorker.getRegistration(workerPath);
   if (!reg || new URL(reg.scope).pathname !== workerPath) {
-    reg = await navigator.serviceWorker.register(workerPath+'sw.js', {scope:workerPath,updateViaCache:'none'});
+    reg = await navigator.serviceWorker.register(workerPath+'sw.js?v=ops1', {scope:workerPath,updateViaCache:'none'});
   }
   if (!reg.active) {
     const worker = reg.installing || reg.waiting;
@@ -74,7 +74,7 @@ const remember = key => {
 
 export function mountPhone({db,user,staff,tester,settings,closeList}) {
   const standalone=()=>matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-  if (!(staff || tester) || !phoneAvailable(navigator,standalone()) ||
+  if (!phoneAvailable(navigator,standalone()) ||
       !('Notification' in window) || !navigator.serviceWorker || !window.PushManager) return ()=>{};
   const uid=user.uid, ref=db.collection('pilotBroadcastPhones').doc(uid);
   const dialog=document.createElement('dialog');
@@ -110,7 +110,8 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     const blocked=Notification.permission==='denied';
     title.textContent=registered?'這支手機已開啟通知':blocked?'手機通知已被封鎖':'要開啟手機通知嗎？';
     text.textContent=blocked?'請至系統或瀏覽器設定允許通知，再回到此處開啟。':
-      (staff?'接收例會、廣播及聊天室來訊，鎖定畫面可能顯示姓名和內容。':'接收例會報名與選位提醒。')+
+      (staff?'接收社員論壇新文章、例會、廣播及聊天室來訊。':tester?'接收社員論壇新文章、例會報名與選位提醒。':'接收社員論壇新文章提醒。')+
+      '鎖定畫面可能顯示發文者的 ID 和標題。'+
       (saved && saved.device!==device?' 啟用後將取代原本接收通知的手機。':' 每個帳號可使用一支手機。');
     status.textContent=message;
     action.hidden=blocked && !registered;
@@ -127,7 +128,7 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     try {
       // Request the OS prompt only during this explicit click, never on page load.
       if (on && Notification.permission!=='granted' && await Notification.requestPermission()!=='granted') {
-        if (current(n)) { if (context) remember(seenKey(context)); update(staff?'尚未開啟，之後可從鈴鐺重新設定。':'尚未開啟，之後可從首頁重新設定。'); }
+        if (current(n)) { if (context) remember(seenKey(context)); update('尚未開啟，之後可從鈴鐺重新設定。'); }
         return;
       }
       if (!current(n)) return;
@@ -145,7 +146,7 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
       registered=on;
       if (context) remember(seenKey(context));
       if (!on) for (const key of ['home','chat','inbox']) remember(seenKey(key));
-      update(on?(staff?'已啟用，之後可從鈴鐺調整。':'已啟用，之後可從首頁調整。'):'已停用這支手機的通知。');
+      update(on?'已啟用，之後可從鈴鐺調整。':'已停用這支手機的通知。');
     } catch (err) {
       if(current(n)) update(err.message==='changed'?'設定已有變動，請關閉後重新開啟確認。':'設定未完成，請確認通知權限及網路後重試。');
     } finally {

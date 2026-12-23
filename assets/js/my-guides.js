@@ -213,7 +213,7 @@ console.log("my-guides.js 已載入");
     if (!ok) return;
 
     try {
-      await (await import("/guides/rich.mjs")).deleteGuide(db,guideId);
+      await (await import("/guides/rich.mjs?v=ops1")).deleteGuide(db,guideId);
       setMsg("文章已刪除。", "success");
     } catch (error) {
       console.error("刪除我的貼文失敗：", error);

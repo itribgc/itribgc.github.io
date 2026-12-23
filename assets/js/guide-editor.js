@@ -542,7 +542,7 @@ console.log("guide-editor.js 已載入");
 
       const docRef = db.collection("guides").doc();
       if (composer) await composer.save(docRef, payload);
-      else await docRef.set(payload);
+      else await (await import('/guides/publication.mjs?v=ops1')).savePlain(db, docRef, payload);
 
       if (!adminMode) {
         await sendReviewNotificationEmail(payload, docRef.id);
@@ -876,7 +876,7 @@ console.log("guide-editor.js 已載入");
       if (session !== editingSession) return;
       currentDisplayName = name;
       if (window.BGCDiscussion.enabled(user.uid)) {
-        const {compose} = await import("/guides/compose.mjs?v=archive1");
+        const {compose} = await import("/guides/compose.mjs?v=ops1");
         if (session !== editingSession) return;
         composer = await compose({db, user, input:contentInput});
       }

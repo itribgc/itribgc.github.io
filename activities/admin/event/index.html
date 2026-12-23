@@ -1,0 +1,30 @@
+---
+layout: page
+title: 特殊活動管理
+sitemap: false
+---
+{% include activity-tabs.html view="event" %}
+<div class="ops" id="event-admin" data-mode="event">
+<p role="status">請使用幹部或管理員帳號。</p>
+<form hidden>
+ <section>
+  <h2>活動與點數</h2>
+  <div class="pair"><label>活動名稱<input name="title" type="text" required maxlength="60" placeholder="例如城市尋寶"></label>
+  <label>活動日期<input name="day" type="date" required></label></div>
+  <p>每人只能選一種身分。特殊人員只領該角色的點數，不另加一般參加點數。</p>
+  <div data-roles></div>
+  <button type="button" data-add>＋ 新增特殊人員類別</button>
+ </section>
+ <section>
+  <h2>加入參加社員</h2>
+  <label>搜尋社員本名或 ID<input type="search" placeholder="點選下方姓名加入名單"></label>
+  <div data-members></div>
+  <h3>活動名單</h3><div data-roster></div>
+  <div class="summary" data-count></div>
+  <small>只列出可領點數的啟用中社員。同一天、同一活動名稱只會發點一次。</small>
+  <div class="bar"><button class="primary" data-save>儲存活動並發點</button><a href="/activities/admin/history/">查看特殊活動履歷</a></div>
+ </section>
+</form>
+<div role="alert"></div>
+</div>
+<script type="module" src="/activities/awards.mjs?v=ops1"></script>

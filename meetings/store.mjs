@@ -1,3 +1,4 @@
+import {prepareClosing,scheduleHosts} from './rewards.mjs?v=ops1';
 import {guestKey,guestApproved} from '../registrations/guest.mjs?v=g1';
 // One read/write transaction for each action, including competing browser tabs.
 export function localStore(uid){
@@ -127,7 +128,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
    const snap=await collection.doc(id).collection('guides').doc(key).get({source:'server'});
    return snap.data();
   },
-  update(id,change,player,cards,stageResources){
+  update(id,change,player,cards,stageResources,saveSettings=false){
    const ref=collection.doc(id);
    return db.runTransaction(async tx=>{
     const snap=await tx.get(ref),m=snap.data();
@@ -154,6 +155,8 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     const previewChanged=publish&&wasPreview!==next.previewAt;
     if(previewChanged&&!openingChanged&&(await tx.get(seat)).data()?.sid!==id)
       throw Error('選位場次已更新，請先確認目前發布的場次。');
+    const close=!player&&was&&was!=='已結束'&&next?.status==='已結束'
+      ?await prepareClosing(tx,db,id,uid):null;
     // Keep the start time on the linked registration and its meeting in sync.
     if(!player&&m&&next?.registrationId){
       const sid=next.registrationId,round=db.collection('clubMeetingRounds').doc(sid);
@@ -192,6 +195,8 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
      next.guideRev=next.rev;
      tx.set(ref.collection('guides').doc('weekly'),{cards,rev:next.rev});
     }
+    if(close)close();
+    else if(saveSettings&&!player&&next)await scheduleHosts(tx,db,next,uid);
     if(next===null)tx.delete(ref);else tx.set(ref,next);
     // Return the committed revision, including the guide pointer. The live
     // listener supplies changes from other devices without an extra list read.
