@@ -383,7 +383,7 @@ window.BGCMountPost = function ({target, path, title, user: reader, scope, total
     wrapper.className = "post-interactions";
     wrapper.innerHTML = `
       <div class="post-interaction-bar">
-        <button id="postLikeBtn" class="post-like-btn" type="button">👍 0</button>
+        <button id="postLikeBtn" class="post-like-btn" type="button" disabled>👍 0</button>
         <span id="postViewCount" class="post-stat-pill">👁 0</span>
         <span id="postCommentCount" class="post-stat-pill">💬 0</span>
       </div>
@@ -485,15 +485,15 @@ window.BGCMountPost = function ({target, path, title, user: reader, scope, total
   function listenPostStats() {
     if (unsubscribeStats) unsubscribeStats();
 
+    const actor = currentUser;
     unsubscribeStats = scope.collection("postStats").doc(postId)
-      .onSnapshot(function (doc) {
-        if (!live() || !doc.exists) return;
-
+      .onSnapshot({includeMetadataChanges:true}, function (doc) {
+        if (!isCurrent(actor) || !doc.exists || doc.metadata.fromCache || doc.metadata.hasPendingWrites) return;
         postStats = doc.data();
-
         renderPostStats();
-      }, function (error) {
-        console.error("讀取文章互動資料失敗：", error);
+        document.getElementById("postLikeBtn").disabled = false;
+      }, function () {
+        if (isCurrent(actor)) setCommentMsg("暫時無法讀取文章按讚，請重新整理。");
       });
   }
 
@@ -513,32 +513,41 @@ window.BGCMountPost = function ({target, path, title, user: reader, scope, total
     viewCount.innerText = "👁 " + views;
   }
 
+  // Only patch the current reader's field. The server applies both increments
+  // to the latest counts, even if other readers are changing their likes.
+  async function updateLike(actor, ref, data, counter) {
+    if (!isCurrent(actor) || !data || discussion.removed(data)) return;
+    const {FieldPath, FieldValue} = firebase.firestore;
+    const remove = data.likedBy?.[actor.uid] === true;
+    const delta = remove ? -1 : 1;
+    const batch = db.batch();
+    batch.update(ref,
+      new FieldPath("likedBy", actor.uid), remove ? FieldValue.delete() : true,
+      "likeCount", FieldValue.increment(delta),
+      "updatedAt", FieldValue.serverTimestamp());
+    if (counter) batch.set(counter, {likes: FieldValue.increment(delta)}, {merge:true});
+    try {
+      await batch.commit();
+    } catch (error) {
+      // Two tabs of one account can request the same state. Never replay a
+      // toggle or change the other readers' likes on an ambiguous result.
+      if (!isCurrent(actor)) return;
+      const latest = await ref.get({source:"server"}).catch(() => null);
+      if (!latest?.exists || discussion.removed(latest.data()) ||
+          (latest.data().likedBy?.[actor.uid] === true) === remove) throw error;
+    }
+  }
+
   async function togglePostLike() {
     const actor = currentUser;
     if (!isCurrent(actor)) return;
     const button = document.getElementById("postLikeBtn");
-    const ref = scope.collection("postStats").doc(postId);
     button.disabled = true;
     try {
-      await db.runTransaction(async transaction => {
-        const snap = await transaction.get(ref);
-        if (!isCurrent(actor)) return;
-        if (!snap.exists) throw Error("missing stats");
-        const data = snap.data();
-        const likedBy = data.likedBy || {};
-        const remove = likedBy[actor.uid] === true;
-        if (remove) delete likedBy[actor.uid];
-        else likedBy[actor.uid] = true;
-        const likeCount = Math.max(0, Number(data.likeCount || 0) + (remove ? -1 : 1));
-        // Replace the map inside the transaction so unliking also works with multiple readers.
-        transaction.update(ref, {likedBy, likeCount, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
-        if (totals) transaction.set(totals, {likes: likeCount}, {merge: true});
-      });
+      await updateLike(actor, scope.collection("postStats").doc(postId), postStats, totals);
       if (isCurrent(actor)) notifyArchive();
-    } catch (error) {
-      if (!isCurrent(actor)) return;
-      console.error("文章按讚失敗：", error);
-      alert("按讚失敗，請稍後再試。");
+    } catch {
+      if (isCurrent(actor)) alert("按讚失敗，請稍後再試。");
     } finally {
       if (isCurrent(actor)) button.disabled = false;
     }
@@ -748,46 +757,15 @@ window.BGCMountPost = function ({target, path, title, user: reader, scope, total
   }
 
   async function toggleCommentLike(commentId) {
-    if (!currentUser) {
+    const actor = currentUser;
+    if (!isCurrent(actor)) {
       alert("請先登入後再按讚。");
       return;
     }
-
-    const actor = currentUser;
-    const ref = scope.collection("comments").doc(commentId);
-
     try {
-      await db.runTransaction(async function (transaction) {
-        const snap = await transaction.get(ref);
-
-        if (!isCurrent(actor) || !snap.exists) return;
-
-        const data = snap.data();
-        const likedBy = data.likedBy || {};
-        const uid = actor.uid;
-        const alreadyLiked = likedBy[uid] === true;
-
-        if (alreadyLiked) {
-          delete likedBy[uid];
-
-          transaction.update(ref, {
-            likedBy: likedBy,
-            likeCount: Math.max(Number(data.likeCount || 0) - 1, 0),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } else {
-          likedBy[uid] = true;
-
-          transaction.update(ref, {
-            likedBy: likedBy,
-            likeCount: Number(data.likeCount || 0) + 1,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        }
-      });
-    } catch (error) {
-      console.error("留言按讚失敗：", error);
-      alert("留言按讚失敗，請稍後再試。");
+      await updateLike(actor, scope.collection("comments").doc(commentId), thread.item(commentId));
+    } catch {
+      if (isCurrent(actor)) alert("留言按讚失敗，請稍後再試。");
     }
   }
 
@@ -898,7 +876,6 @@ window.BGCMountPost = function ({target, path, title, user: reader, scope, total
     listenComments();
     try {
       await openStats(user);
-      if (isCurrent(user)) like.disabled = false;
     } catch {
       if (isCurrent(user)) setCommentMsg("暫時無法使用文章按讚，請重新整理。");
     }

@@ -96,4 +96,25 @@ await grant(write(a,comment(a,stale),add(stale,5)),'append to existing discussio
 assert.deepEqual({...await read(totals)},{likes:2,comments:5,last:stale});
 await deny(write(a,del(totals)),'totals cannot be removed');
 await deny(write(a,del(stats)),'like history cannot be removed');
+// Firestore applies these atomic field operations against the latest state.
+const concurrent=dir+'postStats/'+postKey('news:'+other), rollup=dir+'totals/'+other;
+await grant(write(a,first('news:'+other)),'another story for concurrent readers');
+function react(uid,add){
+  const increment={integerValue:add?1:-1};
+  const operation=writer(concurrent,add?{likedBy:{[uid]:true}}:{},stamp,
+    {updateMask:{fieldPaths:['likedBy.'+uid]}});
+  operation.updateTransforms.push({fieldPath:'likeCount',increment});
+  const count=update(rollup,{});
+  count.updateTransforms=[{fieldPath:'likes',increment}];
+  return write(uid,operation,count);
+}
+await grant(react(a,true),'increment first vote');
+await Promise.all([grant(react(a,false),'withdraw one vote'),grant(react(c,true),'simultaneous second vote')]);
+assert.deepEqual({...((await read(concurrent)).likedBy)},{[c]:true});
+assert.equal((await read(rollup)).likes,1);
+await deny(react(c,true),'duplicate vote has no effect');
+await deny(react(a,false),'repeated withdrawal has no effect');
+await grant(react(c,false),'remove last vote');
+assert.equal((await read(concurrent)).likeCount,0);
+assert.equal((await read(rollup)).likes,0);
 console.log(checks,'news permission and atomic count checks passed');
