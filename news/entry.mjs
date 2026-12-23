@@ -1,4 +1,6 @@
-import {originals} from './originals.mjs';
+import {originals} from './originals.mjs?v=layout1';
+import {discussionFor,discussionPath} from './discussion.mjs?v=eng1';
+import {articleCounts} from './row-counts.mjs?v=eng1';
 import {newsStore,validKey,readableError} from './store.mjs';
 import {card,story,button,link,el,date} from './views.mjs?v=20261218r';
 
@@ -67,10 +69,27 @@ window.BGCEnrollment?.watch(user=>{
         if(header)title().textContent='首頁貼文';
         const footer=el('div','press-row press-between');
         footer.append(link('← 所有貼文','/news/'),link('編輯貼文','/news/admin/?id='+id+'#write'));
-        if(originals.has(id))footer.append(link('原站文章與留言',originals.get(id)));
-        body.replaceChildren(story(item,cleanBody),footer);
+        const article=story(item,cleanBody);
+        if(originals.has(id)){
+          footer.append(link('原站文章',originals.get(id)));
+          article.append(el('small','press-hint','此處與原站文章共用按讚和留言，社員也能看到這些互動。'));
+        }
+        body.replaceChildren(article,footer);
+        // Only a server-confirmed, published detail page can mount a discussion.
+        if(originals.has(id)||window.BGCEnrollment.newsActivity?.(user.uid)){
+          try{
+            state.dispose=window.BGCMountPost({
+              ...discussionFor(db,id),target:article,title:originals.has(id)?'原站文章':item.title,user,active
+            });
+          }catch{
+            article.append(el('p','press-error','暫時無法載入留言，請稍後重新整理。'));
+          }
+        }
       }else if(section==='library'||!admin){
         const listing=el('div',admin?'press-index':'press-grid');
+        const controller=new AbortController();
+        state.dispose=()=>controller.abort();
+        const observe=admin?null:articleCounts(user,controller.signal);
         const msg=el('p','press-feedback');
         msg.setAttribute('role','status');
         let cursor=null;
@@ -81,7 +100,16 @@ window.BGCEnrollment?.watch(user=>{
             const page=await store.page(!admin,cursor);
             if(!active())return;
             for(const row of page.rows){
-              if(!admin){listing.append(card(row));continue;}
+              if(!admin){
+                const item=card(row);
+                item.dataset.discussion=discussionPath(row.id);
+                const summary=el('small','press-counts');
+                summary.innerHTML='按讚 <b data-likes>—</b>　留言 <b data-comments>—</b>';
+                item.querySelector('.press-card-info').append(summary);
+                listing.append(item);
+                observe(item);
+                continue;
+              }
               const entry=el('div','press-line'),info=el('div','press-line-info');
               const published=row.status==='published';
               info.append(el('small','', (published?'已上架':'草稿')+(originals.has(row.id)?'　原站匯入':'')+'　'+date(row.updatedAt)+' 更新'),el('strong','',row.title));

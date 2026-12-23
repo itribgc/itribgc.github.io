@@ -1,10 +1,9 @@
 import {newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals, importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
-import {readStats} from './archive-stats.mjs?v=rows1';
+import {discussionPath} from './discussion.mjs?v=eng1';
+import {articleCounts} from './row-counts.mjs?v=eng1';
 
-// A revised import keeps its original discussion. Standalone newsroom
-// articles have no discussion of their own and must never share /news/ totals.
 function story(template, meta, date, source) {
   const row = template.content.firstElementChild.cloneNode(true);
   const link = row.querySelector('a');
@@ -24,13 +23,7 @@ function story(template, meta, date, source) {
     link.querySelector('.article-thumb').append(image);
     image.src = meta.cover;
   }
-  if (source) link.dataset.discussion = source;
-  else {
-    for (const field of link.querySelectorAll('.article-metric b')) {
-      field.textContent = '0';
-      field.parentElement.title = '這篇貼文尚未開放互動';
-    }
-  }
+  link.dataset.discussion = source;
   return row;
 }
 
@@ -45,9 +38,8 @@ function staffList(list, template, rows, next) {
   for (const entry of rows) {
     const meta = newsMeta(entry.id, entry);
     const date = entry.publishedAt?.toDate?.();
-    const source = originals.get(entry.id);
-    if (!meta || !date || source && entry.rev === 1) continue;
-    items.push({row: story(template, meta, date, source), date});
+    if (!meta || !date || originals.has(entry.id) && entry.rev === 1) continue;
+    items.push({row: story(template, meta, date, discussionPath(entry.id)), date});
   }
 
   const fragment = document.createDocumentFragment();
@@ -95,36 +87,9 @@ function mount(archive) {
     controller = new AbortController();
     const {signal} = controller;
     const current = () => !signal.aborted && enrollment.ready(user.uid);
-    const project = firebase.app().options.projectId;
-    const stats = new Map();
-    function show(link) {
-      if (!current() || !link.isConnected) return;
-      const path = link.dataset.discussion;
-      if (!stats.has(path)) stats.set(path, readStats(project, user, path, signal));
-      for (const [name, request] of Object.entries(stats.get(path))) {
-        request.then(value => {
-          if (!current() || !link.isConnected) return;
-          const field = link.querySelector('[data-' + name + ']');
-          field.textContent = value == null ? '—' : String(value);
-          if (value == null) field.title = '暫時無法取得，請稍後重新整理';
-        });
-      }
-    }
-    let observer;
-    if ('IntersectionObserver' in window) {
-      observer = new IntersectionObserver(entries => {
-        for (const entry of entries) if (entry.isIntersecting && current()) {
-          observer.unobserve(entry.target);
-          show(entry.target);
-        }
-      }, {rootMargin: '180px 0px'});
-      signal.addEventListener('abort', () => observer.disconnect(), {once: true});
-    }
+    const observe = articleCounts(user,signal);
     function watchRows() {
-      for (const link of list.querySelectorAll('[data-discussion]')) {
-        if (observer) observer.observe(link);
-        else show(link);
-      }
+      for (const link of list.querySelectorAll('[data-discussion]')) observe(link);
     }
     if (!enrollment.staff(user.uid)) return watchRows();
     try {

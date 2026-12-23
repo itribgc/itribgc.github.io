@@ -1,5 +1,6 @@
 import {fallback,starter,starters,colors,titles,faceData,roomURL,publicName} from './starters.mjs?v=20261218r';
-import {articleInfo,guideMeta,threadLink,validId,showCover} from '../site-notices/articles.mjs?v=20261218r';
+import {articleInfo,guideMeta,threadLink,validId,showCover} from '../site-notices/articles.mjs?v=eng1';
+import {newsScope} from '../news/discussion.mjs?v=eng1';
 
 const server={source:'server'};
 const el=(tag,text='',css='')=>{
@@ -211,11 +212,16 @@ export function activities(db,uid,signal){
     return rows.docs.map(d=>{const data=d.data(),article=guideMeta(d.id,data);return article&&{...article,at:data.createdAt};});
   });
   make('近期留言',async()=>{
-    const rows=await db.collection('comments').where('uid','==',uid).orderBy('createdAt','desc').limit(5).get(server);
+    const recent=scope=>scope.collection('comments').where('uid','==',uid).orderBy('createdAt','desc').limit(5).get(server);
+    const [rows,news]=await Promise.all([recent(db),window.BGCEnrollment?.newsActivity?.()
+      ?recent(newsScope(db)).catch(()=>null):null]);
     if(signal.aborted)return [];
-    return Promise.all(rows.docs.map(async row=>{
+    const sources=rows.docs.filter(row=>!row.data().postPath?.startsWith('news:'));
+    if(news&&window.BGCEnrollment.newsActivity())sources.push(...news.docs);
+    const latest=sources.filter(row=>!Object.hasOwn(row.data(),'deletedAt'))
+      .sort((a,b)=>b.data().createdAt.toMillis()-a.data().createdAt.toMillis()).slice(0,5);
+    return Promise.all(latest.map(async row=>{
       const data=row.data();
-      if(Object.hasOwn(data,'deletedAt'))return null;
       const meta=await info(data.postPath),href=threadLink(data.postPath,row.id);
       return meta&&href?{...meta,href,at:data.createdAt,excerpt:String(data.content||'').slice(0,100)}:null;
     }));

@@ -1,6 +1,7 @@
 const validId=s=>typeof s==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 export function threadLink(path,id) {
   if(!validId(id) || typeof path!=='string')return null;
+  if(/^news:[A-Za-z0-9]{20}$/.test(path))return '/news/?id='+path.slice(5)+'#comment-'+id;
   const guide=path.startsWith('guide:') && path.slice(6);
   if(guide && validId(guide))return '/guides/post/?id='+guide+'#comment-'+id;
   if(!/^\/[^/?#\\][^?#\\]*$/.test(path) || /%2f|%5c|[\u0000-\u001f]/i.test(path))return null;

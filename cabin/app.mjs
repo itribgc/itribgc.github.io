@@ -1,6 +1,6 @@
 import {ring,isWarden} from './warden.mjs?v=armor1';
 import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
-import {activities} from './community.mjs?v=ops1';
+import {activities} from './community.mjs?v=eng1';
 import {currentOfficer} from './authors.mjs?v=club19';
 import {cabinStore} from './store.mjs?v=club19';
 

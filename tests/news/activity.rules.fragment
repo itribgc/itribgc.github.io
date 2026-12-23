@@ -1,0 +1,112 @@
+    // New newsroom posts are staff-only. The four imported stories continue
+    // to use their existing public URLs and never acquire a second thread.
+    match /clubNewsActivity/staff {
+      function publishedStory(path) {
+        return path is string && path.matches('^news:[a-zA-Z0-9]{20}$')
+          && !(path.split(':')[1] in ['club20260608original','club20260516original','club20260408original','club20260401original'])
+          && getAfter(/databases/$(database)/documents/clubNews/$(path.split(':')[1])).data.status=='published';
+      }
+
+      match /postStats/{key} {
+        function validPost(d) {
+          return newsEditor() && key=='news_3A'+d.postPath.split(':')[1] && publishedStory(d.postPath)
+            && d.updatedAt==request.time;
+        }
+        allow get: if newsEditor();
+        allow create: if validPost(request.resource.data)
+          && request.resource.data.keys().hasOnly(['postPath','title','likedBy','likeCount','viewCount','createdAt','updatedAt'])
+          && request.resource.data.title is string && request.resource.data.title.size()<=80
+          && request.resource.data.createdAt==request.time && request.resource.data.likedBy=={}
+          && request.resource.data.likeCount==0 && request.resource.data.viewCount in [0,1];
+        function adjust(d,old) {
+          let changes=d.diff(old).affectedKeys();
+          let id=old.postPath.split(':')[1];
+          return (changes.hasOnly(['viewCount','updatedAt']) && d.viewCount==old.viewCount+1)
+            || (changes.hasOnly(['likedBy','likeCount','updatedAt']) && siteLikeChange(old,d)
+              && getAfter(/databases/$(database)/documents/clubNewsActivity/staff/totals/$(id)).data.likes==d.likeCount);
+        }
+        allow update: if validPost(request.resource.data) && adjust(request.resource.data,resource.data);
+      }
+
+      // Only these tiny totals are listened to by the archive. Verify both
+      // sides of every atomic change, including the very first interaction.
+      match /totals/{id} {
+        function counted(d,old) {
+          let item=/databases/$(database)/documents/clubNewsActivity/staff/comments/$(d.last);
+          let c=getAfter(item).data;
+          return siteId(d.last) && d.comments is int && d.comments==old.get('comments',0)+1
+            && !exists(item) && c.postPath=='news:'+id && c.uid==request.auth.uid && c.createdAt==request.time;
+        }
+        function tally(d,old) {
+          let changes=d.diff(old).affectedKeys();
+          let stats=/databases/$(database)/documents/clubNewsActivity/staff/postStats/$('news_3A'+id);
+          return newsEditor() && publishedStory('news:'+id) &&
+            ((changes.hasOnly(['likes']) && d.likes is int && d.likes!=old.get('likes',0)
+              && getAfter(stats).data.likeCount==d.likes && get(stats).data.likeCount==old.get('likes',0))
+             || (changes.hasOnly(['last','comments']) && counted(d,old)));
+        }
+        allow get: if newsEditor();
+        allow create: if tally(request.resource.data,{});
+        allow update: if tally(request.resource.data,resource.data);
+      }
+
+      match /comments/{cid} {
+        function paired(d) {
+          let id=d.postPath.split(':')[1];
+          return getAfter(/databases/$(database)/documents/clubNewsActivity/staff/totals/$(id)).data.last==cid;
+        }
+        function reply(d) {
+          let t=getAfter(/databases/$(database)/documents/clubNewsActivity/staff/webThreads/$(d.threadId)).data;
+          return siteId(d.replyTo) && siteId(d.threadId) && siteId(d.replyToUid)
+            && t.last==cid && t.at==request.time && t.postPath==d.postPath && d.threadUids is list
+            && d.threadUids.size()==d.threadUids.toSet().size()
+            && d.threadUids.toSet()==t.members.toSet().difference([d.uid].toSet());
+        }
+        function validBody(d) {
+          return d.content is string && d.content.size()<=500 && d.content.matches('(?s).*[^[:space:]　].*')
+            && siteTargets(d,d.content,d.uid,d.get('threadUids',[]));
+        }
+        function newComment(d) {
+          return siteId(cid) && d.uid==request.auth.uid && publishedStory(d.postPath)
+            && d.keys().hasOnly(['uid','displayName','postPath','content','createdAt','updatedAt','likedBy','likeCount',
+                                    'mentions','notifyUids','replyTo','replyToUid','threadId','threadUids'])
+            && d.createdAt==request.time && d.updatedAt==request.time && d.likedBy=={} && d.likeCount==0
+            && d.displayName is string && d.displayName.size()>0 && d.displayName.size()<=20
+            && (cabinAdmin() ? d.displayName=='管理員' :
+                d.displayName==get(/databases/$(database)/documents/users/$(d.uid)).data.displayName)
+            && paired(d) && validBody(d)
+            && (!d.keys().hasAny(['replyTo','replyToUid','threadId','threadUids']) || reply(d));
+        }
+        function changedComment(d,old) {
+          let changes=d.diff(old).affectedKeys();
+          return !('deletedAt' in old) && d.updatedAt==request.time &&
+            ((changes.hasOnly(['likedBy','likeCount','updatedAt']) && siteLikeChange(old,d))
+            || (changes.hasOnly(['content','editedAt','updatedAt','mentions','notifyUids'])
+               && old.uid==request.auth.uid && d.editedAt==request.time && validBody(d))
+            || (changes.hasOnly(['content','deletedAt','updatedAt','mentions','notifyUids'])
+               && (old.uid==request.auth.uid || cabinAdmin()) && d.deletedAt==request.time
+               && d.content=='' && !d.keys().hasAny(['mentions','notifyUids'])));
+        }
+        allow read: if newsEditor();
+        allow create: if newsEditor() && newComment(request.resource.data);
+        allow update: if newsEditor() && publishedStory(resource.data.postPath)
+          && changedComment(request.resource.data,resource.data);
+      }
+      match /webThreads/{root} {
+        function roster(t,old) {
+          let path=/databases/$(database)/documents/clubNewsActivity/staff/comments/$(t.last);
+          let d=getAfter(path).data;
+          let parent=getAfter(/databases/$(database)/documents/clubNewsActivity/staff/comments/$(d.replyTo)).data;
+          return siteId(root) && siteId(t.last) && !exists(path) && t.last!=root && t.last!=d.replyTo
+            && t.keys().hasOnly(['members','postPath','last','at']) && t.at==request.time
+            && d.uid==request.auth.uid && d.threadId==root && d.postPath==t.postPath && d.createdAt==request.time
+            && !('deletedAt' in parent) && parent.get('threadId',d.replyTo)==root && parent.uid==d.replyToUid
+            && parent.postPath==d.postPath && t.members is list && t.members.size()==t.members.toSet().size()
+            && t.members.toSet()==old.toSet().union([d.uid,parent.uid].toSet());
+        }
+        allow get: if newsEditor();
+        allow create: if newsEditor() && roster(request.resource.data,[]);
+        allow update: if newsEditor() && request.resource.data.postPath==resource.data.postPath
+          && roster(request.resource.data,resource.data.members);
+      }
+    }

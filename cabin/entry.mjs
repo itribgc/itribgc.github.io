@@ -1,5 +1,5 @@
 import {cabinRole} from './access.mjs?v=pilot2';
-import {offerStarter,likeDirectory} from './community.mjs?v=ops1';
+import {offerStarter,likeDirectory} from './community.mjs?v=eng1';
 import {validId} from '../site-notices/articles.mjs?v=20261218r';
 let viewer, role, closeRoom, watchers, session, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
@@ -18,7 +18,7 @@ function updateRoom(){
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs?v=ops1').then(module=>{
+  import('./app.mjs?v=eng1').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }

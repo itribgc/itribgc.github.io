@@ -1,6 +1,6 @@
 console.log("post-interactions.js 已載入");
 
-(function () {
+window.BGCMountPost = function ({target, path, title, user: reader, scope, totals, active = () => true} = {}) {
   const firebaseConfig = {
     apiKey: "AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8",
     authDomain: "itribgc-0.firebaseapp.com",
@@ -16,6 +16,19 @@ console.log("post-interactions.js 已載入");
 
   const auth = firebase.auth();
   const db = firebase.firestore();
+  scope ||= db;
+  const destination = {scope, totals, onCreated: notifyArchive};
+  function notifyArchive() {
+    if (totals || !postPath.startsWith("/example/") || !("BroadcastChannel" in window)) return;
+    try {
+      const channel = new BroadcastChannel("bgc-article-updated");
+      channel.postMessage(postPath);
+      channel.close();
+    } catch { /* Updating another tab is optional. */ }
+  }
+  let disposed = false;
+  const live = () => !disposed && active();
+  const isCurrent = user => !!user && live() && currentUser === user && auth.currentUser?.uid === user.uid;
 
   let currentUser = null;
   let currentDisplayName = "";
@@ -33,21 +46,6 @@ console.log("post-interactions.js 已載入");
   let currentComments = [];
   let thread, composer;
   const discussion = window.BGCDiscussion;
-
-  function isGuidePostPage() {
-    return window.location.pathname.startsWith("/guides/post/");
-  }
-
-  function isNewsletterPage() {
-    return window.location.pathname.startsWith("/newsletter");
-  }
-
-  function shouldRun() {
-    if (!window.BGC_POST_PAGE) return false;
-    if (isGuidePostPage()) return false;
-    if (isNewsletterPage()) return false;
-    return true;
-  }
 
   function escapeHtml(text) {
     return String(text || "")
@@ -394,10 +392,10 @@ console.log("post-interactions.js 已載入");
         <h2>留言區</h2>
 
         <div class="post-comment-form">
-          <textarea id="postCommentInput" disabled maxlength="500" placeholder="寫下你的留言吧！"></textarea>
+          <textarea id="postCommentInput" aria-label="留言內容" disabled maxlength="500" placeholder="寫下你的留言吧！"></textarea>
           <br>
           <button id="postCommentSubmitBtn" type="button" disabled>送出留言</button>
-          <div id="postCommentMsg" class="post-comment-msg"></div>
+          <div id="postCommentMsg" role="status" class="post-comment-msg"></div>
         </div>
 
         <div id="postCommentList" class="post-comment-list">
@@ -406,8 +404,7 @@ console.log("post-interactions.js 已載入");
       </div>
     `;
 
-    const target = findArticleContainer();
-    target.appendChild(wrapper);
+    (target || findArticleContainer()).appendChild(wrapper);
 
     document.getElementById("postLikeBtn").addEventListener("click", togglePostLike);
     document.getElementById("postCommentSubmitBtn").addEventListener("click", submitComment);
@@ -459,52 +456,38 @@ console.log("post-interactions.js 已載入");
     if (modal) modal.classList.remove("show");
   }
 
-  async function ensurePostStatsDoc() {
-    const ref = db.collection("postStats").doc(postId);
-    const doc = await ref.get();
-
-    if (!doc.exists) {
-      await ref.set({
-        postPath: postPath,
-        title: postTitle,
-        likeCount: 0,
-        viewCount: 0,
-        likedBy: {},
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }
-  }
-
-  async function increaseViewCountOnce() {
-    if (!currentUser) return;
-
+  async function openStats(user) {
+    const ref = scope.collection("postStats").doc(postId);
     const storageKey = "post_viewed_" + postId;
-
-    if (sessionStorage.getItem(storageKey) === "1") {
-      return;
-    }
-
-    try {
-      sessionStorage.setItem(storageKey, "1");
-
-      await db.collection("postStats").doc(postId).set({
-        postPath: postPath,
-        title: postTitle,
-        viewCount: firebase.firestore.FieldValue.increment(1),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    } catch (error) {
-      console.error("更新文章瀏覽數失敗：", error);
+    let viewed = false;
+    try { viewed = sessionStorage.getItem(storageKey) === "1"; } catch {}
+    const stamp = firebase.firestore.FieldValue.serverTimestamp;
+    // Concurrent first opens must not reset another reader's likes.
+    await db.runTransaction(async transaction => {
+      const snap = await transaction.get(ref);
+      if (!isCurrent(user)) return;
+      if (!snap.exists) {
+        transaction.set(ref, {
+          postPath, title: postTitle, likeCount: 0, viewCount: viewed ? 0 : 1,
+          likedBy: {}, createdAt: stamp(), updatedAt: stamp()
+        });
+      } else if (!viewed) {
+        transaction.update(ref, {
+          viewCount: firebase.firestore.FieldValue.increment(1), updatedAt: stamp()
+        });
+      }
+    });
+    if (isCurrent(user)) {
+      try { sessionStorage.setItem(storageKey, "1"); } catch {}
     }
   }
 
   function listenPostStats() {
     if (unsubscribeStats) unsubscribeStats();
 
-    unsubscribeStats = db.collection("postStats").doc(postId)
+    unsubscribeStats = scope.collection("postStats").doc(postId)
       .onSnapshot(function (doc) {
-        if (!doc.exists) return;
+        if (!live() || !doc.exists) return;
 
         postStats = doc.data();
 
@@ -531,54 +514,33 @@ console.log("post-interactions.js 已載入");
   }
 
   async function togglePostLike() {
-    if (!currentUser) {
-      alert("請先登入後再按讚。");
-      return;
-    }
-
-    const ref = db.collection("postStats").doc(postId);
-
+    const actor = currentUser;
+    if (!isCurrent(actor)) return;
+    const button = document.getElementById("postLikeBtn");
+    const ref = scope.collection("postStats").doc(postId);
+    button.disabled = true;
     try {
-      await db.runTransaction(async function (transaction) {
+      await db.runTransaction(async transaction => {
         const snap = await transaction.get(ref);
-
-        const data = snap.exists ? snap.data() : {
-          postPath: postPath,
-          title: postTitle,
-          likedBy: {},
-          likeCount: 0,
-          viewCount: 0
-        };
-
+        if (!isCurrent(actor)) return;
+        if (!snap.exists) throw Error("missing stats");
+        const data = snap.data();
         const likedBy = data.likedBy || {};
-        const uid = currentUser.uid;
-        const alreadyLiked = likedBy[uid] === true;
-
-        if (alreadyLiked) {
-          delete likedBy[uid];
-
-          transaction.set(ref, {
-            postPath: postPath,
-            title: postTitle,
-            likedBy: likedBy,
-            likeCount: Math.max(Number(data.likeCount || 0) - 1, 0),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        } else {
-          likedBy[uid] = true;
-
-          transaction.set(ref, {
-            postPath: postPath,
-            title: postTitle,
-            likedBy: likedBy,
-            likeCount: Number(data.likeCount || 0) + 1,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
+        const remove = likedBy[actor.uid] === true;
+        if (remove) delete likedBy[actor.uid];
+        else likedBy[actor.uid] = true;
+        const likeCount = Math.max(0, Number(data.likeCount || 0) + (remove ? -1 : 1));
+        // Replace the map inside the transaction so unliking also works with multiple readers.
+        transaction.update(ref, {likedBy, likeCount, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+        if (totals) transaction.set(totals, {likes: likeCount}, {merge: true});
       });
+      if (isCurrent(actor)) notifyArchive();
     } catch (error) {
+      if (!isCurrent(actor)) return;
       console.error("文章按讚失敗：", error);
       alert("按讚失敗，請稍後再試。");
+    } finally {
+      if (isCurrent(actor)) button.disabled = false;
     }
   }
 
@@ -620,13 +582,14 @@ console.log("post-interactions.js 已載入");
       }
 
       const sender = currentUser;
-      await discussion.post(db, sender, currentDisplayName, postPath, input);
+      await discussion.post(db, sender, currentDisplayName, postPath, input, null, destination);
       if (sender !== currentUser) return;
       composer?.reset();
 
       input.value = "";
       setCommentMsg("留言已送出。", "success");
     } catch (error) {
+      if (!live()) return;
       console.error("送出留言失敗：", error);
       setCommentMsg("留言送出失敗，請稍後再試。");
     } finally {
@@ -638,9 +601,10 @@ console.log("post-interactions.js 已載入");
   function listenComments() {
     if (unsubscribeComments) unsubscribeComments();
 
-    unsubscribeComments = db.collection("comments")
+    unsubscribeComments = scope.collection("comments")
       .where("postPath", "==", postPath)
       .onSnapshot(async function (snapshot) {
+        if (!live()) return;
         const comments = currentComments = snapshot.docs.map(function (doc) {
           return {
             id: doc.id,
@@ -649,7 +613,7 @@ console.log("post-interactions.js 已載入");
         });
 
         const ids=await discussion.forumIds(db,comments.filter(row=>!discussion.removed(row.data)).map(row=>row.data.uid));
-        if(currentComments!==comments)return;
+        if(!live() || currentComments!==comments)return;
         for(const {data} of comments)data.displayName=ids.get(data.uid)||"社員";
         currentComments.sort(function (a, b) {
           const aTime = a.data.createdAt && a.data.createdAt.toMillis ? a.data.createdAt.toMillis() : 0;
@@ -659,6 +623,7 @@ console.log("post-interactions.js 已載入");
 
         renderComments();
       }, function (error) {
+        if (!live()) return;
         console.error("讀取留言失敗：", error);
 
         const list = document.getElementById("postCommentList");
@@ -788,17 +753,18 @@ console.log("post-interactions.js 已載入");
       return;
     }
 
-    const ref = db.collection("comments").doc(commentId);
+    const actor = currentUser;
+    const ref = scope.collection("comments").doc(commentId);
 
     try {
       await db.runTransaction(async function (transaction) {
         const snap = await transaction.get(ref);
 
-        if (!snap.exists) return;
+        if (!isCurrent(actor) || !snap.exists) return;
 
         const data = snap.data();
         const likedBy = data.likedBy || {};
-        const uid = currentUser.uid;
+        const uid = actor.uid;
         const alreadyLiked = likedBy[uid] === true;
 
         if (alreadyLiked) {
@@ -833,7 +799,7 @@ console.log("post-interactions.js 已載入");
     if (area) area.classList.add("show");
     if (edit) {
       edit.value = thread.item(commentId)?.content || "";
-      discussion.picker(edit,db,currentUser,thread.item(commentId)?.mentions);
+      discussion.picker(edit,db,currentUser,thread.item(commentId)?.mentions,null,!!totals);
       edit.focus();
     }
     if (content) content.style.display = "none";
@@ -866,14 +832,14 @@ console.log("post-interactions.js 已載入");
     }
 
     try {
-      await db.collection("comments").doc(commentId).update({
+      await scope.collection("comments").doc(commentId).update({
         content: content,
         ...discussion.commentTags(input,thread.item(commentId)),
         editedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      closeCommentEdit(commentId);
+      if (live()) closeCommentEdit(commentId);
     } catch (error) {
       console.error("編輯留言失敗：", error);
       alert("編輯留言失敗，請稍後再試。");
@@ -882,7 +848,8 @@ console.log("post-interactions.js 已載入");
 
   async function deleteComment(commentId) {
     try {
-      await discussion.removeComment(db.collection("comments").doc(commentId));
+      await discussion.removeComment(scope.collection("comments").doc(commentId));
+      if (!live()) return;
       window.dispatchEvent(new CustomEvent("bgc-xp-refresh"));
       closeDeleteModal();
     } catch (error) {
@@ -891,45 +858,66 @@ console.log("post-interactions.js 已載入");
     }
   }
 
-  async function init() {
-    if (!shouldRun()) return;
+  ensureStyles();
+  postPath = path || getPostPath();
+  postTitle = title || getPostTitle();
+  postId = makePostId(postPath);
+  thread = discussion.controller(db, postPath, () => ({user:currentUser, displayName:currentDisplayName}), destination);
+  createContainer();
 
-    ensureStyles();
-
-    postPath = getPostPath();
-    postTitle = getPostTitle();
-    postId = makePostId(postPath);
-
-    thread = discussion.controller(db,postPath,()=>({user:currentUser, displayName:currentDisplayName}));
-    createContainer();
-
-    discussion.watch(async function (user) {
-      unsubscribeStats?.(); unsubscribeComments?.();
-      composer?.remove(); thread.reset();
-      currentUser = user && !user.isAnonymous ? user : null;
-      currentDisplayName = "";
-      currentComments = [];
-      const input = document.getElementById("postCommentInput");
-      input.value = "";
-      input.disabled = !currentUser;
-      document.getElementById("postCommentSubmitBtn").disabled = !currentUser;
-      renderPostStats();
-      renderComments();
-      if (!currentUser) return;
-      composer = discussion.picker(input,db,currentUser);
-      const name = await getDisplayName(user);
-      if (currentUser !== user) return;
-      currentDisplayName = name;
-      listenPostStats();
-      listenComments();
-      await ensurePostStatsDoc();
-      if (currentUser === user) await increaseViewCountOnce();
-    });
+  function clear() {
+    unsubscribeStats?.();
+    unsubscribeComments?.();
+    composer?.remove();
+    thread.reset();
+    closeDeleteModal();
+    currentUser = null;
+    currentDisplayName = "";
+    currentComments = [];
+    postStats = {likeCount:0, viewCount:0, likedBy:{}};
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
+  async function connect(user) {
+    if (!live()) return;
+    clear();
+    currentUser = user && !user.isAnonymous ? user : null;
+    const input = document.getElementById("postCommentInput");
+    const submit = document.getElementById("postCommentSubmitBtn");
+    const like = document.getElementById("postLikeBtn");
+    input.value = "";
+    like.disabled = submit.disabled = input.disabled = true;
+    renderPostStats();
+    renderComments();
+    if (!currentUser) return;
+    composer = discussion.picker(input, db, currentUser, {}, null, !!totals);
+    const name = await getDisplayName(user);
+    if (!isCurrent(user)) return;
+    currentDisplayName = name;
+    input.disabled = submit.disabled = false;
+    listenPostStats();
+    listenComments();
+    try {
+      await openStats(user);
+      if (isCurrent(user)) like.disabled = false;
+    } catch {
+      if (isCurrent(user)) setCommentMsg("暫時無法使用文章按讚，請重新整理。");
+    }
   }
-})();
+
+  // The newsroom already watches enrollment and disposes the article on role changes.
+  const stop = reader ? null : discussion.watch(connect);
+  if (reader) connect(reader);
+  return () => {
+    disposed = true;
+    stop?.();
+    clear();
+    document.getElementById("postInteractions")?.remove();
+    document.getElementById("postCommentDeleteModal")?.remove();
+  };
+};
+
+if (window.BGC_POST_PAGE && !location.pathname.startsWith("/guides/post/") && !location.pathname.startsWith("/newsletter")) {
+  const init = () => window.BGCMountPost();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}

@@ -1,5 +1,3 @@
-console.log("profile.js 已載入");
-
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyARLnYPUUSVIXiK3UJnlSw93AeAm3_sSz8",
@@ -134,12 +132,8 @@ console.log("profile.js 已載入");
         shouldUpdate = true;
       }
 
-      if (shouldUpdate) {
-        await userRef.update(updateData);
-      }
-
-      const refreshedDoc = await userRef.get();
-      return refreshedDoc.exists ? refreshedDoc.data() : data;
+      if (shouldUpdate) await userRef.update(updateData);
+      return {...data, ...updateData};
     }
 
     const newData = {
@@ -170,11 +164,15 @@ console.log("profile.js 已載入");
   }
 
   async function getUserComments(uid) {
-    const snapshot = await db.collection("comments")
-      .where("uid", "==", uid)
-      .get();
-
-    return snapshot.docs.map(function (doc) {
+    const own = scope => scope.collection("comments").where("uid", "==", uid);
+    const staff = window.BGCEnrollment?.newsActivity?.(uid);
+    const [snapshot, news] = await Promise.all([
+      own(db).get(),
+      staff ? own(db.doc("clubNewsActivity/staff")).get({source: "server"}).catch(() => null) : null
+    ]);
+    // Existing articles and imported copies share their original comments.
+    const rows = news && window.BGCEnrollment.newsActivity(uid) ? [...snapshot.docs, ...news.docs] : snapshot.docs;
+    return rows.map(function (doc) {
       return {
         id: doc.id,
         data: doc.data()
@@ -767,7 +765,6 @@ console.log("profile.js 已載入");
       };
 
       setModalMsg("社員 ID 已更新。", "success");
-      await renderProfile();
 
       window.dispatchEvent(new CustomEvent("bgc-profile-updated", {
         detail: {
@@ -842,18 +839,22 @@ console.log("profile.js 已載入");
   }
 
   async function renderProfile() {
-    if (!currentUser) return;
+    const user = currentUser;
+    if (!user) return;
 
     try {
       ensureProfilePanel();
 
-      currentUserData = await ensureUserDoc(currentUser);
+      const data = await ensureUserDoc(user);
+      if (user !== currentUser) return;
+      currentUserData = data;
 
       const displayName =
         currentUserData.displayName ||
         getEmailPrefix(currentUser.email);
 
-      const xpInfo = await calculateMemberXp(currentUser);
+      const xpInfo = await calculateMemberXp(user);
+      if (user !== currentUser) return;
 
       if (isAdmin(currentUser)) {
         renderProfileContent(displayName, {
@@ -888,7 +889,7 @@ console.log("profile.js 已載入");
     getXpRequiredForLevel: getXpRequiredForLevel
   };
 
-  auth.onAuthStateChanged(async function (user) {
+  function setUser(user) {
     currentUser = user;
 
     if (!user) {
@@ -897,21 +898,15 @@ console.log("profile.js 已載入");
       return;
     }
 
-    await renderProfile();
-  });
+    renderProfile();
+  }
 
-  window.addEventListener("bgc-profile-updated", async function () {
-    await renderProfile();
-  });
+  window.addEventListener("bgc-profile-updated", renderProfile);
+  window.addEventListener("bgc-xp-refresh", renderProfile);
 
-  window.addEventListener("bgc-xp-refresh", async function () {
-    await renderProfile();
-  });
-
+  // Resolve the role before deciding whether this user can read private comments.
   document.addEventListener("DOMContentLoaded", function () {
-    if (auth.currentUser) {
-      currentUser = auth.currentUser;
-      renderProfile();
-    }
-  });
+    if (window.BGCEnrollment) window.BGCEnrollment.watch(setUser);
+    else auth.onAuthStateChanged(setUser);
+  }, {once:true});
 })();

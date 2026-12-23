@@ -87,6 +87,45 @@ body.dark-mode .guide-visual{--field-line:#607573;--field-color:#89e5da;--field-
 .press-feedback:empty{display:none}
 .press-save{justify-content:flex-end}
 .press-story{display:grid;gap:1.4rem;margin:1rem auto;max-width:42rem}
+.press-story .post-interactions {
+  margin-top:.65rem;
+  border-top-color:var(--line);
+}
+.press-story :is(.post-stat-pill,.post-comment-form,.post-comment-card) {
+  border-color:var(--line);
+  background:var(--wash);
+}
+.press-story .post-comment-form {margin-bottom:1.2rem}
+.press-story .post-comment-form br {display:none}
+.press-story .post-comment-form textarea,
+.press-story .post-comment-edit-area textarea {
+  display:block;
+  border-color:var(--line);
+  background:var(--paper);
+  font-size:max(1rem,16px);
+}
+.press-story .post-comment-form textarea::placeholder,
+.press-story .post-comment-time {color:var(--muted)}
+.press-story .post-comment-msg {color:var(--danger)}
+.press-story .post-comment-msg.success {color:var(--sea)}
+.press-story .post-comment-msg:empty {display:none}
+.press-story #postCommentSubmitBtn {
+  margin-top:.45rem;
+  background:#14635e;
+  border-color:#4a9b91;
+  color:#fff;
+  padding-inline:1.25rem;
+}
+.press-story #postCommentSubmitBtn:hover {background:#0b4c49}
+.press-story .club-mention-options button {white-space:normal;overflow-wrap:anywhere}
+.press-story .club-nested {border-inline-start-color:var(--sea)}
+.press-story .post-comment-card {padding:clamp(.7rem,3vw,1rem)}
+.press-story .post-comment-content {overflow-wrap:anywhere}
+.press-story :is(.post-like-btn,.post-comment-like-btn).liked {border-color:var(--sea);background:var(--wash)}
+@media(max-width:370px) {
+  .press-story .post-comment-actions {gap:.2rem}
+  .press-story .post-comment-actions button {padding-inline:.37rem}
+}
 .press-story>h2{font-size:clamp(1.6rem,4vw,2.25rem);border-bottom:1px solid var(--line);padding-bottom:1rem}
 .press-size{margin-left:1rem}
 .press-lineup{padding:0;list-style:none}
@@ -102,6 +141,7 @@ body.dark-mode .guide-visual{--field-line:#607573;--field-color:#89e5da;--field-
 .press a.press-card:hover{border-color:var(--sea);color:var(--sea)}
 .press a.press-card:after,.press a.press-slide:after{display:none}
 .press-card-info{padding:.8rem .8rem .8rem 0}
+.press .press-counts{display:block;color:var(--sea);margin-top:.4rem;font-variant-numeric:tabular-nums}
 .press-card-info h3,.press-card-info p,.press-caption h2,.press-caption p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .press-card-info p{margin-top:.35rem;color:var(--muted);font-size:.9rem}
 .press-art{

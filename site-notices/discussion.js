@@ -54,7 +54,17 @@
 
   // Discard private names after picking. Only the UID and the public nickname
   // can enter tags(), submitted text, activity excerpts and notice previews.
-  async function suggestions(db,user,query,current) {
+  // An ordinary member may have no role document. A documentId() "in" query
+  // would reject the entire set when a requested document doesn't exist.
+  let officers;
+  async function activeOfficers(db,user) {
+    if(officers?.user===user && officers.until>Date.now()) return officers.ids;
+    const active=await db.collection('clubRoles').where('active','==',true).get({source:'server'});
+    const ids=new Set(active.docs.map(row=>row.id));
+    officers={user,ids,until:Date.now()+30000};
+    return ids;
+  }
+  async function suggestions(db,user,query,current,staffOnly) {
     const term=query.trim(),admin=window.BGCMemberLabPolicy.ADMIN_UID;
     const prefix=(collection,field)=>db.collection(collection).orderBy(field)
       .startAt(term).endAt(term+'\uf8ff').limit(6).get({source:'server'});
@@ -88,15 +98,20 @@
       if(uid===admin||uid===user.uid||!safeName(name)||name==='管理員')continue;
       matches.set(uid,{uid,name,real:names.get(uid)});
     }
+    if(staffOnly && matches.size){
+      const allowed=await activeOfficers(db,user);
+      if(!current())return [];
+      for(const uid of matches.keys())if(!allowed.has(uid))matches.delete(uid);
+    }
     const exact=p=>Number(p.name===term||p.real===term);
     return [...matches.values()].sort((a,b)=>exact(b)-exact(a)).slice(0,6);
   }
 
-  function picker(input,db,user,initial={},rich=null) {
+  function picker(input,db,user,initial={},rich=null,staffOnly=false) {
     pickers.get(input)?.remove();
     if(!input || !user || user.isAnonymous || !enabled(user.uid)) return;
     const box=el('div','club-mention-tools');
-    const help=el('small',null,'輸入 @ 加站內 ID 或本名，從清單選取，最多 3 人。送出後只顯示站內 ID。');
+    const help=el('small',null,staffOnly?'輸入 @ 加幹部的站內 ID 或本名，最多標記 3 人。送出後只顯示站內 ID。':'輸入 @ 加站內 ID 或本名，從清單選取，最多 3 人。送出後只顯示站內 ID。');
     const search=el('div','club-mention-options');
     const note=el('small','club-mention-hint');
     note.setAttribute('role','status');
@@ -163,7 +178,7 @@
       timer=setTimeout(async()=>{
         try {
           const latest=()=>valid() && current===version && query()?.term===q.term;
-          const found=await suggestions(db,user,q.term,latest);
+          const found=await suggestions(db,user,q.term,latest,staffOnly);
           if(!latest())return;
           for (const p of found) {
             const suffix=p.real&&p.real!==p.name?'（'+p.real+'）':'';
@@ -247,18 +262,27 @@
   }
   // A fresh reply and its thread roster are one atomic update. On contention,
   // Firestore reruns the read, so a simultaneous participant is never lost.
-  async function post(db,user,displayName,postPath,input,parent=null) {
+  async function post(db,user,displayName,postPath,input,parent=null,{scope=db,totals,onCreated}={}) {
     const content=input.value.trim(), uid=user?.uid, mentions=tags(input);
     if(!uid || user.isAnonymous || firebase.auth().currentUser?.uid!==uid) throw Error('signed-out');
     if(!displayName || !content || content.length>500) throw Error('invalid');
-    const comments=db.collection('comments'), ref=comments.doc();
+    const comments=scope.collection('comments'), ref=comments.doc();
+    // The roster, comment and lightweight archive count share one commit.
+    const count=writer=>{
+      if(totals)writer.set(totals,{last:ref.id,comments:firebase.firestore.FieldValue.increment(1)},{merge:true});
+    };
     const data={postPath,uid,displayName,content,createdAt:stamp(),updatedAt:stamp(),likedBy:{},likeCount:0};
-    if(!parent) {
+    if(!parent && !totals) {
       await ref.set({...data,...commentTags(input)});
+    } else if(!parent) {
+      const batch=db.batch();
+      batch.set(ref,{...data,...commentTags(input)});
+      count(batch);
+      await batch.commit();
     } else {
       if(!enabled(uid))throw Error('restricted');
       const target=comments.doc(parent.id),threadId=parent.data.threadId || parent.id;
-      const thread=db.collection('webThreads').doc(threadId);
+      const thread=scope.collection('webThreads').doc(threadId);
       await db.runTransaction(async tx=>{
         const original=(await tx.get(target)).data();
         if(!original || removed(original) || original.postPath!==postPath || original.uid!==parent.data.uid ||
@@ -268,11 +292,13 @@
         const members=unique([...(prev?.members || []),original.uid,uid]);
         const threadUids=members.filter(id=>id!==uid);
         if(!enabled(uid)) throw Error('signed-out');
+        count(tx);
         tx.set(thread,{postPath,members,last:ref.id,at:stamp()});
         tx.set(ref,{...data,threadId,replyTo:parent.id,replyToUid:original.uid,threadUids,
           ...addresses(mentions,threadUids)});
       });
     }
+    onCreated?.();
     return ref.id;
   }
 
@@ -319,7 +345,7 @@
     return result;
   }
 
-  function controller(db,postPath,identity) {
+  function controller(db,postPath,identity,discussion) {
     let open=null,byId=new Map(),highlighted='',focus=null;
     const drafts=new Map();
     function reset() {
@@ -357,7 +383,7 @@
         target.busy=send.disabled=back.disabled=input.readOnly=true;
         msg.textContent='送出中…';
         try {
-          const id=await post(db,user,displayName,postPath,input,row);
+          const id=await post(db,user,displayName,postPath,input,row,discussion);
           if(open!==target) return;
           cancel();pointTo(id,true);
         } catch (err) {
@@ -370,7 +396,7 @@
       controls.append(msg,back,send);form.append(title,input,controls);
       card.append(form);toggle.setAttribute('aria-expanded','true');
       input.value=draft?.body||'';
-      open={id:row.id,form,input,picker:picker(input,db,user,draft?.mentions)};
+      open={id:row.id,form,input,picker:picker(input,db,user,draft?.mentions,null,!!discussion?.totals)};
       input.focus();
     }
     function pointTo(id,newlySent=false) {

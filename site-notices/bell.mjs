@@ -1,3 +1,4 @@
+import {newsScope} from '../news/discussion.mjs?v=eng1';
 import {seatTesters} from '../meetings/config.mjs';
 import {mountPhone} from '../pwa-test/phone.mjs?v=ops1';
 
@@ -9,8 +10,8 @@ const element=(tag,cls,text)=>{
   if(text)n.textContent=text;
   return n;
 };
-export {threadLink} from './articles.mjs?v=20261218r';
-import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs?v=20261218r';
+export {threadLink} from './articles.mjs?v=eng1';
+import {articleInfo,guideMeta,showCover,threadLink,validId} from './articles.mjs?v=eng1';
 const plain=text=>String(text||'').replace(/@【([^【】]+)】/g,'$1').replace(/\s+/g,' ').trim().slice(0,96);
 export function toNotice(source,id,d,uid) {
   if(!validId(id))return null;
@@ -33,6 +34,7 @@ export function toNotice(source,id,d,uid) {
     key,article:guideMeta(id,d),at:d.noticeAt,authorUid:d.authorUid,kind:'社員 在文章中標記了你',mark:'@',title:d.title,
     href:'/guides/post/?id='+id
   }:null;
+  if ((source==='n') !== /^news:[a-zA-Z0-9]{20}$/.test(d.postPath)) return null;
   const href=threadLink(d.postPath,id);
   if(!href || d.uid===uid)return null;
   const tag=Object.hasOwn(d.mentions||{},uid),direct=d.replyToUid===uid;
@@ -57,6 +59,7 @@ export function mountBell(db,user,staff) {
   const uid=user.uid, owner=db.collection('webNoticeReads').doc(uid);
   const chat=db.collection('pilotOfficialChats').doc(uid);
   const lookup=articleInfo(db);
+  const news=staff&&window.BGCEnrollment.newsActivity?.(uid);
   const streams=new Map(), errors=new Set(), stops=[];
   let seen=null, live=true, details=null, busy=false, visit=0;
   const current=()=>live && firebase.auth().currentUser?.uid===uid;
@@ -124,7 +127,7 @@ export function mountBell(db,user,staff) {
     summary.textContent=count?count+' 則未讀':'最近 5 則';
     const focus=list.contains(document.activeElement)?document.activeElement.dataset.key:null;
     list.replaceChildren();
-    const loading=seen===null || streams.size<(staff?4:1);
+    const loading=seen===null || streams.size<(news?5:staff?4:1);
     if(!rows.length || seen===null) {
       list.append(element('p','club-alert-empty',loading?'正在讀取通知…':errors.size?'暫時無法顯示全部通知。':'目前沒有新通知。'));
     } else {
@@ -273,7 +276,11 @@ export function mountBell(db,user,staff) {
   }
   watch('seen',owner);
   watch('f',db.collection('clubForumPosts').orderBy('at','desc').limit(LIMIT));
-  if(staff)watch('c',db.collection('comments').where('notifyUids','array-contains',uid).orderBy('createdAt','desc').limit(LIMIT));
+  if(staff) {
+    const responses=scope=>scope.collection('comments').where('notifyUids','array-contains',uid).orderBy('createdAt','desc').limit(LIMIT);
+    watch('c',responses(db));
+    if(news)watch('n',responses(newsScope(db)));
+  }
   if(staff)watch('g',db.collection('guides').where('status','==','published').where('notifyUids','array-contains',uid).orderBy('noticeAt','desc').limit(LIMIT));
   if(staff)watch('b',chat.collection('notices').orderBy('at','desc').limit(LIMIT));
   return ()=>{

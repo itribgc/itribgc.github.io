@@ -4,6 +4,9 @@
   if(/^\/(?:login|change-password)(?:\/|$)/.test(location.pathname)||window.BGCEnrollment)return;
   const auth=firebase.auth(),db=firebase.firestore(),html=document.documentElement;
   const admin=window.BGCMemberLabPolicy.ADMIN_UID;
+  // Release client reads only after Firestore accepts the private scope.
+  // This switch controls rollout, never the server's authorization.
+  const newsEnabled=document.currentScript?.dataset.newsActivity==='staff';
   let generation=0,dialog,current,ready,role=null,stopRole,checking=false;
   const isCurrent=(uid,n)=>n===generation&&auth.currentUser?.uid===uid;
   const clean=v=>String(v||'').trim().replace(/\s+/gu,' ');
@@ -18,9 +21,11 @@
     if(changed)window.dispatchEvent(new Event('bgc-community-change'));
   }
   const approved=()=>ready&&auth.currentUser?.uid===ready ? auth.currentUser : null;
+  const staff=(uid=auth.currentUser?.uid)=>!!uid&&approved()?.uid===uid&&role===true;
   window.BGCEnrollment=Object.freeze({
     ready:uid=>!!uid&&approved()?.uid===uid,
-    staff:(uid=auth.currentUser?.uid)=>!!uid&&approved()?.uid===uid&&role===true,
+    staff,
+    newsActivity:uid=>newsEnabled&&staff(uid),
     watch(fn){
       const send=()=>fn(approved());
       window.addEventListener('bgc-community-change',send);

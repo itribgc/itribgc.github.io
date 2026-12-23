@@ -1,5 +1,5 @@
 import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=ed1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=ops1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=eng1';
 import {watchHostMail} from './host-mail.mjs?v=ops1';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -34,7 +34,7 @@ function syncNotices(user,staff) {
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  import('../site-notices/bell.mjs?v=ops1').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=eng1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }

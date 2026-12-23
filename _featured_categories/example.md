@@ -28,4 +28,4 @@ sitemap: false
   </div>
   <template data-archive-row>{% include article-row.html %}</template>
 </section>
-<script type="module" src="/news/archive.mjs?v=rows1"></script>
+<script type="module" src="/news/archive.mjs?v=eng1"></script>

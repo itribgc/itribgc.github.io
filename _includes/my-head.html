@@ -187,23 +187,22 @@
 <!-- Auth / Member / Admin -->
 <script src="/assets/js/auth-guard.js?v=ops1"></script>
 <script src="/assets/js/membership-guard.js?v=fire1"></script>
-<script src="/assets/js/profile.js?v=14"></script>
 <link rel="stylesheet" href="/pwa-test/install.css?v=club20">
 <script src="/admin/member-lab/access-policy.js?v=1"></script>
 {% include staff-service-navbar.html %}
-<script type="module" src="/official-chat/entry.mjs?v=rows1"></script>
+<script type="module" src="/official-chat/entry.mjs?v=eng1"></script>
 <script type="module" src="/pwa-test/install.js?v=ops1"></script>
-<script src="/assets/js/profile-exp-bar.js?v=2"></script>
+<script src="/assets/js/profile-exp-bar.js?v=eng1"></script>
 <link rel="stylesheet" href="/assets/css/club-navigation.css?v=paper1">
 <link rel="stylesheet" href="/cabin/community.css?v=ops1">
-<script src="/assets/js/first-login-id.js?v=fire1"></script>
+<script src="/assets/js/first-login-id.js?v=eng1"></script>
 
 <!-- Home Latest Posts Bento Layout -->
 <script src="/assets/js/home-post-bento.js?v=club19"></script>
 
 <link rel="stylesheet" href="/site-notices/site.css?v=20261218r">
-{% if page.layout == 'post' or page.url contains '/guides/' %}
-<script src="/site-notices/discussion.js?v=club19"></script>
+{% if page.layout == 'post' or page.url contains '/guides/' or page.news_discussion %}
+<script src="/site-notices/discussion.js?v=eng1"></script>
 {% endif %}
 
 {% if page.layout == 'post' %}
@@ -212,7 +211,9 @@
   window.BGC_POST_TITLE = {{ page.title | default: page.name | jsonify }};
   window.BGC_POST_URL = {{ page.url | jsonify }};
 </script>
-<script src="/assets/js/post-interactions.js?v=club19"></script>
+{% endif %}
+{% if page.layout == 'post' or page.news_discussion %}
+<script src="/assets/js/post-interactions.js?v=eng1"></script>
 {% endif %}
 {% endunless %}
 
