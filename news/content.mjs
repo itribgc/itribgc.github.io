@@ -12,10 +12,11 @@ export const sizeLabel=n=>Math.ceil(n/1024)+' KB';
 export function cleanLink(href){
   if(typeof href!=='string'||!href.trim()||/[\x00-\x1f\\]/.test(href))return '';
   const s=href.trim();
+  if(s==='/')return '/';
   if(!/^(?:https:\/\/|\/[^/])/i.test(s))return '';
   try{
     const url=new URL(s,location.origin);
-    if(url.username||url.password)return '';
+    if(url.username||url.password||url.pathname.startsWith('//'))return '';
     return url.origin===location.origin?url.pathname+url.search+url.hash:url.protocol==='https:'?url.href:'';
   }catch{return '';}
 }

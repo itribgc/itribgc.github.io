@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="460" viewBox="0 0 1080 460" fill="none">
+ <defs>
+  <linearGradient id="sky" x2=".95" y2=".6"><stop stop-color="#366762"/><stop offset=".6" stop-color="#133738"/><stop offset="1" stop-color="#10272c"/></linearGradient>
+  <radialGradient id="mist"><stop stop-color="#dbb679" stop-opacity=".43"/><stop offset="1" stop-color="#ddb87e" stop-opacity="0"/></radialGradient>
+  <path id="tree" d="M0 0l-7 22 3-2-8 17 5-3-10 18 7-3-12 18 7-2-12 16 22-3v12h9V78l24 4-14-18 9 4-14-21 9 5-11-18 5 2-8-16 3 3z"/>
+  <path id="star" d="M0-6Q0 0 5 0 0 0 0 6 0 0-5 0-1 0 0-6" fill="#fae3a6"/>
+  <pattern id="stars" width="307" height="158" patternUnits="userSpaceOnUse">
+    <path d="M2 43h1m35 68h1m42-89h1m95 4h1m40 57h1m-97 20h1m154 38h1M102 76h1m140-70h1m-79 135h1m120-75h1" stroke="#fcdfad" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
+    <use xlink:href="#star" x="62" y="65"/><use xlink:href="#star" x="237" y="124" opacity=".65"/>
+  </pattern>
+  <g id="pines">
+    <use xlink:href="#tree" transform="translate(28 23) scale(.85)"/><use xlink:href="#tree" x="68"/>
+    <use xlink:href="#tree" transform="translate(105 36) scale(.67)"/><use xlink:href="#tree" transform="translate(133 27) scale(.85)"/>
+    <use xlink:href="#tree" transform="translate(169 9) scale(.96)"/><use xlink:href="#tree" transform="translate(210 40) scale(.69)"/>
+    <path d="M3 90h219v150H3z"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1080v460H0z"/>
+ <ellipse cx="218" cy="265" rx="405" ry="288" fill="url(#mist)"/>
+ <path fill="url(#stars)" opacity=".63" d="M0 0h1080v313H0z"/>
+ <g opacity=".85"><circle cx="973" cy="83" r="64" stroke="#d9b674" stroke-width=".8" stroke-dasharray="1 5"/>
+  <path fill="#f6ce83" d="M990 51a36 36 0 1 0 9 62 33 33 0 0 1-9-62"/>
+  <use xlink:href="#star" transform="translate(997 80) scale(1.8)"/>
+ </g>
+ <path fill="#45716a" opacity=".52" d="M0 252l87-37 77 21 97-47 76 54 34-5 99 73 120 42 151 13 69-18 45-49 23 7 118-97 84 59v192H0z"/>
+ <path fill="#2b534e" d="M0 249l135 55 107 28 165-63 60 48 57 8 40 34 116 34 69-30 70-9 69-53 39 8 87-58 66-76v285H0z"/>
+ <path d="M628 412l101-25 111-19 84-29 81-14 75-35v170H0V281l110 72 87 16 102-7 54-20 76-2 84 42z" fill="#173836"/>
+ <g fill="#143431">
+  <use xlink:href="#pines" transform="translate(310 355) scale(.7)"/><use xlink:href="#pines" transform="translate(910 328) scale(.66)"/>
+  <use xlink:href="#pines" transform="translate(974 269) scale(.92)"/><use xlink:href="#pines" x="15" y="288"/>
+ </g>
+ <g fill="#0b2425">
+  <use xlink:href="#pines" transform="translate(-84 192) scale(2.86)"/><use xlink:href="#pines" transform="translate(100 327) scale(1.4)"/>
+  <use xlink:href="#pines" transform="translate(328 382) scale(.93)"/><use xlink:href="#pines" transform="translate(720 399) scale(.7)"/>
+  <use xlink:href="#pines" transform="translate(845 337) scale(1.38)"/><use xlink:href="#tree" transform="translate(1067 153) scale(3.7)"/>
+ </g>
+</svg>

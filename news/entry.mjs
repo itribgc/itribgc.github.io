@@ -61,7 +61,7 @@ window.BGCEnrollment?.watch(user=>{
     body.textContent='正在載入…';
     async function load(){
       if(!admin&&id){
-        const [{cleanBody},item]=await Promise.all([import('./content.mjs?v=archive1'),store.read(id)]);
+        const [{cleanBody},item]=await Promise.all([import('./content.mjs?v=ed1'),store.read(id)]);
         if(!active())return;
         document.title=item.title+' · 守夜人桌遊社';
         if(header)title().textContent='首頁貼文';
@@ -106,7 +106,7 @@ window.BGCEnrollment?.watch(user=>{
         const {curate}=await import('./curate.mjs?v=swipe1');
         if(active())await curate(body,db,store,state);
       }else{
-        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=archive1'),id?store.read(id,true):null]);
+        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=ed1'),id?store.read(id,true):null]);
         if(active())editor(body,store,state,previous);
       }
     }

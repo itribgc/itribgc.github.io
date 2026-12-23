@@ -18,7 +18,7 @@ export function directoryGroups({staff,admin,tester,cabin,member=false}) {
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);
   }
   if(staff) {
-    const links=[['首頁貼文管理','/news/admin/'],['首頁輪播','/news/admin/#carousel']];
+    const links=[['首頁貼文管理','/news/admin/'],['首頁輪播','/news/admin/#carousel'],['電子報管理','/newsletter/admin/']];
     links.push(['審核文章','/guides/admin/']);
     if(admin)links.push(['幹部權限管理','/admin/officers/']);
     management.push(['網站管理',links]);

@@ -25,7 +25,7 @@ const distance=(a,b)=>Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
 const home=()=>({x:0,y:0,z:1});
 const node=name=>{const n=document.createElement('div');n.className=name;return n;};
 
-export function mountReader(root) {
+export function mountReader(root,source) {
   if(root.dataset.ready)return;
   root.dataset.ready='yes';
   const get=s=>root.querySelector(s);
@@ -360,24 +360,27 @@ export function mountReader(root) {
   async function start() {
     try{
       busy=true;loading.hidden=false;warning.hidden=true;update();
-      const pdf=window.pdfjsLib;
-      if(!pdf)throw Error('pdf');
-      pdf.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-      task=pdf.getDocument({url:root.dataset.pdf,isEvalSupported:false,disableStream:true,disableAutoFetch:true,rangeChunkSize:262144});
+      const {openPDF}=await import('../../newsletter/pdf.mjs?v=ed1');
+      const input=source instanceof Blob?{data:await source.arrayBuffer()}:
+        {url:source||root.dataset.pdf,disableStream:true,disableAutoFetch:true,rangeChunkSize:262144};
+      if(!alive)return;
+      task=await openPDF(input);
+      if(!alive){task.destroy();return;}
       const loaded=await task.promise;
       const v=(await loaded.getPage(1)).getViewport({scale:1});
       if(!alive)return;
       doc=loaded;ratio=v.width/v.height;await layout(true);
     } catch {if(alive)fail();}
   }
-  get('[data-retry]').onclick=()=>doc?layout(true):window.pdfjsLib?start():location.reload();
+  get('[data-retry]').onclick=()=>{if(busy)return;if(doc)layout(true);else{task?.destroy();start();}};
   function stop() {
+    if(!alive)return;
     alive=false;cancelAnimationFrame(frame);clearTimeout(resizeId);clearTimeout(sharpenId);
     observer.disconnect();lifecycle.abort();
     (main||root).style.removeProperty('--reader-spread');
     if(title && bar.contains(title))header.prepend(title);
     for (const op of tasks)op.cancel();
-    cache.clear();task?.destroy();delete root.dataset.ready;
+    cache.clear();task?.destroy();book.replaceChildren();delete root.dataset.ready;
   }
   document.addEventListener('hy-push-state-load',()=>{if(!root.isConnected)stop();},opts);
   window.addEventListener('pagehide',e=>{if(!e.persisted)stop();},opts);
@@ -385,7 +388,7 @@ export function mountReader(root) {
   return stop;
 }
 if(typeof document!=='undefined'){
-  const boot=()=>document.querySelectorAll('.club-reader[data-pdf]').forEach(mountReader);
+  const boot=()=>document.querySelectorAll('.club-reader[data-pdf]').forEach(root=>mountReader(root));
   if(document.readyState==='complete')boot();
   else window.addEventListener('DOMContentLoaded',boot,{once:true});
   document.addEventListener('hy-push-state-load',boot);

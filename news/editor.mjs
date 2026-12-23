@@ -1,8 +1,9 @@
 import {el,link,button,story} from './views.mjs?v=20261218r';
 import {storyURL,bytes,readableError} from './store.mjs';
-import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from './content.mjs?v=archive1';
+import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from './content.mjs?v=ed1';
 
-import {sheet,writer} from './writer.mjs?v=archive1';
+import {sheet,writer} from './writer.mjs?v=ed1';
+import {pagePicker} from './links.mjs?v=ed1';
 
 export function editor(host,store,session,previous=null){
   let current=previous;
@@ -16,7 +17,7 @@ export function editor(host,store,session,previous=null){
     '</section><section class="press-proof" hidden></section>';
   const q=sel=>host.querySelector(sel),title=q('[data-title]'),summary=q('[data-summary]');
   const main=q('.press-editor'),proof=q('.press-proof'),actions=q('.press-save');
-  const {paper,say,lock,mark}=writer(main,session,previous?.html);
+  const {paper,say,lock,mark}=writer(main,session,previous?.html,pagePicker);
   if(previous){title.value=previous.title;summary.value=previous.summary;}
   title.oninput=summary.oninput=mark;
   function state(){
@@ -32,6 +33,8 @@ export function editor(host,store,session,previous=null){
   }
   async function save(mode){
     if(session.busy||!session.active())return;
+    const openLink=q('.press-link-form:not([hidden])');
+    if(openLink){openLink.querySelector('[role=alert]').textContent='請先加入連結或按取消，再儲存貼文。';openLink.querySelector('select').focus();return;}
     if(mode==='draft'&&current?.status==='published'&&!confirm('確定要下架並保留為草稿？首頁和輪播將不再顯示這篇貼文。'))return;
     lock(true);say('正在壓縮圖片並檢查貼文…');
     try{

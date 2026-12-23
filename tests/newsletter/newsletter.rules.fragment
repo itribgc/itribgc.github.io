@@ -1,0 +1,79 @@
+    // Issue metadata is visible to active members. The upload owner and
+    // incomplete or replaced files are never included in the public index.
+    function editionOriginal(id){return id in ['20250304','20250508','20260206'];}
+    function editionId(id){return editionOriginal(id) || id.matches('^[a-zA-Z0-9]{20}$');}
+    function editionFile(id){return /databases/$(database)/documents/clubNewsletterFiles/$(id);}
+    function editionPath(id){return /databases/$(database)/documents/clubNewsletters/$(id);}
+    match /clubNewsletters/{id} {
+      function editionSource(d) {
+        let f=getAfter(editionFile(d.file)).data;
+        return f.issue==id && f.state=='live' && d.size==f.size &&
+          d.digest.matches('^[0-9a-f]{64}$') && d.cover.size()<=108000 &&
+          d.cover.matches('^data:image/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*');
+      }
+      function retired(old,next){
+        let file=old.get('file','');
+        return file=='' || file==next || getAfter(editionFile(file)).data.state=='retired';
+      }
+      function validIssue(d){
+        return d.keys().hasOnly(['title','summary','period','rev','updatedAt','pages','size','file','digest','cover']) &&
+          d.title is string && d.title.size()<=80 && d.title.matches('.*[^[:space:]　].*') &&
+          d.summary is string && d.summary.size()<=150 &&
+          d.period.matches('^(19|20)[0-9]{2}(0[1-9]|1[0-2]){2}$') && int(d.period[4:6])<=int(d.period[6:8]) &&
+          d.pages is int && d.pages>=1 && d.pages<=500 && d.size is int && d.size>0 &&
+          (d.file=='' && d.cover=='' && d.digest=='' && (
+            id=='20250304' && d.pages==8 && d.size==17596281 ||
+            id=='20250508' && d.pages==12 && d.size==20206471 ||
+            id=='20260206' && d.pages==9 && d.size==22422445) ||
+            d.file.matches('^[a-zA-Z0-9]{20}$') && editionSource(d));
+      }
+      function changeIssue(d,old){
+        return editionId(id) && d.rev is int && d.rev==old.get('rev',0)+1 && d.updatedAt==request.time &&
+          !old.get('removed',false) && retired(old,d.get('file','')) &&
+          (editionOriginal(id) && d.keys().hasOnly(['rev','updatedAt','removed']) && d.removed==true || validIssue(d));
+      }
+      allow get: if opsUser() && editionId(id);
+      allow list: if opsUser() && request.query.limit<=20;
+      allow create: if opsStaff() && changeIssue(request.resource.data,{});
+      allow update: if opsStaff() && changeIssue(request.resource.data,resource.data);
+      allow delete: if opsStaff() && !editionOriginal(id) && retired(resource.data,'');
+    }
+    match /clubNewsletterFiles/{fid} {
+      function staged(d){
+        return fid.matches('^[a-zA-Z0-9]{20}$') && d.keys().hasOnly(['owner','issue','createdAt','state','chunks','size']) &&
+          d.owner==request.auth.uid && d.state=='pending' && editionId(d.issue) && d.createdAt==request.time &&
+          d.size is int && d.chunks is int && d.chunks>=1 && d.chunks<=64 &&
+          d.size>737280*(d.chunks-1) && d.size<=737280*d.chunks;
+      }
+      function switchEdition(m,d){
+        let path=editionPath(m.issue);
+        return d.diff(m).affectedKeys().hasOnly(['state']) && (
+          m.state=='pending' && m.owner==request.auth.uid && d.state=='live' &&
+            getAfter(path).data.file==fid && getAfter(path).data.updatedAt==request.time ||
+          d.state=='retired' && (
+            m.state=='pending' && (m.owner==request.auth.uid || m.createdAt+duration.value(24,'h')<request.time) ||
+            m.state=='live' && (!existsAfter(path) || getAfter(path).data.get('file','')!=fid)));
+      }
+      allow get: if opsStaff();
+      allow list: if opsStaff() && request.query.limit<=20;
+      allow create: if opsStaff() && staged(request.resource.data);
+      allow update: if opsStaff() && switchEdition(resource.data,request.resource.data);
+      allow delete: if opsStaff() && resource.data.state=='retired';
+      match /parts/{part} {
+        function publishedPDF(){
+          let file=get(editionFile(fid)).data;
+          return file.state=='live' && get(editionPath(file.issue)).data.file==fid;
+        }
+        function piece(d){
+          let file=getAfter(editionFile(fid)).data;
+          return file.state=='pending' && file.owner==request.auth.uid &&
+            part.matches('^[0-9]{2}$') && int(part)<file.chunks &&
+            d.keys().hasOnly(['data']) && d.data is bytes &&
+            d.data.size()==(int(part)==file.chunks-1 ? file.size-737280*(file.chunks-1) : 737280);
+        }
+        allow get: if opsUser() && publishedPDF();
+        allow list: if request.query.limit<=5 && opsUser() && publishedPDF();
+        allow create: if opsStaff() && piece(request.resource.data);
+        allow delete: if opsStaff() && get(editionFile(fid)).data.state=='retired';
+      }
+    }

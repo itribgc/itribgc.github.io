@@ -144,3 +144,15 @@ body.dark-mode .guide-visual{--field-line:#607573;--field-color:#89e5da;--field-
   .press-caption p{display:none}
   .press-slide .press-art:before{font-size:5rem;right:25%;top:10%}
 }
+
+/* Named internal links in the homepage editor. */
+.press .press-destination{scroll-margin-top:6.5rem;display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr);gap:.7rem 1rem;padding:1rem}
+.press-destination select{font-size:max(1rem,16px);width:100%;text-overflow:ellipsis}
+.press-destination :is(.press-dest-help,.press-dest-error,.press-link-caption,.press-row){grid-column:1/-1}
+.press-destination .press-dest-help{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.press-destination .press-dest-error:empty{display:none}
+.press-destination .press-row{justify-content:flex-end}
+@media(max-width:680px){
+  .press .press-destination{grid-template-columns:minmax(0,1fr);padding:.75rem}
+  .press-destination .press-row button{flex:1}
+}

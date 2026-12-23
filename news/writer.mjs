@@ -1,6 +1,6 @@
 import {el,link,button} from './views.mjs?v=20261218r';
 import {readableError} from './store.mjs';
-import {cleanLink,cleanBody,pasteBody,photo,MAX_IMAGES} from './content.mjs?v=archive1';
+import {cleanLink,cleanBody,pasteBody,photo,MAX_IMAGES} from './content.mjs?v=ed1';
 
 export const sheet=
     '<div class="press-sheet"><div class="press-tools" role="toolbar" aria-label="文字與圖片工具"></div>'+
@@ -9,7 +9,7 @@ export const sheet=
     '<input type="file" multiple hidden accept="image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,image/heif"></div>';
 
 // Home and forum posts share one editing surface, clipboard policy and byte budget.
-export function writer(main,session,initial=''){
+export function writer(main,session,initial='',picker=null){
   let pending=false,selection=null;
   const q=sel=>main.querySelector(sel),paper=q('.press-edit');
   const bar=q('.press-tools'),file=q('input[type=file]'),feedback=q('.press-feedback');
@@ -62,16 +62,33 @@ export function writer(main,session,initial=''){
     ['靠左','靠左對齊','justifyLeft'],['置中','置中對齊','justifyCenter'],['靠右','靠右對齊','justifyRight'],['清除','清除文字格式','removeFormat']]){
     tool(key,label,()=>command(name),name);
   }
-  tool('連結','加入連結',()=>{anchor.hidden=false;url.focus();});
-  anchor.onsubmit=e=>{
-    e.preventDefault();
-    const href=cleanLink(url.value);
-    if(!href){say('請輸入 https:// 開頭的網址或以 / 開頭的站內路徑。',true);return;}
-    if(!selection||selection.collapsed)command('insertHTML',link(href,href).outerHTML);
-    else command('createLink',href);
-    anchor.hidden=true;url.value='';
-  };
-  anchor.querySelector('button[type=button]').onclick=()=>{anchor.hidden=true;focusPaper();};
+  if(picker){
+    const choose=picker(anchor,session.active);
+    tool('連結','加入連結',()=>{
+      remember();
+      const target=selection?.commonAncestorContainer;
+      const a=(target?.nodeType===1?target:target?.parentElement)?.closest('a[href]');
+      const existing=a&&paper.contains(a)?a:null;
+      if(existing)selection.selectNode(existing);
+      const saved=selection?.cloneRange(),text=saved?.toString()||'';
+      choose(text,existing?.getAttribute('href'),(href,caption)=>{
+        selection=saved;
+        if(!existing&&text===caption)command('createLink',href);
+        else command('insertHTML',link(caption,href).outerHTML);
+      },()=>{selection=saved;focusPaper();});
+    });
+  }else{
+    tool('連結','加入連結',()=>{anchor.hidden=false;url.focus();});
+    anchor.onsubmit=e=>{
+      e.preventDefault();
+      const href=cleanLink(url.value);
+      if(!href){say('請輸入 https:// 開頭的網址或以 / 開頭的站內路徑。',true);return;}
+      if(!selection||selection.collapsed)command('insertHTML',link(href,href).outerHTML);
+      else command('createLink',href);
+      anchor.hidden=true;url.value='';
+    };
+    anchor.querySelector('button[type=button]').onclick=()=>{anchor.hidden=true;focusPaper();};
+  }
   tool('＋ 圖片','加入圖片',()=>{remember();file.click();},'press-photo');
   function lock(value){
     session.busy=pending=value;
