@@ -41,6 +41,22 @@ test('publication months, title defaults and file sizes',()=>{
   assert.throws(()=>details({...meta,title:'  '}));
   assert.throws(()=>details({...meta,summary:'文'.repeat(151)}));
 });
+test('static newsletter sizes survive metadata edits without changing uploaded replacements',()=>{
+  for(const entry of originals){
+    assert(entry.size<entry.legacySize);
+    const edit={title:'新版刊名',file:'',cover:'',size:entry.legacySize};
+    const item=resolveIssue(entry.id,edit);
+    assert.equal(item.size,entry.size);
+    assert.equal(item.title,edit.title);
+    assert.equal(item.path,entry.path);
+    assert.equal(item.pdf,entry.pdf);
+    const replacement=resolveIssue(entry.id,{...edit,file:id,size:1536,cover:'updated'});
+    assert.equal(replacement.size,1536);
+    assert.equal(replacement.cover,'updated');
+    assert.equal(replacement.pdf,'');
+    assert.equal(replacement.path,entry.path);
+  }
+});
 test('overrides, replacements and removals preserve stable issue identity',()=>{
   const [first,second,third]=originals;
   const edited={period:'20251212',title:'更正',file:''};

@@ -1,5 +1,5 @@
-import {original,periodKey,periodFromFile,defaultTitle,monthLabel,sizeText,details,pad,issueError} from './catalog.mjs?v=ed1';
-import {issues,publication} from './store.mjs?v=ed1';
+import {original,periodKey,periodFromFile,defaultTitle,monthLabel,sizeText,details,pad,issueError} from './catalog.mjs?v=ed2';
+import {issues,publication} from './store.mjs?v=ed2';
 import {screen,node,link,button,jacket} from './ui.mjs?v=ed1';
 
 function editor(host,before,state,save,back){

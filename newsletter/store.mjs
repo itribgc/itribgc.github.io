@@ -1,4 +1,4 @@
-import {PART,MAX_PARTS,validId,original,resolveIssue,mergeIssues,pad} from './catalog.mjs?v=ed1';
+import {PART,MAX_PARTS,validId,original,resolveIssue,mergeIssues,pad} from './catalog.mjs?v=ed2';
 
 const server={source:'server'};
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
@@ -108,7 +108,8 @@ export function publication(db,user,active){
         const common={rev,updatedAt:stamp()};
         if(info){
           const source=pdf?{file:file.id,digest:pdf.digest,size:pdf.bytes.length,pages:pdf.pages,cover:pdf.cover}:
-            {file:old.file,digest:old.digest||'',size:old.size,pages:old.pages,cover:old.file?old.cover:''};
+            {file:old.file,digest:old.digest||'',size:old.file?old.size:original(ref.id).legacySize,
+              pages:old.pages,cover:old.file?old.cover:''};
           if(file)tx.update(file,{state:'live'});
           tx.set(ref,{...info,...source,...common});
         }else if(original(ref.id)){

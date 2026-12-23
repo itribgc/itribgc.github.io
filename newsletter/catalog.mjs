@@ -1,12 +1,14 @@
 // The original issues keep their permalinks. An edit in Firestore takes priority
 // over these entries. Removed originals leave a marker so they stay removed.
+// Firestore validates the original archive size for metadata-only edits.
+// The current static file size is separate, including after a title edit.
 export const originals=[
   {id:'20260206',title:'2026 年 02–06 月電子報',summary:'從迎新、愚人節魔王挑戰到保齡球與城市尋寶，一起回顧上半年的冒險。',
-    pages:9,size:22422445,path:'/newsletter-2026-02~06/',pdf:'/assets/newsletter/2026_02_06/2026-02~06.pdf'},
+    pages:9,size:11862256,legacySize:22422445,path:'/newsletter-2026-02~06/',pdf:'/assets/newsletter/2026_02_06/2026-02~06.pdf'},
   {id:'20250508',title:'2025 年 05–08 月電子報',summary:'林園芳華城市謎案、花磚物語比賽，以及桌遊競賽心得分享。',
-    pages:12,size:20206471,path:'/newsletter-2025-05-08/',pdf:'/assets/newsletter/2025_05_08/2025-05~08.pdf'},
+    pages:12,size:8029665,legacySize:20206471,path:'/newsletter-2025-05-08/',pdf:'/assets/newsletter/2025_05_08/2025-05~08.pdf'},
   {id:'20250304',title:'2025 年 03–04 月電子報',summary:'體驗日、迎新與勞動社畜主題日，還有城市尋寶和桌遊比賽預告。',
-    pages:8,size:17596281,path:'/newsletter-2025-03+04/',pdf:'/assets/newsletter/2025_03_04/2025-03+04.pdf'}
+    pages:8,size:7866301,legacySize:17596281,path:'/newsletter-2025-03+04/',pdf:'/assets/newsletter/2025_03_04/2025-03+04.pdf'}
 ].map(o=>({...o,period:o.id,rev:0,file:'',cover:'/assets/newsletter/covers/'+o.id.slice(0,4)+'_'+o.id.slice(4,6)+'_'+o.id.slice(6)+'.webp'}));
 
 export const original=id=>originals.find(item=>item.id===id);
@@ -46,7 +48,8 @@ export function resolveIssue(id,data){
   const base=original(id);
   if(!data)return base||null;
   if(!data.file&&!base)return null;
-  return {...data,id,path:issueLink(id),pdf:data.file?'':base.pdf,cover:data.file?data.cover:base.cover};
+  if(data.file)return {...data,id,path:issueLink(id),pdf:''};
+  return {...data,id,path:base.path,pdf:base.pdf,cover:base.cover,size:base.size};
 }
 export function mergeIssues(docs){
   const map=new Map(originals.map(item=>[item.id,item]));
