@@ -44,7 +44,7 @@
         let m=get(opsBoard(id)).data;
         return d.keys().hasOnly(['members','by','at']) && d.members is list &&
           d.members.size()==d.members.toSet().size() && d.by==request.auth.uid && d.at==request.time &&
-          m.status!='已結束' && !existsAfter(opsOrder('close-'+id)) &&
+          m.status!='已結束' && m.status!='已取消' && !existsAfter(opsOrder('close-'+id)) &&
           (!('registrationId' in m) || getAfter(/databases/$(database)/documents/clubMeetingRounds/$(m.registrationId)).data.state=='closed');
       }
       allow create,update: if opsStaff() && validLeave(request.resource.data);
@@ -94,6 +94,38 @@
       return get(path).data.state=='closed' && after.state=='settling' &&
         after.closedBy==request.auth.uid && after.closedAt==request.time && after.seatingId==id;
     }
+    // Stop seating without entering the point settlement path. The locked board
+    // is the trusted source of delivery receipts, even when the form is removed.
+    function cancellationStamp(d){
+      return d.cancelledAt==request.time && d.cancelledBy==request.auth.uid;
+    }
+    function cancellationJob(id,d){
+      let n=getAfter(opsBoard(d.sid)).data;
+      return opsStaff() && siteId(d.sid) && id=='cancel-'+d.sid &&
+        d.keys().hasOnly(['kind','sid','rev','by','due']) && d.kind=='cancelMeeting' &&
+        d.by==request.auth.uid && d.due==request.time && d.rev==n.rev &&
+        n.status=='已取消' && cancellationStamp(n);
+    }
+    function cancelBoard(id,m,n){
+      let round=m.get('registrationId','');
+      return m.id==id && m.status!='已結束' && m.status!='已取消' &&
+        n.diff(m).affectedKeys().hasOnly(['status','pilotSeats','seatReaders','cancelledBy','cancelledAt','rev']) &&
+        n.status=='已取消' && n.pilotSeats==false && n.seatReaders==[] &&
+        n.rev==m.rev+1 && cancellationStamp(n) && !existsAfter(opsOrder('close-'+id)) &&
+        opsLinked('cancel-'+id,'cancelMeeting',id) &&
+        (!('registrationId' in m) || (id=='round-'+round &&
+          cancellationStamp(getAfter(/databases/$(database)/documents/clubMeetingRounds/$(round)).data)));
+    }
+    function cancelRegistration(id,r,n){
+      let board='round-'+id;
+      let deleting='deletedAt' in n || 'deletedBy' in n;
+      return r.state=='closed' && r.seatingId==board && !('deletedAt' in r) &&
+        n.diff(r).affectedKeys().hasOnly(['state','cancelledAt','cancelledBy','deletedAt','deletedBy']) &&
+        n.state=='cancelled' && cancellationStamp(n) &&
+        (!deleting || (n.deletedAt==request.time && n.deletedBy==request.auth.uid &&
+          opsLinked('remove-'+id,'remove',id))) &&
+        get(opsBoard(board)).data.registrationId==id && cancellationStamp(getAfter(opsBoard(board)).data);
+    }
     function hostRecipients(d,m,n){
       let removed=d.get('removed',{});
       return d.keys().hasOnly(['kind','sid','by','rev','ids','due','removed']) &&
@@ -106,7 +138,7 @@
       let path=opsBoard(d.sid);
       let m=get(path).data;
       let n=getAfter(path).data;
-      return m.status!='已結束' && m.id==d.sid && n.id==d.sid && (
+      return m.status!='已結束' && m.status!='已取消' && n.status!='已取消' && m.id==d.sid && n.id==d.sid && (
         d.kind=='hosts' && hostRecipients(d,m,n) &&
           job=='hosts-'+d.sid+'-'+string(d.rev) && n.rev==d.rev && n.rev==m.rev+1 &&
           n.status!='已結束' && n.when is int ||
@@ -138,7 +170,7 @@
       let j=get(opsOrder('hosts-'+d.board+'-'+string(d.rev))).data;
       return staff() && d.keys().hasOnly(['system','board','rev','table','senderMode','sentAt','read','text']) &&
         d.system=='host' && d.senderMode=='official' && j.kind=='hosts' && j.by==request.auth.uid &&
-        j.due is timestamp && mid in j.ids && m.rev==d.rev && m.status!='已結束' &&
+        j.due is timestamp && mid in j.ids && m.rev==d.rev && m.status!='已結束' && m.status!='已取消' &&
         d.table is int && (d.table == -1 ? hostRelease(uid,mid,d,m,j) :
           (d.table>=0 && d.table<m.tables.size() && m.tables[d.table].host==uid &&
            !m.tables[d.table].get('closed',false) && m.places[uid].table==m.tables[d.table].id && m.places[uid].seat=='1')) &&

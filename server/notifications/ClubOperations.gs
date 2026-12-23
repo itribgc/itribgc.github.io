@@ -231,12 +231,98 @@ function opHostInfo_(m,t){
   const mid=day.replace(/-/g,'')+identifier_(signature).slice(0,12);
   return {mid,games,date:day.slice(5).replace('-','/')};
 }
+function opDeliverHost_(job,proof,sid,rev,uid,mid,index,textFor){
+  const by=job.fields.by.stringValue;
+  const path='pilotOfficialChats/'+uid,ref=path+'/messages/'+mid;
+  const existing=opData_(getDoc_(ref));
+  if(existing)return existing.board===sid&&existing.system==='host'&&
+    existing.rev===rev&&(existing.table===-1)===(index===-1);
+  const receiver=roundPilot_(uid),user=getDoc_('users/'+uid);
+  if(!receiver||!user)return false;
+  const text=textFor();
+  const chat=getDoc_(path),old=opData_(chat);
+  const header=opFields_({lastId:mid,lastMode:'official',lastText:text,
+    lastMemberId:old?.lastMode==='member'?old.lastId:old?.lastMemberId||null});
+  const head=chat?change_(chat,header):newDoc_(path,header);
+  const message=newDoc_(ref,opFields_({text,read:false,senderMode:'official',system:'host',board:sid,rev,table:index}));
+  const audit=newDoc_(path+'/replyAudit/'+mid,opFields_({senderUid:by,scheduled:true}));
+  for(const [w,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt']])
+    w.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
+  commit_(proof.concat(uid===by?[]:receiver,[roundVerify_(user),roundVerify_(job),head,message,audit]));
+  return true;
+}
+
+function opReleaseId_(sid,uid,prior){
+  return prior.slice(0,8)+identifier_('release|'+sid+'|'+uid+'|'+prior).slice(0,12);
+}
+
+// Use only the delivery metadata for this board. A queued invitation is not a
+// delivery and an earlier withdrawal may already have relieved this person.
+function opLastAssignment_(sid,uid,cutoff){
+  const docs=roundDocs_('messages',{field:{fieldPath:'board'},op:'EQUAL',value:textField_(sid)},
+    'pilotOfficialChats/'+uid,['senderMode','system','board','rev','table','sentAt']);
+  let last=null;
+  for(const doc of docs){
+    const msg=opData_(doc),mid=doc.name.split('/').pop();
+    if(msg.system!=='host'||msg.senderMode!=='official'||msg.board!==sid||
+       !Number.isInteger(msg.rev)||!Number.isInteger(msg.table)||msg.table< -1||
+       !/^[0-9]{8}[0-9a-f]{12}$/.test(mid)||!(Date.parse(msg.sentAt)<=cutoff))continue;
+    if(!last||msg.rev>last.rev||(msg.rev===last.rev&&msg.table===-1))last={...msg,mid};
+  }
+  return last&&last.table>=0?last:null;
+}
+
+function opReleaseMeeting_(job,proof,sid,people,rev){
+  const cutoff=Date.parse(job.fields.due.timestampValue);
+  let released=0,skipped=0;
+  for(const uid of new Set(people)){
+    if(!opId_(uid))continue;
+    const prior=opLastAssignment_(sid,uid,cutoff);
+    if(!prior||(rev&&prior.rev>=rev))continue;
+    const mid=opReleaseId_(sid,uid,prior.mid);
+    const date=mid.slice(4,6)+'/'+mid.slice(6,8);
+    const text='原訂 '+date+' 的例會已取消，這次你不用開桌了，謝謝你的支援！';
+    if(opDeliverHost_(job,proof,sid,rev||prior.rev+1,uid,mid,-1,()=>text))released++;
+    else skipped++;
+  }
+  return {released,skipped};
+}
+
+function opCancelMeeting_(job){
+  const d=opData_(job);
+  if(!d.due||!opId_(d.sid)||opPath_(job)!=='clubMeetingJobs/cancel-'+d.sid)return;
+  const board=getDoc_('meetingAdminPilot/'+d.sid),m=opData_(board);
+  if(!m||m.id!==d.sid||m.status!=='已取消'||m.pilotSeats!==false||m.rev!==d.rev||
+     m.cancelledBy!==d.by||m.cancelledAt!==d.due)throw Error('無法驗證例會取消紀錄');
+  const proof=[roundVerify_(board)];
+  if(m.registrationId){
+    const round=getDoc_('clubMeetingRounds/'+m.registrationId),r=opData_(round);
+    if(r?.state!=='cancelled'||r.seatingId!==d.sid||r.cancelledAt!==d.due||
+       r.cancelledBy!==d.by||d.sid!=='round-'+m.registrationId)throw Error('無法驗證報名關聯');
+    proof.push(roundVerify_(round));
+  }
+  const sender=staffProof_(d.by);
+  // Older boards did not store the last notified UIDs. Restrict that fallback
+  // to this one roster and only when the meeting had host mail scheduled.
+  const candidates=m.hostMail?Object.keys(m.hostMail):[];
+  // A save from an older tab may have left a partial snapshot. A table host
+  // is only a candidate and still needs a matching delivered invitation.
+  if(m.hostMail)for(const table of m.tables||[])if(table.host)candidates.push(table.host);
+  if(m.when&&!m.hostMail&&roundDocs_('clubMeetingJobs',{field:{fieldPath:'sid'},op:'EQUAL',value:textField_(d.sid)})
+     .some(j=>j.fields.kind.stringValue==='hosts'))candidates.push(...Object.keys(m.roster||{}));
+  const result=sender?opReleaseMeeting_(job,proof.concat(sender),d.sid,candidates,d.rev):{released:0};
+  const marker=getDoc_('clubMeetingState/seating'),writes=proof.slice();
+  if(marker?.fields.sid?.stringValue===d.sid)writes.push({delete:marker.name,currentDocument:{updateTime:marker.updateTime}});
+  writes.push(opEnd_(job,sender?'done':'blocked',result));
+  commit_(writes);
+}
+
 function opHosts_(job){
   const d=opData_(job);
   if(!opId_(d.sid))return;
   const board=getDoc_('meetingAdminPilot/'+d.sid),m=opData_(board);
   const sender=staffProof_(d.by);
-  if(!sender||!m||m.id!==d.sid||!m.when||m.status==='已結束'||m.rev<d.rev)return commit_([opEnd_(job,'skipped')]);
+  if(!sender||!m||m.id!==d.sid||!m.when||['已結束','已取消'].includes(m.status)||m.rev<d.rev)return commit_([opEnd_(job,'skipped')]);
   const proof=sender.concat(roundVerify_(board));
   if(m.registrationId){
     const linked=getDoc_('clubMeetingRounds/'+m.registrationId);
@@ -244,25 +330,7 @@ function opHosts_(job){
     proof.push(roundVerify_(linked));
   }
   let count=0,released=0;
-  function deliver(uid,mid,index,textFor){
-    const path='pilotOfficialChats/'+uid,ref=path+'/messages/'+mid;
-    const existing=opData_(getDoc_(ref));
-    if(existing)return existing.board===m.id&&existing.system==='host'&&
-      existing.rev===d.rev&&(existing.table===-1)===(index===-1);
-    const receiver=roundPilot_(uid),user=getDoc_('users/'+uid);
-    if(!receiver||!user)return false;
-    const text=textFor();
-    const chat=getDoc_(path),old=opData_(chat);
-    const header=opFields_({lastId:mid,lastMode:'official',lastText:text,
-      lastMemberId:old?.lastMode==='member'?old.lastId:old?.lastMemberId||null});
-    const head=chat?change_(chat,header):newDoc_(path,header);
-    const message=newDoc_(ref,opFields_({text,read:false,senderMode:'official',system:'host',board:m.id,rev:d.rev,table:index}));
-    const audit=newDoc_(path+'/replyAudit/'+mid,opFields_({senderUid:d.by,scheduled:true}));
-    for(const [w,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt']])
-      w.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
-    commit_(proof.concat(uid===d.by?[]:receiver,[roundVerify_(user),roundVerify_(job),head,message,audit]));
-    return true;
-  }
+  const deliver=(...args)=>opDeliverHost_(job,proof,m.id,d.rev,...args);
   for(const [index,t] of m.tables.entries()){
     const uid=t.host;
     if(t.closed||!opId_(uid)||!t.games?.length||!opOwn_(m.roster,uid)||m.places[uid]?.table!==t.id||+m.places[uid].seat!==1)continue;
@@ -280,7 +348,7 @@ function opHosts_(job){
     const entry=m.hostMail?.[uid];
     if(!opId_(uid)||!entry?.removed||entry.rev!==d.rev||m.tables.some(t=>t.host===uid)||
         !/^[0-9]{8}[0-9a-f]{12}$/.test(prior))continue;
-    const mid=prior.slice(0,8)+identifier_('release|'+m.id+'|'+uid+'|'+prior).slice(0,12);
+    const mid=opReleaseId_(m.id,uid,prior);
     if(entry.mid!==mid||!d.ids.includes(mid))continue;
     const old=opData_(getDoc_('pilotOfficialChats/'+uid+'/messages/'+prior));
     if(old?.board!==m.id||old.system!=='host'||old.senderMode!=='official'||!(old.table>=0&&old.rev<d.rev)||

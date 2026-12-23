@@ -1,3 +1,4 @@
+import {cancelMeeting} from './cancellation.mjs?v=hosts4';
 import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts3';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
@@ -62,7 +63,7 @@ function requestFile(m,key){
  return inFlight.get(path);
 }
 async function bindMaterial(m){
- if(!m?.registrationId || !store.material || page==='history'||m.status==='已結束')return;
+ if(!m?.registrationId || !store.material || page==='history'||!editable(m))return;
  const staff=page==='admin',data=materialFor(m),rev=rebuiltAt;
  if(!staff&&(!m.pilotSeats||!Object.hasOwn(m.roster,admin)||!m.guideRev||data.ok))return;
  const valid=()=>authorized()&&current===m.id&&data===material&&rev===rebuiltAt;
@@ -130,7 +131,9 @@ root.addEventListener('error',event=>{
 const stamp=v=>!Number.isFinite(v)?'待設定':new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
 const datetime=v=>!Number.isFinite(v)?'':new Date(v+8*3600000).toISOString().slice(0,16);
 const parsed=v=>v?Date.parse(v+'+08:00'):NaN;
-const newest=(a,b)=>(b.when??b.opens)-(a.when??a.opens);
+const editable=m=>m&&!['已結束','已取消'].includes(m.status);
+const newest=(a,b)=>Number(a.status==='已取消')-Number(b.status==='已取消')||(b.when??b.opens)-(a.when??a.opens);
+const choice=v=>[v.id,(v.status==='已取消'?'已取消 · ':'')+v.name];
 const options=(pairs,selected)=>pairs.map(([v,label])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`).join('');
 const field=(label,name,value,type='text')=>`<label>${label}<input required type="${type}" name="${name}" value="${esc(value)}"></label>`;
 const btn=(key,label)=>`<button type="button" data-action="${key}">${label}</button>`;
@@ -297,8 +300,9 @@ function manage(m){
  <div class="wide schedule-help"><strong data-preview-summary role="status"></strong>
  <p id="preview-help">選「開放選位」並儲存後，社員可依排程查看桌次。預覽時間留白就立即公開，填寫與選位相同的時間就不提前預覽。</p>
  <p>開放選位預設為例會開始前 15 分鐘，須早於例會開始。選位持續到手動結束例會。</p></div>
-  <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
+  <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消座位</label>
  <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><small class="wide">儲存例會後，系統會私訊新增或安排有變動的桌長。換桌長或刪桌時，也會通知已收到開桌通知、這次不再帶桌的原桌長。<br><a href="/meetings/points/?id=${encodeURIComponent(m.id)}">檢查本場請假與點數設定</a></small><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
+ ${CLOUD_PILOT?`<div class="row meeting-cancellation"><small>停辦這場例會時使用。停止選位，不結算點數。</small>${btn('cancel-meeting','取消整場例會')}</div>`:''}
  <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准攜伴後，所需座位會增加 1 席，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
@@ -349,10 +353,12 @@ function render(){
  root.innerHTML=`
  <p>${seatOnly?'真實帳號選位測試':CLOUD_PILOT?'管理員測試 · 例會資料同步至測試集合。':'管理員測試 · 資料儲存在這台裝置的瀏覽器。可在同一瀏覽器開兩個分頁，各選不同測試身分搶位。'}</p>
  <div class="toolbar">${page==='seat'?`<button type="button" class="seat-refresh" data-action="refresh" ${loading?'disabled':''}>↻　${loading?'更新中…':'重整座位'}</button>`:''}${page==='admin'?btn('new','建立例會')+' '+(m?btn('copy','複製本屆為草稿'):''):''}
- ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(v=>[v.id,v.name]),current)}</select></label>`:'<p role="status" class="no-meeting">'+noMeeting+'</p>'}</div>
+ ${page==='seat'?(m?'':'<p role="status">目前沒有例會可以選位</p>'):list.length?`<label>選擇例會<select id="pick">${options(list.map(choice),current)}</select></label>`:'<p role="status" class="no-meeting">'+noMeeting+'</p>'}</div>
  ${m?`<h2>${esc(m.name)}</h2><p>${esc(status(m))} · 例會開始　${stamp(m.when)} · ${esc(m.location)} · 共 ${m.tables.length} 桌${m.previewAt&&page!=='seat'?'<br>開放預覽　'+stamp(m.previewAt):''}${page==='seat'&&status(m)==='桌次預覽中'?'':'<br>開放選位　'+stamp(m.when==null?null:m.opens)}${m.status==='開放選位'&&!m.untilEnded&&m.closes?'<br>舊場次選位截止　'+stamp(m.closes):''}</p>
  ${page==='seat'&&status(m)==='桌次預覽中'?`<div class="preview-note" role="status"><strong>開放選位（臺灣時間）<time datetime="${new Date(m.opens).toISOString()}">${stamp(m.opens)}</time></strong><span>先看看各桌遊戲，時間到就能直接選位，無須重整。</span></div>`:''}`+
- (page==='seat'?board(m):(page==='admin'&&m.status!=='已結束'?manage(m):'')+results(m)):requested&&list.length?'<p role="status">找不到指定的例會，請改從上方清單選擇場次。</p>':''}
+ (page==='seat'?board(m):(page==='admin'&&editable(m)?manage(m):
+    m.status==='已取消'?'<p role="status">這場例會已取消。選位已停止，不會結算點數。'+
+     (m.registrationId?' <a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看保留的報名結果</a>':'')+'</p>':'')+results(m)):requested&&list.length?'<p role="status">找不到指定的例會，請改從上方清單選擇場次。</p>':''}
  ${page==='admin'&&m?.status==='已結束'&&m.tables.some(t=>t.image)?'<section class="panel"><h2>桌圖清理</h2>'+btn('clear-images','刪除本屆所有桌圖')+'</section>':''}
  ${page==='history'&&!officer&&m?.status==='已結束'?'<section class="panel"><h2>例會管理</h2>'+btn('delete-meeting','刪除例會')+'</section>':''}
  <p id="meeting-msg" role="status" aria-atomic="true"${msg===guestPrompt?' class="guest-prompt"':''}>${esc(msg)}${msg===guestPrompt?'<button type="button" data-action="dismiss-guest" aria-label="關閉選位提示">×</button>':''}</p>`;
@@ -373,7 +379,7 @@ function render(){
  }
  scheduleBoundary(m);
  // Reuse the current snapshots while the dropdowns for a saved table remount.
- if(page==='admin'&&covers&&m?.registrationId&&m.status!=='已結束'){
+ if(page==='admin'&&covers&&m?.registrationId&&editable(m)){
   covers.watch(m.tables.flatMap(titles));
  }else syncCovers();
  bindMaterial(m);
@@ -391,10 +397,10 @@ function receive(rows){
  const next=meeting();
  if(page==='seat'&&before?.id!==next?.id&&msg.startsWith('座位已更新'))msg='';
  const resultsPanel=root.querySelector('[data-seat-results]');
- if(page==='admin'&&before&&next&&!requested&&resultsPanel&&(planner?.state.dirty||setup(before)===setup(next))){
+ if(page==='admin'&&before&&editable(next)&&!requested&&resultsPanel&&(planner?.state.dirty||setup(before)===setup(next))){
   if(planner?.state.dirty&&!planner.state.busy&&setup(before)!==setup(next))planner.stale();
   if(before.rev!==next.rev)resultsPanel.outerHTML=results(next);
-  root.querySelector('#pick').innerHTML=options(items.map(v=>[v.id,v.name]),current);
+  root.querySelector('#pick').innerHTML=options(items.map(choice),current);
   return;
  }
  render();
@@ -517,6 +523,20 @@ root.onclick=async e=>{
   }
   if(seatOnly&&!b.dataset.seat&&!b.dataset.auto&&action!=='cancel')return;
   if(action==='csv'){await csv(m);return;}
+  if(action==='cancel-meeting'&&page==='admin'&&CLOUD_PILOT&&editable(m)){
+   if(b.disabled||planner?.state.busy||schedule()?.dataset.saving)return;
+   const impact=m.registrationId?'報名結果會保留，可在例會報名管理查看。':'';
+   if(!confirm('確定取消整場例會「'+m.name+'」（'+stamp(m.when)+'）？\n將立即停止選位，不結算點數，並由守夜人-官方私訊仍需開桌的桌長。'+impact+'\n取消後無法重新開放。'))return;
+   const version=generation;
+   b.disabled=true;
+   try{
+    await cancelMeeting(firebase.firestore(),m,admin);
+    if(version!==generation||!authorized())return;
+    msg='已取消「'+m.name+'」，不結算點數。系統將核對開桌紀錄並私訊桌長。';
+    if(current===m.id)render();
+   }finally{b.disabled=false;}
+   return;
+  }
   if(action==='delete-meeting'&&page==='history'&&m?.status==='已結束'){
    if(!confirm(`確定從資料庫永久刪除「${m.name}」（${stamp(m.when)}）？本屆桌次、圖片、測試名單與選位紀錄都會一併刪除，無法復原。`))return;
    await deleteArchivedMeeting(store,m);
@@ -586,7 +606,7 @@ root.onsubmit=async e=>{
  if(f.dataset.kind==='settings'){f.dataset.saving='1';f.inert=true;}
  await update(m.id,old=>{
   if(old.rev!==m.rev)throw Error('例會資料已變更，請重新確認');
-  if(old.status==='已結束')throw Error('例會已結束');
+  if(!editable(old))throw Error('例會已結束或已取消。');
   if(f.dataset.kind==='settings'){
    if(!states.includes(d.status))throw Error('請重新選擇例會狀態。');
    if(ending){

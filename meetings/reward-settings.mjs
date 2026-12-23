@@ -52,7 +52,7 @@ async function setup(user,active,stops){
   }finally{form.inert=false;}
  };
  async function modify(uid,add){
-  if(!active()||!board||order||leave.inert||board.status==='已結束')return;
+  if(!active()||!board||order||leave.inert||['已結束','已取消'].includes(board.status))return;
   const id=select.value,ref=leaveRef(db,id);
   leave.inert=true;status.textContent='儲存中…';
   try{
@@ -68,6 +68,10 @@ async function setup(user,active,stops){
  }
  function render(){
   if(!active()||!board)return;
+  if(board.status==='已取消'){
+   leave.hidden=true;summary.textContent='這場例會已取消，不結算點數。';result.textContent='';
+   q('[data-open]').href='/meetings/admin/?id='+encodeURIComponent(board.id);return;
+  }
   const finished=board.status==='已結束'||!!order;
   leave.hidden=finished;
   q('[data-open]').href='/meetings/'+(finished?'history':'admin')+'/?id='+encodeURIComponent(board.id);
@@ -100,7 +104,8 @@ async function setup(user,active,stops){
    if(!active()||marker!==key||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
    apply(s.data());ready.add(ref.path);
    if(ready.size===3){
-    if(board)render();else{leave.hidden=true;summary.textContent='本場例會已移除。';}
+    q('[data-open]').hidden=!board;
+    if(board)render();else{result.textContent='';leave.hidden=true;summary.textContent='本場例會已移除。';}
    }
   },()=>{if(active()&&marker===key){leave.hidden=true;summary.textContent='無法讀取本場資料，請重新整理。';}}));
   watch(boards.doc(id),v=>board=v);

@@ -1,3 +1,5 @@
+import {removeRegistration} from '../meetings/cancellation.mjs?v=hosts4';
+export {removeRegistration};
 import {closeRegistration} from '../meetings/rewards.mjs?v=hosts3';
 import {node,block,link,roundUrl} from './round-ui.mjs?v=paper1';
 import {time} from './reports.mjs?v=plan1';
@@ -155,33 +157,11 @@ export function registrationEditor({db,ref,r,active,say,error,button},info){
   };
 }
 
-// Cancel live operations immediately. Only the trusted worker cleans up
-// form responses and old reminders. It never reopens settlement or pays out.
-export async function removeRegistration(db,ref,shown,user){
-  return db.runTransaction(async tx=>{
-    const live=(await tx.get(ref)).data();
-    if(!live||live.deletedAt)return;
-    if(live.title!==shown.title||!live.deadline.isEqual(shown.deadline)||live.state!==shown.state||live.seatingId!==shown.seatingId)
-      throw Error('場次狀態已變動，請更新場次後再確認刪除。');
-    const cancel=['scheduled','open','closed'].includes(live.state);
-    const head=db.collection('clubMeetingState').doc('current');
-    const isCurrent=cancel&&(await tx.get(head)).data()?.sid===ref.id;
-    const seat=cancel&&live.seatingId?db.collection('meetingAdminPilot').doc('round-'+ref.id):null;
-    const board=seat&&(await tx.get(seat)).data();
-    if(board&&(live.seatingId!==seat.id||board.registrationId!==ref.id||board.status==='已結束'))
-      throw Error('例會已結束或關聯資料不一致，請更新場次後再確認。');
-    const actor=user.uid,at=stamp();
-    tx.update(ref,{deletedAt:at,deletedBy:actor,...(cancel?{state:'cancelled'}:{})});
-    if(isCurrent)tx.delete(head);
-    if(board)tx.delete(seat);
-    tx.set(db.collection('clubMeetingJobs').doc('remove-'+ref.id),{kind:'remove',sid:ref.id,due:at,by:actor});
-  });
-}
-
 export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,error}){
   const tools=block(detail,'場次管理','round-admin');
   const controls=node('div','','round-controls');
-  if(r.seatingId)controls.append(link('編輯本場桌次','/meetings/admin/?id='+encodeURIComponent(r.seatingId)));
+  if(r.state==='cancelled')controls.append(node('small','本場已取消，保留報名結果，不結算點數。'));
+  else if(r.seatingId)controls.append(link('編輯本場桌次','/meetings/admin/?id='+encodeURIComponent(r.seatingId)));
   else if(['closed','settling'].includes(r.state)||(r.state==='open'&&Date.now()>=r.deadline.toMillis())){
     controls.append(node('small','報名已關閉，排程正在準備開桌草稿。稍後按「更新場次」即可查看。'));
   }
@@ -196,11 +176,13 @@ export function adminTools({db,detail,ref,r,jobs,user,button,active,say,refresh,
   const remove=button('刪除報名單',async()=>{
     const impact=['settling','archived'].includes(r.state)?
       '已結束的例會與歷史紀錄會保留，進行中的封存會繼續。':
-      '會一併取消本場例會、選位與後續提醒。既有的歷史紀錄會保留。';
+      r.state==='cancelled'?'本場已取消，會移除保留的報名結果與桌次，不會重複通知桌長。':
+      '會一併取消本場例會、選位與後續提醒，不結算點數。'+
+      (r.seatingId?'系統會核對已發出的開桌私訊，通知仍需開桌的桌長。':'')+'既有的歷史紀錄會保留。';
     if(!confirm('確定刪除「'+r.title+'」的報名單？\n'+impact+'\n報名內容刪除後無法復原。'))return;
-    await removeRegistration(db,ref,{...r},user);
+    const notify=await removeRegistration(db,ref,{...r},user);
     if(active())await refresh('');
-    say('已刪除「'+r.title+'」的報名單。');
+    say('已刪除「'+r.title+'」的報名單。'+(notify?'系統將核對開桌紀錄並私訊桌長。':''));
   });
   remove.className='remove-registration';
   controls.append(remove);

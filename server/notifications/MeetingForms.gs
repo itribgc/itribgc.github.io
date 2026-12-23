@@ -1,6 +1,7 @@
 // Shares the project's clock trigger, Firestore credentials and FCM sender.
-function roundDocs_(collection,filter,parent){
+function roundDocs_(collection,filter,parent,columns){
   const out=[],query={from:[{collectionId:collection}],orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:100};
+  if(columns)query.select={fields:columns.map(fieldPath=>({fieldPath}))};
   if(filter)query.where={fieldFilter:filter};
   if(filter && filter.op==='LESS_THAN_OR_EQUAL')query.orderBy.unshift({field:filter.field,direction:"ASCENDING"});
   for(;;){
@@ -149,9 +150,23 @@ function removeForm_(job){
      !['cancelled','settling','archived'].includes(r.state.stringValue))throw Error('無法驗證報名單刪除要求');
   if(r.state.stringValue==='settling')return;
   const cancelled=r.state.stringValue==='cancelled',board='round-'+sid;
-  const signed=cancelled&&roundDocs_('arrivals',null,root).length>0;
   const changes=[];
-  for(const p of roundDocs_('participants',null,root)){
+  let receipt={},discard=null;
+  if(cancelled&&r.cancelledAt){
+    // The dedicated cancellation and removal jobs may arrive in either order.
+    // Keep the locked board and every response until the mail job is complete.
+    const order=getDoc_('clubMeetingJobs/cancel-'+board),o=opData_(order);
+    if(o?.due)return;
+    const locked=getDoc_('meetingAdminPilot/'+board),m=opData_(locked);
+    if(o?.kind!=='cancelMeeting'||o.sid!==board||!['done','blocked'].includes(o.state)||
+       m?.status!=='已取消'||m.registrationId!==sid||m.rev!==o.rev||
+       m.cancelledAt!==r.cancelledAt.timestampValue||m.cancelledBy!==r.cancelledBy.stringValue)
+      throw Error('無法驗證已取消的例會');
+    discard={delete:locked.name,currentDocument:{updateTime:locked.updateTime}};
+  }
+  const signed=cancelled&&roundDocs_('arrivals',null,root).length>0;
+  const participants=roundDocs_('participants',null,root);
+  for(const p of participants){
     if(cancelled)changes.push({delete:p.name});
     else if(!p.fields.retained)changes.push({update:{name:p.name,fields:{retained:{booleanValue:true}}}});
   }
@@ -160,13 +175,23 @@ function removeForm_(job){
     changes.push({delete:prefix+'offers'},{delete:prefix+'weekly'});
   }
   for(const key of [sid,board]){
-    for(const pending of roundDocs_('clubMeetingJobs',{field:{fieldPath:'sid'},op:'EQUAL',value:textField_(key)})){
+    const jobs=roundDocs_('clubMeetingJobs',{field:{fieldPath:'sid'},op:'EQUAL',value:textField_(key)});
+    // A cached client could have removed the board atomically with the form.
+    // Check only the linked round's participants before removing their responses.
+    if(cancelled&&!r.cancelledAt&&key===board&&r.seatingId?.stringValue===board&&
+       jobs.some(j=>j.fields.kind.stringValue==='hosts')){
+      const proof=staffProof_(job.fields.by.stringValue);
+      if(proof)receipt=opReleaseMeeting_(job,proof.concat(roundVerify_(round)),board,
+        participants.map(p=>p.name.split('/').pop()));
+    }
+    for(const pending of jobs){
       if(pending.fields.due&&['publish','remind','seat','checkin'].includes(pending.fields.kind.stringValue))
         changes.push(change_(pending,{finishedAt:stamp_(Date.now())},['due']));
     }
   }
   while(changes.length>300)commit_([roundVerify_(round),roundVerify_(job)].concat(changes.splice(0,300)));
   if(cancelled){
+    if(discard)changes.push(discard);
     for(const path of [ROUND_HEAD_,'clubMeetingState/seating']){
       const head=getDoc_(path);
       if(head?.fields.sid.stringValue===(path===ROUND_HEAD_?sid:board))
@@ -175,7 +200,7 @@ function removeForm_(job){
     changes.push(signed?change_(round,{retainedAttendance:{booleanValue:true}},['seatingId','gamePoolReady']):
       {delete:round.name,currentDocument:{updateTime:round.updateTime}});
   }else changes.push(roundVerify_(round));
-  changes.push(change_(job,{finishedAt:stamp_(Date.now())},['due']));
+  changes.push(change_(job,{finishedAt:stamp_(Date.now()),...opFields_(receipt)},['due']));
   commit_(changes);
 }
 
@@ -186,6 +211,7 @@ function roundJob_(job){
     return;
   }
   if(kind==='hosts')return opHosts_(job);
+  if(kind==='cancelMeeting')return opCancelMeeting_(job);
   if(kind==='activity')return opEvent_(job);
   if(kind==='yearReset')return opYear_(job);
   if(kind==='closePoints')return finishPoints_(job);

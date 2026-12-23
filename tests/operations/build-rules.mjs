@@ -11,9 +11,20 @@ assert.equal(createHash('sha256').update(original.trim()).digest('hex'),'2bc65f9
 const lines=['',...original.split('\n')];
 function replace(n,from,to){assert(lines[n].includes(from),'unexpected rule at '+n);lines[n]=lines[n].replace(from,to);}
 function after(n,add){lines[n]+='\n'+add;}
+replace(270,'getAfter(', '(getAfter(');
+replace(270,'.data.deletedAt==request.time;',`.data.get('deletedAt',null)==request.time ||
+         cancellationStamp(getAfter(/databases/$(database)/documents/clubMeetingRounds/$(resource.data.sid)).data));`);
+// Route by operation before invoking the more expensive role predicates.
+replace(294,'if staffRound()', 'if request.resource.data.state==resource.data.state && staffRound()');
+replace(305,"staffRound() && 'deletedAt' in request.resource.data","'deletedAt' in request.resource.data && staffRound()");
+replace(316,'staffRound() && request.resource.data.starts!=resource.data.starts','request.resource.data.starts!=resource.data.starts && staffRound()');
+after(293,`      allow update: if request.resource.data.state=='cancelled' && opsStaff() &&
+        cancelRegistration(sid,resource.data,request.resource.data);`);
+replace(303,"['settling','archived']","['settling','archived','cancelled']");
 after(317,'');
 after(320,`        (!('seatingId' in resource.data) || opsLinked('close-'+resource.data.seatingId,'closePoints',resource.data.seatingId)) &&`);
-after(403,`      allow create: if request.resource.data.kind in ['hosts','closePoints','yearReset','activity','forum'] &&
+after(403,`      allow create: if request.resource.data.kind=='cancelMeeting' && cancellationJob(jid,request.resource.data);
+      allow create: if request.resource.data.kind in ['hosts','closePoints','yearReset','activity','forum'] &&
         validOpsJob(jid,request.resource.data);`);
 replace(412,'attUser()','opsUser()');
 replace(413,'attUser()','opsUser()');
@@ -28,13 +39,17 @@ replace(602,'owner() || staff()','owner() || staff() || hostOwner()');
 replace(609,'|| staffRead()','|| staffRead() || hostOwner()');
 replace(613,"['senderUid','sentAt']","['senderUid','sentAt','scheduled']");
 after(614,`      request.resource.data.get('scheduled',false)==(getAfter(msg(mid)).data.get('system','')=='host') &&`);
+replace(805,'return (', "return n.status!='已取消' && !n.keys().hasAny(['cancelledAt','cancelledBy']) && (");
+after(849,`      allow update: if request.resource.data.status=='已取消' && opsStaff() &&
+        cancelBoard(meetingId,resource.data,request.resource.data);`);
 after(850,`      function validClose(m,n){
         let p=opsOrder('close-'+meetingId);
         return m.status=='已結束' ?
           (n.status=='已結束' && n.places==m.places && (!exists(p) || !('due' in get(p).data))) :
           (n.status!='已結束' || (n.places==m.places && n.roster==m.roster && opsLinked('close-'+meetingId,'closePoints',meetingId)));
       }`);
-after(851,'        validClose(resource.data,request.resource.data) &&');
+after(851,"        resource.data.status!='已取消' && validClose(resource.data,request.resource.data) &&");
+replace(861,"resource.data.status!='已結束'", "resource.data.status!='已結束' && resource.data.status!='已取消'");
 replace(855,"resource.data.status=='已結束';",`resource.data.status=='已結束' &&
         (!exists(opsOrder('close-'+meetingId)) || !('due' in get(opsOrder('close-'+meetingId)).data));`);
 replace(1116,'staff()','opsUser()');
