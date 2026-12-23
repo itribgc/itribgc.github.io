@@ -1,21 +1,31 @@
 ---
-# Featured tags need to have either the `list` or `grid` layout (PRO only).
-layout: list
-
-# The title of the tag's page.
+layout: page
 title: 文章列表
-
-# The name of the tag, used in a post's front matter (e.g. tags: [<slug>]).
 slug: example
-
-# (Optional) Write a short (~150 characters) description of this featured tag.
-description: >
-  這裡收錄守夜人桌遊社的活動紀錄、例會花絮與網站使用教學。文章依年份整理，從最新一篇開始，點選標題就能閱讀完整內容。
-
-# (Optional) You can disable grouping posts by date.
-# no_groups: true
-
-# Exclude this example category from the sitemap.
-# DON'T USE THIS SETTING IN YOUR CATEGORIES!
+description: 從例會花絮、活動紀錄到網站教學，點選任一篇文章就能閱讀全文。
 sitemap: false
 ---
+
+<link rel="stylesheet" href="/news/archive.css?v=rows1">
+<section class="article-archive" aria-label="歷年文章">
+  <div data-archive-list>
+    {% assign articles = site.categories[page.slug] %}
+    {% assign files = site.static_files | map: "path" %}
+    {% for post in articles %}
+      {% assign year = post.date | date: "%Y" %}
+      {% if year != last_year %}
+        {% unless forloop.first %}</ul>{% endunless %}
+        <h2 id="y-{{ year }}">{{ year }}</h2>
+        <ul>
+        {% assign last_year = year %}
+      {% endif %}
+      {% assign base = post.image.path | split: "/" | last | split: "." | first %}
+      {% assign cover = "/assets/img/news-archive/cover-" | append: base | append: ".webp" %}
+      {% unless files contains cover %}{% assign cover = post.image.path %}{% endunless %}
+      {% include article-row.html post=post cover=cover %}
+      {% if forloop.last %}</ul>{% endif %}
+    {% endfor %}
+  </div>
+  <template data-archive-row>{% include article-row.html %}</template>
+</section>
+<script type="module" src="/news/archive.mjs?v=rows1"></script>

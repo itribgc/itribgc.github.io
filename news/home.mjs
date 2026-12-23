@@ -36,64 +36,16 @@ function fillCarousel(root,slides){
   mountCarousel(root);
 }
 
-function fillArchive(main,rows,more,undo){
-  const groups=new Map(),anchor=main.querySelector('h2[id^="y-"], ul.related-posts');
-  const active=new Set(rows.filter(row=>row.rev===1).map(row=>originals.get(row.id)));
-  for(const list of main.querySelectorAll('ul.related-posts')){
-    const year=list.previousElementSibling;
-    if(!year?.id.startsWith('y-'))continue;
-    groups.set(year.id.slice(2),list);
-    for(const a of list.querySelectorAll('li>a[href]')){
-      if(a.origin!==location.origin||!importedPath(a.pathname)||active.has(a.pathname))continue;
-      const item=a.closest('li'),marker=document.createComment('article');
-      item.replaceWith(marker);undo.push(()=>marker.replaceWith(item));
-    }
-  }
-  const format=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',day:'2-digit',month:'short'});
-  for(const row of rows){
-    const meta=newsMeta(row.id,row),d=row.publishedAt?.toDate?.();
-    if(!meta||!d||row.rev===1&&originals.has(row.id))continue;
-    const y=d.toLocaleDateString('en-US',{timeZone:'Asia/Taipei',year:'numeric'});
-    let list=groups.get(y);
-    if(!list){
-      const year=el('h2','hr-bottom',y);year.id='y-'+y;
-      list=el('ul','related-posts');
-      const next=[...groups].find(([v])=>Number(v)<Number(y))?.[1].previousElementSibling;
-      if(next)next.before(year,list);
-      else (main.querySelector('ul.related-posts:last-of-type')||anchor||main.querySelector('header,h1')).after(year,list);
-      groups.set(y,list);undo.push(()=>{year.remove();list.remove();});
-    }
-    const li=el('li','h4'),a=link('',meta.href,'flip-title'),time=el('time','faded fine',format.format(d));
-    a.append(el('span','',meta.title));time.dateTime=d.toISOString();li.append(a,time);
-    const next=[...list.children].find(n=>Date.parse(n.querySelector('time')?.dateTime)<d.getTime());
-    list.insertBefore(li,next||null);undo.push(()=>li.remove());
-  }
-  for(const list of groups.values()){
-    if(list.children.length)continue;
-    const year=list.previousElementSibling;
-    year.hidden=list.hidden=true;undo.push(()=>{year.hidden=list.hidden=false;});
-  }
-  if(more&&groups.size){
-    const all=link('查看全部首頁貼文','/news/');
-    main.querySelector('ul.related-posts:last-of-type')?.after(all);undo.push(()=>all.remove());
-  }
-}
-
 export function staffHome(db,user){
   const main=document.querySelector('main');
   const carousel=main?.querySelector('#homeCarousel');
-  const archive=location.pathname==='/example/';
-  if(!main||!(archive||carousel))return ()=>{};
+  if(!carousel)return ()=>{};
   let live=true;
   const store=newsStore(db,user),undo=[];
   const allowed=()=>live&&main.isConnected&&window.BGCEnrollment?.staff(user.uid)&&firebase.auth().currentUser?.uid===user.uid;
   async function render(){
-    const [{rows,next},config]=await Promise.all([store.page(true,null,12),archive?null:store.settings()]);
+    const [{rows},config]=await Promise.all([store.page(true,null,12),store.settings()]);
     if(!allowed())return;
-    if(archive){
-      if(rows.length)fillArchive(main,rows,next,undo);
-      return;
-    }
     // Update only the contents of the original Hydejack blocks. The old
     // imported cards already have the correct full-size assets and URLs.
     const list=main.querySelector('.home-post-list');
