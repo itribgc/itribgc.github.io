@@ -94,13 +94,20 @@
       return get(path).data.state=='closed' && after.state=='settling' &&
         after.closedBy==request.auth.uid && after.closedAt==request.time && after.seatingId==id;
     }
+    function hostRecipients(d,m,n){
+      let removed=d.get('removed',{});
+      return d.keys().hasOnly(['kind','sid','by','rev','ids','due','removed']) &&
+        d.ids is list && d.ids.size()>0 && removed is map &&
+        d.ids.size()<=n.tables.size()+removed.size() && removed.size()<=d.ids.size() &&
+        (removed.size()==0 || (removed.keys().hasOnly(m.hostMail.keys()) &&
+          removed.keys().hasOnly(n.hostMail.keys())));
+    }
     function clockAction(job,d){
       let path=opsBoard(d.sid);
       let m=get(path).data;
       let n=getAfter(path).data;
       return m.status!='已結束' && m.id==d.sid && n.id==d.sid && (
-        d.kind=='hosts' && d.keys().hasOnly(['kind','sid','by','rev','ids','due']) &&
-          d.ids is list && d.ids.size()>0 && d.ids.size()<=n.tables.size() &&
+        d.kind=='hosts' && hostRecipients(d,m,n) &&
           job=='hosts-'+d.sid+'-'+string(d.rev) && n.rev==d.rev && n.rev==m.rev+1 &&
           n.status!='已結束' && n.when is int ||
         d.kind=='closePoints' && d.keys().hasOnly(['kind','sid','by','host','attendee','due']) &&
@@ -117,13 +124,23 @@
             getAfter(/databases/$(database)/documents/clubPointYears/$(d.sid)).data.at==request.time ||
           d.kind=='forum' && job=='forum-'+d.sid && !exists(opsPost(d.sid)) && getAfter(opsPost(d.sid)).data.at==request.time));
     }
+    function hostRelease(uid,mid,d,m,j){
+      let entry=m.hostMail[uid];
+      let prior=j.removed[uid];
+      let letter=get(/databases/$(database)/documents/pilotOfficialChats/$(uid)/messages/$(prior)).data;
+      return entry.removed==true && entry.mid==mid && entry.rev==d.rev &&
+        m.places.get(uid,{}).get('seat','')!='1' && prior.matches('^[0-9]{8}[0-9a-f]{12}$') &&
+        letter.system=='host' && letter.senderMode=='official' && letter.board==d.board &&
+        letter.table>=0 && letter.rev<d.rev && letter.sentAt<=j.due;
+    }
     function tableNotice(uid,mid,d){
       let m=get(opsBoard(d.board)).data;
       let j=get(opsOrder('hosts-'+d.board+'-'+string(d.rev))).data;
       return staff() && d.keys().hasOnly(['system','board','rev','table','senderMode','sentAt','read','text']) &&
         d.system=='host' && d.senderMode=='official' && j.kind=='hosts' && j.by==request.auth.uid &&
         j.due is timestamp && mid in j.ids && m.rev==d.rev && m.status!='已結束' &&
-        d.table is int && d.table>=0 && d.table<m.tables.size() && m.tables[d.table].host==uid &&
-        !m.tables[d.table].get('closed',false) && m.places[uid].table==m.tables[d.table].id && m.places[uid].seat=='1' &&
+        d.table is int && (d.table == -1 ? hostRelease(uid,mid,d,m,j) :
+          (d.table>=0 && d.table<m.tables.size() && m.tables[d.table].host==uid &&
+           !m.tables[d.table].get('closed',false) && m.places[uid].table==m.tables[d.table].id && m.places[uid].seat=='1')) &&
         activeRoundMember(uid) && getAfter(/databases/$(database)/documents/pilotOfficialChats/$(uid)/replyAudit/$(mid)).data.scheduled==true;
     }

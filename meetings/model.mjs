@@ -62,7 +62,11 @@ export function saveTable(m,t,offers){
  m.tables.sort((a,b)=>a.order-b.order);
 }
 export function removeTable(m,id){
- if(m.status==='已結束'||Object.values(m.places).some(p=>p.table===id)||Object.keys(m.tables.find(t=>t.id===id).holds).length)throw Error('請先處理占用與保留席');
+ const t=m.tables.find(t=>t.id===id);
+ if(!t||m.status==='已結束')throw Error('本桌已移除或例會已結束。');
+ if(Object.entries(m.places).some(([uid,p])=>p.table===id&&(uid!==t.host||String(p.seat)!=='1'))||
+  Object.keys(t.holds).length||t.locked.length)throw Error('請先處理其他社員、攜伴、鎖定與保留席。');
+ if(m.places[t.host]?.table===id)delete m.places[t.host];
  m.tables=m.tables.filter(t=>t.id!==id);
 }
 export function firstOpenSeat(meeting,uid,tableId){

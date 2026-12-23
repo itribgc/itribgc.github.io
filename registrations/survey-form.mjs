@@ -149,7 +149,7 @@ export function surveyForm(person,save,lookup){
       if(!event.target.matches('.survey-plan textarea'))return;
       host.removeEventListener('focusin',load);
       try{
-        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=ops1');
+        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=hosts3');
         if(!host.isConnected||!lookup.active())return;
         lookupTitle=matchedTitle;
         attachSuggestions(host,lookup);

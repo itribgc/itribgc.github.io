@@ -32,7 +32,7 @@ export function attachSuggestions(host,{db,staff,active}){
  async function library(){
   if(!pending)pending=(async()=>{
    if(!staff)return indexedTitles(db,live);
-   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=ops1');
+   const {gameCatalog}=await import('../meetings/plan-store.mjs?v=hosts3');
    if(!live())return;
    const catalog=gameCatalog(db),overrides=await catalog.records();
    return {titles:await catalog.search(),overrides};

@@ -1,5 +1,5 @@
 import {directory,memberPicker,label,server} from '../points/members.mjs?v=ops1';
-import {eventKey,eventData,eventRows,eventColumns,eventState,rulesText} from './event-data.mjs?v=hosts2';
+import {eventKey,eventData,eventRows,eventColumns,eventState,rulesText} from './event-data.mjs?v=hosts3';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 
 const db=firebase.firestore(),events=db.collection('clubSpecialActivities');

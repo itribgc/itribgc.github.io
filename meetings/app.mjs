@@ -1,8 +1,8 @@
-import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts2';
+import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts3';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
-import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
-import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=hosts2';
+import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=hosts3';
+import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=hosts3';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
 import {guestList} from './guest-seats.mjs?v=ops1';
 const guests=guestList();
@@ -55,7 +55,7 @@ function materialFor(m){
 function requestFile(m,key){
  const path=[generation,m.id,key,key==='weekly'?m.guideRev:0].join('/');
  if(!inFlight.has(path)){
-  const result=key==='hosts'?import('./plan-store.mjs?v=ops1').then(({registrationsForTables})=>
+  const result=key==='hosts'?import('./plan-store.mjs?v=hosts3').then(({registrationsForTables})=>
    registrationsForTables(firebase.firestore(),m.registrationId)):store.material(m.id,key);
   inFlight.set(path,result.finally(()=>inFlight.delete(path)));
  }
@@ -71,7 +71,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=ops1'):null,
-   staff?import('./table-planner.mjs?v=hosts2'):null,
+   staff?import('./table-planner.mjs?v=hosts3'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -83,7 +83,7 @@ async function bindMaterial(m){
   if(!data.offers)throw Error('報名清單正在整理中，請稍後重新載入。');
   editor.mountGameEditors(root,m,data.offers,data.cards,covers,syncCovers);
   const slot=root.querySelector('[data-planner]');
-  const {applyChange}=await import('./planning.mjs?v=ops1');
+  const {applyChange}=await import('./planning.mjs?v=hosts3');
   if(!valid()||!slot?.isConnected)return;
   planner=tableUI.mountPlanner({slot,meeting:m,people:data.people,offers:data.offers,cards:data.cards,
    covers,db:firebase.firestore(),syncCovers,guests:guests.count(),
@@ -288,7 +288,7 @@ function manage(m){
  const needsIndex=m.status==='開放選位' && m.pilotSeats && !m.seatReaders;
  return `${needsIndex?'<p role="status">這場沿用舊版名單，請按一次「儲存例會」，讓符合資格的社員看見選位入口。</p>':''}<form data-kind="settings"><fieldset><legend>例會設定（臺灣時間）</legend>
  ${field('例會名稱','name',m.name)}${field('地點','location',m.location)}
- <label>狀態<select name="status">${options(states.map(s=>[s,s]),states.includes(m.status)?m.status:'草稿')}</select></label>
+ <label>狀態<select name="status">${options(states.map(s=>[s,s]),m.tables.length&&states.includes(m.status)?m.status:'草稿')}</select></label>
  <div class="wide seat-schedule">
  <label>開放預覽（選填）<input type="datetime-local" name="previewAt" aria-describedby="preview-help" value="${datetime(m.previewAt)}"></label>
  <label>開放選位<input type="datetime-local" name="opens" value="${m.when==null?'':datetime(m.opens)}"></label>
@@ -298,7 +298,7 @@ function manage(m){
  <p id="preview-help">選「開放選位」並儲存後，社員可依排程查看桌次。預覽時間留白就立即公開，填寫與選位相同的時間就不提前預覽。</p>
  <p>開放選位預設為例會開始前 15 分鐘，須早於例會開始。選位持續到手動結束例會。</p></div>
   <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
- <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><small class="wide">首次儲存會私訊已排定的桌長。之後只通知新增或更換的桌長，以及桌遊、人數或例會日期有變動的桌長。<br><a href="/meetings/points/?id=${encodeURIComponent(m.id)}">檢查本場請假與點數設定</a></small><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
+ <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><small class="wide">儲存例會後，系統會私訊新增或安排有變動的桌長。換桌長或刪桌時，也會通知已收到開桌通知、這次不再帶桌的原桌長。<br><a href="/meetings/points/?id=${encodeURIComponent(m.id)}">檢查本場請假與點數設定</a></small><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
  <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准攜伴後，所需座位會增加 1 席，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
@@ -409,12 +409,13 @@ async function update(id,change,text,player,cards,settings=false){
  if(version!==generation||!authorized()||(page==='seat'&&current!==id))return;
  requested=null;current=id;msg=text;
  if(!saved)return refresh();
- if(settings&&CLOUD_PILOT&&saved.status!=='已結束'&&saved.when&&activeHosts(saved).length){
+ if(settings&&CLOUD_PILOT&&saved.status!=='已結束'&&saved.when&&(activeHosts(saved).length||Object.values(saved.hostMail||{}).some(r=>r.removed&&r.rev===saved.rev))){
   const result=await notifyHosts(firebase.firestore(),saved,admin).catch(()=>null);
   if(version!==generation||!authorized())return;
   if(!result)msg='例會已儲存，桌長通知將由排程確認。';
-  else if(!result.sent&&!result.pending)msg='例會已儲存，各桌安排未變，未重複通知。';
+  else if(!result.sent&&!result.released&&!result.pending)msg='例會已儲存，各桌安排未變，未重複通知。';
   else msg=['例會已儲存',result.sent&&'已通知桌長 '+result.sent+' 位',
+   result.released&&'已通知 '+result.released+' 位原桌長不用開桌',
    result.pending&&'待排程確認 '+result.pending+' 位',result.unchanged&&'安排未變 '+result.unchanged+' 位'].filter(Boolean).join('，')+'。';
  }
  ++readVersion;
@@ -554,9 +555,9 @@ root.onclick=async e=>{
     transfer(old,uid,target,{guestOf:admin});return old;
    },(uid===guestKey(admin)?'朋友':'')+((automatic||selected)?'選位成功':'已取消選位'),uid);
   }
-  if(action==='remove'&&confirm('確定刪除此桌？')){
+  if(action==='remove'&&confirm('確定刪除此桌並釋放桌長席？按「儲存例會」後才會通知原桌長。')){
    const id=b.closest('form').dataset.id;
-   await update(m.id,old=>{removeTable(old,id);return old;},'已刪除桌次');
+   await update(m.id,old=>{removeTable(old,id);return old;},'已刪除桌次。請按「儲存例會」確認桌長通知。');
   }
  }catch(err){fail(err,b.closest('form'));}
 };
@@ -595,7 +596,7 @@ root.onsubmit=async e=>{
    if(old.registrationId&&d.status==='開放選位'){
     const pool=materialFor(m).offers;
     if(!pool)throw Error('本場可開桌遊清單尚未載入。');
-    if(!old.tables.length)throw Error('請先儲存至少一桌，再開放選位。');
+    if(!old.tables.length)throw Error('目前沒有桌次，請改選「草稿」再儲存例會，或先排桌再開放選位。');
     if(old.tables.some(t=>!t.games.length||!t.games.every(g=>typeof g==='string'&&(t.source==='manual'||pool.includes(g)))))
      throw Error('本場還有舊版桌次，請先逐桌改選報名清單內的桌遊並儲存，再開放選位。');
    }
@@ -638,7 +639,7 @@ root.onsubmit=async e=>{
   checkMeetingSize(old);
   return old;
  },ending?'已停止選位，已送出點數結算。請至例會點數設定查看結果。':
-  '已儲存',null,edit?.cards,f.dataset.kind==='settings');
+  f.dataset.kind==='table'?'桌次已儲存。請按「儲存例會」確認桌長通知。':'已儲存',null,edit?.cards,f.dataset.kind==='settings');
  }catch(err){fail(err,f);}
  finally{if(f.dataset.saving){delete f.dataset.saving;f.inert=false;}}
 };

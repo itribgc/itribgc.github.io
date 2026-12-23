@@ -243,19 +243,15 @@ function opHosts_(job){
     if(linked?.fields.state.stringValue!=='closed')return commit_([opEnd_(job,'skipped')]);
     proof.push(roundVerify_(linked));
   }
-  let count=0;
-  for(const [index,t] of m.tables.entries()){
-    const uid=t.host;
-    if(t.closed||!opId_(uid)||!t.games?.length||!opOwn_(m.roster,uid)||m.places[uid]?.table!==t.id||+m.places[uid].seat!==1)continue;
-    const {mid,games,date}=opHostInfo_(m,t);
-    if(!d.ids.includes(mid))continue; // the table may have changed since this save
+  let count=0,released=0;
+  function deliver(uid,mid,index,textFor){
     const path='pilotOfficialChats/'+uid,ref=path+'/messages/'+mid;
-    if(getDoc_(ref)){count++;continue;}
+    const existing=opData_(getDoc_(ref));
+    if(existing)return existing.board===m.id&&existing.system==='host'&&
+      existing.rev===d.rev&&(existing.table===-1)===(index===-1);
     const receiver=roundPilot_(uid),user=getDoc_('users/'+uid);
-    if(!receiver||!user)continue;
-    const name=getDoc_('memberNames/'+uid)?.fields.realName?.stringValue||
-      getDoc_('pilotMemberPoints/'+uid)?.fields.realName?.stringValue||m.roster[uid];
-    const text='本週例會('+date+')就麻煩 '+name+' 開桌，'+games+'，預計人數 '+t.capacity+' 人，謝謝。';
+    if(!receiver||!user)return false;
+    const text=textFor();
     const chat=getDoc_(path),old=opData_(chat);
     const header=opFields_({lastId:mid,lastMode:'official',lastText:text,
       lastMemberId:old?.lastMode==='member'?old.lastId:old?.lastMemberId||null});
@@ -265,9 +261,36 @@ function opHosts_(job){
     for(const [w,fieldPath] of [[head,'lastAt'],[message,'sentAt'],[audit,'sentAt']])
       w.updateTransforms=[{fieldPath,setToServerValue:'REQUEST_TIME'}];
     commit_(proof.concat(uid===d.by?[]:receiver,[roundVerify_(user),roundVerify_(job),head,message,audit]));
-    count++;
+    return true;
   }
-  commit_([opEnd_(job,'done',{count})]);
+  for(const [index,t] of m.tables.entries()){
+    const uid=t.host;
+    if(t.closed||!opId_(uid)||!t.games?.length||!opOwn_(m.roster,uid)||m.places[uid]?.table!==t.id||+m.places[uid].seat!==1)continue;
+    const {mid,games,date}=opHostInfo_(m,t);
+    if(!d.ids.includes(mid))continue;
+    if(deliver(uid,mid,index,()=>{
+      const name=getDoc_('memberNames/'+uid)?.fields.realName?.stringValue||
+        getDoc_('pilotMemberPoints/'+uid)?.fields.realName?.stringValue||m.roster[uid];
+      return '本週例會('+date+')就麻煩 '+name+' 開桌，'+games+'，預計人數 '+t.capacity+' 人，謝謝。';
+    }))count++;
+  }
+  // A withdrawal must reference an actual invitation in this recipient's private
+  // conversation. A newer assignment invalidates this request, even after a retry.
+  for(const [uid,prior] of Object.entries(d.removed||{})){
+    const entry=m.hostMail?.[uid];
+    if(!opId_(uid)||!entry?.removed||entry.rev!==d.rev||m.tables.some(t=>t.host===uid)||
+        !/^[0-9]{8}[0-9a-f]{12}$/.test(prior))continue;
+    const mid=prior.slice(0,8)+identifier_('release|'+m.id+'|'+uid+'|'+prior).slice(0,12);
+    if(entry.mid!==mid||!d.ids.includes(mid))continue;
+    const old=opData_(getDoc_('pilotOfficialChats/'+uid+'/messages/'+prior));
+    if(old?.board!==m.id||old.system!=='host'||old.senderMode!=='official'||!(old.table>=0&&old.rev<d.rev)||
+        !(Date.parse(old.sentAt)<=Date.parse(d.due)))continue;
+    const date=mid.slice(4,6)+'/'+mid.slice(6,8);
+    if(deliver(uid,mid,-1,()=>'原訂 '+date+' 的例會開桌安排已調整，這次例會你不用開桌了，謝謝你的支援！')){
+      count++;released++;
+    }
+  }
+  commit_([opEnd_(job,'done',{count,released})]);
 }
 
 // The site bell reads the same small feed item for every member. Only registered

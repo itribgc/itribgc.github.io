@@ -1,4 +1,4 @@
-import {prepareClosing,prepareHosts} from './rewards.mjs?v=hosts2';
+import {prepareClosing,prepareHosts,rememberHosts} from './rewards.mjs?v=hosts3';
 import {guestKey,guestApproved} from '../registrations/guest.mjs?v=g1';
 // One read/write transaction for each action, including competing browser tabs.
 export function localStore(uid){
@@ -149,6 +149,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
     const openTime=x=>x?.status==='開放選位'&&x.pilotSeats&&x.tables?.length?x.opens:null;
     // Capture the old opening time before change mutates the meeting.
     const previous=openTime(m),was=m?.status,wasWhen=m?.when,wasPreview=m?.previewAt;
+    if(!player&&m&&!m.hostMail&&!saveSettings)await rememberHosts(m);
     const next=change(m);
     const publish=!player&&m&&uid&&openTime(next)!=null;
     const openingChanged=publish&&previous!==openTime(next);
@@ -157,7 +158,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
       throw Error('選位場次已更新，請先確認目前發布的場次。');
     const close=!player&&was&&was!=='已結束'&&next?.status==='已結束'
       ?await prepareClosing(tx,db,id,uid):null;
-    const queueHosts=saveSettings&&!player&&next&&!close?await prepareHosts(db,next,uid):null;
+    const queueHosts=saveSettings&&!player&&next&&!close?await prepareHosts(db,next,uid,tx):null;
     // Keep the start time on the linked registration and its meeting in sync.
     if(!player&&m&&next?.registrationId){
       const sid=next.registrationId,round=db.collection('clubMeetingRounds').doc(sid);

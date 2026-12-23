@@ -2,7 +2,7 @@ import {identify,submittedTitle,listedNames as gameNames,choices,filterTitles} f
 import {checkStock} from './club-stock.mjs?v=ops1';
 import {validWeight} from './difficulty.mjs?v=ops1';
 import {coverId} from './cover-store.mjs?v=ops1';
-import {applyChange,gameKey} from './planning.mjs?v=ops1';
+import {applyChange,gameKey} from './planning.mjs?v=hosts3';
 import {syncTitles,titleCollection} from './title-index.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
 

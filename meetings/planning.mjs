@@ -3,7 +3,7 @@
 import {gameNames,range,duration,planNames,choiceLabel} from '../registrations/survey.mjs?v=tw2';
 import {matchedTitle} from './catalog-search.mjs?v=ops1';
 import {identify,submittedTitle} from './library.mjs?v=tw2';
-import {saveTable,removeTable} from './model.mjs?v=g1';
+import {saveTable,removeTable} from './model.mjs?v=hosts3';
 import {checkMeetingSize} from './table-info.mjs?v=games1';
 
 export const gameKey=name=>identify(name).id;

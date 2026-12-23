@@ -54,7 +54,7 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=ops1');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=hosts3');
       const people=await readPeople();
       if(!active())return;
       const p=people[0];
@@ -108,10 +108,10 @@ firebase.auth().onAuthStateChanged(user=>{
       const ctx={...common,r,ref,members,active,readMembers,readPeople,refresh,button};
       const info=meetingInfo(detail,r);
       let syncEditor=empty;
-      const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=ops1')]);
+      const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=hosts3')]);
       if(!active())return;
       if(view==='admin'){
-        const {adminTools,registrationEditor}=await import('./manage.mjs?v=hosts2');
+        const {adminTools,registrationEditor}=await import('./manage.mjs?v=hosts3');
         if(!active())return;
         syncEditor=registrationEditor(ctx,info);
         adminTools(ctx);
@@ -162,7 +162,7 @@ firebase.auth().onAuthStateChanged(user=>{
       say('');
       if(view==='admin'||view==='publish')managementTabs(body,view);
       if(view==='publish'){
-        const {publication}=await import('./manage.mjs?v=hosts2');
+        const {publication}=await import('./manage.mjs?v=hosts3');
         if(alive())publication(common);
       }else if(view==='member'){
         const {watchRegistration}=await import('./current.mjs?v=paper1');

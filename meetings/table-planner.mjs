@@ -1,9 +1,9 @@
 import {duration} from '../registrations/survey.mjs?v=tw2';
 import {esc,levelTag} from './game-view.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
-import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=ops1';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=ops1';
-import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=ops1';
+import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=hosts3';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=hosts3';
+import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=hosts3';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
 function infoRow(row,m){
@@ -203,7 +203,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    const changed=new Set([...details].filter(([,info])=>info.changed).map(([key])=>key));
    const ops=prepareChanges(m,rows,offers,changed);
    const removed=ops.filter(op=>op.remove).map(op=>op.remove.name);
-   if(removed.length&&!confirm('儲存將取消「'+removed.join('、')+'」並釋放桌長席。確定繼續？'))return;
+   if(removed.length&&!confirm('儲存將取消「'+removed.join('、')+'」並釋放桌長席。按「儲存例會」後才會通知原桌長。確定繼續？'))return;
    state.busy=true;slot.inert=true;slot.setAttribute('aria-busy','true');
    say('正在檢查排桌資料…');
    const steps=await prepareSteps(m,ops,offers,weekly,details,catalog);
@@ -220,7 +220,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
     countDone.push((table||remove).name);
    }
    state.dirty=false;
-   done(m,weekly,steps.length?'已儲存排桌，共 '+m.tables.length+' 桌。按「儲存例會」後，只會通知新增或安排變更的桌長。':'已還原，沒有需要儲存的排桌變更。');
+   done(m,weekly,steps.length?'已儲存排桌，共 '+m.tables.length+' 桌。請再按「儲存例會」，通知新任、安排變更及不再開桌的桌長。':'已還原，沒有需要儲存的排桌變更。');
   }catch(e){
    problem=e;
    const reason=e.code==='permission-denied'?'請確認幹部權限、桌長的報名資格及帳號是否啟用。':

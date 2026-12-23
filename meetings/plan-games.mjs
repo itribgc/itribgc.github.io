@@ -3,8 +3,8 @@ import {catalogueMatches,editionBase,editionKey,matchedTitle} from './catalog-se
 import {visual,esc,levelTag} from './game-view.mjs?v=ops1';
 import {withCover} from './cover-store.mjs?v=ops1';
 import {thumbnail} from './table-info.mjs?v=games1';
-import {customTitle,gameKey} from './planning.mjs?v=ops1';
-import {isCustom} from './plan-store.mjs?v=ops1';
+import {customTitle,gameKey} from './planning.mjs?v=hosts3';
+import {isCustom} from './plan-store.mjs?v=hosts3';
 
 // Both staff workflows edit a draft. Never change the submitted responses,
 // and never add an unrecognised survey spelling to the library implicitly.
