@@ -2,11 +2,11 @@
 layout: page
 title: 文章列表
 slug: example
-description: 從例會花絮、活動紀錄到網站教學，點選任一篇文章就能閱讀全文。
+description: 這裡收錄守夜人桌遊社的活動紀錄、例會花絮與網站教學。文章依年份由新到舊排列，點選任一篇就能閱讀全文、按讚或留言。
 sitemap: false
 ---
 
-<link rel="stylesheet" href="/news/archive.css?v=rows1">
+<link rel="stylesheet" href="/news/archive.css?v=eng1">
 <section class="article-archive" aria-label="歷年文章">
   <div data-archive-list>
     {% assign articles = site.categories[page.slug] %}

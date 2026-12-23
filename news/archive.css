@@ -1,11 +1,15 @@
 .page:has(.article-archive) > header > .note-sm {
-  padding: 0;
+  padding: 1.35rem 0 0;
   margin-inline: 0;
   border: 0;
   color: var(--gray-text);
   font-size: .95rem;
 }
-.page:has(.article-archive) > header > .note-sm::before { content: none; }
+.page:has(.article-archive) > header > .note-sm::before {
+  content: "Description";
+  color: var(--gray-text);
+  letter-spacing: .07em;
+}
 .article-archive {
   --index-ink: #166a70;
   --index-gold: #ad732b;
@@ -133,7 +137,9 @@
     padding: .88rem 0;
   }
   .article-row .article-thumb { aspect-ratio: 1; }
-  .article-row .article-arrow, .article-row .article-summary { display: none; }
+  .article-row .article-arrow { display: none; }
+  .article-summary { font-size: .88rem; line-height: 1.45; }
+  .article-row .article-thumb { align-self: start; margin-top: .12rem; }
   .article-copy strong { font-size: 1.04rem; }
   .article-meta { gap: .22rem .75rem; font-size: .92rem; }
   .article-meta time { padding-right: .75rem; }
