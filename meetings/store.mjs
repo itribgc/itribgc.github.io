@@ -1,4 +1,4 @@
-import {prepareClosing,scheduleHosts} from './rewards.mjs?v=ops1';
+import {prepareClosing,prepareHosts} from './rewards.mjs?v=hosts2';
 import {guestKey,guestApproved} from '../registrations/guest.mjs?v=g1';
 // One read/write transaction for each action, including competing browser tabs.
 export function localStore(uid){
@@ -157,6 +157,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
       throw Error('選位場次已更新，請先確認目前發布的場次。');
     const close=!player&&was&&was!=='已結束'&&next?.status==='已結束'
       ?await prepareClosing(tx,db,id,uid):null;
+    const queueHosts=saveSettings&&!player&&next&&!close?await prepareHosts(db,next,uid):null;
     // Keep the start time on the linked registration and its meeting in sync.
     if(!player&&m&&next?.registrationId){
       const sid=next.registrationId,round=db.collection('clubMeetingRounds').doc(sid);
@@ -196,7 +197,7 @@ export function firestoreStore(db,seatOnly=false,uid,single=seatOnly){
      tx.set(ref.collection('guides').doc('weekly'),{cards,rev:next.rev});
     }
     if(close)close();
-    else if(saveSettings&&!player&&next)await scheduleHosts(tx,db,next,uid);
+    if(queueHosts)queueHosts(tx);
     if(next===null)tx.delete(ref);else tx.set(ref,next);
     // Return the committed revision, including the guide pointer. The live
     // listener supplies changes from other devices without an extra list read.

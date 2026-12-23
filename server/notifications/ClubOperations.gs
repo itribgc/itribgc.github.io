@@ -221,8 +221,13 @@ function opYear_(job){
 
 function opHostInfo_(m,t){
   const day=opDate_(m.when).replace(/\//g,'-');
-  const games=t.games.map(g=>typeof g==='string'?g:g.name).filter(Boolean).join('、');
-  const signature=JSON.stringify([m.id,t.host,day,games,t.capacity]);
+  const names=t.games.map(g=>typeof g==='string'?g:g.name).filter(Boolean);
+  const games=names.join('、');
+  // Same assignment and version as meetings/rewards.mjs. Unrelated saves preserve
+  // pending deliveries, while a newer assignment supersedes an obsolete retry.
+  const key=identifier_(JSON.stringify([m.id,t.host,day,names.map(n=>n.trim()).sort(),t.capacity]));
+  const version=m.hostNoticeRevs?.[key];
+  const signature=version?'host|'+key+'|'+version:JSON.stringify([m.id,t.host,day,games,t.capacity]);
   const mid=day.replace(/-/g,'')+identifier_(signature).slice(0,12);
   return {mid,games,date:day.slice(5).replace('-','/')};
 }

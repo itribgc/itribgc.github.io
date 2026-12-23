@@ -1,4 +1,4 @@
-import {closeRegistration} from '../meetings/rewards.mjs?v=ops1';
+import {closeRegistration} from '../meetings/rewards.mjs?v=hosts2';
 import {node,block,link,roundUrl} from './round-ui.mjs?v=paper1';
 import {time} from './reports.mjs?v=plan1';
 

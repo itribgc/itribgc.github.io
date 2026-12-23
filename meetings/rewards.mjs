@@ -1,3 +1,4 @@
+import {checkMeetingSize} from './table-info.mjs?v=games1';
 export const defaultRates=Object.freeze({host:4,attendee:1});
 export const ratesRef=db=>db.collection('clubPointSettings').doc('meeting');
 export const leaveRef=(db,id)=>db.collection('clubMeetingLeave').doc(id);
@@ -40,23 +41,71 @@ export async function closeRegistration(db,ref,user){
 }
 function hostInfo(m,t){
  const day=new Date(m.when+8*3600000).toISOString().slice(0,10);
- const games=t.games.map(g=>typeof g==='string'?g:g.name).filter(Boolean).join('、');
- const signature=JSON.stringify([m.id,t.host,day,games,t.capacity]);
- return {day,games,signature};
+ const names=t.games.map(g=>typeof g==='string'?g:g.name).filter(Boolean);
+ return {day,games:names.join('、'),names:names.map(n=>n.trim()).sort()};
+}
+async function fingerprint(value){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+ return Array.from(new Uint8Array(hash).slice(0,10),n=>n.toString(16).padStart(2,'0')).join('');
+}
+// Keep in sync with opHostInfo_. Neither table order nor a seat change affects the assignment.
+async function hostKey(m,t){
+ const {day,names}=hostInfo(m,t);
+ return fingerprint(JSON.stringify([m.id,t.host,day,names,t.capacity]));
+}
+async function messageId(m,t,key,version){
+ const {day,games}=hostInfo(m,t);
+ // Version zero represents an assignment already queued by the previous site.
+ const value=version?'host|'+key+'|'+version:JSON.stringify([m.id,t.host,day,games,t.capacity]);
+ return day.replaceAll('-','')+(await fingerprint(value)).slice(0,12);
 }
 export async function hostId(m,t){
- const {day,signature}=hostInfo(m,t);
- const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(signature));
- return day.replaceAll('-','')+Array.from(new Uint8Array(hash).slice(0,6),n=>n.toString(16).padStart(2,'0')).join('');
+ const key=await hostKey(m,t);
+ return messageId(m,t,key,m.hostNoticeRevs?.[key]);
 }
 export function hostText(m,t,name){
  const {day,games}=hostInfo(m,t);
  return '本週例會('+day.slice(5).replace('-','/')+')就麻煩 '+name+' 開桌，'+games+'，預計人數 '+t.capacity+' 人，謝謝。';
 }
+// Read only this meeting on the first save after migration. The last legacy job
+// contained every host. Earlier versions must not suppress a later change back.
+async function legacyAssignments(db,m){
+ const jobs=await db.collection('clubMeetingJobs').where('sid','==',m.id).get({source:'server'});
+ let last;
+ for(const doc of jobs.docs){
+  const job=doc.data();
+  if(job.kind==='hosts'&&job.rev<m.rev&&(!last||last.rev<job.rev))last=job;
+ }
+ return new Set(last?.ids||[]);
+}
+
+// Only a settings save advances this snapshot. Table planning writes to the board separately.
+// The board revision and its list of changed recipients are committed atomically.
+export async function prepareHosts(db,m,by){
+ if(m.status==='已結束'||!m.when)return;
+ const tables=activeHosts(m),previous=m.hostNoticeRevs;
+ const legacy=!previous&&tables.length?await legacyAssignments(db,m):null;
+ const revisions={},ids=[];
+ for(const t of tables){
+  const key=await hostKey(m,t);
+  if(previous&&Object.hasOwn(previous,key))revisions[key]=previous[key];
+  else if(legacy&&legacy.has(await messageId(m,t,key,0)))revisions[key]=0;
+  else{
+   revisions[key]=m.rev;
+   ids.push(await messageId(m,t,key,m.rev));
+  }
+ }
+ m.hostNoticeRevs=revisions;
+ checkMeetingSize(m);
+ if(!ids.length)return;
+ const job=db.collection('clubMeetingJobs').doc('hosts-'+m.id+'-'+m.rev);
+ return tx=>tx.set(job,{kind:'hosts',sid:m.id,by,rev:m.rev,ids,due:timestamp()});
+}
+
+// An older cached store module imports this name until its next refresh.
 export async function scheduleHosts(tx,db,m,by){
- if(m?.status==='已結束'||!m?.when||!activeHosts(m).length)return;
- tx.set(db.collection('clubMeetingJobs').doc('hosts-'+m.id+'-'+m.rev),
-  {kind:'hosts',sid:m.id,by,rev:m.rev,ids:await Promise.all(activeHosts(m).map(t=>hostId(m,t))),due:timestamp()});
+ const queue=await prepareHosts(db,m,by);
+ if(queue)queue(tx);
 }
 
 // An immediate write and the durable worker share the same message ID. A saved board
@@ -64,7 +113,9 @@ export async function scheduleHosts(tx,db,m,by){
 export async function notifyHosts(db,m,by){
  if(!m?.when||m.status==='已結束')return;
  const hosts=activeHosts(m);
- const results=await Promise.allSettled(hosts.map(async t=>{
+ const keys=await Promise.all(hosts.map(t=>hostKey(m,t)));
+ const changed=hosts.filter((_,i)=>m.hostNoticeRevs?.[keys[i]]===m.rev);
+ const results=await Promise.allSettled(changed.map(async t=>{
   const uid=t.host,mid=await hostId(m,t),chat=db.collection('pilotOfficialChats').doc(uid);
   const message=chat.collection('messages').doc(mid);
   return db.runTransaction(async tx=>{
@@ -78,5 +129,6 @@ export async function notifyHosts(db,m,by){
    tx.set(chat,{lastId:mid,lastText:text,lastMode:'official',lastAt:now,lastMemberId},{merge:true});
   });
  }));
- return results.every(r=>r.status==='fulfilled');
+ const sent=results.filter(r=>r.status==='fulfilled').length;
+ return {sent,pending:changed.length-sent,unchanged:hosts.length-changed.length};
 }

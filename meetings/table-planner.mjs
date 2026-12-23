@@ -220,7 +220,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
     countDone.push((table||remove).name);
    }
    state.dirty=false;
-   done(m,weekly,steps.length?'已儲存排桌，共 '+m.tables.length+' 桌。':'已還原，沒有需要儲存的排桌變更。');
+   done(m,weekly,steps.length?'已儲存排桌，共 '+m.tables.length+' 桌。按「儲存例會」後，只會通知新增或安排變更的桌長。':'已還原，沒有需要儲存的排桌變更。');
   }catch(e){
    problem=e;
    const reason=e.code==='permission-denied'?'請確認幹部權限、桌長的報名資格及帳號是否啟用。':

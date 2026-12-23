@@ -1,4 +1,4 @@
-import {rate} from '../meetings/rewards.mjs?v=ops1';
+import {rate} from '../meetings/rewards.mjs?v=hosts2';
 import {taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 const clean=value=>String(value||'').trim().replace(/\s+/gu,' ');
 export async function eventKey(day,title){

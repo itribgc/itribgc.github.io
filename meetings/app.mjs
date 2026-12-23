@@ -1,8 +1,8 @@
-import {activeHosts,notifyHosts} from './rewards.mjs?v=ops1';
+import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts2';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
 import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=g1';
-import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=ops1';
+import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=hosts2';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
 import {guestList} from './guest-seats.mjs?v=ops1';
 const guests=guestList();
@@ -71,7 +71,7 @@ async function bindMaterial(m){
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
    staff?import('./game-editor.mjs?v=ops1'):null,
-   staff?import('./table-planner.mjs?v=ops1'):null,
+   staff?import('./table-planner.mjs?v=hosts2'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -298,7 +298,7 @@ function manage(m){
  <p id="preview-help">選「開放選位」並儲存後，社員可依排程查看桌次。預覽時間留白就立即公開，填寫與選位相同的時間就不提前預覽。</p>
  <p>開放選位預設為例會開始前 15 分鐘，須早於例會開始。選位持續到手動結束例會。</p></div>
   <div class="checks wide"><label class="check"><input type="checkbox" name="cancel" ${m.cancel?'checked':''}>允許取消</label>
- <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><small class="wide">有例會日期及已排定的桌長時，儲存例會會自動傳送官方私訊。同樣的安排不重複通知。<br><a href="/meetings/points/?id=${encodeURIComponent(m.id)}">檢查本場請假與點數設定</a></small><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
+ <label class="check"><input type="checkbox" name="swap" ${m.swap?'checked':''}>允許換位</label></div><small class="wide">首次儲存會私訊已排定的桌長。之後只通知新增或更換的桌長，以及桌遊、人數或例會日期有變動的桌長。<br><a href="/meetings/points/?id=${encodeURIComponent(m.id)}">檢查本場請假與點數設定</a></small><button>儲存例會</button><small class="wide" data-pending-settings role="status" hidden></small></fieldset></form>
  <section class="panel"><h2>${m.registrationId?'報名名單':'測試社員名單'}</h2>${m.registrationId?'<p>核准攜伴後，所需座位會增加 1 席，由報名社員代為選位。</p><a href="/registrations/admin/?id='+encodeURIComponent(m.registrationId)+'">查看報名結果與審核攜伴</a>':`<form data-kind="member">${field('新增虛構社員名稱','name','')}<button>加入測試名單</button></form>`}
  <details><summary>本屆名單與代號</summary>${memberOptions(m).map(([u,n])=>esc(n)+' · '+esc(u)).join('<br>')}</details></section>
  <section class="panel tables-panel"><h2>桌次設定</h2>${m.registrationId?`<div data-planner>載入本場開桌意願與劇本…</div>
@@ -410,9 +410,12 @@ async function update(id,change,text,player,cards,settings=false){
  requested=null;current=id;msg=text;
  if(!saved)return refresh();
  if(settings&&CLOUD_PILOT&&saved.status!=='已結束'&&saved.when&&activeHosts(saved).length){
-  const delivered=await notifyHosts(firebase.firestore(),saved,admin).catch(()=>false);
+  const result=await notifyHosts(firebase.firestore(),saved,admin).catch(()=>null);
   if(version!==generation||!authorized())return;
-  msg=delivered?'例會已儲存，已通知桌長。未變動的安排不重複傳送。':'例會已儲存，部分桌長通知將由排程確認。';
+  if(!result)msg='例會已儲存，桌長通知將由排程確認。';
+  else if(!result.sent&&!result.pending)msg='例會已儲存，各桌安排未變，未重複通知。';
+  else msg=['例會已儲存',result.sent&&'已通知桌長 '+result.sent+' 位',
+   result.pending&&'待排程確認 '+result.pending+' 位',result.unchanged&&'安排未變 '+result.unchanged+' 位'].filter(Boolean).join('，')+'。';
  }
  ++readVersion;
  if(!meeting()||meeting().rev<saved.rev){
@@ -635,7 +638,7 @@ root.onsubmit=async e=>{
   checkMeetingSize(old);
   return old;
  },ending?'已停止選位，已送出點數結算。請至例會點數設定查看結果。':
-  f.dataset.kind==='settings'&&d.when&&activeHosts(m).length?'已儲存，桌長通知已排程。相同安排不重複傳送。':'已儲存',null,edit?.cards,f.dataset.kind==='settings');
+  '已儲存',null,edit?.cards,f.dataset.kind==='settings');
  }catch(err){fail(err,f);}
  finally{if(f.dataset.saving){delete f.dataset.saving;f.inert=false;}}
 };

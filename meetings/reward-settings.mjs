@@ -1,4 +1,4 @@
-import {defaultRates,rate,ratesRef,leaveRef,closeRef,seatedRoles} from './rewards.mjs?v=ops1';
+import {defaultRates,rate,ratesRef,leaveRef,closeRef,seatedRoles} from './rewards.mjs?v=hosts2';
 import {directory,server,memberPicker,label} from '../points/members.mjs?v=ops1';
 import {taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 const db=firebase.firestore(),root=document.querySelector('#meeting-rewards'),message=document.querySelector('#meeting-rewards-state');

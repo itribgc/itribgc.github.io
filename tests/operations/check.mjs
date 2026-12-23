@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {seatTesters,ADMIN_UID as admin,id,patch,raw,read,writer,del,query,write,grant,deny,member,checks,update,board,emailed,runtime as gas,push} from './local.mjs';
-import {hostId,hostText,seatedRoles} from '../../meetings/rewards.mjs';
+import {hostId,hostText,seatedRoles,scheduleHosts} from '../../meetings/rewards.mjs';
 import {eventKey,eventData,eventRows} from '../../activities/event-data.mjs';
 const suffix=id().slice(0,8),staff='team'+suffix,retired='retired'+suffix,player='player'+suffix,absent='away'+suffix,host=Object.keys(seatTesters)[0];
 const one=async(uid,path)=>query(uid,'/'+path);
 const queue=(name,item)=>writer('clubMeetingJobs/'+name,{...item,by:staff},['due']);
 const settings='clubPointSettings/meeting';
 await Promise.all([member(admin),member(staff,true),member(retired,true),member(host,false,'桌長甲'),member(player),member(absent)]);
+await patch('memberNames/'+host,{realName:'桌長甲'});
 await patch('clubAccess/'+retired,{enabled:false});
 const setting=(actor,host,attendee)=>write(actor,writer(settings,{host,attendee,by:actor},['at']));
 await deny(setting(player,4,1),'ordinary cannot edit settings');
@@ -63,7 +64,26 @@ const second='hosts-'+mid+'-3';
 await grant(write(staff,writer(mp,fallback),queue(second,{kind:'hosts',sid:mid,rev:3,ids:[next]})),'save changed table');
 gas.roundJob_(await raw('clubMeetingJobs/'+second));
 assert.match((await read(chat+'/messages/'+next)).text,/預計人數 4 人/);
-console.log('Host immediate, idempotency, fallback and private audit passed');
+// A linked meeting can return to its initial capacity. The new dispatch must
+// not match the first message and the worker must derive the same ID.
+const restored={...structuredClone(fallback),rev:4,hostNoticeRevs:{}};
+restored.tables[0].capacity=restored.tables[0].chairs=5;
+const orders=[];
+globalThis.firebase={firestore:{FieldValue:{serverTimestamp:()=>null}}};
+try{
+ await scheduleHosts({set:(name,data)=>orders.push(queue(name,data))},
+  {collection:()=>({doc:name=>name})},restored,staff);
+}finally{delete globalThis.firebase;}
+assert.equal(orders.length,1);
+const restoredId=await hostId(restored,restored.tables[0]);
+assert.notEqual(restoredId,direct);
+assert.equal(gas.opHostInfo_(restored,restored.tables[0]).mid,restoredId);
+await grant(write(staff,writer(mp,restored),...orders),'restore capacity with new notice');
+const restorePath='clubMeetingJobs/hosts-'+mid+'-4';
+gas.roundJob_(await raw(restorePath));
+assert.equal((await read(restorePath)).count,1);
+assert.equal((await read(chat+'/messages/'+restoredId)).text,text);
+console.log('Host immediate, idempotency, fallback, return to prior capacity and private audit passed');
 const endRound=update(round,{state:'settling',closedBy:staff},['closedAt']);
 const order=(host=4)=>queue('close-'+mid,{kind:'closePoints',sid:mid,host,attendee:1});
 const close='clubMeetingJobs/close-'+mid;
