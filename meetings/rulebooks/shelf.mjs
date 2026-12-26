@@ -1,6 +1,7 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
+import {lessonFor} from './lessons.mjs?v=film2';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -171,15 +172,17 @@ export async function showShelf(cards,selected,controller,catalog){
  // Only mount a reviewed single-video embed in the library, never on the seating board.
  function showLesson(game){
   const lesson=$('lesson');
-  if(!catalog||game?.id!=='avalon'||game.bgg!==128882||identify(game.canonical).id!=='avalon'){
+  const guide=catalog&&lessonFor(game);
+  if(!guide){
    lesson.hidden=true;
    lesson.replaceChildren();
+   delete lesson.dataset.video;
    return;
   }
-  if(!lesson.hidden)return; // Preserve the playhead when the layout changes.
-  const id='Jl69H3wsKCU';
+  const id=guide.video;
+  if(lesson.dataset.video===id)return; // Preserve the playhead on resize only.
   const frame=elem('iframe');
-  frame.title='阿瓦隆規則教學';
+  frame.title=guide.title+'規則教學';
   frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen=true;
@@ -188,9 +191,11 @@ export async function showShelf(cards,selected,controller,catalog){
   link.href='https://youtu.be/'+id;
   link.target='_blank';
   link.rel='noopener noreferrer';
-  caption.append(elem('strong','規則教學'),elem('span','1:55'),link);
+  caption.append(elem('strong',guide.edition||'規則教學'),elem('span',guide.length),link);
+  lesson.dataset.video=id;
+  lesson.replaceChildren(frame,caption);
+  if(guide.note)lesson.append(elem('div',guide.note));
   lesson.hidden=false;
-  lesson.append(frame,caption);
  }
  // Only select a guide already included by the current page and permissions.
  const requested=selected||new URLSearchParams(location.search).get('book');

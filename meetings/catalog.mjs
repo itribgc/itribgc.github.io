@@ -1,7 +1,8 @@
 import {readLibrary} from './library-reader.mjs?v=ops1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film1';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film2';
+import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film2';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=hosts3';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
@@ -48,6 +49,7 @@ function catalogue(uid,canEdit){
  let query='',group='all',page=1,view='grid',watchTimer,stopLookup=noop;
  let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
  let showRules=!linked&&new URLSearchParams(location.search).get('rules')==='1',closeBooks=noop;
+ if(!linked&&!showRules&&new URLSearchParams(location.search).get('view')==='videos')group='videos';
  try{if(localStorage.getItem('bgc.catalog.view')==='list')view='list';}catch{ /* This tab will still remember the choice. */ }
  const newView=()=>({filter:'all',search:'',changes:new Map()});
  let stock=null,stockView=canEdit&&new URLSearchParams(location.search).get('view')==='stock'?newView():null;
@@ -163,7 +165,7 @@ function catalogue(uid,canEdit){
    <div class="catalog-filter" role="search" aria-label="桌遊查詢">
     <div class="catalog-find">${icon('search')}<input type="search" maxlength="200" aria-label="搜尋桌遊" placeholder="搜尋桌遊名稱、別名或 BGG 編號" autocomplete="off">
     <button type="button" data-clear aria-label="清除搜尋" hidden>${icon('clear')}</button></div>
-    <select aria-label="篩選桌遊"><option value="all">全部桌遊</option><option value="stock">社產桌遊</option><option value="custom">社團新增</option>${canEdit?'<option value="changed">已調整圖文</option><option value="removed">已移除</option>':''}</select>
+    <select aria-label="篩選桌遊"><option value="all">全部桌遊</option><option value="videos">有教學影片</option><option value="stock">社產桌遊</option><option value="custom">社團新增</option>${canEdit?'<option value="changed">已調整圖文</option><option value="removed">已移除</option>':''}</select>
     ${canEdit?`<button type="button" class="primary" data-add>${icon('plus')}新增桌遊</button>`:''}</div>
     <div class="catalog-section">
      <p data-count role="status" aria-live="polite"></p>
@@ -189,8 +191,11 @@ function catalogue(uid,canEdit){
   only.disabled=filter.querySelector('[value=stock]').disabled=!stock;
   if(!canEdit&&!stock){
    only.parentElement.hidden=true;
-   filter.hidden=true;
+   filter.querySelector('[value=custom]').hidden=true;
   }
+  // Use the authorised set already in memory, without fetching any covers or players.
+  let withLessons;
+  const videoNames=()=>withLessons??=activeNames.filter(n=>hasLessonKey(gameKey(n))&&lessonFor(profile(n)));
   if(!stock&&group==='stock')group='all';
   search.value=query;filter.value=group;
   only.onclick=()=>{
@@ -217,7 +222,7 @@ function catalogue(uid,canEdit){
   function draw(typing=false){
    if(!active()||version!==seq)return;
    only.setAttribute('aria-pressed',String(group==='stock'));
-   const pool=group==='stock'?activeNames.filter(n=>stock?.items.has(gameKey(n))):canEdit&&group==='removed'?[...overrides.values()].filter(d=>d.hidden).map(d=>d.name):
+   const pool=group==='videos'?videoNames():group==='stock'?activeNames.filter(n=>stock?.items.has(gameKey(n))):canEdit&&group==='removed'?[...overrides.values()].filter(d=>d.hidden).map(d=>d.name):
     activeNames.filter(n=>group==='all'||(group==='custom'?!builtin.has(gameKey(n)):!!get(n)));
    const matches=searchNames(pool,query),last=Math.max(1,Math.ceil(matches.length/size));
    page=Math.max(1,Math.min(page,last));
@@ -253,6 +258,7 @@ function catalogue(uid,canEdit){
    for(const name of visible){
     const row=document.createElement('article'),game=profile(name),custom=!builtin.has(gameKey(name));
     const removed=!!get(name)?.hidden;
+    const lesson=!removed&&lessonFor(game);
     const type=removed?'已移除':custom?'社團新增':canEdit&&get(name)?'已編輯':'';
     const subtitle=game.genre||game.english||'';
     row.className='catalog-row';
@@ -260,7 +266,7 @@ function catalogue(uid,canEdit){
     row.innerHTML=`<div data-art aria-hidden="true"></div>
      <div class="game-summary">
       ${removed?'<strong>'+esc(game.name)+'</strong>':'<button type="button" data-detail aria-haspopup="dialog" aria-label="查看「'+esc(game.name)+'」詳情"><strong>'+esc(game.name)+'</strong></button>'}
-      <div class="game-meta">${game.clubLabel?'<span class="stock-tag">社產</span>':''}<span data-weight></span>${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
+      <div class="game-meta">${game.clubLabel?'<span class="stock-tag">社產</span>':''}<span data-weight></span>${lesson?'<span data-lesson>▶ 教學 '+lesson.length+'</span>':''}${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
       <p>${esc(game.intro||'尚未填寫遊戲簡介')}</p>
      </div>
      ${canEdit?`<button type="button" data-edit aria-label="${esc(game.name)} · ${removed?'復原':'編輯'}">${icon(removed?'right':'pen')}${removed?'查看並復原':'編輯'}</button>`:''}`;

@@ -52,6 +52,15 @@ export async function checkReader({actor,wide,visit,shot,watch}){
  await t.locator('#exit').click();
  assert.equal(await player.count(),0);
  await watch(t,'3.59');
+ const group=t.getByRole('combobox',{name:'篩選桌遊'});
+ await group.selectOption('videos');
+ await t.locator('.catalog-find input').fill('Decrypto');
+ await t.locator('.catalog-row[data-key="bgg-225694"] [data-lesson]').click();
+ await player.waitFor();
+ assert.equal(new URL(await player.getAttribute('src')).pathname,'/embed/U3JtqpxU6N8');
+ await locked(t);
+ await t.locator('#exit').click();
+ await group.selectOption('all');
  await t.locator('.catalog-find input').fill('風聲');
  assert.equal(await t.locator('.catalog-row[data-key=spy]').count(),0);
  await locked(t);
