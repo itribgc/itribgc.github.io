@@ -52,6 +52,8 @@ a.action{text-decoration:none}
 #booklist .single:has(#lesson:not([hidden])){margin-top:clamp(14px,2.4vh,26px)}
 #lesson{max-width:max(356px,calc((100dvh - 136px - env(safe-area-inset-top)) * 16 / 9));margin:0 auto clamp(16px,3vh,28px)}
 #lesson iframe{display:block;width:100%;height:auto;min-height:200px;aspect-ratio:16/9;border:0;border-radius:12px;background:#080e10;box-shadow:0 5px 18px var(--shadow)}
+/* Drive centers video inside a 300px minimum player. Shorter frames cut off subtitles and controls. */
+#lesson iframe[src^="https://drive.google.com/file/d/"]{min-height:300px}
 #lesson div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px;font-size:14px;color:var(--soft)}
 #lesson strong{color:var(--ink);letter-spacing:.04em}
 #lesson span{font-variant-numeric:tabular-nums}
