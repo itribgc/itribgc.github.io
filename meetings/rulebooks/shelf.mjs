@@ -1,7 +1,7 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonFor} from './lessons.mjs?v=film2';
+import {lessonFor,lessonPlayers} from './lessons.mjs?v=film3';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -141,7 +141,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film1';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film3';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -173,27 +173,38 @@ export async function showShelf(cards,selected,controller,catalog){
  function showLesson(game){
   const lesson=$('lesson');
   const guide=catalog&&lessonFor(game);
-  if(!guide){
+  const players=guide?lessonPlayers(game):[];
+  if(!players.length){
    lesson.hidden=true;
    lesson.replaceChildren();
    delete lesson.dataset.video;
    return;
   }
-  const id=guide.video;
-  if(lesson.dataset.video===id)return; // Preserve the playhead on resize only.
-  const frame=elem('iframe');
-  frame.title=guide.title+'規則教學';
-  frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-  frame.allowFullscreen=true;
-  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&autoplay=1&mute=1&rel=0&hl=zh-TW';
-  const caption=elem('div'),link=elem('a','在 YouTube 觀看 ↗');
-  link.href='https://youtu.be/'+id;
+  if(lesson.dataset.video===game.id)return; // Preserve player and playhead on resize.
+  const caption=elem('div'),link=elem('a'),swap=elem('button');
+  swap.type='button';
   link.target='_blank';
   link.rel='noopener noreferrer';
   caption.append(elem('strong',guide.edition||'規則教學'),elem('span',guide.length),link);
-  lesson.dataset.video=id;
-  lesson.replaceChildren(frame,caption);
+  if(players.length>1)caption.append(swap);
+  lesson.dataset.video=game.id;
+  lesson.replaceChildren(caption);
+  let index=0;
+  function mount(){
+   const source=players[index],frame=elem('iframe');
+   frame.title=guide.title+'規則教學 · '+source.name;
+   frame.referrerPolicy='strict-origin-when-cross-origin';
+   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+   frame.allowFullscreen=true;
+   frame.src=source.embed;
+   lesson.querySelector('iframe')?.remove();
+   lesson.prepend(frame);
+   link.href=source.url;
+   link.textContent='在 '+source.name+' 觀看 ↗';
+   swap.textContent='改用 '+players[(index+1)%players.length].name;
+  }
+  swap.onclick=()=>{index=(index+1)%players.length;mount();};
+  mount();
   if(guide.note)lesson.append(elem('div',guide.note));
   lesson.hidden=false;
  }

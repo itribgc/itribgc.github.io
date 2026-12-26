@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {listedNames} from '../../meetings/library.mjs';
 import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
-import {lessonFor,hasLessonKey} from '../../meetings/rulebooks/lessons.mjs';
+import {lessonFor,hasLessonKey,lessonPlayers} from '../../meetings/rulebooks/lessons.mjs';
 
 test('館藏短片只配對原本的遊戲，依遊戲編號取用獨立影片',()=>{
  const videos=new Set();
@@ -11,10 +11,14 @@ test('館藏短片只配對原本的遊戲，依遊戲編號取用獨立影片',
   assert.equal(!!guide,hasLessonKey(game.id),name);
   if(!guide)continue;
   assert.equal(guide.title,game.canonical);
-  assert.match(guide.video,/^[A-Za-z0-9_-]{11}$/);
+  const sources=lessonPlayers(game);
+  assert.ok(sources.length>0,name);
+  if(guide.video)assert.match(guide.video,/^[A-Za-z0-9_-]{11}$/);
   assert.match(guide.length,/^\d+:[0-5]\d$/);
-  assert.ok(!videos.has(guide.video),name);
-  videos.add(guide.video);
+  for(const source of sources){
+   assert.ok(!videos.has(source.embed),name);
+   videos.add(source.embed);
+  }
  }
  assert.ok(videos.size>=10);
  for(const [game,video] of [['阿瓦隆','Jl69H3wsKCU'],['說夢人','qe8w5LIwTbc'],['估估劃劃','OiAEzXhk47c'],
@@ -31,4 +35,18 @@ test('更名不會換片，其他遊戲或版本不能因為改名或指定 BGG 
  assert.equal(lessonFor(catalogueEntry('其他桌遊',{displayName:'說夢人',bggId:198454})),null);
  assert.equal(lessonFor(catalogueEntry('炸彈競技場2：基地爭霸戰',{bggId:3818})),null);
  assert.equal(lessonFor(null),null);
+});
+
+test('阿瓦隆預設內嵌 Drive，保留 YouTube 備援，其他九款仍只用 YouTube',()=>{
+ const game=catalogueEntry('阿瓦隆');
+ const sources=lessonPlayers(game),file='https://drive.google.com/file/d/1VGDI7ahluaqO9hLiW0Q6UGmDuzmy4TAH';
+ assert.deepEqual(sources[0],{name:'Drive',url:file+'/view',embed:file+'/preview'});
+ assert.equal(sources[1].url,'https://youtu.be/Jl69H3wsKCU');
+ for(const title of ['說夢人','估估劃劃','截碼戰','炸彈競技場2：基地爭霸戰','港都情濃','伊斯坦堡','石器時代','四季物語','橫濱']){
+  const other=catalogueEntry(title);
+  assert.deepEqual(lessonPlayers({...other,drive:lessonFor(game).drive}).map(p=>p.name),['YouTube']);
+ }
+ assert.deepEqual(lessonPlayers({...game,bgg:0}),[]);
+ assert.deepEqual(lessonPlayers({...game,canonical:'花磚物語'}),[]);
+ assert.deepEqual(lessonPlayers(null),[]);
 });
