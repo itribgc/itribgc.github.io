@@ -141,7 +141,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film4';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film5';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -198,6 +198,17 @@ export async function showShelf(cards,selected,controller,catalog){
    frame.allowFullscreen=true;
    frame.src=source.embed;
    lesson.querySelector('iframe')?.remove();
+   caption.querySelector('.extra-space')?.remove();
+   if(source.name==='Drive'){
+    const adjust=elem('button','加高畫面');
+    adjust.type='button';
+    adjust.className='extra-space';
+    adjust.title='為播放控制列和字幕留出空間';
+    adjust.onclick=()=>{
+     adjust.textContent=frame.classList.toggle('roomy')?'還原高度':'加高畫面';
+    };
+    caption.insertBefore(adjust,link);
+   }
    lesson.prepend(frame);
    link.href=source.url;
    link.textContent='在 '+source.name+' 觀看 ↗';
