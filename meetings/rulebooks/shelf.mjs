@@ -80,6 +80,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
 </nav>
 <p id="empty" role="status" hidden>找不到符合的桌遊，請換個關鍵字或調整篩選條件。</p>
 <article class="guide" aria-labelledby="title">
+ <section id="lesson" aria-label="規則教學影片" hidden></section>
  <section class="hero">
   <div class="poster"><img id="cover" alt=""></div>
   <div class="name">
@@ -139,7 +140,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=cn13';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film1';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -166,6 +167,30 @@ export async function showShelf(cards,selected,controller,catalog){
 
  function elem(type,txt,cls){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
+ }
+ // Only mount a reviewed single-video embed in the library, never on the seating board.
+ function showLesson(game){
+  const lesson=$('lesson');
+  if(!catalog||game?.id!=='avalon'||game.bgg!==128882||identify(game.canonical).id!=='avalon'){
+   lesson.hidden=true;
+   lesson.replaceChildren();
+   return;
+  }
+  if(!lesson.hidden)return; // Preserve the playhead when the layout changes.
+  const id='Jl69H3wsKCU';
+  const frame=elem('iframe');
+  frame.title='阿瓦隆規則教學';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen=true;
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&autoplay=1&mute=1&rel=0&hl=zh-TW';
+  const caption=elem('div'),link=elem('a','在 YouTube 觀看 ↗');
+  link.href='https://youtu.be/'+id;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  caption.append(elem('strong','規則教學'),elem('span','1:55'),link);
+  lesson.hidden=false;
+  lesson.append(frame,caption);
  }
  // Only select a guide already included by the current page and permissions.
  const requested=selected||new URLSearchParams(location.search).get('book');
@@ -213,7 +238,7 @@ export async function showShelf(cards,selected,controller,catalog){
   $('amount').textContent=(visible.length===games.length?'':visible.length+' / ')+games.length+' 款';
   $('empty').hidden=!empty;
   shadow.querySelector('.select-wrap').hidden=shadow.querySelector('.guide').hidden=empty;
-  if(empty)return;
+  if(empty){showLesson(null);return;}
   const exact=query&&event?.type==='input'?identify(query).id:null;
   const next=visible.find(row=>row.g.id===exact)||visible.find(row=>row.i===current)||visible[0];
   choose(next.i);
@@ -261,6 +286,7 @@ export async function showShelf(cards,selected,controller,catalog){
   $('selector').value=i;
   $('selection').textContent=g.name;
   $('title').textContent=g.name;
+  showLesson(g);
   $('edition').textContent=[g.genre,g.edition&&!/文字版|圖文版/.test(g.edition)?g.edition:''].filter(Boolean).join('　·　');
   if(g.clubLabel){
    const badge=elem('span','社產');
