@@ -29,7 +29,7 @@ test('每份影片對應一款已收錄的桌遊、獨立的 Drive 檔案與正�
   assert.equal(guide.title,game.canonical);
   games.add(game.id);
   const clips=lessonPlayers(game);
-  assert.equal(clips.length,game.id==='betrayal'?2:1,name);
+  assert.equal(clips.length,1,name);
   for(const clip of clips){
    assert.match(clip.length,/^\d+:[0-5]\d$/);
    assert.match(clip.url,/^https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,100}\/view$/);
@@ -40,17 +40,19 @@ test('每份影片對應一款已收錄的桌遊、獨立的 Drive 檔案與正�
  }
  assert.deepEqual(games,new Set(lessonFiles.keys()));
  assert.ok(games.size>=331);
- assert.equal(videos.size,games.size+1);
+ assert.equal(videos.size,games.size);
  for(const name of ['阿瓦隆','說夢人','估估劃劃','截碼戰','炸彈競技場2：基地爭霸戰','港都情濃','伊斯坦堡','石器時代','四季物語','橫濱']){
   assert.ok(lessonFor(catalogueEntry(name)),name);
  }
 });
 
-test('山中小屋預設搭配中文規則書的第二版，第三版也可獨立選擇，不會誤用傳承版',()=>{
+test('山中小屋只提供第 3 版影片，標示書面版次差異，與傳承版分開',()=>{
  const base=catalogueEntry('山中小屋');
  assert.equal(base.bgg,358504);
  const clips=lessonPlayers(base);
- assert.deepEqual(clips.map(p=>[p.edition,p.length]),[['第 2 版','1:14'],['第 3 版','1:19']]);
+ assert.deepEqual(clips.map(p=>[p.edition,p.length]),[['第 3 版','1:19']]);
+ assert.match(clips[0].note,/規則書是第 2 版/);
+ assert.equal(lessonFor(base).alternate,undefined);
  const legacy=lessonPlayers(catalogueEntry('山中小屋：傳承'));
  assert.ok(!legacy.some(p=>clips.some(c=>c.url===p.url)));
 });

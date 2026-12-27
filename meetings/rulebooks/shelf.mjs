@@ -1,7 +1,7 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonPlayers} from './lessons.mjs?v=film11';
+import {lessonPlayers} from './lessons.mjs?v=film12';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -169,7 +169,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film11';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film12';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -214,30 +214,21 @@ export async function showShelf(cards,selected,controller,catalog){
   const note=elem('div');
   link.target='_blank';
   link.rel='noopener noreferrer';
-  if(players.length>1){
-   const edition=elem('select');
-   edition.setAttribute('aria-label','選擇教學版次');
-   players.forEach((p,i)=>edition.add(new Option(p.edition,String(i))));
-   edition.onchange=()=>mount(players[edition.selectedIndex]);
-   caption.append(elem('strong','規則教學'),edition);
-  }else caption.append(elem('strong',players[0].edition||'規則教學'));
+  const [clip]=players;
+  caption.append(elem('strong',clip.edition?'規則教學 · '+clip.edition:'規則教學'));
   caption.append(length,link);
   lesson.replaceChildren(caption,note);
-  function mount(clip){
-   const frame=elem('iframe','','drive');
-   frame.title=[game.name,clip.edition,'規則教學'].filter(Boolean).join(' · ');
-   frame.referrerPolicy='strict-origin-when-cross-origin';
-   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-   frame.allowFullscreen=true;
-   frame.src=clip.embed;
-   lesson.querySelector('iframe')?.remove();
-   lesson.prepend(frame);
-   link.href=clip.url;
-   length.textContent=clip.length;
-   note.hidden=!clip.note;
-   note.textContent=clip.note||'';
-  }
-  mount(players[0]);
+  const frame=elem('iframe','','drive');
+  frame.title=[game.name,clip.edition,'規則教學'].filter(Boolean).join(' · ');
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen=true;
+  frame.src=clip.embed;
+  lesson.prepend(frame);
+  link.href=clip.url;
+  length.textContent=clip.length;
+  note.hidden=!clip.note;
+  note.textContent=clip.note||'';
   if(!sizingDrive){watchDriveSize(lesson,signal);sizingDrive=true;}
   lesson.hidden=false;
  }

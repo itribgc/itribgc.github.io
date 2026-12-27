@@ -18,7 +18,7 @@ export const lessonFiles=new Map([
  ["?猜心俱樂部",{"bgg":234452,"title":"猜心俱樂部","drive":"1pII1vQax8zLWAig8z7YJIHxbM7qIg_gm","length":"1:09"}],
  ["?糊塗動畫室",{"bgg":365597,"title":"糊塗動畫室","drive":"1YvwPhr46IW1lj6wcB_xkW9pblMqEav3w","length":"1:10"}],
  ["?黏黏變色龍",{"bgg":220778,"title":"黏黏變色龍","drive":"1zUMpVl4esRhLIPyOUZ81Ija7OQeznXO8","length":"1:12"}],
- ["betrayal",{"bgg":358504,"title":"山中小屋","drive":"1ki1YHAmuAR_MJiwBT7fzk2LiP5TTYXZa","length":"1:14","edition":"第 2 版","alternate":{"drive":"19vSjrjBTRZ7CXPfo7DD1Z1Z3KdlttssF","length":"1:19","edition":"第 3 版","note":"下方的中文規則書是第 2 版。玩第 3 版時，請搭配盒內的情境卡和規則書。"}}],
+ ["betrayal",{"bgg":358504,"title":"山中小屋","drive":"19vSjrjBTRZ7CXPfo7DD1Z1Z3KdlttssF","length":"1:19","edition":"第 3 版","note":"影片介紹第 3 版。下方的中文規則書是第 2 版，請搭配第 3 版盒內的情境卡與規則書。"}],
  ["cascade",{"bgg":295947,"title":"卡斯卡迪亞","drive":"17UZ3ZoljIAhLTvB5yPACYq13abTeZD-3","length":"1:17"}],
  ["?黑死城",{"bgg":308989,"title":"黑死城","drive":"1U_uVZ09A7oLsmuZa-1EVBxSCcQ63vF15","length":"1:17"}],
  ["?香料之路-東方奇觀",{"bgg":242574,"title":"香料之路-東方奇觀","drive":"1xfMyVSMCEogCvPInqckGv1MRKnrvzOR_","length":"1:19"}],
