@@ -513,4 +513,6 @@ export const lessonFiles=new Map([
  ["bgg-380607",{"bgg":380607,"title":"大西部開拓者：紐西蘭","drive":"1CGcfHJF1irQM0zn26YqTmQMpMLIRdd2q","length":"1:13"}],
  ["bgg-284653",{"bgg":284653,"title":"心靈特工","drive":"1D7jctXjTecoaxZ9loOL-WPBKSlICp1BF","length":"1:14","edition":"訓練任務"}],
  ["bgg-340466",{"bgg":340466,"title":"深淵之中","drive":"1Bv9i84dAJPyFRnWsvXnNbN70ytGIHr5s","length":"1:15"}],
+ ["bgg-229220",{"bgg":229220,"title":"聖瑪利亞","drive":"1DhjnoPpyKua5fxa-tgi93P1XzTON4apW","length":"1:13"}],
+ ["bgg-234277",{"bgg":234277,"title":"努斯峽灣","drive":"1DRbJad0qpfK03TWEh8k6iDTxi_Vna0Ao","length":"1:09"}],
 ]);
