@@ -620,4 +620,6 @@ export const lessonFiles=new Map([
  ["bgg-311988",{"bgg":311988,"title":"冰封龐克：桌上遊戲","drive":"1viLO6XcgwVuAIyTiF_1EmGSfyE2hbpSo","length":"1:23","note":"0:00 至 0:18 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-356080",{"bgg":356080,"title":"上古卷軸：第二紀元的背叛者","drive":"1mU8kxIOmHbNZpBn5vfbglo4AEDzAClzc","length":"1:34"}],
  ["bgg-318009",{"bgg":318009,"title":"恐龍島：骰寫樂園","drive":"1fFPsHjXbBADfswEPqMQn87O4jPa0YJRJ","length":"1:34"}],
+ ["bgg-144797",{"bgg":144797,"title":"銀星學院：校長競選","drive":"17Io9SSEb0tCVt3wJcMgzbPqcBfzwk3Jk","length":"1:35"}],
+ ["bgg-342900",{"bgg":342900,"title":"大地遊俠","drive":"1jHooolW7ecVcwuBiJuKhgR-7S6GvPy7I","length":"1:28"}],
 ]);
