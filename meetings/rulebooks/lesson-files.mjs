@@ -618,4 +618,6 @@ export const lessonFiles=new Map([
  ["bgg-336382",{"bgg":336382,"title":"漫威聯合：X戰警","drive":"1l-tIDTXg80iZAzH_yq0GxFG36EDth-jv","length":"1:33"}],
  ["bgg-215341",{"bgg":215341,"title":"雷霆之石：冒險任務","drive":"1oALiqWGohsDmg9oEEDttXVk87eun02qp","length":"1:33","note":"0:43 至 1:05 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-311988",{"bgg":311988,"title":"冰封龐克：桌上遊戲","drive":"1viLO6XcgwVuAIyTiF_1EmGSfyE2hbpSo","length":"1:23","note":"0:00 至 0:18 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-356080",{"bgg":356080,"title":"上古卷軸：第二紀元的背叛者","drive":"1mU8kxIOmHbNZpBn5vfbglo4AEDzAClzc","length":"1:34"}],
+ ["bgg-318009",{"bgg":318009,"title":"恐龍島：骰寫樂園","drive":"1fFPsHjXbBADfswEPqMQn87O4jPa0YJRJ","length":"1:34"}],
 ]);
