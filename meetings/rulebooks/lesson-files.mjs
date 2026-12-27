@@ -515,4 +515,8 @@ export const lessonFiles=new Map([
  ["bgg-340466",{"bgg":340466,"title":"深淵之中","drive":"1Bv9i84dAJPyFRnWsvXnNbN70ytGIHr5s","length":"1:15"}],
  ["bgg-229220",{"bgg":229220,"title":"聖瑪利亞","drive":"1DhjnoPpyKua5fxa-tgi93P1XzTON4apW","length":"1:13"}],
  ["bgg-234277",{"bgg":234277,"title":"努斯峽灣","drive":"1DRbJad0qpfK03TWEh8k6iDTxi_Vna0Ao","length":"1:09"}],
+ ["bgg-246684",{"bgg":246684,"title":"智慧型手機公司","drive":"1gcb2V6R94Gq353HDQ6QhHFtDn7pszv3x","length":"1:14"}],
+ ["bgg-156858",{"bgg":156858,"title":"黑色交響樂","drive":"1R5qQYmb1CkMUXEptslZcJBw0oNIrf1TI","length":"1:14"}],
+ ["bgg-390092",{"bgg":390092,"title":"鐵道任務傳承：西部傳奇","drive":"1lLQSmYk6urzMyFExnolCoN0ojp0X3vq6","length":"1:17","edition":"無劇透入門"}],
+ ["bgg-329500",{"bgg":329500,"title":"夢境潛行","drive":"18zNhk-l2tHVpNSjfGIYFHGvfQpeihd6r","length":"1:13"}],
 ]);
