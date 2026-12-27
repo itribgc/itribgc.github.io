@@ -511,4 +511,6 @@ export const lessonFiles=new Map([
  ["bgg-337627",{"bgg":337627,"title":"虛無浩劫","drive":"1TmkVY-AT6HTnubDAGSYJI-yqGTZa0Min","length":"1:10","edition":"競爭模式"}],
  ["bgg-55670",{"bgg":55670,"title":"澳門","drive":"1iDtPkWGy3as01aL1q4wzIH4XDbrurW8C","length":"1:11"}],
  ["bgg-380607",{"bgg":380607,"title":"大西部開拓者：紐西蘭","drive":"1CGcfHJF1irQM0zn26YqTmQMpMLIRdd2q","length":"1:13"}],
+ ["bgg-284653",{"bgg":284653,"title":"心靈特工","drive":"1D7jctXjTecoaxZ9loOL-WPBKSlICp1BF","length":"1:14","edition":"訓練任務"}],
+ ["bgg-340466",{"bgg":340466,"title":"深淵之中","drive":"1Bv9i84dAJPyFRnWsvXnNbN70ytGIHr5s","length":"1:15"}],
 ]);
