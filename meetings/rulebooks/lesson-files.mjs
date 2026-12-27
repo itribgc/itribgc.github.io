@@ -612,4 +612,6 @@ export const lessonFiles=new Map([
  ["bgg-234",{"bgg":234,"title":"漢尼拔：羅馬與迦太基","drive":"1vhoFE0cw35fhWuPfINWHnvD2_V0KPBNR","length":"1:29","edition":"雙人第二版"}],
  ["bgg-408180",{"bgg":408180,"title":"沙克爾頓基地：登月之旅","drive":"16TJpDIWzHLcraKLKvuiCT8Ld2e8FtgIJ","length":"1:32"}],
  ["bgg-375459",{"bgg":375459,"title":"地下酒吧","drive":"1-j7UUP6pAqQorjT553Czay57Fukr-HCa","length":"1:27"}],
+ ["bgg-381248",{"bgg":381248,"title":"復仇女神號：反擊","drive":"1uOROEbh2MtP5Y4aCVXvS5Ik3G-fPj6qb","length":"1:34"}],
+ ["bgg-307305",{"bgg":307305,"title":"彈幕之心","drive":"1guczizrlrMb8-QlvBz_XinB1SMWjEB1k","length":"1:29"}],
 ]);
