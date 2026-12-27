@@ -519,4 +519,8 @@ export const lessonFiles=new Map([
  ["bgg-156858",{"bgg":156858,"title":"黑色交響樂","drive":"1R5qQYmb1CkMUXEptslZcJBw0oNIrf1TI","length":"1:14"}],
  ["bgg-390092",{"bgg":390092,"title":"鐵道任務傳承：西部傳奇","drive":"1lLQSmYk6urzMyFExnolCoN0ojp0X3vq6","length":"1:17","edition":"無劇透入門"}],
  ["bgg-329500",{"bgg":329500,"title":"夢境潛行","drive":"18zNhk-l2tHVpNSjfGIYFHGvfQpeihd6r","length":"1:13"}],
+ ["bgg-245655",{"bgg":245655,"title":"王權困境","drive":"1aWTztD0-OMBz_3MaMJWIUrlj2pwxHkrS","length":"1:09","edition":"無劇透入門"}],
+ ["bgg-365258",{"bgg":365258,"title":"世界奇觀","drive":"1fyXdHtF8Q9nPvcNgksDzeLCNdECFFaPp","length":"1:12"}],
+ ["bgg-54138",{"bgg":54138,"title":"帝國主義2030","drive":"18jD_8oGQ1rHtJPwrxNbuT-yxt5c-QDDc","length":"1:12"}],
+ ["bgg-325494",{"bgg":325494,"title":"異星奇旅","drive":"1oHc-uEAOCyKaxZ-v3Ui0rwEEevK0n-A7","length":"1:12","edition":"行星探索入門"}],
 ]);
