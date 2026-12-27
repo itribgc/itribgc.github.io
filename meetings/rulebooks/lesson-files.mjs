@@ -603,4 +603,6 @@ export const lessonFiles=new Map([
  ["bgg-299659",{"bgg":299659,"title":"文明衝突：紀念版","drive":"1QynK5EKHNNFk__19tqYA9pkfU-J4gRXb","length":"1:30"}],
  ["bgg-348450",{"bgg":348450,"title":"莫札特安魂曲","drive":"11Qj0MImQcnGvLBe0kn2JbYz1CVsshnr-","length":"1:34"}],
  ["bgg-274638",{"bgg":274638,"title":"無出其右：羅賓漢對大腳怪","drive":"1_iUjj-svzJ7-lc04e8OeF4KRUxaGGHB4","length":"1:25"}],
+ ["bgg-62227",{"bgg":62227,"title":"迷宮：反恐戰爭","drive":"1iJQoN9Htq4SeAq5r8L2dTflX0yoMi6tV","length":"1:31","edition":"雙人基本規則"}],
+ ["bgg-318182",{"bgg":318182,"title":"帝國：傳奇","drive":"1agExgdasB8of8UdCUi-aq2YefSyz_FAx","length":"1:28"}],
 ]);
