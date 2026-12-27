@@ -569,4 +569,5 @@ export const lessonFiles=new Map([
  ["bgg-142379",{"bgg":142379,"title":"逃脫計畫","drive":"1l7Eo5b9jcJsYpc6pKpgp8v-UX7qnTdyT","length":"1:13","edition":"四人局範例"}],
  ["bgg-316412",{"bgg":316412,"title":"時空迴圈","drive":"1iVbSEAHPbmiIQzbflpEgujLwcas5boAy","length":"1:13","edition":"基本任務"}],
  ["bgg-241451",{"bgg":241451,"title":"末日決戰：傳承","drive":"1R_vC_zkya19Kni0BUgeiX34bwYNFu4Pm","length":"1:13","edition":"雙人戰役"}],
+ ["bgg-334590",{"bgg":334590,"title":"為了北林！","drive":"1M8nq7p_rpazprqhTy_HIXYNflbUCR57i","length":"1:12"}],
 ]);
