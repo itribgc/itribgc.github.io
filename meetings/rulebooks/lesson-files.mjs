@@ -550,5 +550,7 @@ export const lessonFiles=new Map([
  ["bgg-293296",{"bgg":293296,"title":"璀璨寶石：漫威版","drive":"1rDT6pPx50HHEGhgklF7gg8TK6Ric7vk6","length":"1:17"}],
  ["bgg-181530",{"bgg":181530,"title":"符文之路：第三版","drive":"18937esHNVuTUMDzJ5z9g-X7PTRy2bXg_","length":"1:11"}],
  ["bgg-176734",{"bgg":176734,"title":"曼哈頓計畫：能源帝國","drive":"1Lbj06lceWGqwnznbk_35HYeQvp40XAZu","length":"1:17"}],
+ ["bgg-204305",{"bgg":204305,"title":"福爾摩斯辦案集：開膛手傑克與西區冒險","drive":"1-6CzQb9hydqGk-MXncn_SaVnHtLW9GBz","length":"1:13","edition":"無劇透入門"}],
  ["bgg-146439",{"bgg":146439,"title":"戰爭傳說：第二版","drive":"1mv8Z86CigGT1uVMMExiPb1CFL3SIEpaz","length":"1:14","edition":"第 2 版 · 教學戰"}],
+ ["bgg-137408",{"bgg":137408,"title":"亞美利哥","drive":"1lNxnH73qs1QB_5OBkVssB0z50BotgFLa","length":"1:13"}],
 ]);
