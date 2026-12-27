@@ -546,4 +546,6 @@ export const lessonFiles=new Map([
  ["bgg-297030",{"bgg":297030,"title":"方尖碑：太陽神碑塔","drive":"1QpVE_ZKhQMvbcKDwtZyp5X_4Mrkhd_Ly","length":"1:16"}],
  ["bgg-218417",{"bgg":218417,"title":"末日決戰：永恆之戰","drive":"1sCxy0s1oW6e9aWYp9ckmhKKXaErsZzeo","length":"1:16","edition":"多人合作"}],
  ["bgg-333255",{"bgg":333255,"title":"英雄止步","drive":"1iT6rGs0nuTIOopsIQQpNyCvNJkUv1Jti","length":"1:16"}],
+ ["bgg-25021",{"bgg":25021,"title":"關原之戰：日本統一","drive":"10XVpUJMTJhTfaPd4TMbD7cD2sqIwwaVX","length":"1:16"}],
+ ["bgg-293296",{"bgg":293296,"title":"璀璨寶石：漫威版","drive":"1rDT6pPx50HHEGhgklF7gg8TK6Ric7vk6","length":"1:17"}],
 ]);
