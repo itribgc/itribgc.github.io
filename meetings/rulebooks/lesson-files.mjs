@@ -638,4 +638,6 @@ export const lessonFiles=new Map([
  ["bgg-239942",{"bgg":239942,"title":"黑玫瑰戰爭","drive":"14ABHYln2jVmwh6MbGFMScKa7vibyItvZ","length":"1:42"}],
  ["bgg-84419",{"bgg":84419,"title":"太空帝國4X","drive":"1ZKrmZeTUTa5egYXGi-UHFlZvHkJRmlHy","length":"1:37"}],
  ["bgg-276182",{"bgg":276182,"title":"航海推算","drive":"1VevrCMqk5_adwcazvHwc2af_Hq4PX3eg","length":"1:42"}],
+ ["bgg-31999",{"bgg":31999,"title":"疊套棋","drive":"1TmQzoFEyIexTPu5wUQNhAyw_ivxD6LGC","length":"1:43"}],
+ ["bgg-235802",{"bgg":235802,"title":"無盡骸骨：暗流","drive":"1dW7Eq3WIhkTH0Pn0debWjWkNngKgyQ7v","length":"1:40"}],
 ]);
