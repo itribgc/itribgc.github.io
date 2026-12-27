@@ -573,4 +573,6 @@ export const lessonFiles=new Map([
  ["bgg-332686",{"bgg":332686,"title":"約翰公司：第二版","drive":"15VncipTBULwxv30hVZDPZ-x-GQ_nMUI7","length":"1:16","edition":"多人貿易範例"}],
  ["bgg-334590",{"bgg":334590,"title":"為了北林！","drive":"1M8nq7p_rpazprqhTy_HIXYNflbUCR57i","length":"1:12"}],
  ["bgg-144592",{"bgg":144592,"title":"布魯塞爾1893","drive":"143SojDuCAvewTFBm1AbgD93Mq_b2-6jU","length":"1:18","edition":"三人局範例"}],
+ ["bgg-286751",{"bgg":286751,"title":"殭屍大逃殺：第二版","drive":"1r1wnX60hh2exiniqwH5co7Sx7cEZo6qi","length":"1:12","edition":"教學任務 M0"}],
+ ["bgg-187617",{"bgg":187617,"title":"尼莫船長的戰爭：第二版","drive":"1t2DA9t2RtVCt4OQVTt9mnqRQy8r8Y4np","length":"1:14","edition":"單人開局"}],
 ]);
