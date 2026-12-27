@@ -541,4 +541,6 @@ export const lessonFiles=new Map([
  ["bgg-353288",{"bgg":353288,"title":"歷史長河","drive":"1YFS_tK1OElN10sm9W5vlTdTXWPQGfCCB","length":"1:10"}],
  ["bgg-177478",{"bgg":177478,"title":"江戶職人傳","drive":"1zmnUUywTwKJqa-SH56nMNauT_BdjFu4U","length":"1:11","edition":"多人基本玩法"}],
  ["bgg-258210",{"bgg":258210,"title":"閃擊戰！二十分鐘二戰","drive":"1HgS-oekQQmjcNDvZ7lz7qPK5c5gu3p46","length":"1:13","edition":"雙人基本玩法"}],
+ ["bgg-139976",{"bgg":139976,"title":"克蘇魯戰爭","drive":"1EWHke91UypdHwHVG9A4VK-5OAWeOptEK","length":"1:13","edition":"多人基本玩法"}],
+ ["bgg-358661",{"bgg":358661,"title":"仙女座邊緣","drive":"1gVumBb19BXp8RWPsNPKNzgcQ3tQFHgpW","length":"1:15"}],
 ]);
