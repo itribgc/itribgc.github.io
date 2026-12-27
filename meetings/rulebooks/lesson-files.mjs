@@ -566,5 +566,7 @@ export const lessonFiles=new Map([
  ["bgg-421",{"bgg":421,"title":"1830：鐵路與強盜大亨","drive":"1udzusiexgoWEbNLE3bwfqe8VMjlNKpsr","length":"1:13","edition":"經典版"}],
  ["bgg-1",{"bgg":1,"title":"德國大選","drive":"1vz5LRuG-QUFqRzJw51eeKQdiObL3uq_D","length":"1:16","edition":"四場選舉版"}],
  ["bgg-322708",{"bgg":322708,"title":"深入絕地：暗黑世界傳說","drive":"1_1bAdxQEVFrNQ4cWsTtt0rwvQoQFzCVt","length":"1:10","edition":"無劇透入門"}],
+ ["bgg-142379",{"bgg":142379,"title":"逃脫計畫","drive":"1l7Eo5b9jcJsYpc6pKpgp8v-UX7qnTdyT","length":"1:13","edition":"四人局範例"}],
  ["bgg-316412",{"bgg":316412,"title":"時空迴圈","drive":"1iVbSEAHPbmiIQzbflpEgujLwcas5boAy","length":"1:13","edition":"基本任務"}],
+ ["bgg-241451",{"bgg":241451,"title":"末日決戰：傳承","drive":"1R_vC_zkya19Kni0BUgeiX34bwYNFu4Pm","length":"1:13","edition":"雙人戰役"}],
 ]);
