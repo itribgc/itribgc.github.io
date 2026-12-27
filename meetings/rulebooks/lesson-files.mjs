@@ -495,4 +495,10 @@ export const lessonFiles=new Map([
  ["bgg-244711",{"bgg":244711,"title":"牛頓","drive":"1mWJAuLhfdWgN5q2UhEUBleC-o4ipk0lc","length":"1:16"}],
  ["bgg-79828",{"bgg":79828,"title":"幾畝白雪","drive":"1mQnehfIgbSKuauLsMjqw507RyHgzgJfc","length":"1:13"}],
  ["bgg-270844",{"bgg":270844,"title":"帝國開拓者：北方帝國","drive":"1mPFXEzjdJsv03Dk34nwzOqXBTsSNOIlI","length":"1:15"}],
+ ["bgg-156546",{"bgg":156546,"title":"大名鼎鼎","drive":"1_m5BaNogQDQp7P7V8BpXfLtdzkhzed1d","length":"1:14"}],
+ ["bgg-236191",{"bgg":236191,"title":"倫敦：第二版","drive":"1LJuJmsLdL1wqxVtlBPOh5RZFIKBi24KE","length":"1:13"}],
+ ["bgg-101721",{"bgg":101721,"title":"法師戰爭：競技場","drive":"1CCqfsOq_3WoD3z4cFhIcrVY3D95YcT0m","length":"1:16"}],
+ ["bgg-96913",{"bgg":96913,"title":"蘭開斯特","drive":"1-9XcK8hmupMeUu2c-bgm4DUn_cBlG3m-","length":"1:16"}],
+ ["bgg-304420",{"bgg":304420,"title":"篝火","drive":"1YZyOE6jZMhL_ilFcNE4tnUZlIRSenE26","length":"1:12"}],
+ ["bgg-232414",{"bgg":232414,"title":"海洋","drive":"1bCrAnqi1MH9sZI0GZL6nDawmjhMOGZnl","length":"1:13"}],
 ]);
