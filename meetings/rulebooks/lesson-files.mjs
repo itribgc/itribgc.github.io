@@ -622,4 +622,6 @@ export const lessonFiles=new Map([
  ["bgg-318009",{"bgg":318009,"title":"恐龍島：骰寫樂園","drive":"1fFPsHjXbBADfswEPqMQn87O4jPa0YJRJ","length":"1:34"}],
  ["bgg-144797",{"bgg":144797,"title":"銀星學院：校長競選","drive":"17Io9SSEb0tCVt3wJcMgzbPqcBfzwk3Jk","length":"1:35"}],
  ["bgg-342900",{"bgg":342900,"title":"大地遊俠","drive":"1jHooolW7ecVcwuBiJuKhgR-7S6GvPy7I","length":"1:28"}],
+ ["bgg-13122",{"bgg":13122,"title":"古代文明","drive":"18knQB75bIJizAquJDXOx2GH1E-2nf_9O","length":"1:35"}],
+ ["bgg-290359",{"bgg":290359,"title":"無畏：北非","drive":"1GjS7sl63jlYR2ncThJynM5tV_hzYt3-C","length":"1:36"}],
 ]);
