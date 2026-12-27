@@ -549,4 +549,6 @@ export const lessonFiles=new Map([
  ["bgg-25021",{"bgg":25021,"title":"關原之戰：日本統一","drive":"10XVpUJMTJhTfaPd4TMbD7cD2sqIwwaVX","length":"1:16"}],
  ["bgg-293296",{"bgg":293296,"title":"璀璨寶石：漫威版","drive":"1rDT6pPx50HHEGhgklF7gg8TK6Ric7vk6","length":"1:17"}],
  ["bgg-181530",{"bgg":181530,"title":"符文之路：第三版","drive":"18937esHNVuTUMDzJ5z9g-X7PTRy2bXg_","length":"1:11"}],
+ ["bgg-176734",{"bgg":176734,"title":"曼哈頓計畫：能源帝國","drive":"1Lbj06lceWGqwnznbk_35HYeQvp40XAZu","length":"1:17"}],
+ ["bgg-146439",{"bgg":146439,"title":"戰爭傳說：第二版","drive":"1mv8Z86CigGT1uVMMExiPb1CFL3SIEpaz","length":"1:14","edition":"第 2 版 · 教學戰"}],
 ]);
