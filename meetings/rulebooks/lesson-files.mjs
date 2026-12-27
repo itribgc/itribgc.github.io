@@ -591,4 +591,6 @@ export const lessonFiles=new Map([
  ["bgg-244271",{"bgg":244271,"title":"骰權王座第二季","drive":"1hpbwu1KhJ6VYuEqc1hsqARxUOR1Z0b_V","length":"1:18","edition":"雙人對決"}],
  ["bgg-338834",{"bgg":338834,"title":"小城大案：罪惡都市第二季","drive":"1b7A2vluSmoarvA4MmZL3RMyAneAcYoKK","length":"1:21","edition":"無劇透入門"}],
  ["bgg-111341",{"bgg":111341,"title":"大辛巴威","drive":"1V3w0XNfe_yY5W7ZpieET4mudOzsQHIKu","length":"1:24"}],
+ ["bgg-19777",{"bgg":19777,"title":"印度尼西亞","drive":"1tXq0ZNHw6EayE-TZpX9zn0mI1QEhyPcj","length":"1:20"}],
+ ["bgg-284189",{"bgg":284189,"title":"羅馬基石","drive":"13-08fq7Kks8zSWdCz4tBngaPPvO7pqMF","length":"1:23"}],
 ]);
