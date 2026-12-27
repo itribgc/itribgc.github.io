@@ -505,4 +505,5 @@ export const lessonFiles=new Map([
  ["bgg-161614",{"bgg":161614,"title":"縱橫股海","drive":"101m9V_SJa3_Ya5igbQbKBHPbpg04Y7Wb","length":"1:11","note":"0:00 至 0:17 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-304420",{"bgg":304420,"title":"篝火","drive":"1YZyOE6jZMhL_ilFcNE4tnUZlIRSenE26","length":"1:12"}],
  ["bgg-232414",{"bgg":232414,"title":"海洋","drive":"1bCrAnqi1MH9sZI0GZL6nDawmjhMOGZnl","length":"1:13"}],
+ ["bgg-192458",{"bgg":192458,"title":"第51州：大師版","drive":"12FQcR_CvTrrpxy93FA2hC-5wTD0Mm6MH","length":"1:10"}],
 ]);
