@@ -45,6 +45,34 @@ function followTheme(host,signal){
  sync();
 }
 
+// Drive's compact touch player dims the whole video. Give the embedded
+// document room for its bottom controls, including when it goes fullscreen.
+export function driveLayout(width,screenWidth,screenHeight){
+ const zoom=Math.min(1,width/512);
+ return {
+  zoom,
+  height:Math.ceil(Math.max(512,width)*9/16)+232,
+  fullZoom:Math.min(1,screenWidth/512,screenHeight/512)
+ };
+}
+
+function watchDriveSize(lesson,signal){
+ const fit=()=>{
+  const width=lesson.clientWidth;
+  if(!width)return;
+  const {zoom,height,fullZoom}=driveLayout(width,window.innerWidth,window.innerHeight);
+  lesson.style.setProperty('--drive-zoom',zoom);
+  lesson.style.setProperty('--drive-height',height+'px');
+  lesson.style.setProperty('--drive-full-zoom',fullZoom);
+ };
+ const resize=new ResizeObserver(fit);
+ resize.observe(lesson);
+ window.addEventListener('resize',fit,{signal});
+ document.addEventListener('fullscreenchange',fit,{signal});
+ signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
+ fit();
+}
+
 // A shadow root keeps the reading view independent of Hydejack and the seat grid.
 const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
@@ -141,7 +169,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film5';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film6';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -169,6 +197,7 @@ export async function showShelf(cards,selected,controller,catalog){
  function elem(type,txt,cls){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
  }
+ let sizingDrive=false;
  // Only mount a reviewed single-video embed in the library, never on the seating board.
  function showLesson(game){
   const lesson=$('lesson');
@@ -198,16 +227,9 @@ export async function showShelf(cards,selected,controller,catalog){
    frame.allowFullscreen=true;
    frame.src=source.embed;
    lesson.querySelector('iframe')?.remove();
-   caption.querySelector('.extra-space')?.remove();
    if(source.name==='Drive'){
-    const adjust=elem('button','加高畫面');
-    adjust.type='button';
-    adjust.className='extra-space';
-    adjust.title='為播放控制列和字幕留出空間';
-    adjust.onclick=()=>{
-     adjust.textContent=frame.classList.toggle('roomy')?'還原高度':'加高畫面';
-    };
-    caption.insertBefore(adjust,link);
+    frame.className='drive';
+    if(!sizingDrive){watchDriveSize(lesson,signal);sizingDrive=true;}
    }
    lesson.prepend(frame);
    link.href=source.url;
