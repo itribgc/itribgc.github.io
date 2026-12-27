@@ -643,4 +643,5 @@ export const lessonFiles=new Map([
  ["bgg-40354",{"bgg":40354,"title":"瑪麗亞","drive":"1y10AEuWVXRK6h4Xsq-9HazGNml0FoQjS","length":"1:39","edition":"三人入門局","note":"0:49 至 1:13 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-424981",{"bgg":424981,"title":"永恆牌組","drive":"1UPowK1vHmGmO5tnE9MfC5WSiWoNwbY_Y","length":"1:49","edition":"多人合作・第一關"}],
  ["bgg-146791",{"bgg":146791,"title":"硫磺之影：遠古之城","drive":"1P4E0qZD09yXof3d9vK386g73qwo9JqqX","length":"1:45","edition":"修訂版・第一個任務"}],
+ ["bgg-368305",{"bgg":368305,"title":"亞馬遜生態圈","drive":"1V4rdNy_-C3rxKYjeJN1Vr_chck8G9NcM","length":"1:48"}],
 ]);
