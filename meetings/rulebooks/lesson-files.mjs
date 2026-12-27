@@ -616,4 +616,6 @@ export const lessonFiles=new Map([
  ["bgg-307305",{"bgg":307305,"title":"彈幕之心","drive":"1guczizrlrMb8-QlvBz_XinB1SMWjEB1k","length":"1:29"}],
  ["bgg-383607",{"bgg":383607,"title":"巴塞隆納","drive":"1mL3INyhb5X9i6UBzwBLTe_kTRYQ7BJO1","length":"1:27"}],
  ["bgg-336382",{"bgg":336382,"title":"漫威聯合：X戰警","drive":"1l-tIDTXg80iZAzH_yq0GxFG36EDth-jv","length":"1:33"}],
+ ["bgg-215341",{"bgg":215341,"title":"雷霆之石：冒險任務","drive":"1oALiqWGohsDmg9oEEDttXVk87eun02qp","length":"1:33","note":"0:43 至 1:05 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-311988",{"bgg":311988,"title":"冰封龐克：桌上遊戲","drive":"1viLO6XcgwVuAIyTiF_1EmGSfyE2hbpSo","length":"1:23","note":"0:00 至 0:18 是無旁白的圖解練習，請對照畫面與字幕。"}],
 ]);
