@@ -593,4 +593,5 @@ export const lessonFiles=new Map([
  ["bgg-111341",{"bgg":111341,"title":"大辛巴威","drive":"1V3w0XNfe_yY5W7ZpieET4mudOzsQHIKu","length":"1:24"}],
  ["bgg-19777",{"bgg":19777,"title":"印度尼西亞","drive":"1tXq0ZNHw6EayE-TZpX9zn0mI1QEhyPcj","length":"1:20"}],
  ["bgg-284189",{"bgg":284189,"title":"羅馬基石","drive":"13-08fq7Kks8zSWdCz4tBngaPPvO7pqMF","length":"1:23"}],
+ ["bgg-170771",{"bgg":170771,"title":"劍與魔法：不朽之魂","drive":"1qVfgHrRyzcq6e8Z9h34tXy4QpkeLoxaa","length":"1:23"}],
 ]);
