@@ -605,4 +605,5 @@ export const lessonFiles=new Map([
  ["bgg-274638",{"bgg":274638,"title":"無出其右：羅賓漢對大腳怪","drive":"1_iUjj-svzJ7-lc04e8OeF4KRUxaGGHB4","length":"1:25"}],
  ["bgg-62227",{"bgg":62227,"title":"迷宮：反恐戰爭","drive":"1iJQoN9Htq4SeAq5r8L2dTflX0yoMi6tV","length":"1:31","edition":"雙人基本規則"}],
  ["bgg-318182",{"bgg":318182,"title":"帝國：傳奇","drive":"1agExgdasB8of8UdCUi-aq2YefSyz_FAx","length":"1:28"}],
+ ["bgg-397385",{"bgg":397385,"title":"馬拉開波海盜","drive":"1zBBHqMXrK6vJazeEm6qpsQW15DCvZ51K","length":"1:24","note":"0:00 至 0:19 是無旁白的圖解練習，請對照畫面與字幕。"}],
 ]);
