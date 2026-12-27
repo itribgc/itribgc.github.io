@@ -626,4 +626,6 @@ export const lessonFiles=new Map([
  ["bgg-290359",{"bgg":290359,"title":"無畏：北非","drive":"1GjS7sl63jlYR2ncThJynM5tV_hzYt3-C","length":"1:36"}],
  ["bgg-424219",{"bgg":424219,"title":"天頂星宇","drive":"1jgD1be63TbZ_sTt18jOl0kI9N6aILkfo","length":"1:27"}],
  ["bgg-296237",{"bgg":296237,"title":"躍遷邊緣","drive":"1H32LNLCpD8WdRHd3KgLQLd1shlMGaAki","length":"1:30"}],
+ ["bgg-342810",{"bgg":342810,"title":"馬拉喀什城","drive":"1QxkaYtnzLP1MdsIaJTEtHGTXh4ctoY9f","length":"1:34"}],
+ ["bgg-262211",{"bgg":262211,"title":"雲頂之城","drive":"1ECHDtd6U0OvObOh6Sw39qzCOBAxjBAwD","length":"1:33"}],
 ]);
