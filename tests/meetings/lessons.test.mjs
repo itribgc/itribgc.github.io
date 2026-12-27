@@ -39,7 +39,7 @@ test('每份影片對應一款已收錄的桌遊、獨立的 Drive 檔案與正�
   }
  }
  assert.deepEqual(games,new Set(lessonFiles.keys()));
- assert.ok(games.size>=543);
+ assert.ok(games.size>=545);
  assert.equal(videos.size,games.size);
  for(const name of ['阿瓦隆','說夢人','估估劃劃','截碼戰','炸彈競技場2：基地爭霸戰','港都情濃','伊斯坦堡','石器時代','四季物語','橫濱']){
   assert.ok(lessonFor(catalogueEntry(name)),name);
