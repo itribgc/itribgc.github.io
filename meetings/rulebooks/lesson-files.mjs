@@ -631,4 +631,5 @@ export const lessonFiles=new Map([
  ["bgg-262211",{"bgg":262211,"title":"雲頂之城","drive":"1ECHDtd6U0OvObOh6Sw39qzCOBAxjBAwD","length":"1:33"}],
  ["bgg-381297",{"bgg":381297,"title":"無出其右大冒險：驚奇故事","drive":"1Xu_1lz4I-bUV8fmzWMCsk5Or7ELM3te1","length":"1:39"}],
  ["bgg-245961",{"bgg":245961,"title":"北洋船隊：骰子版","drive":"1q2tvo_OuMxkFAIAAgN1InJuqbAuqZLJz","length":"1:33"}],
+ ["bgg-367150",{"bgg":367150,"title":"沙丘：厄拉科斯之戰","drive":"1xv_X3PSl18YODxysjfXl0kJfVkXnZP9A","length":"1:41"}],
 ]);
