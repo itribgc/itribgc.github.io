@@ -578,4 +578,7 @@ export const lessonFiles=new Map([
  ["bgg-552",{"bgg":552,"title":"公車","drive":"13yHiiA2c4r9SrcpTzzitnvc7uRDDrIHB","length":"1:13"}],
  ["bgg-364011",{"bgg":364011,"title":"大西部之路：阿根廷","drive":"1R3qA_-HfyTn94Ess77NA4aHENIlc324r","length":"1:16"}],
  ["bgg-385610",{"bgg":385610,"title":"白銀之城","drive":"1NRznwX8G2t6of_LLCm14m6Ql1_uAa7YE","length":"1:17"}],
+ ["bgg-91",{"bgg":91,"title":"光榮之路","drive":"1dV-a6Q-2oYaBB06IwbNaajykUh0rw-Er","length":"1:18","edition":"入門劇本"}],
+ ["bgg-163745",{"bgg":163745,"title":"星際大戰：艦隊","drive":"1sBORGh6yE6SR3PU87ssNe1OJ4amgQXUG","length":"1:19","edition":"入門對局"}],
+ ["bgg-256730",{"bgg":256730,"title":"管線","drive":"1Wf9biIjORQMTW0wOngwHanI9POpgdKbL","length":"1:18"}],
 ]);
