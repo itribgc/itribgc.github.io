@@ -576,4 +576,5 @@ export const lessonFiles=new Map([
  ["bgg-286751",{"bgg":286751,"title":"殭屍大逃殺：第二版","drive":"1r1wnX60hh2exiniqwH5co7Sx7cEZo6qi","length":"1:12","edition":"教學任務 M0"}],
  ["bgg-187617",{"bgg":187617,"title":"尼莫船長的戰爭：第二版","drive":"1t2DA9t2RtVCt4OQVTt9mnqRQy8r8Y4np","length":"1:14","edition":"單人開局"}],
  ["bgg-364011",{"bgg":364011,"title":"大西部之路：阿根廷","drive":"1R3qA_-HfyTn94Ess77NA4aHENIlc324r","length":"1:16"}],
+ ["bgg-385610",{"bgg":385610,"title":"白銀之城","drive":"1NRznwX8G2t6of_LLCm14m6Ql1_uAa7YE","length":"1:17"}],
 ]);
