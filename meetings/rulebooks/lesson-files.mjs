@@ -528,4 +528,7 @@ export const lessonFiles=new Map([
  ["galaxy-trucker",{"bgg":336794,"title":"銀河卡車","drive":"1ZPAyGc8T__MO_tnXEkjnQlkNxPBdLqbI","length":"1:10","edition":"2021 年第二版"}],
  ["bgg-301880",{"bgg":301880,"title":"斯基泰掠奪者","drive":"1Rx5ayY1v_6mkCB4PCery9lD-pJC1SLF-","length":"1:17"}],
  ["bgg-350316",{"bgg":350316,"title":"南河旅人","drive":"1HIIojaeyvsn0MqGg4YMb3ksp02oDqfFQ","length":"1:12"}],
+ ["bgg-302723",{"bgg":302723,"title":"忘海傳記","drive":"1NLW8jRVr9oXNddyvSPyHrFbvE2nt45rI","length":"1:08","edition":"無劇透入門"}],
+ ["bgg-54625",{"bgg":54625,"title":"太空廢船：第三版","drive":"1G0mQfvtlUWm15mIplatCHzSnh4sLYXGm","length":"1:13","edition":"第 3 版"}],
+ ["bgg-251661",{"bgg":251661,"title":"守誓者：深入密林","drive":"1bkbjMVtWbXLrWgw1-iuXwhLX8i5sif1w","length":"1:12","edition":"無劇透入門"}],
 ]);
