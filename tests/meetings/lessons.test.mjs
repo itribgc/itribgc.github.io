@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {listedNames} from '../../meetings/library.mjs';
 import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
 import {lessonFor,hasLessonKey,lessonPlayers} from '../../meetings/rulebooks/lessons.mjs';
+import {lessonFiles} from '../../meetings/rulebooks/lesson-files.mjs';
 import {driveLayout} from '../../meetings/rulebooks/shelf.mjs';
 
 test('Drive 內嵌保持 16:9 的可用高度，直式或全螢幕都不觸發小型觸控遮罩',()=>{
@@ -19,28 +20,39 @@ test('Drive 內嵌保持 16:9 的可用高度，直式或全螢幕都不觸發�
  assert.equal(driveLayout(1120,1440,900).fullZoom,1);
 });
 
-test('館藏短片只配對原本的遊戲，依遊戲編號取用獨立影片',()=>{
- const videos=new Set();
+test('每份影片對應一款已收錄的桌遊、獨立的 Drive 檔案與正確時長',()=>{
+ const games=new Set(),videos=new Set();
  for(const name of listedNames){
   const game=catalogueEntry(name),guide=lessonFor(game);
   assert.equal(!!guide,hasLessonKey(game.id),name);
   if(!guide)continue;
   assert.equal(guide.title,game.canonical);
-  const sources=lessonPlayers(game);
-  assert.ok(sources.length>0,name);
-  if(guide.video)assert.match(guide.video,/^[A-Za-z0-9_-]{11}$/);
-  assert.match(guide.length,/^\d+:[0-5]\d$/);
-  for(const source of sources){
-   assert.ok(!videos.has(source.embed),name);
-   videos.add(source.embed);
+  games.add(game.id);
+  const clips=lessonPlayers(game);
+  assert.equal(clips.length,game.id==='betrayal'?2:1,name);
+  for(const clip of clips){
+   assert.match(clip.length,/^\d+:[0-5]\d$/);
+   assert.match(clip.url,/^https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,100}\/view$/);
+   assert.equal(clip.embed,clip.url.replace(/\/view$/,'/preview'));
+   assert.ok(!videos.has(clip.embed),name);
+   videos.add(clip.embed);
   }
  }
- assert.ok(videos.size>=10);
- for(const [game,video] of [['阿瓦隆','Jl69H3wsKCU'],['說夢人','qe8w5LIwTbc'],['估估劃劃','OiAEzXhk47c'],
-  ['截碼戰','U3JtqpxU6N8'],['炸彈競技場2：基地爭霸戰','cXiFtd23IsA'],['港都情濃','GzMCET5fZrc'],
-  ['伊斯坦堡','gWFj42EjfMw'],['石器時代','RmQ7y0vyUPA'],['四季物語','p7Syx3TCueU'],['橫濱','l0WniOdrlz0']]){
-  assert.equal(lessonFor(catalogueEntry(game))?.video,video,game);
+ assert.deepEqual(games,new Set(lessonFiles.keys()));
+ assert.ok(games.size>=31);
+ assert.equal(videos.size,games.size+1);
+ for(const name of ['阿瓦隆','說夢人','估估劃劃','截碼戰','炸彈競技場2：基地爭霸戰','港都情濃','伊斯坦堡','石器時代','四季物語','橫濱']){
+  assert.ok(lessonFor(catalogueEntry(name)),name);
  }
+});
+
+test('山中小屋預設搭配中文規則書的第二版，第三版也可獨立選擇，不會誤用傳承版',()=>{
+ const base=catalogueEntry('山中小屋');
+ assert.equal(base.bgg,358504);
+ const clips=lessonPlayers(base);
+ assert.deepEqual(clips.map(p=>[p.edition,p.length]),[['第 2 版','1:14'],['第 3 版','1:19']]);
+ const legacy=lessonPlayers(catalogueEntry('山中小屋：傳承'));
+ assert.ok(!legacy.some(p=>clips.some(c=>c.url===p.url)));
 });
 
 test('更名不會換片，其他遊戲或版本不能因為改名或指定 BGG 編號而套用影片',()=>{
@@ -52,15 +64,13 @@ test('更名不會換片，其他遊戲或版本不能因為改名或指定 BGG 
  assert.equal(lessonFor(null),null);
 });
 
-test('阿瓦隆預設內嵌 Drive，保留 YouTube 備援，其他九款仍只用 YouTube',()=>{
- const game=catalogueEntry('阿瓦隆');
- const sources=lessonPlayers(game),file='https://drive.google.com/file/d/1VGDI7ahluaqO9hLiW0Q6UGmDuzmy4TAH';
- assert.deepEqual(sources[0],{name:'Drive',url:file+'/view',embed:file+'/preview'});
- assert.equal(sources[1].url,'https://youtu.be/Jl69H3wsKCU');
- for(const title of ['說夢人','估估劃劃','截碼戰','炸彈競技場2：基地爭霸戰','港都情濃','伊斯坦堡','石器時代','四季物語','橫濱']){
-  const other=catalogueEntry(title);
-  assert.deepEqual(lessonPlayers({...other,drive:lessonFor(game).drive}).map(p=>p.name),['YouTube']);
- }
+test('阿瓦隆的 Drive 網址固定，所有遊戲都不接受自訂的播放網址',()=>{
+ const game=catalogueEntry('阿瓦隆'),file='https://drive.google.com/file/d/1VGDI7ahluaqO9hLiW0Q6UGmDuzmy4TAH';
+ const [source]=lessonPlayers(game);
+ assert.equal(source.url,file+'/view');
+ assert.equal(source.embed,file+'/preview');
+ const other=catalogueEntry('說夢人');
+ assert.deepEqual(lessonPlayers({...other,drive:lessonFor(game).drive,alternate:{drive:lessonFor(game).drive}}),lessonPlayers(other));
  assert.deepEqual(lessonPlayers({...game,bgg:0}),[]);
  assert.deepEqual(lessonPlayers({...game,canonical:'花磚物語'}),[]);
  assert.deepEqual(lessonPlayers(null),[]);

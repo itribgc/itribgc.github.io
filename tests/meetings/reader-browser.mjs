@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {call,id,str,project,port,seedMember} from '../chat/emulator.mjs';
 import {member,officer} from './guest-check.mjs';
 import {coverId} from '../../meetings/cover-store.mjs';
+import {lessonFiles} from '../../meetings/rulebooks/lesson-files.mjs';
 import {listedNames} from '../../meetings/library.mjs';
 
 export async function checkReader({actor,wide,visit,shot,watch}){
@@ -33,7 +34,7 @@ export async function checkReader({actor,wide,visit,shot,watch}){
  await p.locator('[data-detail]').first().click();
  await p.locator('#booklist[open]').waitFor();
  await watch(p,'30–45 分鐘');await locked(p);await wide(p);
- assert.equal(await p.locator('#lesson iframe').count(),0);
+ assert.equal(await p.locator('#lesson iframe').count(),lessonFiles.has('azul')?1:0);
  await shot(p,'library-member-guide');await p.locator('#exit').click();
  await lookup.fill('阿瓦隆');
  await p.locator('button[data-layout=list]').first().click();
@@ -43,11 +44,10 @@ export async function checkReader({actor,wide,visit,shot,watch}){
  const player=t.locator('#lesson iframe');
  await player.waitFor();
  const video=new URL(await player.getAttribute('src'));
- assert.equal(video.origin,'https://www.youtube-nocookie.com');
- assert.equal(video.pathname,'/embed/Jl69H3wsKCU');
- assert.equal(video.searchParams.get('playsinline'),'1');
- assert.equal(video.searchParams.has('list'),false);
- assert.equal(await t.locator('#lesson a').getAttribute('href'),'https://youtu.be/Jl69H3wsKCU');
+ assert.equal(video.origin,'https://drive.google.com');
+ assert.equal(video.pathname,'/file/d/1VGDI7ahluaqO9hLiW0Q6UGmDuzmy4TAH/preview');
+ assert.equal(await t.locator('#lesson button,#lesson select').count(),0);
+ assert.equal(await t.locator('#lesson a').getAttribute('href'),video.href.replace('/preview','/view'));
  assert.ok((await player.boundingBox()).y<(await t.locator('#booklist #title').boundingBox()).y);
  await t.locator('#exit').click();
  assert.equal(await player.count(),0);
@@ -57,7 +57,7 @@ export async function checkReader({actor,wide,visit,shot,watch}){
  await t.locator('.catalog-find input').fill('Decrypto');
  await t.locator('.catalog-row[data-key="bgg-225694"] [data-lesson]').click();
  await player.waitFor();
- assert.equal(new URL(await player.getAttribute('src')).pathname,'/embed/U3JtqpxU6N8');
+ assert.equal(new URL(await player.getAttribute('src')).pathname,'/file/d/'+lessonFiles.get('bgg-225694').drive+'/preview');
  await locked(t);
  await t.locator('#exit').click();
  await group.selectOption('all');

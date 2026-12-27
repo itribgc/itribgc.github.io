@@ -1,7 +1,7 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonFor,lessonPlayers} from './lessons.mjs?v=film3';
+import {lessonPlayers} from './lessons.mjs?v=film8';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -169,7 +169,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film7';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film8';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -201,8 +201,7 @@ export async function showShelf(cards,selected,controller,catalog){
  // Only mount a reviewed single-video embed in the library, never on the seating board.
  function showLesson(game){
   const lesson=$('lesson');
-  const guide=catalog&&lessonFor(game);
-  const players=guide?lessonPlayers(game):[];
+  const players=catalog?lessonPlayers(game):[];
   if(!players.length){
    lesson.hidden=true;
    lesson.replaceChildren();
@@ -210,35 +209,36 @@ export async function showShelf(cards,selected,controller,catalog){
    return;
   }
   if(lesson.dataset.video===game.id)return; // Preserve player and playhead on resize.
-  const caption=elem('div'),link=elem('a'),swap=elem('button');
-  swap.type='button';
+  lesson.dataset.video=game.id;
+  const caption=elem('div'),link=elem('a','在 Drive 觀看 ↗'),length=elem('span');
+  const note=elem('div');
   link.target='_blank';
   link.rel='noopener noreferrer';
-  caption.append(elem('strong',guide.edition||'規則教學'),elem('span',guide.length),link);
-  if(players.length>1)caption.append(swap);
-  lesson.dataset.video=game.id;
-  lesson.replaceChildren(caption);
-  let index=0;
-  function mount(){
-   const source=players[index],frame=elem('iframe');
-   frame.title=guide.title+'規則教學 · '+source.name;
+  if(players.length>1){
+   const edition=elem('select');
+   edition.setAttribute('aria-label','選擇教學版次');
+   players.forEach((p,i)=>edition.add(new Option(p.edition,String(i))));
+   edition.onchange=()=>mount(players[edition.selectedIndex]);
+   caption.append(elem('strong','規則教學'),edition);
+  }else caption.append(elem('strong',players[0].edition||'規則教學'));
+  caption.append(length,link);
+  lesson.replaceChildren(caption,note);
+  function mount(clip){
+   const frame=elem('iframe','','drive');
+   frame.title=[game.name,clip.edition,'規則教學'].filter(Boolean).join(' · ');
    frame.referrerPolicy='strict-origin-when-cross-origin';
    frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
    frame.allowFullscreen=true;
-   frame.src=source.embed;
+   frame.src=clip.embed;
    lesson.querySelector('iframe')?.remove();
-   if(source.name==='Drive'){
-    frame.className='drive';
-    if(!sizingDrive){watchDriveSize(lesson,signal);sizingDrive=true;}
-   }
    lesson.prepend(frame);
-   link.href=source.url;
-   link.textContent='在 '+source.name+' 觀看 ↗';
-   swap.textContent='改用 '+players[(index+1)%players.length].name;
+   link.href=clip.url;
+   length.textContent=clip.length;
+   note.hidden=!clip.note;
+   note.textContent=clip.note||'';
   }
-  swap.onclick=()=>{index=(index+1)%players.length;mount();};
-  mount();
-  if(guide.note)lesson.append(elem('div',guide.note));
+  mount(players[0]);
+  if(!sizingDrive){watchDriveSize(lesson,signal);sizingDrive=true;}
   lesson.hidden=false;
  }
  // Only select a guide already included by the current page and permissions.

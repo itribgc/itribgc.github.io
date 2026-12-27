@@ -1,8 +1,8 @@
 import {readLibrary} from './library-reader.mjs?v=ops1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film7';
-import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film3';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film8';
+import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film8';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=hosts3';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
@@ -266,7 +266,7 @@ function catalogue(uid,canEdit){
     row.innerHTML=`<div data-art aria-hidden="true"></div>
      <div class="game-summary">
       ${removed?'<strong>'+esc(game.name)+'</strong>':'<button type="button" data-detail aria-haspopup="dialog" aria-label="查看「'+esc(game.name)+'」詳情"><strong>'+esc(game.name)+'</strong></button>'}
-      <div class="game-meta">${game.clubLabel?'<span class="stock-tag">社產</span>':''}<span data-weight></span>${lesson?'<span data-lesson>▶ 教學 '+lesson.length+'</span>':''}${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
+      <div class="game-meta">${game.clubLabel?'<span class="stock-tag">社產</span>':''}<span data-weight></span>${lesson?'<span data-lesson>▶ 教學 '+(lesson.alternate?'2 個版本':lesson.length)+'</span>':''}${subtitle?'<span>'+esc(subtitle)+'</span>':''}${type?'<span>'+type+'</span>':''}</div>
       <p>${esc(game.intro||'尚未填寫遊戲簡介')}</p>
      </div>
      ${canEdit?`<button type="button" data-edit aria-label="${esc(game.name)} · ${removed?'復原':'編輯'}">${icon(removed?'right':'pen')}${removed?'查看並復原':'編輯'}</button>`:''}`;
