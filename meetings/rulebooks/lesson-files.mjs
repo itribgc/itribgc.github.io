@@ -608,4 +608,6 @@ export const lessonFiles=new Map([
  ["bgg-397385",{"bgg":397385,"title":"馬拉開波海盜","drive":"1zBBHqMXrK6vJazeEm6qpsQW15DCvZ51K","length":"1:24","note":"0:00 至 0:19 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?萌鼠摘月",{"bgg":347703,"title":"萌鼠摘月","drive":"1SoBOspZb_WF1ySt0RBeK0E26nDkwkJsD","length":"1:25"}],
  ["bgg-332800",{"bgg":332800,"title":"召喚師戰爭：第二版","drive":"1pn6i86_nN0QpP5v71M_c9vjN3o19S2LU","length":"1:29"}],
+ ["bgg-406652",{"bgg":406652,"title":"編譯：主程式1","drive":"1AWqcuCLN-bkrGzzG-ot-Z4zJDG4Sr-fu","length":"1:23"}],
+ ["bgg-234",{"bgg":234,"title":"漢尼拔：羅馬與迦太基","drive":"1vhoFE0cw35fhWuPfINWHnvD2_V0KPBNR","length":"1:29","edition":"雙人第二版"}],
 ]);
