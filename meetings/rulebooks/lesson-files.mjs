@@ -497,8 +497,12 @@ export const lessonFiles=new Map([
  ["bgg-270844",{"bgg":270844,"title":"帝國開拓者：北方帝國","drive":"1mPFXEzjdJsv03Dk34nwzOqXBTsSNOIlI","length":"1:15"}],
  ["bgg-156546",{"bgg":156546,"title":"大名鼎鼎","drive":"1_m5BaNogQDQp7P7V8BpXfLtdzkhzed1d","length":"1:14"}],
  ["bgg-236191",{"bgg":236191,"title":"倫敦：第二版","drive":"1LJuJmsLdL1wqxVtlBPOh5RZFIKBi24KE","length":"1:13"}],
+ ["bgg-353545",{"bgg":353545,"title":"下一站：倫敦","drive":"1d-HqFvDMH88Nlmr14Ab88Kqvh-KboyiU","length":"1:18"}],
  ["bgg-101721",{"bgg":101721,"title":"法師戰爭：競技場","drive":"1CCqfsOq_3WoD3z4cFhIcrVY3D95YcT0m","length":"1:16"}],
  ["bgg-96913",{"bgg":96913,"title":"蘭開斯特","drive":"1-9XcK8hmupMeUu2c-bgm4DUn_cBlG3m-","length":"1:16"}],
+ ["bgg-384213",{"bgg":384213,"title":"乳酪世家","drive":"16t6JWJH_l71j3fidw3bSFgDGtwkTkJCZ","length":"1:15"}],
+ ["bgg-256916",{"bgg":256916,"title":"康考迪婭：維納斯","drive":"1YtJ_1md5h4vwEU910u30FlbccjX3mhq4","length":"1:16","edition":"4 人團隊示範"}],
+ ["bgg-161614",{"bgg":161614,"title":"縱橫股海","drive":"101m9V_SJa3_Ya5igbQbKBHPbpg04Y7Wb","length":"1:11","note":"0:00 至 0:17 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-304420",{"bgg":304420,"title":"篝火","drive":"1YZyOE6jZMhL_ilFcNE4tnUZlIRSenE26","length":"1:12"}],
  ["bgg-232414",{"bgg":232414,"title":"海洋","drive":"1bCrAnqi1MH9sZI0GZL6nDawmjhMOGZnl","length":"1:13"}],
 ]);
