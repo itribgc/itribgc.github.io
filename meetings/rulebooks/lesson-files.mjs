@@ -584,4 +584,6 @@ export const lessonFiles=new Map([
  ["bgg-163745",{"bgg":163745,"title":"星際大戰：艦隊","drive":"1sBORGh6yE6SR3PU87ssNe1OJ4amgQXUG","length":"1:19","edition":"入門對局"}],
  ["bgg-256730",{"bgg":256730,"title":"管線","drive":"1Wf9biIjORQMTW0wOngwHanI9POpgdKbL","length":"1:18"}],
  ["bgg-712",{"bgg":712,"title":"血碗：第三版","drive":"1abKz_Z2eUCKUrhTeW-tbV5fqNk_KZeIc","length":"1:20","edition":"經典版基礎","note":"0:57 至 1:16 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-226522",{"bgg":226522,"title":"密室逃脫：東方快車謀殺案","drive":"1_Xsj3Su35WiTQHsKnPbYnpyXDKV3s2hy","length":"1:25","edition":"無雷導讀"}],
+ ["bgg-170624",{"bgg":170624,"title":"十字軍：祢的旨意","drive":"1W4JoKUcveEFd7GNqEAQ8i93gcXCOw5Wm","length":"1:17","note":"0:55 至 1:13 是無旁白的圖解練習，請對照畫面與字幕。"}],
 ]);
