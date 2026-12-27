@@ -506,4 +506,6 @@ export const lessonFiles=new Map([
  ["bgg-304420",{"bgg":304420,"title":"篝火","drive":"1YZyOE6jZMhL_ilFcNE4tnUZlIRSenE26","length":"1:12"}],
  ["bgg-232414",{"bgg":232414,"title":"海洋","drive":"1bCrAnqi1MH9sZI0GZL6nDawmjhMOGZnl","length":"1:13"}],
  ["bgg-192458",{"bgg":192458,"title":"第51州：大師版","drive":"12FQcR_CvTrrpxy93FA2hC-5wTD0Mm6MH","length":"1:10"}],
+ ["bgg-71",{"bgg":71,"title":"文明（1980）","drive":"1DoCCovzrOko6k2SctXnb-xmDeOfGW3jb","length":"1:11","note":"0:16 至 0:33 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-222509",{"bgg":222509,"title":"希臘霸主","drive":"18iJ20iY7Ze1zzCaUSK4DNFH7Rq0byTYz","length":"1:17","edition":"4 人對戰"}],
 ]);
