@@ -553,6 +553,7 @@ export const lessonFiles=new Map([
  ["bgg-176734",{"bgg":176734,"title":"曼哈頓計畫：能源帝國","drive":"1Lbj06lceWGqwnznbk_35HYeQvp40XAZu","length":"1:17"}],
  ["bgg-204305",{"bgg":204305,"title":"福爾摩斯辦案集：開膛手傑克與西區冒險","drive":"1-6CzQb9hydqGk-MXncn_SaVnHtLW9GBz","length":"1:13","edition":"無劇透入門"}],
  ["bgg-146439",{"bgg":146439,"title":"戰爭傳說：第二版","drive":"1mv8Z86CigGT1uVMMExiPb1CFL3SIEpaz","length":"1:14","edition":"第 2 版 · 教學戰"}],
+ ["bgg-170561",{"bgg":170561,"title":"瓦萊里亞：卡牌王國","drive":"1grInhcLRpd5D-OrjQ6OebNPo78xA-5_m","length":"1:16","note":"0:00 至 0:18 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-137408",{"bgg":137408,"title":"亞美利哥","drive":"1lNxnH73qs1QB_5OBkVssB0z50BotgFLa","length":"1:13"}],
  ["bgg-262215",{"bgg":262215,"title":"大停電：香港","drive":"1p0zNPTUG0Jh_X4wheDwvhxdP01JTnGPk","length":"1:12"}],
  ["bgg-202426",{"bgg":202426,"title":"恆星大會","drive":"15bASHfID05Nvkz9Uv30SJBFcmlpPJDkh","length":"1:16"}],
@@ -628,4 +629,6 @@ export const lessonFiles=new Map([
  ["bgg-296237",{"bgg":296237,"title":"躍遷邊緣","drive":"1H32LNLCpD8WdRHd3KgLQLd1shlMGaAki","length":"1:30"}],
  ["bgg-342810",{"bgg":342810,"title":"馬拉喀什城","drive":"1QxkaYtnzLP1MdsIaJTEtHGTXh4ctoY9f","length":"1:34"}],
  ["bgg-262211",{"bgg":262211,"title":"雲頂之城","drive":"1ECHDtd6U0OvObOh6Sw39qzCOBAxjBAwD","length":"1:33"}],
+ ["bgg-381297",{"bgg":381297,"title":"無出其右大冒險：驚奇故事","drive":"1Xu_1lz4I-bUV8fmzWMCsk5Or7ELM3te1","length":"1:39"}],
+ ["bgg-245961",{"bgg":245961,"title":"北洋船隊：骰子版","drive":"1q2tvo_OuMxkFAIAAgN1InJuqbAuqZLJz","length":"1:33"}],
 ]);
