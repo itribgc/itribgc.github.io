@@ -60,12 +60,15 @@ a.action{text-decoration:none}
 #lesson div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px;font-size:14px;color:var(--soft)}
 #lesson strong{color:var(--ink);letter-spacing:.04em}
 #lesson span{font-variant-numeric:tabular-nums}
-#lesson a{margin-left:auto;padding:9px 0}
-#lesson select{width:auto;min-height:44px;padding:6px 9px;border-radius:9px;background:var(--tab);color:var(--accent);font-weight:700;cursor:pointer}
+#lesson a{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:5px 0;box-sizing:border-box}
+#lesson .quality-tip{font-size:13px;line-height:1.6;margin-inline-start:auto;text-wrap:pretty}
+@media(max-width:760px){
+ #lesson .quality-tip{order:1;flex-basis:100%;margin:-3px 0 0}
+}
 #lesson div[hidden]{display:none}
 @media(max-width:520px){
- #lesson div:has(select){gap:4px 8px}
- #lesson div:has(select) strong{display:none}
+ #lesson div{gap:4px 8px;font-size:13px}
+ #lesson strong,#lesson span,#lesson a{white-space:nowrap}
 }
 .hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 31px;align-content:start}
 .poster{grid-column:1;grid-row:1/4;background-color:var(--poster);background-image:radial-gradient(ellipse at 36% 15%,var(--mask),transparent 70%),repeating-linear-gradient(135deg,transparent 0 9px,var(--shadow) 9px 9.4px);min-height:225px;display:grid;place-items:center;border-radius:12px;isolation:isolate;overflow:hidden;position:relative;align-self:stretch}

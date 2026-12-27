@@ -1,7 +1,7 @@
 import {guides} from './guides.mjs?v=tw2';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonPlayers} from './lessons.mjs?v=film12';
+import {lessonPlayers} from './lessons.mjs?v=film13';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -46,8 +46,7 @@ function followTheme(host,signal){
 }
 
 // Drive's compact touch UI dims the whole picture on small screens. Scale
-// its viewport, never stretch the film. The Drive master keeps text above
-// the bottom quarter so the transport can stay visible even when paused.
+// its viewport without cropping the master or offsetting its original captions.
 const driveMinHeight=512;
 const driveMinWidth=912; // 16:9 at just over 512 px high, including rounding.
 export function driveLayout(width,screenWidth,screenHeight){
@@ -169,7 +168,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film12';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film13';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -216,7 +215,9 @@ export async function showShelf(cards,selected,controller,catalog){
   link.rel='noopener noreferrer';
   const [clip]=players;
   caption.append(elem('strong',clip.edition?'規則教學 · '+clip.edition:'規則教學'));
-  caption.append(length,link);
+  // Drive selects its own initial stream. Its quality menu stays inside the frame.
+  const hint=elem('small','播放後點齒輪，選「設定 → 品質 → 720p」。','quality-tip');
+  caption.append(length,hint,link);
   lesson.replaceChildren(caption,note);
   const frame=elem('iframe','','drive');
   frame.title=[game.name,clip.edition,'規則教學'].filter(Boolean).join(' · ');
