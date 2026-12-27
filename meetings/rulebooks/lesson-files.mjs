@@ -636,4 +636,6 @@ export const lessonFiles=new Map([
  ["bgg-128996",{"bgg":128996,"title":"1775：反抗","drive":"1xsjNiFWyKfsblODvJVZNvx5RjTWfnuRr","length":"1:40"}],
  ["bgg-354934",{"bgg":354934,"title":"大禹治水","drive":"1-g5YDWPgfNuXdplHeHZM5ujNKpaagf1n","length":"1:42"}],
  ["bgg-239942",{"bgg":239942,"title":"黑玫瑰戰爭","drive":"14ABHYln2jVmwh6MbGFMScKa7vibyItvZ","length":"1:42"}],
+ ["bgg-84419",{"bgg":84419,"title":"太空帝國4X","drive":"1ZKrmZeTUTa5egYXGi-UHFlZvHkJRmlHy","length":"1:37"}],
+ ["bgg-276182",{"bgg":276182,"title":"航海推算","drive":"1VevrCMqk5_adwcazvHwc2af_Hq4PX3eg","length":"1:42"}],
 ]);
