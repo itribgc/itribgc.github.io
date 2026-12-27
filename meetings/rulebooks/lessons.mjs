@@ -1,5 +1,5 @@
 import {identify} from '../library.mjs?v=tw2';
-import {lessonFiles} from './lesson-files.mjs?v=film80';
+import {lessonFiles} from './lesson-files.mjs?v=film81';
 
 // Neither an edited display name nor a member-provided BGG ID can select
 // a different game's video. Drive IDs only come from the release list.

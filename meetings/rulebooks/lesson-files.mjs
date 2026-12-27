@@ -635,4 +635,5 @@ export const lessonFiles=new Map([
  ["bgg-315610",{"bgg":315610,"title":"無盡黑暗2：冥界煉獄","drive":"1QhCgCoGOMHN8FBjvWSuA8h-J0-eR34mC","length":"1:38"}],
  ["bgg-128996",{"bgg":128996,"title":"1775：反抗","drive":"1xsjNiFWyKfsblODvJVZNvx5RjTWfnuRr","length":"1:40"}],
  ["bgg-354934",{"bgg":354934,"title":"大禹治水","drive":"1-g5YDWPgfNuXdplHeHZM5ujNKpaagf1n","length":"1:42"}],
+ ["bgg-239942",{"bgg":239942,"title":"黑玫瑰戰爭","drive":"14ABHYln2jVmwh6MbGFMScKa7vibyItvZ","length":"1:42"}],
 ]);
