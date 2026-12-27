@@ -646,4 +646,5 @@ export const lessonFiles=new Map([
  ["bgg-368305",{"bgg":368305,"title":"亞馬遜生態圈","drive":"1V4rdNy_-C3rxKYjeJN1Vr_chck8G9NcM","length":"1:48"}],
  ["bgg-290484",{"bgg":290484,"title":"異星求生","drive":"1tDTZq3DqVPjktkg6JyEN5Oj1VS3a31-_","length":"1:40"}],
  ["bgg-17392",{"bgg":17392,"title":"這就是我的立場","drive":"1W1OuLmrB2QXr9oyPUCV1RYukEHQ4YxS3","length":"1:40","edition":"六人長局"}],
+ ["bgg-367041",{"bgg":367041,"title":"南河學者","drive":"1hhIKLmGVJdjj6fyIHgYX92lmFziSfuR1","length":"1:36","edition":"多人玩法"}],
 ]);
