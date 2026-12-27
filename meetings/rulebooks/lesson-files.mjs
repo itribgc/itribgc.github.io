@@ -596,4 +596,5 @@ export const lessonFiles=new Map([
  ["bgg-170771",{"bgg":170771,"title":"劍與魔法：不朽之魂","drive":"1qVfgHrRyzcq6e8Z9h34tXy4QpkeLoxaa","length":"1:23"}],
  ["bgg-240196",{"bgg":240196,"title":"山中小屋：傳承","drive":"1xM74SAw2qPS8LP2SI5wljSiEid8jNiXE","length":"1:25","edition":"傳承模式・無劇透入門"}],
  ["bgg-357873",{"bgg":357873,"title":"先王之冠","drive":"1c4gyXjzjELpapHaaxSKwtkHM2B5hsTfT","length":"1:24"}],
+ ["bgg-434906",{"bgg":434906,"title":"雙打擂台","drive":"1HnFu2QgGhxcfK_1_tJljWjY7o0Ect17d","length":"1:27"}],
 ]);
