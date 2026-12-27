@@ -594,4 +594,6 @@ export const lessonFiles=new Map([
  ["bgg-19777",{"bgg":19777,"title":"印度尼西亞","drive":"1tXq0ZNHw6EayE-TZpX9zn0mI1QEhyPcj","length":"1:20"}],
  ["bgg-284189",{"bgg":284189,"title":"羅馬基石","drive":"13-08fq7Kks8zSWdCz4tBngaPPvO7pqMF","length":"1:23"}],
  ["bgg-170771",{"bgg":170771,"title":"劍與魔法：不朽之魂","drive":"1qVfgHrRyzcq6e8Z9h34tXy4QpkeLoxaa","length":"1:23"}],
+ ["bgg-240196",{"bgg":240196,"title":"山中小屋：傳承","drive":"1xM74SAw2qPS8LP2SI5wljSiEid8jNiXE","length":"1:25","edition":"傳承模式・無劇透入門"}],
+ ["bgg-357873",{"bgg":357873,"title":"先王之冠","drive":"1c4gyXjzjELpapHaaxSKwtkHM2B5hsTfT","length":"1:24"}],
 ]);
