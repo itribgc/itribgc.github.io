@@ -543,6 +543,7 @@ export const lessonFiles=new Map([
  ["bgg-258210",{"bgg":258210,"title":"閃擊戰！二十分鐘二戰","drive":"1HgS-oekQQmjcNDvZ7lz7qPK5c5gu3p46","length":"1:13","edition":"雙人基本玩法"}],
  ["bgg-139976",{"bgg":139976,"title":"克蘇魯戰爭","drive":"1EWHke91UypdHwHVG9A4VK-5OAWeOptEK","length":"1:13","edition":"多人基本玩法"}],
  ["bgg-358661",{"bgg":358661,"title":"仙女座邊緣","drive":"1gVumBb19BXp8RWPsNPKNzgcQ3tQFHgpW","length":"1:15"}],
+ ["bgg-18833",{"bgg":18833,"title":"魔戒：對峙","drive":"1urmkNWZS67-dR7loJLViVUXfB98lSzi8","length":"1:14","edition":"經典模式"}],
  ["bgg-297030",{"bgg":297030,"title":"方尖碑：太陽神碑塔","drive":"1QpVE_ZKhQMvbcKDwtZyp5X_4Mrkhd_Ly","length":"1:16"}],
  ["bgg-218417",{"bgg":218417,"title":"末日決戰：永恆之戰","drive":"1sCxy0s1oW6e9aWYp9ckmhKKXaErsZzeo","length":"1:16","edition":"多人合作"}],
  ["bgg-333255",{"bgg":333255,"title":"英雄止步","drive":"1iT6rGs0nuTIOopsIQQpNyCvNJkUv1Jti","length":"1:16"}],
@@ -588,4 +589,6 @@ export const lessonFiles=new Map([
  ["bgg-170624",{"bgg":170624,"title":"十字軍：祢的旨意","drive":"1W4JoKUcveEFd7GNqEAQ8i93gcXCOw5Wm","length":"1:17","note":"0:55 至 1:13 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-447243",{"bgg":447243,"title":"卡迪亞對決","drive":"1OeL44pto6DG-PAo7TL2DHmGbVv_J76m4","length":"1:23","edition":"雙人基本規則","note":"0:20 至 0:39 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-244271",{"bgg":244271,"title":"骰權王座第二季","drive":"1hpbwu1KhJ6VYuEqc1hsqARxUOR1Z0b_V","length":"1:18","edition":"雙人對決"}],
+ ["bgg-338834",{"bgg":338834,"title":"小城大案：罪惡都市第二季","drive":"1b7A2vluSmoarvA4MmZL3RMyAneAcYoKK","length":"1:21","edition":"無劇透入門"}],
+ ["bgg-111341",{"bgg":111341,"title":"大辛巴威","drive":"1V3w0XNfe_yY5W7ZpieET4mudOzsQHIKu","length":"1:24"}],
 ]);
