@@ -599,4 +599,6 @@ export const lessonFiles=new Map([
  ["bgg-434906",{"bgg":434906,"title":"雙打擂台","drive":"1HnFu2QgGhxcfK_1_tJljWjY7o0Ect17d","length":"1:27"}],
  ["bgg-154809",{"bgg":154809,"title":"日本明治維新","drive":"12N_Po4P7hcC7NZONGvGcwlKnet1g9iSE","length":"1:26"}],
  ["bgg-292375",{"bgg":292375,"title":"長城","drive":"1HOL808TG71z0ide-FT8nVsKq_bLGb3-u","length":"1:26","edition":"三至四人基本規則"}],
+ ["bgg-319910",{"bgg":319910,"title":"異教徒：羅阿諾克的命運","drive":"1VOtqGrQ-1Tm2iPBR3tNEwlMuUUIXcWTa","length":"1:31"}],
+ ["bgg-299659",{"bgg":299659,"title":"文明衝突：紀念版","drive":"1QynK5EKHNNFk__19tqYA9pkfU-J4gRXb","length":"1:30"}],
 ]);
