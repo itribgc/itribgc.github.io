@@ -644,4 +644,6 @@ export const lessonFiles=new Map([
  ["bgg-424981",{"bgg":424981,"title":"永恆牌組","drive":"1UPowK1vHmGmO5tnE9MfC5WSiWoNwbY_Y","length":"1:49","edition":"多人合作・第一關"}],
  ["bgg-146791",{"bgg":146791,"title":"硫磺之影：遠古之城","drive":"1P4E0qZD09yXof3d9vK386g73qwo9JqqX","length":"1:45","edition":"修訂版・第一個任務"}],
  ["bgg-368305",{"bgg":368305,"title":"亞馬遜生態圈","drive":"1V4rdNy_-C3rxKYjeJN1Vr_chck8G9NcM","length":"1:48"}],
+ ["bgg-290484",{"bgg":290484,"title":"異星求生","drive":"1tDTZq3DqVPjktkg6JyEN5Oj1VS3a31-_","length":"1:40"}],
+ ["bgg-17392",{"bgg":17392,"title":"這就是我的立場","drive":"1W1OuLmrB2QXr9oyPUCV1RYukEHQ4YxS3","length":"1:40","edition":"六人長局"}],
 ]);

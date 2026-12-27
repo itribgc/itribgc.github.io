@@ -1,8 +1,8 @@
 import {readLibrary} from './library-reader.mjs?v=ops1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film86';
-import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film86';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film87';
+import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film87';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=hosts3';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
