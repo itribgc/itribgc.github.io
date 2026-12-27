@@ -586,4 +586,6 @@ export const lessonFiles=new Map([
  ["bgg-712",{"bgg":712,"title":"血碗：第三版","drive":"1abKz_Z2eUCKUrhTeW-tbV5fqNk_KZeIc","length":"1:20","edition":"經典版基礎","note":"0:57 至 1:16 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["bgg-226522",{"bgg":226522,"title":"密室逃脫：東方快車謀殺案","drive":"1_Xsj3Su35WiTQHsKnPbYnpyXDKV3s2hy","length":"1:25","edition":"無雷導讀"}],
  ["bgg-170624",{"bgg":170624,"title":"十字軍：祢的旨意","drive":"1W4JoKUcveEFd7GNqEAQ8i93gcXCOw5Wm","length":"1:17","note":"0:55 至 1:13 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-447243",{"bgg":447243,"title":"卡迪亞對決","drive":"1OeL44pto6DG-PAo7TL2DHmGbVv_J76m4","length":"1:23","edition":"雙人基本規則","note":"0:20 至 0:39 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["bgg-244271",{"bgg":244271,"title":"骰權王座第二季","drive":"1hpbwu1KhJ6VYuEqc1hsqARxUOR1Z0b_V","length":"1:18","edition":"雙人對決"}],
 ]);
