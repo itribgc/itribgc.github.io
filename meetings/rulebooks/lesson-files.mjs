@@ -531,4 +531,8 @@ export const lessonFiles=new Map([
  ["bgg-302723",{"bgg":302723,"title":"忘海傳記","drive":"1NLW8jRVr9oXNddyvSPyHrFbvE2nt45rI","length":"1:08","edition":"無劇透入門"}],
  ["bgg-54625",{"bgg":54625,"title":"太空廢船：第三版","drive":"1G0mQfvtlUWm15mIplatCHzSnh4sLYXGm","length":"1:13","edition":"第 3 版"}],
  ["bgg-251661",{"bgg":251661,"title":"守誓者：深入密林","drive":"1bkbjMVtWbXLrWgw1-iuXwhLX8i5sif1w","length":"1:12","edition":"無劇透入門"}],
+ ["unlock",{"bgg":213460,"title":"大搜查！","drive":"1xsm9LkppEAkdF1Ju0MjwxOrVPuBBu2JY","length":"1:08","edition":"逃脫冒險・無劇透入門"}],
+ ["bgg-36932",{"bgg":36932,"title":"幽閉恐懼","drive":"1zGesAH-uIeqSmTPfQk95-kP9SqDZ_v8H","length":"1:10"}],
+ ["bgg-271601",{"bgg":271601,"title":"險惡疑航","drive":"14wiSTW53r-LTyTqikB5DhFbxHUxodyDi","length":"1:14"}],
+ ["bgg-300322",{"bgg":300322,"title":"哈勒陶","drive":"1fXW8PdbkbR3VmoeroIVQ3_6zxjQiZfCC","length":"1:12"}],
 ]);
