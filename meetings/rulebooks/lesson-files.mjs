@@ -523,4 +523,7 @@ export const lessonFiles=new Map([
  ["bgg-365258",{"bgg":365258,"title":"世界奇觀","drive":"1fyXdHtF8Q9nPvcNgksDzeLCNdECFFaPp","length":"1:12"}],
  ["bgg-54138",{"bgg":54138,"title":"帝國主義2030","drive":"18jD_8oGQ1rHtJPwrxNbuT-yxt5c-QDDc","length":"1:12"}],
  ["bgg-325494",{"bgg":325494,"title":"異星奇旅","drive":"1oHc-uEAOCyKaxZ-v3Ui0rwEEevK0n-A7","length":"1:12","edition":"行星探索入門"}],
+ ["bgg-264241",{"bgg":264241,"title":"曼陀羅","drive":"1Jgz8_Rwgcw9ayXMFbujGDGyc2XfSDeV9","length":"1:14"}],
+ ["bgg-351913",{"bgg":351913,"title":"蒂爾特之輝","drive":"15M-pClof1lX_SAKOj5k_iOQPVkrf3-7m","length":"1:12"}],
+ ["galaxy-trucker",{"bgg":336794,"title":"銀河卡車","drive":"1ZPAyGc8T__MO_tnXEkjnQlkNxPBdLqbI","length":"1:10","edition":"2021 年第二版"}],
 ]);
