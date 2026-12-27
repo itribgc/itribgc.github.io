@@ -614,4 +614,6 @@ export const lessonFiles=new Map([
  ["bgg-375459",{"bgg":375459,"title":"地下酒吧","drive":"1-j7UUP6pAqQorjT553Czay57Fukr-HCa","length":"1:27"}],
  ["bgg-381248",{"bgg":381248,"title":"復仇女神號：反擊","drive":"1uOROEbh2MtP5Y4aCVXvS5Ik3G-fPj6qb","length":"1:34"}],
  ["bgg-307305",{"bgg":307305,"title":"彈幕之心","drive":"1guczizrlrMb8-QlvBz_XinB1SMWjEB1k","length":"1:29"}],
+ ["bgg-383607",{"bgg":383607,"title":"巴塞隆納","drive":"1mL3INyhb5X9i6UBzwBLTe_kTRYQ7BJO1","length":"1:27"}],
+ ["bgg-336382",{"bgg":336382,"title":"漫威聯合：X戰警","drive":"1l-tIDTXg80iZAzH_yq0GxFG36EDth-jv","length":"1:33"}],
 ]);
