@@ -553,4 +553,6 @@ export const lessonFiles=new Map([
  ["bgg-204305",{"bgg":204305,"title":"福爾摩斯辦案集：開膛手傑克與西區冒險","drive":"1-6CzQb9hydqGk-MXncn_SaVnHtLW9GBz","length":"1:13","edition":"無劇透入門"}],
  ["bgg-146439",{"bgg":146439,"title":"戰爭傳說：第二版","drive":"1mv8Z86CigGT1uVMMExiPb1CFL3SIEpaz","length":"1:14","edition":"第 2 版 · 教學戰"}],
  ["bgg-137408",{"bgg":137408,"title":"亞美利哥","drive":"1lNxnH73qs1QB_5OBkVssB0z50BotgFLa","length":"1:13"}],
+ ["bgg-262215",{"bgg":262215,"title":"大停電：香港","drive":"1p0zNPTUG0Jh_X4wheDwvhxdP01JTnGPk","length":"1:12"}],
+ ["bgg-202426",{"bgg":202426,"title":"恆星大會","drive":"15bASHfID05Nvkz9Uv30SJBFcmlpPJDkh","length":"1:16"}],
 ]);
