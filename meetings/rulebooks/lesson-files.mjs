@@ -624,4 +624,6 @@ export const lessonFiles=new Map([
  ["bgg-342900",{"bgg":342900,"title":"大地遊俠","drive":"1jHooolW7ecVcwuBiJuKhgR-7S6GvPy7I","length":"1:28"}],
  ["bgg-13122",{"bgg":13122,"title":"古代文明","drive":"18knQB75bIJizAquJDXOx2GH1E-2nf_9O","length":"1:35"}],
  ["bgg-290359",{"bgg":290359,"title":"無畏：北非","drive":"1GjS7sl63jlYR2ncThJynM5tV_hzYt3-C","length":"1:36"}],
+ ["bgg-424219",{"bgg":424219,"title":"天頂星宇","drive":"1jgD1be63TbZ_sTt18jOl0kI9N6aILkfo","length":"1:27"}],
+ ["bgg-296237",{"bgg":296237,"title":"躍遷邊緣","drive":"1H32LNLCpD8WdRHd3KgLQLd1shlMGaAki","length":"1:30"}],
 ]);
