@@ -555,4 +555,5 @@ export const lessonFiles=new Map([
  ["bgg-137408",{"bgg":137408,"title":"亞美利哥","drive":"1lNxnH73qs1QB_5OBkVssB0z50BotgFLa","length":"1:13"}],
  ["bgg-262215",{"bgg":262215,"title":"大停電：香港","drive":"1p0zNPTUG0Jh_X4wheDwvhxdP01JTnGPk","length":"1:12"}],
  ["bgg-202426",{"bgg":202426,"title":"恆星大會","drive":"15bASHfID05Nvkz9Uv30SJBFcmlpPJDkh","length":"1:16"}],
+ ["bgg-343905",{"bgg":343905,"title":"天恩湖","drive":"1GU3ZoKUmIwsEN-f79W885MZrrkqAWlqQ","length":"1:13"}],
 ]);
