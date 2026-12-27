@@ -640,4 +640,5 @@ export const lessonFiles=new Map([
  ["bgg-276182",{"bgg":276182,"title":"航海推算","drive":"1VevrCMqk5_adwcazvHwc2af_Hq4PX3eg","length":"1:42"}],
  ["bgg-31999",{"bgg":31999,"title":"疊套棋","drive":"1TmQzoFEyIexTPu5wUQNhAyw_ivxD6LGC","length":"1:43"}],
  ["bgg-235802",{"bgg":235802,"title":"無盡骸骨：暗流","drive":"1dW7Eq3WIhkTH0Pn0debWjWkNngKgyQ7v","length":"1:40"}],
+ ["bgg-40354",{"bgg":40354,"title":"瑪麗亞","drive":"1y10AEuWVXRK6h4Xsq-9HazGNml0FoQjS","length":"1:39","edition":"三人入門局","note":"0:49 至 1:13 是無旁白的圖解練習，請對照畫面與字幕。"}],
 ]);
