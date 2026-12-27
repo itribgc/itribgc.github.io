@@ -526,4 +526,6 @@ export const lessonFiles=new Map([
  ["bgg-264241",{"bgg":264241,"title":"曼陀羅","drive":"1Jgz8_Rwgcw9ayXMFbujGDGyc2XfSDeV9","length":"1:14"}],
  ["bgg-351913",{"bgg":351913,"title":"蒂爾特之輝","drive":"15M-pClof1lX_SAKOj5k_iOQPVkrf3-7m","length":"1:12"}],
  ["galaxy-trucker",{"bgg":336794,"title":"銀河卡車","drive":"1ZPAyGc8T__MO_tnXEkjnQlkNxPBdLqbI","length":"1:10","edition":"2021 年第二版"}],
+ ["bgg-301880",{"bgg":301880,"title":"斯基泰掠奪者","drive":"1Rx5ayY1v_6mkCB4PCery9lD-pJC1SLF-","length":"1:17"}],
+ ["bgg-350316",{"bgg":350316,"title":"南河旅人","drive":"1HIIojaeyvsn0MqGg4YMb3ksp02oDqfFQ","length":"1:12"}],
 ]);
