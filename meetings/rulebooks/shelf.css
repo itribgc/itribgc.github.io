@@ -52,13 +52,11 @@ a.action{text-decoration:none}
 #booklist .single:has(#lesson:not([hidden])){margin-top:clamp(14px,2.4vh,26px)}
 #lesson{max-width:max(356px,calc((100dvh - 136px - env(safe-area-inset-top)) * 16 / 9));margin:0 auto clamp(16px,3vh,28px)}
 #lesson iframe{display:block;width:100%;height:auto;min-height:200px;aspect-ratio:16/9;border:0;border-radius:12px;background:#080e10;box-shadow:0 5px 18px var(--shadow)}
-#lesson iframe.drive{min-height:300px}
-/* Keep Drive's own transport below the picture on touch screens. Changing
-   dimensions on the existing frame preserves the playhead on rotation. */
-@media(any-pointer:coarse),(max-width:805px){
- #lesson iframe.drive:not(:fullscreen){zoom:var(--drive-zoom,1);height:var(--drive-height,520px)}
-}
-#lesson iframe.drive:fullscreen{zoom:var(--drive-full-zoom,1);min-height:0;border-radius:0}
+/* Keep the whole 16:9 picture at every width. Resize the same iframe on
+   rotation so Drive keeps its playback position. */
+#lesson iframe.drive{min-height:0}
+#lesson iframe.drive:not(:fullscreen){zoom:var(--drive-zoom,1)}
+#lesson iframe.drive:fullscreen{zoom:var(--drive-full-zoom,1);border-radius:0}
 #lesson div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px;font-size:14px;color:var(--soft)}
 #lesson strong{color:var(--ink);letter-spacing:.04em}
 #lesson span{font-variant-numeric:tabular-nums}

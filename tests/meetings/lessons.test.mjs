@@ -5,17 +5,16 @@ import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
 import {lessonFor,hasLessonKey,lessonPlayers} from '../../meetings/rulebooks/lessons.mjs';
 import {driveLayout} from '../../meetings/rulebooks/shelf.mjs';
 
-test('手機直式與橫向全螢幕都避開 Drive 的小型遮罩，內嵌時控制列在字幕下方',()=>{
- for(const [w,h] of [[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024]]){
+test('Drive 內嵌保持 16:9 的可用高度，直式或全螢幕都不觸發小型觸控遮罩',()=>{
+ for(const [w,h] of [[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024],[1024,768],[1440,900]]){
   const width=w-36;
-  const {zoom,height,fullZoom}=driveLayout(width,w,h);
+  const {zoom,fullZoom}=driveLayout(width,w,h);
   assert.ok(zoom>0&&zoom<=1);
-  assert.ok(width/zoom>=511&&height>480);
-  assert.ok((height-width/zoom*9/16)/2>=110);
-  assert.ok(height*zoom<h);
-  assert.ok(w/fullZoom>480);
+  assert.ok(Math.floor(width/zoom*9/16)>=512);
+  if(width>=912)assert.equal(zoom,1);
+  assert.ok(Math.min(w,h)/fullZoom>480);
   const rotated=driveLayout(w,h,w);
-  assert.ok(w/rotated.fullZoom>480&&h/rotated.fullZoom>480);
+  assert.equal(fullZoom,rotated.fullZoom);
  }
  assert.equal(driveLayout(1120,1440,900).fullZoom,1);
 });

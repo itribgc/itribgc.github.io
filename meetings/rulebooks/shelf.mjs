@@ -45,14 +45,15 @@ function followTheme(host,signal){
  sync();
 }
 
-// Drive's compact touch player dims the whole video. Give the embedded
-// document room for its bottom controls, including when it goes fullscreen.
+// Drive's compact touch UI dims the whole picture on small screens. Scale
+// its viewport, never stretch the film. The Drive master keeps text above
+// the bottom quarter so the transport can stay visible even when paused.
+const driveMinHeight=512;
+const driveMinWidth=912; // 16:9 at just over 512 px high, including rounding.
 export function driveLayout(width,screenWidth,screenHeight){
- const zoom=Math.min(1,width/512);
  return {
-  zoom,
-  height:Math.ceil(Math.max(512,width)*9/16)+232,
-  fullZoom:Math.min(1,screenWidth/512,screenHeight/512)
+  zoom:Math.min(1,width/driveMinWidth),
+  fullZoom:Math.min(1,Math.min(screenWidth,screenHeight)/driveMinHeight)
  };
 }
 
@@ -60,9 +61,8 @@ function watchDriveSize(lesson,signal){
  const fit=()=>{
   const width=lesson.clientWidth;
   if(!width)return;
-  const {zoom,height,fullZoom}=driveLayout(width,window.innerWidth,window.innerHeight);
+  const {zoom,fullZoom}=driveLayout(width,window.innerWidth,window.innerHeight);
   lesson.style.setProperty('--drive-zoom',zoom);
-  lesson.style.setProperty('--drive-height',height+'px');
   lesson.style.setProperty('--drive-full-zoom',fullZoom);
  };
  const resize=new ResizeObserver(fit);
@@ -169,7 +169,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film6';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film7';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
