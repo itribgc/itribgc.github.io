@@ -601,4 +601,6 @@ export const lessonFiles=new Map([
  ["bgg-292375",{"bgg":292375,"title":"長城","drive":"1HOL808TG71z0ide-FT8nVsKq_bLGb3-u","length":"1:26","edition":"三至四人基本規則"}],
  ["bgg-319910",{"bgg":319910,"title":"異教徒：羅阿諾克的命運","drive":"1VOtqGrQ-1Tm2iPBR3tNEwlMuUUIXcWTa","length":"1:31"}],
  ["bgg-299659",{"bgg":299659,"title":"文明衝突：紀念版","drive":"1QynK5EKHNNFk__19tqYA9pkfU-J4gRXb","length":"1:30"}],
+ ["bgg-348450",{"bgg":348450,"title":"莫札特安魂曲","drive":"11Qj0MImQcnGvLBe0kn2JbYz1CVsshnr-","length":"1:34"}],
+ ["bgg-274638",{"bgg":274638,"title":"無出其右：羅賓漢對大腳怪","drive":"1_iUjj-svzJ7-lc04e8OeF4KRUxaGGHB4","length":"1:25"}],
 ]);
