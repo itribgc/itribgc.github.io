@@ -610,4 +610,6 @@ export const lessonFiles=new Map([
  ["bgg-332800",{"bgg":332800,"title":"召喚師戰爭：第二版","drive":"1pn6i86_nN0QpP5v71M_c9vjN3o19S2LU","length":"1:29"}],
  ["bgg-406652",{"bgg":406652,"title":"編譯：主程式1","drive":"1AWqcuCLN-bkrGzzG-ot-Z4zJDG4Sr-fu","length":"1:23"}],
  ["bgg-234",{"bgg":234,"title":"漢尼拔：羅馬與迦太基","drive":"1vhoFE0cw35fhWuPfINWHnvD2_V0KPBNR","length":"1:29","edition":"雙人第二版"}],
+ ["bgg-408180",{"bgg":408180,"title":"沙克爾頓基地：登月之旅","drive":"16TJpDIWzHLcraKLKvuiCT8Ld2e8FtgIJ","length":"1:32"}],
+ ["bgg-375459",{"bgg":375459,"title":"地下酒吧","drive":"1-j7UUP6pAqQorjT553Czay57Fukr-HCa","length":"1:27"}],
 ]);
