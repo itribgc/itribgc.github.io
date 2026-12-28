@@ -1,0 +1,56 @@
+/* This strip follows the bottom of Hydejack's collapsing header. */
+.club-reading {
+  --path: #176c69;
+  --trail: #a9bdb2;
+  --paper: #f5f0df;
+  pointer-events: none;
+  position: fixed;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 .5rem 0 .85rem;
+  background: var(--body-bg,var(--paper));
+  box-shadow: 0 3px 7px -5px #001f21a6;
+  color: var(--path);
+  border-radius: 0 0 .45rem .45rem;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+.dark-mode .club-reading { --path: #8ce4da; --trail: #546566; --paper: #282c2e; }
+.club-reading[hidden] { display: none; }
+.club-reading > :last-child { min-width: 3em; text-align: right; }
+.club-reading-path {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  height: 3px;
+  margin-top: 8px;
+  background: linear-gradient(to right,var(--path) var(--progress),var(--trail) var(--progress));
+}
+.club-reading-path i {
+  width: 6px;
+  height: 6px;
+  margin-inline: -3px;
+  background: var(--trail);
+  transform: rotate(45deg);
+}
+.club-reading-path .passed { background: var(--path); }
+.club-reading-path svg {
+  position: absolute;
+  left: var(--progress);
+  bottom: -2px;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 1px #07181a44);
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-reading-path { margin-top: 0; }
+  .club-reading-path svg { display: none; }
+}
+@media print { .club-reading { display: none; } }

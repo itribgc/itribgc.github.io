@@ -2,7 +2,7 @@ import {el,link} from './views.mjs?v=20261218r';
 import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
 import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
 import {jacket} from '../newsletter/ui.mjs?v=ed1';
-import {mountCarousel} from './home-carousel.mjs?v=officer4';
+import {mountCarousel} from './home-carousel.mjs?v=motion1';
 import {recentIssues,homeReader,topThree} from './home-data.mjs?v=lift1';
 
 function piece(id){
@@ -59,6 +59,8 @@ function edition(item,index){
 // All three shelves are manual and independent. Paging does not fetch again.
 function shelf(items,label,build,signal){
   const box=el('div','home-shelf'),track=el('ol','home-track');
+  const books=build===edition;
+  if(books)box.classList.add('home-books');
   track.dataset.swipeTrack='';
   track.setAttribute('aria-label',label);
   const pins=el('div','home-dice');
@@ -79,7 +81,7 @@ function shelf(items,label,build,signal){
   box.append(track);
   if(items.length>1){
     box.append(pins);
-    const stop=mountCarousel(box,{paused:true,ordered:true});
+    const stop=mountCarousel(box,{paused:true,ordered:true,books});
     signal.addEventListener('abort',stop,{once:true});
   }
   return box;

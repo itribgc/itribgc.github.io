@@ -65,20 +65,26 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
-let stopHomepage=()=>{},homeVersion=0,homeRoot=null,homeUid;
-function homepage(user,staff){
-  const root=user&&staff?document.querySelector('main #homeCarousel,main template[data-home-preview]'):null;
-  if(root&&root===homeRoot&&homeUid===user.uid)return;
-  const version=++homeVersion;
-  stopHomepage();stopHomepage=()=>{};
-  homeRoot=root;homeUid=user?.uid;
+// Hydejack replaces <main> on navigation. Keep just one staff preview alive
+// and reject late imports after a page, session or role change.
+let stopPreview=()=>{},previewVersion=0,previewRoot=null,previewUid;
+function previewPage(user,staff){
+  const main=user&&staff?document.querySelector('main'):null;
+  const article=main?.querySelector(':scope.layout-post > article.post, #guideDetail, #newsroom[data-mode="read"]');
+  const root=article||main?.querySelector('#homeCarousel,template[data-home-preview]')||null;
+  if(root&&root===previewRoot&&previewUid===user.uid)return;
+  const version=++previewVersion;
+  stopPreview();stopPreview=()=>{};
+  previewRoot=root;previewUid=user?.uid;
   if(!root)return;
-  import('../news/home.mjs?v=lift1').then(({home})=>{
-    if(version===homeVersion&&root.isConnected&&auth.currentUser?.uid===user.uid)
-      stopHomepage=home(firebase.firestore(),user,staff);
+  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=motion1');
+  load.then(module=>{
+    if(version!==previewVersion||!root.isConnected||auth.currentUser?.uid!==user.uid||
+        !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return;
+    stopPreview=article?module.mountReading(article):module.home(firebase.firestore(),user,staff);
   }).catch(()=>{
-    if(version===homeVersion)homeRoot=null;
-    console.warn('首頁貼文暫時無法載入。');
+    if(version===previewVersion)previewRoot=null;
+    console.warn('暫時無法載入首頁或文章預覽。');
   });
 }
 function session(user) {
@@ -89,7 +95,7 @@ function session(user) {
   updateClubNavigation(user,staff);
   setCabinAccess(user,staff);
   syncNotices(user,staff);
-  homepage(user,staff);
+  previewPage(user,staff);
   if(staff)stopCounts=watchCounts(firebase.firestore(),user.uid);
   else if(user&&Object.hasOwn(seatTesters,user.uid)){
     stopCounts=watchHostMail(firebase.firestore(),user.uid,docs=>{
@@ -102,5 +108,5 @@ function session(user) {
 window.BGCEnrollment?.watch(session);
 document.addEventListener('hy-push-state-load',()=>{
   const user=auth.currentUser;
-  homepage(user,!!user&&window.BGCEnrollment?.staff(user.uid));
+  previewPage(user,!!user&&window.BGCEnrollment?.staff(user.uid));
 });

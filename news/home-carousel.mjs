@@ -2,7 +2,7 @@ const running=new WeakMap();
 
 // The original homepage, curated slides and editor preview share one set of
 // gestures. Replacing a staff selection also drops the previous timer/drag.
-export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}){
+export function mountCarousel(root,{interval=3500,paused=false,ordered=false,books=false}={}){
   if(!root)return;
   running.get(root)?.();
   const track=root.querySelector('.home-carousel-track,.press-rail,[data-swipe-track]');
@@ -13,7 +13,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const controller=new AbortController(),{signal}=controller;
   const on=(el,type,fn,options)=>el?.addEventListener(type,fn,{signal,...options});
-  let index=0,forward=1,timer,hover=false,drag,blockClick=false,animations=[];
+  let index=0,forward=books?-1:1,timer,hover=false,drag,blockClick=false,animations=[];
   const wrap=i=>(i+slides.length)%slides.length;
   const stop=()=>clearTimeout(timer);
   function schedule(){
@@ -32,8 +32,18 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
     slides.forEach((slide,i)=>{
       const active=i===index;
       slide.classList.toggle('active',active);
-      slide.inert=!active;
-      slide.setAttribute('aria-hidden',String(!active));
+      if(books){
+        // The edition on either side is a real, independently readable link.
+        // A rightward pull from the newest issue brings issue two to the front.
+        slide.inert=false;
+        slide.removeAttribute('aria-hidden');
+        const right=slides.length===2?(i-index)*forward>0:i===wrap(index+forward);
+        slide.dataset.book=active?'center':right?'right':'left';
+        linkOf(slide).setAttribute('aria-current',String(active));
+      }else{
+        slide.inert=!active;
+        slide.setAttribute('aria-hidden',String(!active));
+      }
       dots[i]?.classList.toggle('active',active);
       dots[i]?.setAttribute('aria-pressed',String(active));
     });
@@ -50,7 +60,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
     const before=slides[index];
     cancelMotion();
     select(next);
-    if(before!==slides[index]){
+    if(!books&&before!==slides[index]){
       animate(before,[{opacity:1},{opacity:0}],450);
       animate(slides[index],[{opacity:0},{opacity:1}],450);
     }
@@ -67,7 +77,8 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
     if(!drag)return;
     const {link,id,other}=drag;
     drag=null;
-    reset(slides[index]);reset(other);
+    if(books)track.style.removeProperty('--book-pull');
+    else {reset(slides[index]);reset(other);}
     track.classList.remove('swiping');
     if(link.hasPointerCapture(id))link.releasePointerCapture(id);
   }
@@ -90,6 +101,10 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
     if(drag.other!==other)reset(drag.other);
     Object.assign(drag,{other,direction,delta,next});
     track.classList.add('swiping');
+    if(books){
+      if(!motion.matches)track.style.setProperty('--book-pull',String(delta/width));
+      return;
+    }
     slides[index].style.transform=offset(delta);
     other.style.opacity='1';
     other.style.transform=offset(delta+direction*width);
@@ -107,6 +122,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}
         if(ordered&&index===0)forward=direction;
         select(next);
       }
+      if(books){schedule();return;}
       const frames=shift=>[delta,end].map(x=>({transform:offset(x+shift),opacity:1}));
       animate(leaving,frames(change?0:direction*width),230);
       // The selected link must stay under the entire viewport, even if the

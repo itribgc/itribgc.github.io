@@ -73,14 +73,21 @@ async function run(engine,phone){
   };
   // Home dice start at one. A reader may pull right or drag left to
   // scroll towards the right. Keep the progression consistent in both cases.
-  const dice=async pull=>{
+  const dice=async (pull,books=false)=>{
     rect=await open();
-    await page.evaluate(async url=>{
+    await page.evaluate(async ({url,books})=>{
       const {mountCarousel}=await import(url);
-      mountCarousel(document.querySelector('#homeCarousel'),{paused:true,ordered:true});
-    },entry.match(/from '([^']+)'/)[1]);
+      mountCarousel(document.querySelector('#homeCarousel'),{paused:true,ordered:true,books});
+    },{url:entry.match(/from '([^']+)'/)[1],books});
     for(const dx of [-115,115]){
       await pull(dx,0);await current(1);
+      if(books){
+        const slots=await track.locator(':scope > div').evaluateAll(slides=>slides.map(s=>[
+          s.dataset.book,s.inert,s.querySelector('a').getAttribute('aria-current')
+        ]));
+        assert.deepEqual(slots,[[dx>0?'right':'left',false,'false'],['center',false,'true'],[dx>0?'left':'right',false,'false']]);
+        assert.equal(await track.evaluate(t=>t.style.getPropertyValue('--book-pull')),'');
+      }
       await pull(dx,0);await current(2);
       await pull(-dx,0);await current(1);
       await pull(-dx,0);await current(0);
@@ -126,6 +133,7 @@ async function run(engine,phone){
     await page.waitForFunction(()=>document.querySelectorAll('.home-carousel-dot')[2].classList.contains('active'),null,{timeout:5400});
     await current(2);
     await dice(swipe);
+    await dice(swipe,true);
   }else{
     await mouse(-175,3,true);await current(1);
     await mouse(175);await current(0);
@@ -165,6 +173,7 @@ async function run(engine,phone){
     await mouse(-190);await current(2);
     assert.equal(await track.evaluate(el=>el.getAnimations({subtree:true}).length),0);
     await dice(mouse);
+    await dice(mouse,true);
   }
   assert.deepEqual(errors,[]);
   console.log(engine.name(),phone?'touch':'mouse and keyboard','passed');
