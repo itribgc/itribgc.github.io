@@ -296,33 +296,7 @@
   max-width: 26rem;
   color: #e0efeb;
   font-size: .87rem;
-  -webkit-line-clamp: 3;
-}
-.home-issue-note {
-  width: 100%;
-  max-width: 25rem;
-  margin-top: .32rem;
-  border-top: 1px solid #f0cc846b;
-  padding-top: .44rem;
-  font-size: .89rem;
-  line-height: 1.55;
-  color: #f2f7ef;
-}
-.home-issue-game {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .12rem;
-  color: #ffdb9d;
-  font-weight: bold;
-  text-wrap: balance;
-}
-.home-issue-game svg { width: 1.14em; height: 1.14em; margin-right: .12em; }
-.home-issue-play {
-  display: block;
-  margin-top: .12rem;
-  text-wrap: pretty;
+  -webkit-line-clamp: 2;
 }
 .home-read {
   display: block;
@@ -418,16 +392,18 @@
 
 /* The game rests on a pair of cards, with a single wooden player piece. */
 .home-preview .home-game {
-  display: flex;
+  display: grid;
+  grid-template-columns: min(37%,8.25rem) minmax(0,1fr);
   align-items: center;
-  gap: 1.6rem;
-  padding: 1.45rem 1rem 1.45rem 1.05rem;
+  align-content: center;
+  gap: .8rem 1.5rem;
+  padding: 1.25rem 1.1rem 1rem;
   border-radius: .85rem;
   background: radial-gradient(ellipse at 18% 60%, #cb953129, transparent 55%), var(--home-wash);
 }
 .home-game .home-art {
   position: relative;
-  flex: 0 0 min(42%,10rem);
+  width: 100%;
   aspect-ratio: 1;
   isolation: isolate;
   display: grid;
@@ -469,16 +445,26 @@
   filter: drop-shadow(0 3px 2px #2216055c);
 }
 .home-game .home-title { font-size: 1.27rem; }
-.home-game .home-summary { display: none; }
-@container (min-width: 32rem) {
-  .home-game .home-summary { display: -webkit-box; max-width: 36rem; }
-  .home-preview .home-game { padding-right: 1.6rem; gap: 2rem; }
+.home-game .home-summary {
+  grid-column: 1/-1;
+  margin-top: .45rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--home-line);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 5;
 }
 .home-game .home-detail {
-  margin-top: .42rem;
+  grid-column: 1/-1;
+  justify-self: end;
   color: var(--home-ink);
   font-size: .9rem;
   font-weight: bold;
+}
+@container (min-width: 32rem) {
+  .home-preview .home-game { grid-template-columns: 10rem minmax(0,1fr); gap: .45rem 2rem; padding: 1.5rem; }
+  .home-game .home-art { grid-row: 1/4; }
+  .home-game .home-summary { grid-column: 2; margin: 0; padding: 0; border: 0; }
+  .home-game .home-detail { grid-column: 2; justify-self: start; }
 }
 .home-games .home-label { -webkit-line-clamp: 2; }
 .home-games .home-brief .home-label { -webkit-line-clamp: 1; }
@@ -548,7 +534,7 @@
 @container (max-width: 20rem) {
   .home-heading h2 { font-size: 1.06rem; gap: .35rem; }
   .home-heading .home-more { font-size: .85rem; gap: .2rem; }
-  .home-preview .home-game { gap: 1.2rem; padding-inline: .95rem .65rem; }
+  .home-preview .home-game { column-gap: 1.2rem; padding-inline: .95rem; }
   .home-game .home-title { font-size: 1.15rem; }
   .home-preview .home-brief { grid-template-columns: 3.9rem minmax(0,1fr) .55rem; gap: .6rem; }
   .home-flag { font-size: .74rem; padding: .26rem .7rem .26rem .44rem; }
@@ -560,6 +546,25 @@
   .home-features { grid-template-columns: minmax(0,1fr); }
   .home-issue .home-jacket { width: 7rem; }
 }
+@media (max-width: 768px) {
+  .home-feature .home-heading { margin-bottom: 1.15rem; }
+}
+
+/* Lift the whole issue track, never its clipped, swipeable slides. */
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .home-post-list .home-post-card[data-home-lift],
+  .home-hub .home-preview [data-home-lift] {
+    transform: none;
+    transition: transform .24s cubic-bezier(.25,.7,.3,1), box-shadow .24s ease;
+  }
+  .home-post-list .home-post-card[data-home-lift="up"],
+  .home-hub .home-preview [data-home-lift="up"] {
+    transform: translateY(-7px) scale(1.018);
+    box-shadow: 0 14px 24px -9px rgba(8,25,27,.42), 0 0 0 1px rgba(209,157,76,.48);
+    transition-duration: .3s;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .home-brief .home-art { transition: transform .2s ease; }
   .home-brief:hover .home-art { transform: rotate(-4deg); }

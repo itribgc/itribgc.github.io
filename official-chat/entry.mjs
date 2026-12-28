@@ -73,7 +73,7 @@ function homepage(user,staff){
   stopHomepage();stopHomepage=()=>{};
   homeRoot=root;homeUid=user?.uid;
   if(!root)return;
-  import('../news/home.mjs?v=games1').then(({home})=>{
+  import('../news/home.mjs?v=lift1').then(({home})=>{
     if(version===homeVersion&&root.isConnected&&auth.currentUser?.uid===user.uid)
       stopHomepage=home(firebase.firestore(),user,staff);
   }).catch(()=>{

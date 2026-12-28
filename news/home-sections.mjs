@@ -3,7 +3,7 @@ import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
 import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
 import {jacket} from '../newsletter/ui.mjs?v=ed1';
 import {mountCarousel} from './home-carousel.mjs?v=officer4';
-import {recentIssues,editionCopy,homeReader,topThree} from './home-data.mjs?v=games1';
+import {recentIssues,homeReader,topThree} from './home-data.mjs?v=lift1';
 
 function piece(id){
   const ns='http://www.w3.org/2000/svg';
@@ -30,13 +30,13 @@ function preview(item,style){
   const text=el('span','home-copy');
   if(item.label&&style!=='home-lead')text.append(el('span','home-label',item.label));
   text.append(el('strong','home-title',item.title));
-  if(style==='home-game'){
-    if(item.summary)text.append(el('span','home-summary',item.summary));
-    text.append(el('span','home-detail','查看玩法 →'));
-  }
   a.append(frame,text);
   if(style==='home-lead')a.append(el('span','home-flag','最新貼文'));
-  if(style==='home-game')frame.append(piece('pawn'));
+  if(style==='home-game'){
+    frame.append(piece('pawn'));
+    if(item.summary)a.append(el('span','home-summary',item.summary));
+    a.append(el('span','home-detail','查看玩法 →'));
+  }
   return a;
 }
 
@@ -50,16 +50,7 @@ function edition(item,index){
   const text=el('span','home-copy');
   text.append(el('strong','home-title',custom?item.title:month),
     el('span','home-pages',(custom?month+'　·　':'')+'共 '+item.pages+' 頁'));
-  const {summary,game,play}=editionCopy(item);
-  if(summary)text.append(el('span','home-summary',summary));
-  if(game&&play){
-    const note=el('span','home-issue-note');
-    const title=el('strong','home-issue-game');
-    title.append(piece('pawn'),el('span','','桌遊簡介'),el('span','','《'+game+'》'));
-    note.append(title,el('span','home-issue-play',play));
-    text.append(note);
-    a.setAttribute('aria-label','翻閱 '+item.title+'，桌遊簡介《'+game+'》。'+play);
-  }
+  if(item.summary)text.append(el('span','home-summary',item.summary));
   text.append(el('span','home-read','翻閱本期 →'));
   a.append(el('span','home-flag',index?'往期回顧':'最新一期'),art,text);
   return a;

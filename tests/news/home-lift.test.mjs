@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mountHomeLift} from '../../news/home-lift.mjs';
+
+test('mobile preview lifts one card at a time, following live content and the visible screen',t=>{
+  const motion=Object.assign(new EventTarget(),{matches:false});
+  const viewport=Object.assign(new EventTarget(),{height:800,offsetTop:60,scale:1});
+  const win=Object.assign(new EventTarget(),{matchMedia:()=>motion,visualViewport:viewport});
+  let refresh,draw;
+  const mocks={
+    window:win,
+    MutationObserver:class {
+      constructor(fn){refresh=fn;}
+      observe(){}
+      disconnect(){}
+    },
+    requestAnimationFrame(fn){assert.equal(draw,undefined);draw=fn;return 0;},
+    cancelAnimationFrame(id){assert.equal(id,0);draw=undefined;}
+  };
+  for(const [key,value] of Object.entries(mocks)){
+    const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,value});
+    t.after(()=>previous?Object.defineProperty(globalThis,key,previous):delete globalThis[key]);
+  }
+  const render=()=>{const fn=draw;draw=undefined;fn();};
+  const scroll=()=>win.dispatchEvent(new Event('scroll'));
+  const enable=matches=>{motion.matches=matches;motion.dispatchEvent(new Event('change'));};
+  const card=y=>({dataset:{},y,getBoundingClientRect(){
+    const top=this.y-85-(this.dataset.homeLift==='up'?7:0);
+    return {top,height:170,bottom:top+170};
+  }});
+  const post=card(460),game=card(570);
+  let rows=[post];
+  const stop=mountHomeLift({querySelectorAll:()=>rows},{querySelectorAll:()=>[game]});
+  scroll();
+  assert.equal(draw,undefined);
+  assert.deepEqual(post.dataset,{});
+  enable(true);
+  scroll();scroll();render();
+  assert.equal(post.dataset.homeLift,'up');
+  assert.equal(game.dataset.homeLift,'rest');
+  post.y=322;
+  game.y=652;
+  scroll();render();
+  assert.equal(post.dataset.homeLift,'up','lifting near the edge should not cause flicker');
+  post.y=230;
+  game.y=600;
+  scroll();render();
+  assert.equal(post.dataset.homeLift,'rest');
+  assert.equal(game.dataset.homeLift,'rest');
+  viewport.offsetTop=200;
+  viewport.dispatchEvent(new Event('resize'));render();
+  assert.equal(game.dataset.homeLift,'up');
+  viewport.scale=2;
+  viewport.dispatchEvent(new Event('resize'));render();
+  assert.equal(game.dataset.homeLift,'rest');
+  viewport.scale=1;
+  const newer=card(600);
+  game.y=1000;
+  rows=[newer];refresh();render();
+  assert.deepEqual(post.dataset,{});
+  assert.equal(newer.dataset.homeLift,'up');
+  enable(false);
+  assert.deepEqual(newer.dataset,{});
+  enable(true);
+  stop();
+  scroll();enable(true);
+  assert.equal(draw,undefined);
+  assert.deepEqual(newer.dataset,{});
+  assert.deepEqual(game.dataset,{});
+});
