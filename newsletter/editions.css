@@ -158,3 +158,37 @@ body.dark-mode .editions{
   .ed-calendar{gap:.35rem}
   .ed-calendar :is(input,select){padding-inline:.35rem}
 }
+
+/* A lit paper fold and a printed sheet underneath, without loading a second page. */
+@media(prefers-reduced-motion:no-preference){
+ .ed-lift-corners .ed-cover:has(img)::before{
+  content:'';position:absolute;z-index:1;bottom:0;right:0;height:auto;
+  width:32%;aspect-ratio:1;pointer-events:none;transform-origin:100% 100%;
+  clip-path:polygon(100% 0,100% 100%,0 100%,7% 59%,10% 10%,63% 6%);
+  border-bottom-right-radius:4px;
+  background:
+   linear-gradient(135deg,transparent 0 47%,#26180518 48%,#160d083d 50%,transparent 56%),
+   linear-gradient(135deg,#c2ab87 0%,#fff7df 24%,#f5e9c9 39%,#b69a6f 48%,transparent 50%),
+   linear-gradient(135deg,transparent 55%,#fbf4dfc4 85%),
+   repeating-linear-gradient(to bottom,#ebe1c4 0 4px,#9c927a 4px 5px);
+  transform:scale(0);opacity:0;transition:transform .32s ease,opacity .18s;
+ }
+ .ed-lift-corners a:is(:focus-visible,:active) .ed-cover:has(img)::before{
+  opacity:1;transform:scale(1);
+ }
+ @media(hover:hover){
+  .ed-lift-corners a:hover .ed-cover:has(img)::before{opacity:1;transform:scale(1)}
+ }
+ @media(hover:none){
+  .ed-lift-corners .ed-cover:has(img)::before{animation:ed-paper-peek 1.6s ease-out .3s}
+  @supports(animation-timeline:view()){
+   .ed-lift-corners .ed-cover:has(img)::before{
+    animation-timeline:view();animation-duration:auto;animation-range:entry 5% cover 80%;
+   }
+  }
+  @keyframes ed-paper-peek{
+   0%,100%{opacity:0;transform:scale(0)}
+   28%,59%{opacity:1;transform:scale(.88)}
+  }
+ }
+}

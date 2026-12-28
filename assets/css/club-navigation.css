@@ -136,3 +136,28 @@ a[data-club-return]:focus-visible{outline:2px solid currentColor;outline-offset:
   #_navbar .club-weekly a {padding-inline:1px;font-size:11px}
   #_navbar .nav-btn-bar:has(.club-weekly) .nav-btn {flex:0 0 32px}
 }
+
+@media(prefers-reduced-motion:no-preference) {
+  #_dark-mode:has(.club-sky) {position:relative}
+  #_dark-mode .club-sky {
+    position:absolute;top:50%;left:50%;pointer-events:none;width:32px;height:32px;
+    overflow:hidden;border-radius:50%;color:#ffe397;background:#243853;
+    box-shadow:0 0 12px #92c8ec77;animation:club-sky-fade .91s ease-in-out both;
+  }
+  #_dark-mode .club-sky.day {background:#ffdfa1;color:#934c15;box-shadow:0 0 12px #ffb42d77}
+  #_dark-mode .club-sky::before,#_dark-mode .club-sky::after {
+    position:absolute;inset:0;display:grid;place-items:center;
+    font:22px/1 system-ui;animation:club-sky-set .62s ease both
+  }
+  .club-sky::before {content:"☀︎"}
+  .club-sky::after {content:"☾"}
+  #_dark-mode .club-sky.day::before,#_dark-mode .club-sky.night::after {
+    animation-name:club-sky-rise
+  }
+  @keyframes club-sky-fade {
+    0%,100% {transform:translate(-50%,-50%) scale(.75);opacity:0}
+    12%,81% {transform:translate(-50%,-50%);opacity:1}
+  }
+  @keyframes club-sky-set {to{transform:translate(-42%,106%) rotate(-44deg)}}
+  @keyframes club-sky-rise {from{transform:translate(53%,104%) rotate(48deg)}}
+}

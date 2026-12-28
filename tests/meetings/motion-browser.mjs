@@ -49,6 +49,25 @@ export async function checkMotion({actor,wide,visit,shot,watch}){
  assert.equal(await color(chair(staff,1)),'#b32435');
  assert.equal(await color(chair(staff,2)),'#000');
  assert.deepEqual(await shakes(staff),[]);
+ // Exercise contention against the same board. The occupied chair, the
+ // reserved seat and the locked seat must all be excluded.
+ const hints=await staff.evaluate(async()=>{
+  const {seatFeedback}=await import('/meetings/seat-motion.mjs?v=glow1');
+  const preview=document.querySelector('#meeting-app').cloneNode(true);
+  preview.removeAttribute('id');preview.style.position='fixed';
+  preview.style.visibility='hidden';document.body.append(preview);
+  const visual=seatFeedback(preview),board={id:'demo'};
+  visual.draw(board);visual.conflict('a','1');
+  preview.querySelector('.seat-table').setAttribute('data-full','');
+  visual.draw(board);
+  const result=[...new Set(window.effects.filter(e=>e.id==='seat-available').map(e=>e.seat))];
+  const gold=window.effects.filter(e=>e.id==='seat-table-full').length;
+  window.effects=[];visual.draw(board,false);visual.conflict('a','1');
+  const forbidden=window.effects.some(e=>e.id==='seat-available');
+  window.effects=[];preview.remove();return {result,gold,forbidden};
+ });
+ assert.deepEqual(hints.result.sort(),['2','3','4']);assert.equal(hints.gold,1);
+ assert.equal(hints.forbidden,false);
  const top=()=>staff.locator('.seat-table').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);
  const unseated=await top();
  await staff.locator('[data-auto=a]').tap();
@@ -64,6 +83,7 @@ export async function checkMotion({actor,wide,visit,shot,watch}){
  await staff.locator('[data-auto=a]').tap();
  await staff.locator('[data-seat="2"].mine').waitFor();
  await staff.locator('[data-rider=guest][aria-pressed=true]').waitFor();
+ assert.ok(await staff.evaluate(()=>window.effects.some(e=>e.id==='seat-rider')));
  assert.equal(await color(chair(staff,2)),'#1765ae');
  assert.deepEqual(await shakes(staff),['2']);
  await staff.locator('[data-action=dismiss-guest]').tap();

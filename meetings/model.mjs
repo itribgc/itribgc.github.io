@@ -3,6 +3,7 @@ export const states=['草稿','開放選位','已結束'];
 export const seats=t=>Array.from({length:t.chairs},(_,i)=>String(i+1));
 export function position(m,uid){return uid && m.places[uid];}
 export function occupant(m,id,n){return Object.keys(m.places).find(u=>m.places[u].table===id && m.places[u].seat===n);}
+const unavailable=message=>Object.assign(Error(message),{code:'seat-unavailable'});
 export function availability(m,t,n,uid){
  if(!seats(t).includes(n)||Number(n)>t.capacity)return '停用';
  const who=occupant(m,t.id,n);
@@ -22,7 +23,7 @@ export function transfer(m,uid,target,{admin=false,now=Date.now(),guestOf}={}){
  if(target){
   if(old&&!admin&&!m.swap)throw Error('本屆未開放換位');
   const t=m.tables.find(t=>t.id===target.table);
-  if(!t || availability(m,t,target.seat,uid))throw Error('該座位已不可選，原座位已保留');
+  if(!t || availability(m,t,target.seat,uid))throw unavailable('該座位已不可選，原座位已保留');
   m.places[uid]={table:t.id,seat:target.seat};
  }else{
   if(!old)throw Error('尚未選位');
@@ -73,6 +74,6 @@ export function firstOpenSeat(meeting,uid,tableId){
  const table=meeting.tables.find(t=>t.id===tableId);
  if(position(meeting,uid)?.table===tableId)throw Error('你已經坐在這一桌。');
  const seat=table && seats(table).find(n=>!availability(meeting,table,n,uid));
- if(!seat)throw Error('此桌目前沒有可選空位。');
+ if(!seat)throw unavailable('此桌目前沒有可選空位。');
  return {table:tableId,seat};
 }

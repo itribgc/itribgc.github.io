@@ -28,6 +28,7 @@ screen('shelf',async({root,staff,active,db})=>{
   const list=await issues(db);
   if(!active())return;
   const tools=node('div','ed-row'),periods=node('div','ed-years'),main=node('div','ed-stack');
+  if(staff)main.classList.add('ed-lift-corners');
   periods.setAttribute('role','group');periods.setAttribute('aria-label','依年份選刊');
   tools.append(periods);
   if(staff)tools.append(link('/newsletter/admin/','ed-link','管理電子報 ↗'));

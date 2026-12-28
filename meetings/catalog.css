@@ -285,3 +285,24 @@ main:has(#meeting-app.catalog) h1.page-title{
 @media(max-width:36rem){
  #meeting-app.catalog-reader .catalog-filter{grid-template-columns:minmax(0,1fr)}
 }
+
+/* A short gold cloth marker belongs only to the filtered club shelf. */
+#meeting-app.catalog [data-ribbon] [data-art]{position:relative}
+#meeting-app.catalog [data-ribbon] [data-art]::after{
+ content:'✦';pointer-events:none;position:absolute;z-index:1;top:-.25rem;left:.35rem;
+ display:grid;place-items:start center;padding-top:.26rem;box-sizing:border-box;
+ width:1.3rem;height:1.95rem;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+ color:#693917;background:linear-gradient(90deg,#ab651e,#ffdc81 14%,#e7ad45 38%,#ffd470 79%,#b87a25);
+ border-top:2px solid #ffedba;font:bold .85rem/1 system-ui;
+}
+@media(prefers-reduced-motion:no-preference){
+ #meeting-app.catalog [data-ribbon] [data-art]::after{
+  transform-origin:50% 0;animation:stock-ribbon .47s var(--ribbon-delay) both;
+ }
+ @keyframes stock-ribbon{
+  from{transform:translateY(-5px) scaleY(.05);opacity:0}
+  63%{transform:scaleY(1.1) rotate(-4deg);opacity:1}
+  82%{transform:scaleY(.96) rotate(2deg)}
+  to{transform:none}
+ }
+}

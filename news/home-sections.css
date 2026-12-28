@@ -679,3 +679,66 @@
   .home-die:not(.active):hover svg { transform: rotate(8deg); }
   .home-lead:hover img { transform: scale(1.035); }
 }
+
+/* Scenery belongs to the carousel, not its slides, so a swipe never restarts it. */
+@media (prefers-reduced-motion:no-preference) {
+  #homeCarousel[data-forest]::before, #homeCarousel[data-forest]::after,
+  #homeCarousel[data-forest] .home-carousel-track::before,
+  #homeCarousel[data-forest] .home-carousel-track::after {
+    content:"";
+    position:absolute;
+    z-index:3;
+    pointer-events:none;
+    opacity:0;
+  }
+  #homeCarousel[data-forest]::before, #homeCarousel[data-forest]::after {
+    top:-12px;
+    left:8%;
+    width:14px;
+    height:8px;
+    background:linear-gradient(150deg,#d7ab5d 42%,#855326 46%,#efbe66 54%,#9c692e);
+    border-radius:95% 4% 95% 3%;
+    animation:home-drift 18s ease-in-out -2s infinite;
+  }
+  #homeCarousel[data-forest]::after {
+    left:74%;
+    width:10px;
+    animation-delay:-11s;
+    animation-duration:24s;
+  }
+  #homeCarousel[data-forest] .home-carousel-track::before {
+    top:47%;left:10%;width:4px;height:4px;border-radius:50%;background:#fff7ad;
+    box-shadow:0 0 9px 3px #ffe15699,25px -14px 1px #fffab5,25px -14px 6px 2px #ffc35377,
+      13vw 37px 1px #fbf6a7,13vw 37px 7px 2px #e1ec6277;
+    animation:home-glimmer 12s ease-in-out -1s infinite;
+  }
+  #homeCarousel[data-forest] .home-carousel-track::after {
+    bottom:calc(24px + clamp(20px,4%,39px) + var(--depth,0) * -10px);
+    right:calc(1% + clamp(26px,5%,46px));
+    width:3px;height:3px;border-radius:50%;background:#ffde8a;
+    box-shadow:0 0 4px #ec8132,5px -9px 1px #ffb447,-6px 4px 1px #ffc66a;
+    animation:home-embers 4.6s linear infinite;
+  }
+  #homeCarousel[data-resting]::before, #homeCarousel[data-resting]::after,
+  #homeCarousel[data-resting] .home-carousel-track::before,
+  #homeCarousel[data-resting] .home-carousel-track::after {animation-play-state:paused}
+  @keyframes home-drift {
+    0%{transform:translate(-33px,0) rotate(16deg)}
+    8%{opacity:.78}
+    17%{transform:translate(43px,72px) rotate(128deg) scaleY(.65)}
+    30%{opacity:.68;transform:translate(9px,122px) rotate(42deg)}
+    46%,100%{opacity:0;transform:translate(100px,207px) rotate(261deg) scaleY(.4)}
+  }
+  @keyframes home-glimmer {
+    0%,73%,100%{opacity:0;transform:translate(0,10px)}
+    17%{opacity:.85;transform:translate(21px,-12px)}
+    38%{opacity:.2;transform:translate(40px,-8px)}
+    54%{opacity:.72;transform:translate(26px,-26px)}
+  }
+  @keyframes home-embers {
+    0%{opacity:0;transform:translate(0,6px)}
+    10%{opacity:.95;transform:translate(-4px,-4px)}
+    25%{opacity:.62;transform:translate(3px,-21px) scale(.8)}
+    49%,100%{opacity:0;transform:translate(-14px,-50px) scale(.35)}
+  }
+}

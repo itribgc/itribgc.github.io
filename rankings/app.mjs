@@ -1,6 +1,6 @@
 import {watchStaff} from '../officer-center/role.mjs';
 import {rankMembers} from './model.mjs';
-import {rankingView} from './display.mjs';
+import {rankingView} from './display.mjs?v=glow1';
 
 const panel=document.querySelector('#ranking'),status=document.querySelector('#ranking-status');
 const view=rankingView(panel),refresh=panel.querySelector('[data-refresh]');

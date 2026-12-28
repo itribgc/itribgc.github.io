@@ -14,6 +14,8 @@ const host='http://127.0.0.1:'+port;
 const FixtureDate=runInContext('Date',runtime);
 const file=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 const html=await file('_includes/officer-inbox.html');
+const direct=await file('_includes/official-chat-thread.html');
+const navbar=await file('_includes/staff-service-navbar.html');
 const theme=process.env.SURVEY_THEME?await readFile(process.env.SURVEY_THEME,'utf8'):'';
 const engine=process.argv.includes('--webkit')?webkit:chromium;
 const small=!process.argv.includes('--desktop'),dark=!process.argv.includes('--light');
@@ -39,7 +41,7 @@ for(let j=1;j<=30;j++){
 }
 const browser=await engine.launch(engine===chromium?{channel:'chrome'}:{});
 const errors=[];
-async function visit(uid,memberId=''){
+async function visit(uid,memberId='',route='/officer-center/'){
  const width=Number(process.env.WIDTH)||(small?390:1280);
  const p=await browser.newPage({viewport:{width,height:small?844:920},hasTouch:small,colorScheme:dark?'dark':'light',locale:'zh-TW'});
  p.setDefaultTimeout(10500);
@@ -48,9 +50,15 @@ async function visit(uid,memberId=''){
   const url=new URL(r.request().url()),path=url.pathname;
   if(url.origin!==host)return r.abort();
   if(/^\/(google\.firestore\.|v1\/)/.test(path))return r.continue();
-  if(path==='/officer-center/'){
+  if(path===route){
    const who=JSON.stringify({uid});
    const role=uid===operator?'staff':'member';
+   const shell=route==='/shell/';
+   const page=shell?`<div id="_navbar"><div class="nav-btn-bar"></div></div>${navbar}
+     <link rel="stylesheet" href="/official-chat/chat.css?v=glow1">
+     <script>window.BGCEnrollment={staff:()=>${uid===operator},ready:()=>true,watch:f=>{f(user);return ()=>{}}}</script>
+     <script type="module" src="/official-chat/entry.mjs?v=glow1"></script>`:
+     route==='/official-chat/'?direct:html;
    return r.fulfill({contentType:'text/html;charset=utf-8',body:`<!doctype html>
     <html lang="zh-Hant" data-service-role="${role}" data-community="${role}">
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,18 +75,18 @@ async function visit(uid,memberId=''){
      firebase.auth=()=>({currentUser:user});window.chatPreview={db,user};
     </script>
     <script type="module">import {setCabinAccess} from '/cabin/entry.mjs';setCabinAccess(user,${uid===operator});</script>
-    <main>${html}</main></body></html>`});
+    <main>${page}</main></body></html>`});
   }
   if(/^\/firebase-(app|firestore)-compat\.js$/.test(path))return r.fulfill({contentType:'text/javascript',path:resolve(sdk,path.slice(1))});
   if(path==='/theme.css')return r.fulfill({contentType:'text/css',body:theme+'\n'+await file('assets/css/custom.css')+
     '\nhtml,body{margin:0;padding:0;visibility:visible;opacity:1}body.light-mode{background:#fff9ed;color:#292d31}body.dark-mode{background:#292d31;color:#f1f1f1}main{max-width:920px;padding:1rem .7rem;margin:auto;box-sizing:border-box}'});
-  if(/^\/(cabin|news|admin|site-notices|newsletter|officer-center|official-chat|assets|meetings|points|guides|membership)\/[\w./-]+\.(m?js|css|woff2?|ttf|webp|png|svg)$/.test(path)&&!path.includes('..')){
+  if(/^\/(cabin|news|admin|site-notices|pwa-test|newsletter|officer-center|official-chat|assets|meetings|points|guides|membership)\/[\w./-]+\.(m?js|css|woff2?|ttf|webp|png|svg)$/.test(path)&&!path.includes('..')){
    return r.fulfill({path:fileURLToPath(new URL('../..'+path,import.meta.url)),
     ...(path.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
   }
   return r.fulfill({status:404});
  });
- await p.goto(host+'/officer-center/'+(memberId?'?from=notification&member='+memberId:''));
+ await p.goto(host+route+(memberId?'?from=notification&member='+memberId:''));
  return p;
 }
 const quit=p=>p.evaluate(()=>firebase.firestore().terminate());
@@ -164,9 +172,14 @@ try{
  await thread.getByText('遊戲討論 1',{exact:true}).waitFor({state:'attached'});
  assert.equal(await log.locator('li').count(),30);
  await log.evaluate(el=>el.scrollTop=60);
- await incoming('inboxLast',31,'新來訊',now+4000);
+ await incoming('inboxLast',31,'新來訊',now+4000,true);
  await thread.getByText('新來訊',{exact:true}).waitFor({state:'attached'});
  assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-60)<3,'incoming message must not interrupt reading older history');
+ const jump=thread.getByRole('button',{name:'查看最新訊息'});
+ await hit(jump);
+ await p.waitForFunction(()=>{const l=document.querySelector('#official-chat ol');return l.scrollHeight-l.scrollTop-l.clientHeight<4;});
+ await jump.waitFor({state:'hidden'});
+ await c.locator('.unread-badge').waitFor({state:'detached'});
  await hit(magnifier);
  const search=thread.locator('input[type=search]');
  await search.fill('遊戲討論 19');assert.equal(await log.locator('li:visible').count(),1);
@@ -183,6 +196,33 @@ try{
  assert.equal((await read(chat('inboxMiddle'))).lastText,'補充訊息');
  assert.equal(await input.inputValue(),'');
  await quit(p);await p.close();
+ // Toolbar and notification links both open only the signed-in account.
+ const personal=await visit(operator,'','/shell/');
+ const button=personal.locator('staff-service-links a[href="/official-chat/"]');
+ const own=personal.locator('#personal-thread[open]');
+ await hit(button);
+ await own.locator('textarea').fill('只給官方的測試');
+ assert.equal(new URL(personal.url()).pathname,'/shell/');
+ assert.equal(await own.locator('#personal-person').textContent(),'守夜人-官方');
+ if(shots)await personal.screenshot({path:resolve(shots,'personal-'+engine.name()+'-'+(small?'phone':'desktop')+'.png')});
+ await hit(own.locator('.thread-close'));
+ assert.equal(await personal.locator('dialog.club-thread').count(),0);
+ await hit(button);
+ await own.waitFor();
+ assert.equal(await own.locator('textarea').inputValue(),'只給官方的測試');
+ await hit(own.locator('button[type=submit]'));
+ await own.getByText('只給官方的測試',{exact:true}).waitFor();
+ assert.equal((await read(chat(operator))).lastText,'只給官方的測試');
+ await hit(own.locator('.thread-close'));
+ await quit(personal);await personal.close();
+ const fromPhone=await visit(operator,'inboxMiddle','/official-chat/');
+ const chatPage=fromPhone.locator('#personal-thread[open]');
+ await chatPage.getByText('只給官方的測試',{exact:true}).waitFor();
+ assert.equal(await chatPage.getByText('補充訊息',{exact:true}).count(),0);
+ await hit(chatPage.locator('.thread-close'));
+ await hit(fromPhone.locator('#personal-chat-launch button'));
+ await chatPage.waitFor();
+ await quit(fromPhone);await fromPhone.close();
  const linked=await visit(operator,'inboxMiddle');
  await linked.locator('#inbox-thread[open]').getByText('補充訊息',{exact:true}).waitFor();
  if(operator!==ADMIN_UID){
@@ -196,6 +236,10 @@ try{
  await guest.waitForTimeout(360);
  assert.equal(await guest.locator('#official-chat,.ticket').count(),0);
  await quit(guest);await guest.close();
+ const noChat=await visit('inboxGuest','','/official-chat/');
+ await noChat.getByText('測試期間僅開放現任幹部及網站管理員使用。').waitFor();
+ assert.equal(await noChat.locator('dialog.club-thread').count(),0);
+ await quit(noChat);await noChat.close();
  assert.deepEqual(errors,[]);
  console.log(engine.name(),small?'mobile':'desktop',dark?'dark':'light','passed modal, dismiss, read, reorder, focus, draft, filter, history, send, direct link, roles');
 }finally{await browser.close();}

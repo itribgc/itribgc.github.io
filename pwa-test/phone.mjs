@@ -158,9 +158,10 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     if (!live || busy) return;
     reset();
     const n=serial;
-    context=phoneContext(location.pathname,staff,standalone());
+    const room=staff&&document.querySelector('#personal-thread[open] #official-chat');
+    context=room?'chat':phoneContext(location.pathname,staff,standalone());
     if (!manual && !context) return;
-    const anchor=document.querySelector('#pwa-entry, #official-chat, #officer-inbox');
+    const anchor=room||document.querySelector('#pwa-entry, #personal-chat-launch, #officer-inbox');
     if (manual) {
       dialog.append(panel);document.body.append(dialog);dialog.showModal();
       update('正在確認這支手機的設定…'); action.hidden=true;
@@ -200,7 +201,8 @@ export function mountPhone({db,user,staff,tester,settings,closeList}) {
     }
   }
   const visit=()=>check();
+  document.addEventListener('club-personal-open',visit);
   document.addEventListener('hy-push-state-load',visit);
   visit();
-  return ()=>{live=false;reset();trigger.remove();document.removeEventListener('hy-push-state-load',visit);};
+  return ()=>{live=false;reset();trigger.remove();document.removeEventListener('club-personal-open',visit);document.removeEventListener('hy-push-state-load',visit);};
 }

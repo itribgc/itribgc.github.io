@@ -264,6 +264,10 @@ function catalogue(uid,canEdit){
     const subtitle=game.genre||game.english||'';
     row.className='catalog-row';
     row.dataset.key=gameKey(name);
+    if(canEdit&&group==='stock'&&game.clubLabel){
+     row.dataset.ribbon='';
+     row.style.setProperty('--ribbon-delay',Math.min(rows.childElementCount,6)*35+'ms');
+    }
     row.innerHTML=`<div data-art aria-hidden="true"></div>
      <div class="game-summary">
       ${removed?'<strong>'+esc(game.name)+'</strong>':'<button type="button" data-detail aria-haspopup="dialog" aria-label="查看「'+esc(game.name)+'」詳情"><strong>'+esc(game.name)+'</strong></button>'}

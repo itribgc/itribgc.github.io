@@ -40,6 +40,26 @@
     if(!enabled())return `<span class="guide-card-stat">${emoji?'👍 ':''}${value}</span>`;
     return `<button type="button" class="club-like-count" data-likers="${names.join(',')}" aria-haspopup="dialog" aria-label="查看按讚名單，${value} 人" title="查看按讚名單">${emoji?'👍 ':''}${value}</button>`;
   }
+  const animated=()=>enabled()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function spotlight(card){
+    if(!animated()||card.classList.contains('club-removed'))return;
+    card.querySelector('.club-fireflies')?.remove();
+    const sparks=el('span','club-fireflies');sparks.setAttribute('aria-hidden','true');
+    for(let i=0;i<6;i++)sparks.append(el('i'));
+    card.append(sparks);
+    setTimeout(()=>sparks.remove(),1900);
+  }
+  // A snapshot can rebuild every button. Only animate a change requested
+  // here, never an existing like or another reader's count update.
+  const touches=new Map();
+  const likeKey=b=>location.pathname+location.search+'#'+(b.id||b.closest('.club-comment')?.id);
+  function rememberLike(event){
+    if(!animated())return;
+    const b=event.currentTarget,key=likeKey(b);
+    const touch={liked:b.getAttribute('aria-pressed')==='true',uid:firebase.auth().currentUser?.uid};
+    touches.set(key,touch);
+    setTimeout(()=>{if(touches.get(key)===touch)touches.delete(key);},8000);
+  }
   function splitLike(like,data) {
     if(!like)return;
     if(like.nextElementSibling?.classList.contains('club-like-count'))like.nextElementSibling.remove();
@@ -50,6 +70,16 @@
     like.setAttribute('aria-label',like.title);
     like.setAttribute('aria-pressed',String(liked));
     like.insertAdjacentHTML('afterend',likeMarkup(data));
+    like.addEventListener('click',rememberLike);
+    const key=likeKey(like),prior=touches.get(key);
+    if(prior&&prior.liked!==liked&&prior.uid===firebase.auth().currentUser?.uid){
+      touches.delete(key);
+      if(!animated())return;
+      const mark=el('span','club-stamp');mark.setAttribute('aria-hidden','true');
+      if(liked){like.append(mark);setTimeout(()=>mark.remove(),700);}
+      like.nextElementSibling.animate?.([{transform:'scale(1)'},{transform:'scale('+(liked?1.32:.84)+')'},{transform:'scale(1)'}],
+        {duration:360,delay:liked?110:0,id:'like-count',easing:'ease-out'});
+    }
   }
 
   // Discard private names after picking. Only the UID and the public nickname
@@ -410,6 +440,7 @@
         if(!node.isConnected)return;
         node.scrollIntoView({block:'center'});
         node.focus({preventScroll:true});
+        if(!newlySent)spotlight(node);
       });
     }
     function beforeRender() {
@@ -463,5 +494,5 @@
     }
     return {beforeRender,afterRender,reset,item};
   }
-  window.BGCDiscussion={watch,enabled,ids,forumIds,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText};
+  window.BGCDiscussion={watch,enabled,ids,forumIds,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText,spotlight};
 })();

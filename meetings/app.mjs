@@ -2,7 +2,8 @@ import {cancelMeeting} from './cancellation.mjs?v=hosts4';
 import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts3';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
-import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=hosts3';
+import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveTable,removeTable} from './model.mjs?v=glow1';
+import {seatFeedback} from './seat-motion.mjs?v=glow1';
 import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=hosts3';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
 import {guestList} from './guest-seats.mjs?v=ops1';
@@ -12,6 +13,7 @@ import {createCoverStore} from './cover-store.mjs?v=ops1';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
 import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=ops1';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
+const feedback=seatFeedback(root);
 let covers,planner;
 let openGuide;
 function clearGuide(){
@@ -245,7 +247,7 @@ function board(m){
  const ids=seats(t),half=Math.ceil(ids.length/2),used=ids.filter(n=>occupant(m,t.id,n)).length;
  const free=ids.filter(n=>!availability(m,t,n,actor)).length;
  const selectable=free>0 && status(m)==='開放選位' && (!p || (m.swap && p.table!==t.id)) && !m.tables.some(v=>v.host===actor);
- return `<article class="seat-table"><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
+ return `<article class="seat-table"${used===t.capacity?' data-full':''}><div class="chairs upper">${ids.slice(0,half).map(n=>chair(m,t,n)).join('')}</div>
  <div class="tabletop"><strong>${esc(t.name)}</strong>${(!t.image||t.games.every(g=>typeof g==="string"))?`<div data-rack="${i}">${renderGames(t,materialFor(m).cards,false,covers)}</div>`:picture(t)+`<div data-rack="${i}" data-legacy-level>${tableLevels(t,covers)}</div>`}<button type="button" class="table-pick" data-auto="${esc(t.id)}" aria-label="${preview?'預覽中，尚未開放選位':'選擇'+esc(t.name)+'的第一個可選空位'}" ${selectable?'':'disabled'}>${preview?'預覽中，尚未開放選位':'點桌框自動選位'}</button></div>
  <div class="chairs">${ids.slice(half).map(n=>chair(m,t,n)).join('')}</div>
  <p>桌長：${esc(m.roster[t.host]||'待定')}　已選 ${used}／${t.capacity}　${used===t.capacity?'已額滿':(preview?'剩餘 ':'可選 ')+free+' 席'}</p>
@@ -415,7 +417,12 @@ function render(){
   }
  }
  scheduleBoundary(m);
- if(page==='seat')settleChair(m);
+ if(page==='seat'){
+  settleChair(m);
+  const open=staffSeatEffects()&&m&&status(m)==='開放選位';
+  const canChoose=open&&actor&&!m.tables.some(t=>t.host===actor)&&(!position(m,actor)||m.swap);
+  feedback.draw(open?m:null,!!canChoose);
+ }
  // Reuse the current snapshots while the dropdowns for a saved table remount.
  if(page==='admin'&&covers&&m?.registrationId&&editable(m)){
   covers.watch(m.tables.flatMap(titles));
@@ -490,6 +497,7 @@ async function update(id,change,text,player,cards,settings=false){
  }
  // Wait for the committed move, not an optimistic board snapshot or a retry.
  if(page==='seat'&&player){
+  feedback.chosen();
   const place=saved.places?.[player];
   settling=place&&staffSeatEffects()?{id,player,table:place.table,seat:place.seat,since:performance.now()}:null;
  }
@@ -553,6 +561,7 @@ if(page==='seat')tapToRelease(root,async (expected,friend)=>{
 root.onclick=async e=>{
  const b=e.target.closest('button');if(!b||!authorized())return;
  const m=meeting(),action=b.dataset.action;
+ const originalActor=actor;
  try{
   if(action==='dismiss-guest'){hideGuestPrompt();return;}
   if(action==='refresh'&&page==='seat'){
@@ -644,7 +653,12 @@ root.onclick=async e=>{
    const id=b.closest('form').dataset.id;
    await update(m.id,old=>{removeTable(old,id);return old;},'已刪除桌次。請按「儲存例會」確認桌長通知。');
   }
- }catch(err){fail(err,b.closest('form'));}
+ }catch(err){
+  fail(err,b.closest('form'));
+  if(err.code==='seat-unavailable'&&page==='seat'&&staffSeatEffects()&&originalActor===actor&&current===m?.id){
+   feedback.conflict(b.dataset.table||b.dataset.auto,b.dataset.seat);
+  }
+ }
 };
 root.onsubmit=async e=>{
  e.preventDefault();if(!authorized()||seatOnly)return;
@@ -733,6 +747,7 @@ if(page==='admin')window.addEventListener('beforeunload',e=>{
 });
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
+ feedback.clear();
  settling=null;
  clearGuide();
  clearTimeout(promptTimer);

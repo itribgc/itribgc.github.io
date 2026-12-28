@@ -129,4 +129,24 @@ export async function updateClubNavigation(user,staff){
   }catch{ /* Keep the confirmed staff entries. */ }
 }
 document.addEventListener('hy-push-state-load',render);
+// Hydejack owns the actual switch and remembers the selected mode. Only
+// decorate its explicit toggle event, never the initial preference restore.
+document.addEventListener('hydejack-dark-mode-toggle',event=>{
+  const dark=event.detail;
+  if(!staffMenu||typeof dark!=='boolean'||!window.matchMedia('(prefers-reduced-motion: no-preference)').matches)return;
+  const toggle=document.querySelector('#_dark-mode');
+  if(!toggle)return;
+  toggle.querySelector('.club-sky')?.remove();
+  const sky=document.createElement('span');
+  sky.className='club-sky '+(dark?'night':'day');
+  sky.setAttribute('aria-hidden','true');
+  toggle.append(sky);
+  setTimeout(()=>sky.remove(),940);
+  const forest=document.querySelector('#_sidebar .sidebar-bg');
+  if(forest?.animate){
+    for(const motion of forest.getAnimations())if(motion.id==='club-light')motion.cancel();
+    forest.animate([{filter:dark?'brightness(1.16) sepia(.22)':'brightness(.77) saturate(.76)'},
+      {filter:'none'}],{id:'club-light',duration:820,easing:'ease-out'});
+  }
+});
 if(typeof window!=='undefined')window.addEventListener?.('hashchange',renderReturn);

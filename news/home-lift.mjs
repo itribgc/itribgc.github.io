@@ -34,6 +34,7 @@ export function mountHomeLift(list,hub,banner){
       }
     }
     if(scene){
+      banner.toggleAttribute?.('data-resting',zoomed||!scene.height||scene.bottom<=middle-height/2||scene.top>=middle+height/2);
       const value=Math.max(-1,Math.min(1,depth)).toFixed(3);
       if(banner.style.getPropertyValue('--depth')!==value)banner.style.setProperty('--depth',value);
     }
@@ -80,6 +81,7 @@ export function mountHomeLift(list,hub,banner){
       collect();
     }else{
       banner?.removeAttribute('data-forest');
+      banner?.removeAttribute('data-resting');
       banner?.style.removeProperty('--depth');
       mobile.removeEventListener('change',collect);
       deck?.style.removeProperty('--fan');

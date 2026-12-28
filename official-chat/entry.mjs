@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=ed1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=eng1';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=glow1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=glow1';
 import {watchHostMail} from './host-mail.mjs?v=ops1';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -29,13 +29,39 @@ mountServiceLinks();
 document.addEventListener('hy-push-state-load', mountServiceLinks);
 
 const auth = firebase.auth();
+let personal, draft='', chatVersion=0;
+function stopPersonal(){
+  ++chatVersion;personal?.();personal=null;draft='';
+}
+// Keep the current page and scroll position. A normal link still works when
+// opened in a separate tab or from a phone notification.
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  const trigger=e.target.closest?.('staff-service-links a[href="/official-chat/"]');
+  if(!trigger)return;
+  const user=auth.currentUser;
+  if(!user||!window.BGCEnrollment?.ready(user.uid))return;
+  const staff=window.BGCEnrollment.staff(user.uid);
+  if(!staff&&!Object.hasOwn(seatTesters,user.uid))return;
+  e.preventDefault();e.stopPropagation();
+  const launch=document.querySelector('#personal-chat-launch button');
+  if(launch){launch.click();return;}
+  if(personal||document.querySelector('dialog.club-thread[open]'))return;
+  const version=++chatVersion;
+  import('./window.mjs?v=glow1').then(({chatWindow})=>{
+    if(version!==chatVersion||auth.currentUser?.uid!==user.uid||!trigger.isConnected||
+      !window.BGCEnrollment.ready(user.uid)||staff!==window.BGCEnrollment.staff(user.uid))return;
+    personal=chatWindow({db:firebase.firestore(),user,hostOnly:!staff,trigger,draft,
+      onClose(text){personal=null;draft=text;}});
+  }).catch(()=>{if(version===chatVersion)location.assign(trigger.href);});
+},true);
 let stopNotices = () => {}, noticeVersion=0;
 function syncNotices(user,staff) {
   const current=++noticeVersion;
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  import('../site-notices/bell.mjs?v=eng1').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=glow1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -77,7 +103,7 @@ function previewPage(user,staff){
   stopPreview();stopPreview=()=>{};
   previewRoot=root;previewUid=user?.uid;
   if(!root)return;
-  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=flow1');
+  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=glow1');
   load.then(module=>{
     if(version!==previewVersion||!root.isConnected||auth.currentUser?.uid!==user.uid||
         !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return;
@@ -88,6 +114,7 @@ function previewPage(user,staff){
   });
 }
 function session(user) {
+  stopPersonal();
   const staff=!!user && window.BGCEnrollment.staff(user.uid);
   clearCounts();
   if(user)document.documentElement.dataset.serviceRole=staff?'staff':'member';

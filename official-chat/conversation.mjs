@@ -11,7 +11,8 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    for(const label of root.querySelectorAll('[data-member-real]'))label.textContent=name;
  }).catch(()=>{});
  root.innerHTML='<p>這是你與守夜人-官方的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form class="chat-composer"><label><span class="composer-label">訊息</span><textarea aria-label="訊息" required maxlength="2000" rows="3"></textarea></label><button type="submit" aria-label="送出訊息"><span class="send-label">送出訊息</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3.5 22 12 3 20.5 5 13l10-1-10-1z"/></svg></button></form><p role="alert"></p>';
- if(staff)root.firstElementChild.remove(); // The dialog header identifies the member and sender.
+ const inWindow=!!root.closest('dialog.club-thread');
+ if(inWindow)root.firstElementChild.remove(); // The dialog header identifies the member and sender.
  const find=s=>root.querySelector(s),list=find('ol'),older=find('#older'),status=find('[role=status]'),error=find('[role=alert]'),form=find('form'),input=find('textarea'),send=find('form button');
  const chat=db.collection('pilotOfficialChats').doc(memberUid),messages=chat.collection('messages'),query=messages.orderBy('sentAt','desc');
  let docs=[],more=false,loading=false,pending=null,windowIds=new Set(),version=0;
@@ -81,12 +82,11 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    if(active&&list.contains(label))label.textContent=name;
   }
  }
- let filterMessages;
- function render(prepend=false){
-  // The staff panel has its own scroll area. Follow new replies only from
-  // the bottom; loading older messages keeps the current text in view.
-  const top=staff?list.scrollTop:0,height=staff?list.scrollHeight:0;
-  const follow=staff&&height-list.clientHeight-top<=4;
+ let filterMessages,search,jump,seeking=false;
+ const atEnd=()=>list.scrollHeight-list.clientHeight-list.scrollTop<=5;
+ function render(prepend=false,arrived=false){
+  const top=inWindow?list.scrollTop:0,height=inWindow?list.scrollHeight:0;
+  const follow=inWindow&&(seeking||atEnd());
   observer.disconnect();unread.clear();list.replaceChildren();
   for(const snap of [...docs].reverse()){
    const m=snap.data(),mine=m.senderMode===(staff?'official':'member'),li=document.createElement('li');
@@ -120,20 +120,33 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    list.append(li);
   }
   older.hidden=!more;older.disabled=loading;
-  if(staff){
+  if(inWindow){
    filterMessages();
    list.scrollTop=prepend?top+list.scrollHeight-height:follow?list.scrollHeight:top;
-   void resolveStaff(Array.from(list.querySelectorAll('[data-staff-reply]'),el=>el.dataset.staffReply));
+   if(arrived&&(!follow||search.value.trim()))jump.hidden=false;
+   if(staff)void resolveStaff(Array.from(list.querySelectorAll('[data-staff-reply]'),el=>el.dataset.staffReply));
   }else status.textContent=summary();
  }
  function summary(){return docs.length?'已顯示 '+docs.length+' 則訊息':'尚無訊息，可以開始對話。';}
- if(staff){
-  input.placeholder='輸入回覆…';
-  const search=document.createElement('input');search.type='search';search.placeholder='搜尋已載入的歷史訊息';
+ if(inWindow){
+  input.placeholder=staff?'輸入回覆…':'輸入訊息…';
+  search=document.createElement('input');search.type='search';search.placeholder='搜尋已載入的歷史訊息';
   search.id='inbox-history-search';search.hidden=true;
   search.setAttribute('aria-label',search.placeholder);root.insertBefore(search,older);
   const history=document.createElement('div');history.className='chat-history';
   list.before(history);history.append(status,older);
+  const anchor=document.createElement('div');anchor.className='chat-jump';
+  jump=document.createElement('button');jump.type='button';jump.hidden=true;
+  jump.textContent='↓ 有新訊息';jump.setAttribute('aria-label','查看最新訊息');
+  anchor.append(jump);list.after(anchor);
+  // A read receipt can rebuild the log before a smooth jump finishes.
+  list.onscroll=()=>{if(atEnd()){seeking=false;if(!search.value.trim())jump.hidden=true;}};
+  list.onpointerdown=list.onwheel=list.onkeydown=()=>{seeking=false;};
+  jump.onclick=()=>{
+   search.value='';filterMessages();jump.hidden=true;
+   seeking=!atEnd();
+   list.scrollTo({top:list.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
   filterMessages=()=>{
    const key=search.value.trim().toLowerCase();
    let matches=0;
@@ -143,15 +156,19 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    }
    status.textContent=key?'符合 '+matches+' 則訊息':summary();
   };
-  search.oninput=()=>{filterMessages();list.scrollTop=list.scrollHeight;};
+  search.oninput=()=>{filterMessages();list.scrollTop=list.scrollHeight;if(!search.value.trim())jump.hidden=true;};
  }
  const unsubscribe=query.limit(limit).onSnapshot(s=>{
   if(!current()||s.metadata.hasPendingWrites)return;
   const live=s.docs,newIds=new Set(live.map(d=>d.id));
+  // The latest window may also change on read receipts or reconnection.
+  // Only a new incoming document warrants a jump prompt.
+  const arrived=docs.length>0&&live.some(d=>!windowIds.has(d.id)&&
+   d.data().senderMode===(staff?'member':'official')&&!d.data().read);
   // A disconnected window may miss more than one page. Restart the cursor at the known window.
   if(!docs.length||!live.some(d=>windowIds.has(d.id))){docs=live;more=live.length===limit;version++;}
   else docs=[...live,...docs.filter(d=>!newIds.has(d.id))];
-  windowIds=newIds;render();
+  windowIds=newIds;render(false,arrived);
  },()=>{if(current()){active=false;docs=[];root.textContent='無法讀取個人對話，請確認社員資格與網路後重新整理。';}});
  older.onclick=async()=>{
   if(loading||!more)return;

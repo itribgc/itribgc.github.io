@@ -25,8 +25,19 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await shot(a.locator('#meeting-app'),'stock-editor');
  await m.locator('[data-stock-only]').click();
  await m.locator('[data-count]').filter({hasText:'30'}).waitFor();await wide(m);
+ assert.ok(await m.locator('[data-ribbon]').count()>0);
+ assert.equal(await m.locator('[data-ribbon]').count(),await m.locator('.catalog-row').count());
+ assert.equal(await m.locator('[data-ribbon] [data-art]').first().evaluate(el=>getComputedStyle(el,'::after').animationName),'stock-ribbon');
  await shot(m,'stock-mobile');
  const search=m.locator('.catalog-find input');
+ // WebKit retargets hit tests on a dialog in a shadow root to its host.
+ // Use a real tap on the painted button, and require the dialog to disappear.
+ async function closeDetails(){
+  const exit=await m.locator('#exit').boundingBox();
+  assert.ok(exit&&exit.width>0&&exit.height>0);
+  await m.touchscreen.tap(exit.x+exit.width/2,exit.y+exit.height/2);
+  await m.locator('#booklist[open]').waitFor({state:'detached'});
+ }
  if(process.env.STOCK_FIXTURE){
   for(const title of ['空中之城','諾丁漢警長','瘋狂詭宅']){
    await search.fill(title);
@@ -43,12 +54,12 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
   await cover.evaluate(img=>img.decode());
   assert.equal(await cover.getAttribute('src'),await published.getAttribute('src'));
   await wide(m);await shot(m,'stock-community-detail');
-  await m.locator('#exit').click();
+  await closeDetails();
   await search.fill('艋舺花巷');
   await m.locator('[data-detail]').first().click();
   await m.locator('#booklist[open] #stats').getByText('解憂桌遊堂評測 ↗').waitFor();
   await wide(m);
-  await m.locator('#exit').click();
+  await closeDetails();
  }
  await search.fill('阿瓦隆');
  assert.equal(await m.locator('.catalog-row').count(),0);
@@ -58,7 +69,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await m.locator('#booklist[open] .stock-label').waitFor();
  assert.equal(await m.locator('.stock-label').textContent(),'社產');
  await wide(m);await shot(m,'stock-detail-mobile');
- await m.locator('#exit').click();
+ await closeDetails();
  await m.locator('[data-stock-manage]').click();await wide(m);
  await shot(m,'stock-editor-mobile');
  const first=m.locator('.stock-game input[aria-label="石器時代"]');
@@ -86,7 +97,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await m.locator('[data-detail]').click();
  await m.locator('#booklist[open] .stock-label').waitFor();
  assert.equal(await m.locator('#intro').textContent(),'遊戲介紹');
- await m.locator('#exit').click();
+ await closeDetails();
  console.log('通過 30 款社產、桌機與手機管理、勾選及取消、過期儲存拒絕、新增即標記、詳情標籤。');
  await p.getByText('修改報名與開桌意願',{exact:true}).tap();
  await p.locator('input[name=choice][value="主動開桌"]').check();
@@ -131,6 +142,7 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  assert.equal(await club.inputValue(),'阿瓦隆；'+custom);
  await p.locator('[name=plan0-own]').fill('石器時代');
  await p.locator('#plan0-own-matches').getByText('石器時代',{exact:true}).waitFor();
+ await p.locator('[name=plan0-own]').press('Escape');
  await p.locator('input[name=second]').check();
  const second=p.locator('[name=plan1-club]');
  await second.tap();
@@ -152,6 +164,8 @@ export async function checkStockBrowser({actor,wide,visit,shot,watch}){
  await p.evaluate(()=>window.firebase.firestore().enableNetwork());
  await second.tap();await watch(p,'沒有相符的社產');
  assert.deepEqual(await read(member),current);
+ // Release the registration listener before WebKit tears down the document.
+ await p.evaluate(()=>window.firebase.firestore().terminate());
  await visit(p,'/meetings/library/?view=stock');
  await p.locator('[data-detail]').first().waitFor();
  assert.equal(await p.locator('[data-stock-games],[data-stock-manage],[data-edit],[data-add]').count(),0);

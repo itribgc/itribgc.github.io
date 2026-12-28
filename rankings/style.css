@@ -19,3 +19,22 @@
 .rank-note,#ranking [data-count]{font-size:.9em}
 #ranking table{width:100%;font-variant-numeric:tabular-nums}#ranking th,#ranking td{text-align:center;padding:.45rem .25rem}#ranking td:nth-child(2){overflow-wrap:anywhere}.is-mine{font-weight:bold;box-shadow:inset .2rem 0 #dca847}
 @media(max-width:440px){.rank-stage{gap:.2rem;padding:.75rem .25rem .3rem}.rank-card h3{font-size:.78rem}.rank-card strong{font-size:.93rem}.rank-tools input{width:100%}}
+
+#ranking .rank-total{display:inline-grid;position:relative;font-variant-numeric:tabular-nums;vertical-align:baseline}
+#ranking .rank-total>span{grid-area:1/1;text-align:center}
+#ranking .rank-total:has(.rank-rolling)>span:first-child{opacity:0}
+#ranking .rank-change{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #ranking .rank-change{
+  display:block;position:absolute;bottom:90%;left:50%;z-index:2;pointer-events:none;
+  color:#fff;background:#126252;border:1px solid #89e0c1;border-radius:2em;
+  padding:.06em .45em;white-space:nowrap;font-weight:700;font-size:.8em;line-height:1.3;
+  animation:rank-delta 1.55s ease-out both
+ }
+ #ranking .rank-change.decrease{background:#862c36;border-color:#f1aea8}
+ @keyframes rank-delta{
+  0%{transform:translate(-50%,.6em) scale(.75);opacity:0}
+  24%,72%{transform:translate(-50%,-.1em);opacity:1}
+  100%{transform:translate(-50%,-.7em);opacity:0}
+ }
+}

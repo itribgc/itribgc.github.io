@@ -128,13 +128,14 @@ export function mount(root,user,role){
   async function refresh(note='',keep=false,awardsCheck=false){
     if(target.includes('/')||target.length>128)throw Error('小屋連結無效。');
     const load=()=>store.load(target,adminPage);
-    let data=await load();
+    let data=await load(),earned=[];
     if(awardsCheck&&mine&&!adminPage&&!signal.aborted){
       try{
         const credits=await store.syncAwards(data.policy);
         if(credits.length){
           note='守夜幣已入帳 · '+credits.join('、');
           data=await load();
+          if(manager)earned=credits;
         }
       }catch{note='部分獎勵暫時無法核對，下次進入小屋時會重新確認。';}
     }
@@ -142,6 +143,15 @@ export function mount(root,user,role){
     state=data;
     if(!keep||!draft)draft={...data.look};
     render();tell(note);
+    if(earned.length){
+      message.textContent='成就達成，守夜幣已入帳';
+      for(const label of earned){
+        const badge=document.createElement('span');
+        badge.className='nw-credit';
+        badge.textContent=label;
+        message.append(badge);
+      }
+    }
   }
   async function run(action){
     if(signal.aborted||working)return;

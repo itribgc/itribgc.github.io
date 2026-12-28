@@ -4,7 +4,7 @@ import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
 import {mountCarousel} from './home-carousel.mjs?v=flow1';
 import {mountSections} from './home-sections.mjs?v=flow1';
-import {mountHomeLift} from './home-lift.mjs?v=motion2';
+import {mountHomeLift} from './home-lift.mjs?v=glow1';
 
 // The public HTML remains the original post list. Install the preview only
 // after the current session's staff check, then discard it on role changes.

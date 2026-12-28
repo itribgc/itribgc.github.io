@@ -1,4 +1,4 @@
-import {conversation} from '../official-chat/conversation.mjs?v=flow1';
+import {chatWindow} from '../official-chat/window.mjs?v=glow1';
 import {memberRealName} from '../cabin/community.mjs?v=ops1';
 import {watchStaff} from './role.mjs?v=2';
 import {broadcastCenter} from './broadcasts.mjs?v=20261218r';
@@ -10,98 +10,32 @@ function inbox(db,user){
    <label>搜尋社員或最近訊息 <input type="search"></label>
    <div class="tickets"></div>
    <p class="no-tickets" hidden>沒有符合的對話。</p>
-  </section>
-  <dialog id="inbox-thread" aria-labelledby="inbox-person" aria-describedby="inbox-identity">
-   <div class="thread-bar">
-    <div class="thread-member">
-     <strong id="inbox-person"></strong>
-     <small id="inbox-identity">以守夜人-官方身分回覆</small>
-    </div>
-    <button type="button" class="thread-search" aria-label="搜尋歷史訊息" aria-expanded="false" aria-controls="inbox-history-search">
-     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
-    </button>
-    <button type="button" class="thread-close" autofocus aria-label="關閉聊天室">
-     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
-    </button>
-   </div>
-  </dialog>`;
+  </section>`;
  const stopBroadcasts=broadcastCenter(root.querySelector('.broadcasts'),db,user);
  const search=root.querySelector('#inbox-title + label input'),tickets=root.querySelector('.tickets');
- const detail=root.querySelector('#inbox-thread'),empty=root.querySelector('.no-tickets');
- const title=detail.querySelector('#inbox-person'),toggleSearch=detail.querySelector('.thread-search');
- const viewport=window.visualViewport;
+ const empty=root.querySelector('.no-tickets');
  const buttons=new Map(),drafts=new Map();
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{};
  let target=new URLSearchParams(location.search).get('member'),nameVersion=0;
 
- function sizeDialog(){
-  // Android and iOS keyboards can shrink the visual viewport alone.
-  if(!viewport||viewport.scale>1)return;
-  const log=detail.querySelector('ol');
-  const atBottom=log&&log.scrollHeight-log.scrollTop-log.clientHeight<5;
-  detail.style.setProperty('--room-height',viewport.height+'px');
-  detail.style.setProperty('--room-top',viewport.offsetTop+'px');
-  if(atBottom)log.scrollTop=log.scrollHeight;
- }
- function dismiss(){
-  if(!selected)return;
-  const input=detail.querySelector('.chat-composer textarea');
-  // Keep unsent text only for this member in this live staff session.
-  if(active&&input?.value&&!input.readOnly)drafts.set(selected,input.value);
-  closeChat();
-  viewport?.removeEventListener('resize',sizeDialog);
-  viewport?.removeEventListener('scroll',sizeDialog);
-  const trigger=buttons.get(selected);
-  selected=null;closeChat=()=>{};
-  detail.close();
-  detail.querySelector('#official-chat')?.remove();
-  detail.querySelector('.thread-bar night-author')?.remove();
-  title.textContent='';toggleSearch.setAttribute('aria-expanded','false');
-  if(active)(trigger?.isConnected&&!trigger.hidden?trigger:search).focus({preventScroll:true});
- }
- detail.querySelector('.thread-close').onclick=dismiss;
- detail.oncancel=e=>{e.preventDefault();dismiss();};
- detail.onclose=()=>{if(!detail.open)dismiss();};
- const outside=e=>{
-  const r=detail.getBoundingClientRect();
-  return e.target===detail&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
- };
- let backdrop=false;
- detail.onpointerdown=e=>{backdrop=outside(e);};
- detail.onclick=e=>{if(backdrop&&outside(e))dismiss();};
- toggleSearch.onclick=()=>{
-  const field=detail.querySelector('#inbox-history-search');
-  if(!field)return;
-  field.hidden=!field.hidden;
-  toggleSearch.setAttribute('aria-expanded',String(!field.hidden));
-  if(field.hidden){field.value='';field.dispatchEvent(new Event('input'));toggleSearch.focus();}
-  else field.focus();
- };
  function select(id){
-  if(!active||!detail.isConnected||selected||!names.has(id))return;
-  target=null;
-  const memberName=names.get(id)||'本名待補';
-  selected=id;
-  title.textContent=memberName;
-  const portrait=document.createElement('night-author');
-  portrait.dataset.uid=id;portrait.dataset.faceOnly='';portrait.setAttribute('aria-hidden','true');
-  title.parentElement.before(portrait);
-  const thread=document.createElement('section');thread.id='official-chat';
-  detail.append(thread);sizeDialog();detail.showModal();
-  viewport?.addEventListener('resize',sizeDialog);
-  viewport?.addEventListener('scroll',sizeDialog);
-  closeChat=conversation(thread,db,user,id,{staff:true,memberName});
-  if(drafts.has(id)){
-   thread.querySelector('.chat-composer textarea').value=drafts.get(id);
-   drafts.delete(id);
-  }
+  if(!active||!root.isConnected||selected||!names.has(id))return;
+  target=null;selected=id;
+  closeChat=chatWindow({db,user,recipient:id,memberName:names.get(id)||'本名待補',
+   mount:root,trigger:buttons.get(id),draft:drafts.get(id),
+   onClose(text){
+    selected=null;closeChat=()=>{};
+    if(active&&text&&names.has(id))drafts.set(id,text);
+    else drafts.delete(id);
+   }
+  });
  }
  function ticket(row){
   const d=row.data(),name=names.get(row.id)||'本名待補';
   let b=buttons.get(row.id);
   if(!b){
    b=document.createElement('button');b.type='button';b.className='ticket';
-   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',detail.id);
+   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inbox-thread');
    const portrait=document.createElement('night-author'),identity=document.createElement('span');
    identity.className='member-id';portrait.dataset.uid=row.id;portrait.dataset.faceOnly='';
    identity.append(portrait,document.createTextNode(name));
@@ -136,7 +70,7 @@ function inbox(db,user){
   empty.hidden=count>0;
  }
  function draw(){
-  if(selected&&!names.has(selected))dismiss();
+  if(selected&&!names.has(selected))closeChat();
   for(const [id,b] of buttons){
    if(!names.has(id)){b.remove();buttons.delete(id);drafts.delete(id);}
   }
@@ -158,7 +92,7 @@ function inbox(db,user){
   names=next;rows=s.docs;draw();
  },denied);
  function cleanup(){
-  active=false;stopBroadcasts();stopInbox();dismiss();search.oninput=null;
+  active=false;stopBroadcasts();stopInbox();closeChat();search.oninput=null;
   rows=[];names.clear();buttons.clear();drafts.clear();tickets.replaceChildren();
  }
  search.oninput=()=>{target=null;filter();};return cleanup;

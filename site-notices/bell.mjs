@@ -1,6 +1,6 @@
 import {newsScope} from '../news/discussion.mjs?v=eng1';
 import {seatTesters} from '../meetings/config.mjs';
-import {mountPhone} from '../pwa-test/phone.mjs?v=ops1';
+import {mountPhone} from '../pwa-test/phone.mjs?v=glow1';
 
 const LIMIT=5;
 const fmt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -70,12 +70,22 @@ export function mountBell(db,user,staff) {
     <defs><linearGradient id="club-bell-paper" x2=".3" y2="1"><stop stop-color="#fff0cd"/><stop offset="1" stop-color="#ebbc86"/></linearGradient></defs>
     <rect x="1" y="1" width="38" height="38" rx="10" fill="url(#club-bell-paper)" stroke="#63321c" stroke-width="2"/>
     <rect x="4.1" y="4.1" width="31.8" height="31.8" rx="7" fill="none" stroke="#b77946" stroke-dasharray="2 2"/>
-    <g fill="#60321b"><circle cx="20" cy="9.4" r="2"/><circle cx="20" cy="28" r="3.3"/>
+    <g class="bell-glyph" style="transform-origin:20px 9px"><g fill="#60321b"><circle cx="20" cy="9.4" r="2"/><circle cx="20" cy="28" r="3.3"/>
       <path d="M9 26Q13 23 13 17a7 7 0 0 1 14 0Q27 23 31 26v1H9z" stroke="#60321b" stroke-width="1.6" stroke-linejoin="round"/></g>
     <g transform="rotate(-12 20 19)"><rect x="16" y="15" width="8" height="8" rx="1.7" fill="#ffe2a6"/>
-    <path d="M18 17h.01M20 19h.01M22 21h.01" stroke="#57301c" stroke-width="1.6" stroke-linecap="round"/></g>
+    <path d="M18 17h.01M20 19h.01M22 21h.01" stroke="#57301c" stroke-width="1.6" stroke-linecap="round"/></g></g>
   </svg><span hidden aria-hidden="true"></span>`;
   const dot=button.querySelector('span');
+  const glyph=button.querySelector('.bell-glyph');
+  function chime(){
+    if(!staff||dot.hidden||document.hidden||!button.isConnected||!glyph.animate||
+      matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    for(const el of [glyph,dot])for(const a of el.getAnimations())if(a.id==='notice-chime')a.cancel();
+    glyph.animate([0,-18,16,-10,8,0].map(degrees=>({transform:'rotate('+degrees+'deg)'})),
+      {id:'notice-chime',duration:650,easing:'ease-in-out'});
+    dot.animate([{transform:'scale(.45)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],
+      {id:'notice-chime',duration:440,easing:'ease-out'});
+  }
   const panel=element('section','club-alerts');
   panel.id='club-alerts';panel.hidden=true;panel.setAttribute('aria-label','站內通知');
   const heading=element('header'),label=element('strong','','通知'),summary=element('small');
@@ -214,6 +224,7 @@ export function mountBell(db,user,staff) {
             close();history.replaceState(history.state,'',url.href);
             document.querySelector('.club-comment-target')?.classList.remove('club-comment-target');
             node.classList.add('club-comment-target');node.scrollIntoView({block:'center'});node.focus({preventScroll:true});
+            window.BGCDiscussion?.spotlight?.(node);
             return;
           }
         }
@@ -259,6 +270,9 @@ export function mountBell(db,user,staff) {
   function watch(key,query) {
     stops.push(query.onSnapshot({includeMetadataChanges:true},s=>{
       if(!current() || s.metadata.fromCache || s.metadata.hasPendingWrites)return;
+      // Each source has its own initial snapshot. Neither that baseline nor a
+      // read receipt or a re-render should ring for existing unread messages.
+      const previous=streams.get(key),before=previous&&newest(streams);
       if(key==='seen'){
         const saved=s.data();
         seen=new Set(saved?.seen||[]);
@@ -266,6 +280,12 @@ export function mountBell(db,user,staff) {
       }
       else streams.set(key,s.docs.map(doc=>toNotice(key,doc.id,doc.data(),uid)));
       errors.delete(key);redraw();
+      if(previous&&seen&&panel.hidden&&!dot.hidden){
+        const first=newest(streams)[0];
+        if(first?.key.startsWith(key+':')&&!seen.has(first.key)&&
+          !previous.some(row=>row?.key===first.key)&&newer(first.at,openedAt)&&
+          (!before.length||newer(first.at,before[0].at)))chime();
+      }
     },()=>{
       if(!current())return;
       errors.add(key);
