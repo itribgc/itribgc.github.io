@@ -1,19 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountHomeLift} from '../../news/home-lift.mjs';
-import {readingPercent} from '../../news/reading.mjs';
-
-test('reading follows the article viewport and completes at the final line',()=>{
-  assert.equal(readingPercent(200,400,100,800),null);
-  assert.equal(readingPercent(810,2500,100,800),null);
-  assert.equal(readingPercent(230,1930,100,800),0);
-  assert.equal(readingPercent(-150,1550,100,800),25);
-  assert.equal(readingPercent(-400,1300,100,800),50);
-  assert.equal(readingPercent(-650,1050,100,800),75);
-  assert.equal(readingPercent(-899.5,800.5,100,800),100);
-  assert.equal(readingPercent(-920,780,100,800),100);
-  assert.equal(readingPercent(-1700,0,100,800),null);
-});
 
 test('mobile preview lifts one card at a time, following live content and the visible screen',t=>{
   const motion=Object.assign(new EventTarget(),{matches:false});

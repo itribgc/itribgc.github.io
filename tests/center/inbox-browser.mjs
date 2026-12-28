@@ -66,7 +66,7 @@ async function visit(uid,memberId='',route='/officer-center/'){
    const page=shell?`<div id="_navbar"><div class="nav-btn-bar"></div></div>${navbar}
      <link rel="stylesheet" href="/official-chat/chat.css?v=e1">
      <script>window.BGCEnrollment={staff:()=>${uid===operator},ready:()=>true,watch:f=>{f(user);return ()=>{}}}</script>
-     <script type="module" src="/official-chat/entry.mjs?v=e1"></script>`:
+     <script type="module" src="/official-chat/entry.mjs?v=f1"></script>`:
      route==='/official-chat/'?direct:html;
    return r.fulfill({contentType:'text/html;charset=utf-8',body:`<!doctype html>
     <html lang="zh-Hant" data-service-role="${role}" data-community="${role}">

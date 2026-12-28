@@ -91,26 +91,24 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
-// Hydejack replaces <main> on navigation. Keep just one staff preview alive
+// Hydejack replaces <main> on navigation. Keep just one staff homepage alive
 // and reject late imports after a page, session or role change.
 let stopPreview=()=>{},previewVersion=0,previewRoot=null,previewUid;
 function previewPage(user,staff){
   const main=user&&staff?document.querySelector('main'):null;
-  const article=main?.querySelector(':scope.layout-post > article.post, #guideDetail, #newsroom[data-mode="read"]');
-  const root=article||main?.querySelector('#homeCarousel,template[data-home-preview]')||null;
+  const root=main?.querySelector('#homeCarousel,template[data-home-preview]')||null;
   if(root&&root===previewRoot&&previewUid===user.uid)return;
   const version=++previewVersion;
   stopPreview();stopPreview=()=>{};
   previewRoot=root;previewUid=user?.uid;
   if(!root)return;
-  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=d2');
-  load.then(module=>{
+  import('../news/home.mjs?v=d2').then(module=>{
     if(version!==previewVersion||!root.isConnected||auth.currentUser?.uid!==user.uid||
         !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return;
-    stopPreview=article?module.mountReading(article):module.home(firebase.firestore(),user,staff);
+    stopPreview=module.home(firebase.firestore(),user,staff);
   }).catch(()=>{
     if(version===previewVersion)previewRoot=null;
-    console.warn('暫時無法載入首頁或文章預覽。');
+    console.warn('暫時無法載入首頁預覽。');
   });
 }
 let stopDecor=()=>{},decorVersion=0;

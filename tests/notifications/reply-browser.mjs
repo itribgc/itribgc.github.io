@@ -57,6 +57,7 @@ try{
   },id);
   await author.goto(base+guide+'&as=admin');await author.locator('#comment-rootB .club-reply').waitFor();
   await p.goto(base+guide+'&as=gm'+(wk?'&light=1':''));await p.bringToFront();await settled();
+  assert.equal(await L('.club-reading,[aria-label="文章閱讀進度"]').count(),0);
   assert.equal(await peek.count(),0);
   await L('#comment-rootA .club-like-count').click();
   assert.equal(await L('.club-likers a').first().evaluate(n=>n.getAnimations().some(a=>a.id==='club-deal')),!reduce);
@@ -88,6 +89,7 @@ try{
   assert.equal(await L(selected+' .club-fireflies').count(),reduce?0:1);
   assert.ok(await L(selected).evaluate(n=>n.getBoundingClientRect().top>=0&&n.getBoundingClientRect().bottom<=innerHeight));
   assert.ok(p.url().endsWith('#comment-'+second));await shot('reply-target');
+  assert.equal(await L('.club-reading,[aria-label="文章閱讀進度"]').count(),0);
   const receipts=(await (await call('owner','/webNoticeReads/localOwl')).json()).fields.seen.arrayValue.values;
   assert(receipts.some(v=>v.stringValue==='c:'+second)&&!receipts.some(v=>v.stringValue==='c:'+first));
   console.log('PASS unrelated thread, live reply, dismissal, open, read state, precise same-page location');
