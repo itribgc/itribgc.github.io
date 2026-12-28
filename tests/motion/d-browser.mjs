@@ -68,6 +68,20 @@ async function check(width,dark,reduced){
  await go('/');await home();
  await sel('.home-divider.lit').first().waitFor({state:'attached'});
  assert.equal(await sel('#hub .lit').count(),0);
+ // Mimic lazy home sections and title reflow as the site's font loads.
+ const section=sel('#hub .home-heading');
+ await section.evaluate(el=>{el.parentElement.hidden=true;el.style.width='144px';});
+ await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await section.evaluate(el=>{el.parentElement.hidden=false;});
+ await p.waitForFunction(()=>{
+  const head=document.querySelector('#hub .home-heading'),line=head.querySelector('.home-divider');
+  return Math.abs(line.getBoundingClientRect().width-144)<1&&line.offsetTop>=head.offsetHeight;
+ });
+ await section.evaluate(el=>{el.style.width='';});
+ await p.waitForFunction(()=>{
+  const head=document.querySelector('#hub .home-heading'),line=head.querySelector('.home-divider');
+  return Math.abs(line.getBoundingClientRect().width-144)>1&&line.offsetLeft+line.offsetWidth<=head.offsetWidth+1;
+ });
  const box=await sel('.home-carousel-track').boundingBox();
  const x=box.x+box.width*.78,y=box.y+box.height*.45;
  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-box.width*.46,y,{steps:6});

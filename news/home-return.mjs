@@ -14,19 +14,30 @@ function headings(items,signal){
       observer.unobserve(entry.target);
     }
   },{threshold:.45,rootMargin:'0px 0px -4% 0px'});
-  // Absolutely positioned so long labels and large text still wrap as before.
+  // Showing the hub and loading fonts can resize several headings at once.
+  // Batch all reads before writes, outside WebKit's ResizeObserver delivery.
+  let frame;
   function fit(){
+    frame=undefined;
+    const placements=[];
     for(const [head,line] of pending){
-      const start=head.querySelector('h2').getBoundingClientRect(),end=head.querySelector('a').getBoundingClientRect();
       const box=head.getBoundingClientRect();
+      if(!box.width)continue;
+      const start=head.querySelector('h2').getBoundingClientRect(),end=head.querySelector('a').getBoundingClientRect();
       const spare=end.left-start.right-22;
       const below=spare<32;
-      line.style.left=(below?0:start.right-box.left+11)+'px';
-      line.style.top=(below?box.height+2:start.top-box.top+start.height/2)+'px';
-      line.style.width=(below?box.width:spare)+'px';
+      placements.push([line,below?0:start.right-box.left+11,
+        below?box.height+2:start.top-box.top+start.height/2,below?box.width:spare]);
+    }
+    for(const [line,left,top,width] of placements){
+      line.style.left=left+'px';
+      line.style.top=top+'px';
+      line.style.width=width+'px';
     }
   }
-  const resize=window.ResizeObserver&&new ResizeObserver(fit);
+  const resize=window.ResizeObserver&&new ResizeObserver(()=>{
+    if(frame===undefined&&!signal.aborted)frame=requestAnimationFrame(fit);
+  });
   for(const head of items){
     if(!head.querySelector('h2')||!head.querySelector('a'))continue;
     const line=document.createElement('span');
@@ -41,6 +52,7 @@ function headings(items,signal){
   fit();
   signal.addEventListener('abort',()=>{
     observer?.disconnect();resize?.disconnect();
+    if(frame!==undefined)cancelAnimationFrame(frame);
     for(const el of pending.values())el.remove();
     pending.clear();
   },{once:true});
