@@ -1,4 +1,5 @@
 import {guides} from './guides.mjs?v=tw2';
+import {canMove,completed} from '../../assets/js/club-feedback.mjs?v=d1';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
 import {lessonPlayers} from './lessons.mjs?v=film88';
@@ -122,6 +123,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
    <div class="meta" id="detail"></div>
   </div>
  </section>
+ <slot name="editor"></slot>
  <hr>
  <section class="tips">
   <h2><svg aria-hidden="true"><use href="#bulb"/></svg>實戰小技巧</h2>
@@ -154,39 +156,51 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
 
 // Move the actual cover between its two positions, without copying the image,
 // snapshotting the player, or scrolling either the catalogue or the dialog.
-function coverTransition(origin,cover,list,controller){
- const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+function coverTransition(findOrigin,cover,list,controller){
  const poster=cover.parentElement;
- function frames(){
-  if(reduce.matches||window.visualViewport?.scale>1||!origin.isConnected||!list.open||
+ function frames(returning=false){
+  const origin=findOrigin();
+  if(!canMove()||window.visualViewport?.scale>1||!origin?.isConnected||!list.open||
      !origin.naturalWidth||cover.hidden||origin.src!==cover.src)return;
   const a=origin.getBoundingClientRect(),b=cover.getBoundingClientRect();
-  const visible=r=>r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;
-  if(!visible(a)||!visible(b)||b.bottom<=list.querySelector('header').getBoundingClientRect().bottom)return;
-  const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2;
-  const scale=Math.min(a.width,a.height)/b.width;
-  return [{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},{transform:'none'}];
+  if(!a.width||!b.width||a.bottom<=0||a.top>=innerHeight)return;
+  const edge=list.querySelector('header').getBoundingClientRect().bottom;
+  if(!returning&&(b.bottom<=edge||b.top>=innerHeight))return;
+  // When the reader has scrolled down to the tips, let the cover return from the
+  // top edge instead of jumping the scroll position inside the dialog.
+  const top=returning?Math.max(edge-b.height*.65,Math.min(b.top,innerHeight-b.height*.35)):b.top;
+  const x=a.left-b.left+(a.width-b.width)/2,y=a.top-top+(a.height-b.height)/2;
+  const scale=Math.min(a.width/b.width,a.height/b.height);
+  return {top,left:b.left,width:b.width,height:b.height,
+    path:[{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},{transform:'none'}]};
  }
- const path=frames();
- if(!path||!cover.animate)return;
+ const start=frames();
  const stop=()=>controller.abort();
- // Both the image and the cover mat are already laid out at their final size.
- // Temporarily let the moving image cross the mat, keeping its proportions.
- poster.style.overflow='visible';
- const enter=cover.animate(path,{duration:320,easing:'cubic-bezier(.2,.78,.23,1)',id:'catalog-cover-in'});
- enter.finished.then(()=>poster.style.removeProperty('overflow'),()=>{});
- const hero=list.querySelector('.name');
- hero.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
-  {duration:250,delay:70,fill:'backwards',easing:'ease-out'});
- let exit;
- return ()=>{
-  // Editing, changing accounts, or closing during the entrance stays immediate.
-  if(exit||enter.playState==='running')return stop();
-  const back=frames();
-  if(!back)return stop();
+ let enter,exit;
+ if(start){
   poster.style.overflow='visible';
-  exit=cover.animate(back,{direction:'reverse',duration:185,easing:'ease-in-out',fill:'forwards',id:'catalog-cover-out'});
-  exit.finished.then(stop,stop);
+  enter=cover.animate(start.path,{duration:320,easing:'cubic-bezier(.2,.78,.23,1)',id:'catalog-cover-in'});
+  const clip=()=>poster.style.removeProperty('overflow');
+  enter.finished.then(clip,clip);
+  list.querySelector('.name').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
+   {duration:250,delay:70,fill:'backwards',easing:'ease-out'});
+ }
+ return ()=>{
+  if(exit)return;
+  const back=frames(true);
+  if(!back)return stop();
+  enter?.cancel();
+  list.inert=true;
+  // Move the real image to the top layer, clear of the poster's clipping and the sticky header.
+  const background=getComputedStyle(list).backgroundColor;
+  poster.style.height=poster.offsetHeight+'px';
+  list.append(cover);
+  Object.assign(cover.style,{position:'fixed',top:back.top+'px',left:back.left+'px',
+   width:back.width+'px',height:back.height+'px',objectFit:'contain',zIndex:5,background:'white',borderRadius:'4px'});
+  list.classList.add('returning');
+  list.animate([{backgroundColor:background},{backgroundColor:'transparent'}],{duration:220,fill:'forwards'});
+  exit=cover.animate(back.path,{direction:'reverse',duration:295,easing:'ease-in-out',fill:'forwards',id:'catalog-cover-out'});
+  completed(exit,410).then(stop);
  };
 }
 
@@ -206,7 +220,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=ab1';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=d1';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -214,7 +228,7 @@ export async function showShelf(cards,selected,controller,catalog){
  });
  shadow.append(css);
  signal.addEventListener('abort',()=>host.remove(),{once:true});
- document.body.append(host);
+ (catalog?.editorParent||document.body).append(host);
  await ready;
  if(signal.aborted)return;
  const previous=document.documentElement.style.overflow;
@@ -307,6 +321,7 @@ export async function showShelf(cards,selected,controller,catalog){
   return button;
  }
  function refresh(event){
+  if(list.classList.contains('editing')||list.inert)return;
   const query=$('lookup').value.trim(),names=new Set(filterTitles(titles,query));
   const lang=$('lang').value,format=$('format').value;
   const visible=rows.filter(({g,code,type})=>names.has(g.name)&&code.startsWith(lang)&&(!format||type===format));
@@ -393,7 +408,24 @@ export async function showShelf(cards,selected,controller,catalog){
   $('no-tips').hidden=!!g.tips.length;
   const edit=$('edit-game');
   edit.hidden=!catalog?.edit;
-  edit.onclick=()=>{if(catalog?.edit&&!signal.aborted){controller.abort();catalog.edit(g.canonical);}};
+  edit.onclick=()=>{
+   if(!catalog?.edit||signal.aborted||list.inert)return;
+   if(!catalog.editorParent){controller.abort();catalog.edit(g.canonical);return;}
+   const bounds=id=>$(id).getBoundingClientRect();
+   const inline={host,title:bounds('title'),intro:bounds('intro'),tips:bounds('tips'),
+    onDismiss:cancel=>{dismiss=cancel;}};
+   // Keep the live cover and heading. A slotted form retains the catalogue's own styles and handlers.
+   edit.hidden=true;
+   list.querySelector('.crumb').textContent='編輯桌遊';
+   list.classList.add('editing');
+   shadow.querySelector('nav').hidden=true;
+   shadow.querySelector('main').classList.add('single');
+   list.setAttribute('aria-label','編輯桌遊');
+   $('lesson').replaceChildren();
+   $('lesson').hidden=true;
+   list.scrollTop=0;
+   catalog.edit(g.canonical,inline);
+  };
   renderArt(g);
   $('tips').replaceChildren(...g.tips.map(t=>elem('li',t)));
   const docs=$('documents'),detail=$('detail');

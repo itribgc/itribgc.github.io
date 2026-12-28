@@ -883,7 +883,7 @@ console.log("guide-editor.js 已載入");
       if (session !== editingSession) return;
       currentDisplayName = name;
       if (window.BGCDiscussion.enabled(user.uid)) {
-        const {compose} = await import("/guides/compose.mjs?v=ab1");
+        const {compose} = await import("/guides/compose.mjs?v=d1");
         if (session !== editingSession) return;
         composer = await compose({db, user, input:contentInput});
       }

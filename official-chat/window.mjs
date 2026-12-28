@@ -35,7 +35,7 @@ export function chatWindow({db,user,recipient,memberName,hostOnly=false,countInc
  bar.querySelector('small').textContent=staff?'以守夜人-官方身分回覆':hostOnly?'桌長通知':'個人官方聊天室';
  if(hostOnly)toggle.remove();
  const viewport=window.visualViewport;
- let closed=false,backdrop=false;
+ let closed=false,backdrop=false,leaving,timeout;
  function fit(){
   if(!viewport||viewport.scale>1)return;
   const log=thread.querySelector('ol');
@@ -44,26 +44,53 @@ export function chatWindow({db,user,recipient,memberName,hostOnly=false,countInc
   dialog.style.setProperty('--room-top',viewport.offsetTop+'px');
   if(atBottom)log.scrollTop=log.scrollHeight;
  }
+ // Account changes, revocation and unmount must always close synchronously,
+ // including during an exit. Never clone a conversation to animate it.
  function dismiss(){
   if(closed)return;
   closed=true;
+  clearTimeout(timeout);
+  leaving?.cancel();
   const input=thread.querySelector('.chat-composer textarea');
   release();
   viewport?.removeEventListener('resize',fit);
   viewport?.removeEventListener('scroll',fit);
   dialog.close();dialog.remove();
-  if(trigger?.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});
+  if(trigger?.isConnected&&!trigger.hidden&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
   onClose(input&&!input.readOnly?input.value:'');
+ }
+ function returnToSender(){
+  if(closed||leaving)return;
+  if(hostOnly||!dialog.animate||!trigger?.isConnected||trigger.hidden||document.hidden||
+    matchMedia('(prefers-reduced-motion: reduce)').matches||viewport?.scale>1)return dismiss();
+  // A live inbox can reorder its contacts as new messages arrive.
+  const face=staff&&trigger.querySelector('night-author')?.getBoundingClientRect();
+  const r=face?.width&&face.height?face:trigger.getBoundingClientRect(),box=dialog.getBoundingClientRect();
+  if(!r.width||!r.height||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth||
+     !box.width||!box.height)return dismiss();
+  const x=r.left+r.width/2-box.left-box.width/2,y=r.top+r.height/2-box.top-box.height/2;
+  const scale=Math.max(.05,Math.min(.16,Math.max(r.width/box.width,r.height/box.height)));
+  dialog.inert=true;
+  dialog.classList.add('thread-leaving');
+  viewport?.removeEventListener('resize',fit);
+  viewport?.removeEventListener('scroll',fit);
+  leaving=dialog.animate([
+   {transform:'none',opacity:1},
+   {opacity:.88,offset:.48},
+   {transform:'translate('+x+'px,'+y+'px) scale('+scale+')',opacity:0}
+  ],{id:staff?'return-inbox':'return-personal',duration:310,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'});
+  leaving.finished.then(dismiss,dismiss);
+  timeout=setTimeout(dismiss,460);
  }
  const outside=e=>{
   const r=dialog.getBoundingClientRect();
   return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
  };
  dialog.onpointerdown=e=>{backdrop=outside(e);};
- dialog.onclick=e=>{if(backdrop&&outside(e))dismiss();};
- dialog.oncancel=e=>{e.preventDefault();dismiss();};
+ dialog.onclick=e=>{if(backdrop&&outside(e))returnToSender();};
+ dialog.oncancel=e=>{e.preventDefault();returnToSender();};
  dialog.onclose=dismiss;
- bar.querySelector('.thread-close').onclick=dismiss;
+ bar.querySelector('.thread-close').onclick=returnToSender;
  toggle.onclick=()=>{
   const field=thread.querySelector('#inbox-history-search');
   if(!field)return;

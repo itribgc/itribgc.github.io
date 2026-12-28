@@ -3,6 +3,7 @@ export {removeRegistration};
 import {closeRegistration} from '../meetings/rewards.mjs?v=hosts3';
 import {node,block,link,roundUrl} from './round-ui.mjs?v=paper1';
 import {time} from './reports.mjs?v=plan1';
+import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 
 function toDate(value,label){
   const date=new Date(value+'+08:00');
@@ -102,16 +103,13 @@ export function registrationEditor({db,ref,r,active,say,error,button},info){
   const form=node('form','','round-edit');
   form.hidden=true;
   form.setAttribute('aria-label','編輯報名單');
-  const fields=node('div','','round-edit-fields');
-  function field(label,name,type){
-    const wrapper=node('label',label),input=node('input');
-    input.name=name;input.type=type;input.required=true;
-    wrapper.append(input);fields.append(wrapper);
-    return input;
-  }
-  const title=field('例會名稱','title','text');
+  const heading=info.querySelector('h2'),facts=info.querySelector('dl'),cutoff=facts.querySelector('.round-deadline');
+  const titleLabel=node('label','例會名稱'),title=node('input');
+  title.name='title';title.type='text';title.required=true;titleLabel.append(title);
   title.maxLength=100;
-  const deadline=field('報名截止（臺灣時間）','deadline','datetime-local');
+  const deadlineCell=node('dd'),deadline=node('input');
+  deadline.name='deadline';deadline.type='datetime-local';deadline.required=true;
+  deadline.setAttribute('aria-label','報名截止（臺灣時間）');deadlineCell.append(deadline);
   if(deadline.type==='text')deadline.placeholder='YYYY-MM-DD HH:mm';
   if(r.starts)deadline.max=localMinute(r.starts);
   const message=node('p','','form-error');
@@ -127,9 +125,17 @@ export function registrationEditor({db,ref,r,active,say,error,button},info){
     const firstMinute=Math.max(Date.now(),shown.opens.toMillis())+60000;
     deadline.min=localMinute(firebase.firestore.Timestamp.fromMillis(Math.min(firstMinute,shown.deadline.toMillis())));
     message.textContent='';say('');
-    edit.hidden=true;form.hidden=false;title.focus();
+    const nameAt=heading.getBoundingClientRect(),dateAt=cutoff.getBoundingClientRect();
+    // Keep the live facts in the DOM so an incoming server update still reaches the original fields.
+    edit.hidden=heading.hidden=cutoff.hidden=true;
+    titleLabel.after(facts);cutoff.after(deadlineCell);
+    form.hidden=false;title.focus({preventScroll:true});
+    if(title.getBoundingClientRect().top<72)title.scrollIntoView({block:'nearest'});
+    expandFields([[title,nameAt],[deadline,dateAt]]);
   });
   function close(){
+    deadlineCell.remove();heading.after(facts);
+    heading.hidden=cutoff.hidden=false;
     form.hidden=true;edit.hidden=!editable(r);shown=null;edit.focus();
   }
   const cancel=button('取消',close);
@@ -140,6 +146,8 @@ export function registrationEditor({db,ref,r,active,say,error,button},info){
     try{
       const saved=await editRegistration(db,ref,shown,title.value,deadline.value,active);
       if(!active())return;
+      if(saved)await savedCue(save);
+      if(!active())return;
       close();
       say(saved?'已更新報名單，原有報名資料已保留。':'名稱和截止時間沒有變更。');
     }catch(err){
@@ -149,7 +157,7 @@ export function registrationEditor({db,ref,r,active,say,error,button},info){
   save.className='primary-action';
   const controls=node('div','','round-controls');
   controls.append(save,cancel);
-  form.append(fields,node('small','保留原有報名和攜伴審核，不會重新發送通知。'),message,controls);
+  form.append(titleLabel,node('small','截止時間採臺灣時間。保留原有報名和攜伴審核，不會重新發送通知。'),message,controls);
   info.append(edit,form);
   return ()=>{
     if(!shown)edit.hidden=!editable(r);

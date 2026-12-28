@@ -58,6 +58,7 @@ async function body(path,u) {
   return (await file('_includes/newsletter-reader.html')).replaceAll('{{ page.pdf_url | escape }}','/assets/newsletter/'+issue+'.pdf').replaceAll('{{ page.title | escape }}','社團電子報');
  }
  if(path==='/guides/')return partial('guides/index.html');
+ if(path==='/guides/post/')return partial('_includes/forum-post.html');
  if(path==='/news/'||path==='/news/admin/'||path==='/club-admin/'||/^\/guides\/(?:post|new|edit|admin|my-posts)\/$/.test(path)||path==='/cabin/'||path==='/cabin/admin/')return partial(path.slice(1)+'index.html');
  if(path==='/official-chat/'||path==='/officer-center/')return file('_includes/'+(path==='/official-chat/'?'official-chat-thread':'officer-inbox')+'.html');
  if(path.startsWith('/meetings/'))return '<link href="/attendance/session.css" rel="stylesheet"><link href="/meetings/meeting.css" rel="stylesheet"><div class="meeting-office">'+await tabs(path.includes('admin')?'admin':'history')+'<p>例會場次</p><hr><p>測試例會</p></div>';
@@ -75,7 +76,7 @@ http.createServer(async(req,res)=>{
     res.setHeader('Content-Type','text/css');return res.end(await file('../meeting-survey-theme-20261217.css').catch(()=>''));
   }
   if(path==='/site-notices/posts.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify([{path:'/post/2026-12-18-promo/',title:'本機桌遊記事',cover:'/cabin/avatars/owl.webp'}]));}
-  if(/^\/(?:guides|news|official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp|jpg|jpeg)$/.test(path)){
+  if(/^\/(?:guides|news|newsletter|official-chat|officer-center|assets|site-notices|cabin|meetings|attendance|points|rankings|membership|admin\/member-(?:lab|space-next)|pwa-test)\/[\w./+~-]+\.(?:js|mjs|css|pdf|png|webp|jpg|jpeg)$/.test(path)){
     if(path.includes('..'))throw Error('path');
     res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',pdf:'application/pdf',webp:'image/webp',css:'text/css'})[path.split('.').at(-1)]||'text/javascript');
     const bytes=await file(path.slice(1),null);

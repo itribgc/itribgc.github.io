@@ -45,10 +45,10 @@ document.addEventListener('click',e=>{
   if(!staff&&!Object.hasOwn(seatTesters,user.uid))return;
   e.preventDefault();e.stopPropagation();
   const launch=document.querySelector('#personal-chat-launch button');
-  if(launch){launch.click();return;}
+  if(launch){if(launch.openFrom)launch.openFrom(trigger);else launch.click();return;}
   if(personal||document.querySelector('dialog.club-thread[open]'))return;
   const version=++chatVersion;
-  import('./window.mjs?v=ab1').then(({chatWindow})=>{
+  import('./window.mjs?v=d1').then(({chatWindow})=>{
     if(version!==chatVersion||auth.currentUser?.uid!==user.uid||!trigger.isConnected||
       !window.BGCEnrollment.ready(user.uid)||staff!==window.BGCEnrollment.staff(user.uid))return;
     personal=chatWindow({db:firebase.firestore(),user,hostOnly:!staff,trigger,draft,
@@ -103,7 +103,7 @@ function previewPage(user,staff){
   stopPreview();stopPreview=()=>{};
   previewRoot=root;previewUid=user?.uid;
   if(!root)return;
-  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=glow1');
+  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=d1');
   load.then(module=>{
     if(version!==previewVersion||!root.isConnected||auth.currentUser?.uid!==user.uid||
         !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return;
@@ -119,7 +119,7 @@ function syncDecor(user,staff){
   stopDecor();
   stopDecor=()=>{};
   if(!staff||user.isAnonymous)return;
-  import('../assets/js/night-decor.mjs?v=ab1').then(({decorate})=>{
+  import('../assets/js/night-decor.mjs?v=d1').then(({decorate})=>{
     if(version===decorVersion&&auth.currentUser?.uid===user.uid&&window.BGCEnrollment.staff(user.uid)){
       stopDecor=decorate();
     }

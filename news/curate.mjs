@@ -2,7 +2,8 @@ import {importedPath} from './originals.mjs';
 import {articleInfo,articlePage} from '../site-notices/articles.mjs?v=20261218r';
 import {MAX_SLIDES,readableError} from './store.mjs';
 import {button,el,picture,kind} from './views.mjs?v=20261218r';
-import {rotation} from './rotation.mjs?v=swipe1';
+import {rotation} from './rotation.mjs?v=d1';
+import {savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 
 export async function curate(host,db,store,session) {
   const config=await store.settings();
@@ -105,6 +106,7 @@ export async function curate(host,db,store,session) {
       if(!session.active())return;
       selected.forEach((entry,i)=>{entry[1]=meta[i];});
       rev++;session.dirty=false;
+      savedCue(save);
       say(keys.length?'已儲存 '+keys.length+' 篇輪播，重新開啟首頁即可查看。':'已關閉測試首頁的輪播。');
     }catch(e){say(readableError(e),true);}
     finally{if(session.active()){session.busy=false;draw();}}

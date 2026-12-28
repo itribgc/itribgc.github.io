@@ -307,7 +307,7 @@ console.log("guide-edit.js 已載入");
           setMsg("這篇文章使用幹部測試中的圖文編輯器，請聯絡管理員協助修改。");
           return;
         }
-        const {compose} = await import("/guides/compose.mjs?v=ab1");
+        const {compose} = await import("/guides/compose.mjs?v=d1");
         if (session !== editingSession) return;
         const binding = await compose({db,user:currentUser,input:contentInput,id:currentGuideId,old:currentGuideData});
         if (session !== editingSession) { binding.cleanup(); return; }

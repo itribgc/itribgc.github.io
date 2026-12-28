@@ -1,6 +1,7 @@
 import {defaultRates,rate,ratesRef,leaveRef,closeRef,seatedRoles} from './rewards.mjs?v=hosts3';
 import {directory,server,memberPicker,label} from '../points/members.mjs?v=ops1';
 import {taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
+import {savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 const db=firebase.firestore(),root=document.querySelector('#meeting-rewards'),message=document.querySelector('#meeting-rewards-state');
 const original=root.innerHTML;
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
@@ -45,7 +46,7 @@ async function setup(user,active,stops){
     if(now.host!==rates.host||now.attendee!==rates.attendee){rates=now;throw Error('stale');}
     tx.set(ref,{...data,at:stamp(),by});
    });
-   if(active()){rates=data;feedback.textContent='已儲存。往後結束例會都會依此設定計點。';render();}
+   if(active()){rates=data;feedback.textContent='已儲存。往後結束例會都會依此設定計點。';render();savedCue(form.querySelector('button.primary'));}
   }catch(err){
    if(err.message==='stale'){refreshValues();render();feedback.textContent='其他幹部已修改設定。已顯示最新值，請確認後再儲存。';}
    else feedback.textContent='無法儲存，請確認點數與權限。';

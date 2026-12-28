@@ -1,7 +1,8 @@
 import {readLibrary} from './library-reader.mjs?v=ops1';
+import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=ab1';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=d1';
 import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film88';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=hosts3';
@@ -60,8 +61,9 @@ function catalogue(uid,canEdit){
  const area=root.querySelector('[data-shelf]'),msg=root.querySelector('.catalog-msg');
  const q=s=>area.querySelector(s);
  function say(text='',error=false){
-  msg.classList.toggle('form-error',error);msg.textContent=text;
-  if(error)msg.scrollIntoView({block:'nearest'});
+  const target=q('[data-inline-status]')||msg;
+  target.classList.toggle('form-error',error);target.textContent=text;
+  if(error)target.scrollIntoView({block:'nearest'});
  }
  const problem=e=>say(e.code?'無法載入守夜人典籍，請確認連線後重試。':e.message,true);
  function get(name){return overrides.get(gameKey(name));}
@@ -145,15 +147,20 @@ function catalogue(uid,canEdit){
    const top=window.scrollY;
    closeBooks=openBooks(button,names,covers,text=>say(text,true),{
     profile,
-    origin:canEdit?button.closest('.catalog-row')?.querySelector('[data-art] img'):null,
+    origin:canEdit&&button.closest('.catalog-row')?()=>button.closest('.catalog-row')?.querySelector('[data-art] img'):null,
+    editorParent:canEdit?area:null,
     watch(fn,signal){
      paintDetail=fn;
-     signal.addEventListener('abort',()=>{if(paintDetail===fn)paintDetail=noop;},{once:true});
+     signal.addEventListener('abort',()=>{
+      if(paintDetail===fn)paintDetail=noop;
+      if(canEdit&&active()&&version===seq&&button.isConnected&&window.scrollY!==top)
+       window.scrollTo({top,behavior:'instant'});
+     },{once:true});
     },
-    edit:canEdit?name=>{
+    edit:canEdit?(name,inline)=>{
      if(!active()||version!==seq)return;
      const index=[...rows.children].findIndex(r=>r.dataset.key===gameKey(name));
-     say();edit(name,{index,top,fromDetail:true});
+     say();edit(name,{index,top,fromDetail:true,inline});
     }:undefined
    });
   }
@@ -425,6 +432,8 @@ function catalogue(uid,canEdit){
     await saveStock(db,stock,next,here);
     if(!here())return;
     dirty=false;changed.clear();
+    await savedCue(save);
+    if(!here())return;
     await render('社產清單已儲存，共 '+next.size+' 款。');
    }catch(e){
     if(!here())return;
@@ -439,6 +448,8 @@ function catalogue(uid,canEdit){
  }
  function edit(name,restore){
   if(!canEdit||!active())return;
+  const inline=restore?.inline,target=inline?.host||area;
+  const q=selector=>target.querySelector(selector);
   dirty=false;
   clearTimeout(watchTimer);
   const version=++seq,original=name&&get(name),current=name?profile(name):{name:'',intro:'',tips:[]};
@@ -446,7 +457,7 @@ function catalogue(uid,canEdit){
   const here=()=>active()&&seq===version;
   const baseScore=defaultWeight(name),baseText=weightValue(baseScore),sourceNote=ratingSource(name);
   const defaultLabel=sourceNote?'評測':' BGG ';
-  area.innerHTML=`<form class="catalog-edit">
+  target.innerHTML=`<form class="catalog-edit">
    <div class="edit-head"><button type="button" data-cancel>${icon('left')}返回列表</button>
     <h2>${removed?'已移除的桌遊':name?'編輯桌遊':restore?.stock?'新增社產':'新增桌遊'}</h2></div>
    <div class="edit-content">
@@ -484,6 +495,18 @@ function catalogue(uid,canEdit){
    </div>
   </form>`;
   const form=q('form'),title=q('[name=title]'),how=q('[name=how]'),tip=q('[name=tip]'),file=q('[type=file]'),save=q('[type=submit]');
+  if(inline){
+   form.slot='editor';
+   const status=document.createElement('p');
+   status.dataset.inlineStatus='';status.className='catalog-msg';status.setAttribute('role','status');
+   form.prepend(status);
+   // Use the same form, validation and upload controls in both entry points.
+   const fields=q('.catalog-fields'),head=q('.edit-head'),cancel=q('[data-cancel]');
+   fields.prepend(title.parentElement,how.parentElement,tip.parentElement,q('#tip-help'));
+   fields.after(q('.cover-field'));
+   cancel.textContent='取消';save.before(cancel);head.remove();
+   inline.onDismiss(()=>cancel.click());
+  }
   const prefill=(restore?.stock?stockView.search:query).trim();
   title.value=current.name||(!builtin.has(gameKey(prefill))&&!get(prefill)?prefill:'');
   how.value=current.intro;tip.value=current.tips.join('\n');
@@ -594,6 +617,7 @@ function catalogue(uid,canEdit){
   q('[data-cancel]').onclick=()=>{
    if(!canLeave())return;
    stopLookup();say();
+   if(inline)closeBooks();
    if(restore?.stock){manage();window.scrollTo({top:restore.top,behavior:'instant'});}
    else list(restore);
   };
@@ -667,6 +691,9 @@ function catalogue(uid,canEdit){
       tip:hide?original?.tip??current.tips.join('\n'):entry.tipLines(tip.value).join('\n')},here);
     if(!here())return;
     dirty=false;
+    if(!hide)await savedCue(save);
+    if(!here())return;
+    if(inline)closeBooks();
     if(restore?.stock){stockView.filter='owned';stockView.search=label;}
     else if(!name||removed||label!==current.name){group='all';query=label;page=1;}
     stopLookup();
@@ -677,8 +704,14 @@ function catalogue(uid,canEdit){
   }
   if(q('[data-hide]'))q('[data-hide]').onclick=()=>submit(true);
   form.onsubmit=e=>{e.preventDefault();submit(false);};
-  form.scrollIntoView({block:'start'});
-  if(!name){title.focus({preventScroll:true});title.select();}
+  if(inline){
+   title.focus({preventScroll:true});
+   if(title.getBoundingClientRect().bottom>innerHeight-30)title.scrollIntoView({block:'center'});
+   expandFields([[title,inline.title],[how,inline.intro],[tip,inline.tips]]);
+  }else{
+   form.scrollIntoView({block:'start'});
+   if(!name){title.focus({preventScroll:true});title.select();}
+  }
  }
  render();
  return ()=>{live=false;seq++;stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};

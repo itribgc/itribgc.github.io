@@ -1,7 +1,7 @@
 import {choices,identify,card,guideFields} from './library.mjs?v=tw2';
 import {withCover} from './cover-store.mjs?v=ops1';
 import {titles} from './table-info.mjs?v=games1';
-import {esc,visual,reference,levelTag} from './game-view.mjs?v=ops1';
+import {esc,visual,reference,levelTag} from './game-view.mjs?v=d1';
 import {discover} from './lookup.mjs?v=tw2';
 
 const pending=new Map();

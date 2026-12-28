@@ -95,10 +95,18 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
   }
 
   const offset=x=>'translate3d('+x+'px,0,0)';
+  // Move only the lettering inside the existing shade. The photo, forest,
+  // fire and the clickable footprint continue to follow the pointer exactly.
+  const captions=slides.map(slide=>[...slide.querySelectorAll('.home-carousel-title,.home-carousel-desc')]);
+  function drift(delta,width){
+    return !width||motion.matches||!root.hasAttribute('data-forest')?0:
+      -Math.min(width*.12,62)*Math.sin(Math.PI*delta/width);
+  }
   function reset(slide){
     if(!slide)return;
     slide.style.removeProperty('transform');
     slide.style.removeProperty('opacity');
+    for(const label of captions[slides.indexOf(slide)])label.style.removeProperty('transform');
   }
   function clearDrag(){
     if(!drag)return;
@@ -134,11 +142,13 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
     slides[index].style.transform=offset(delta);
     other.style.opacity='1';
     other.style.transform=offset(delta+direction*width);
+    const lag=drift(delta,width);
+    for(const label of [...captions[index],...captions[next]])label.style.transform=lag?offset(lag):'';
   }
   function finish(e,cancel=false){
     if(e.pointerId!==drag?.id)return;
     if(!cancel)move(e);
-    const {other,direction,delta,width,next}=drag;
+    const {other,direction,delta,width,next}=drag,previous=index;
     clearDrag();
     if(other){
       const change=!cancel&&Math.abs(delta)>=Math.min(64,width*.14);
@@ -156,6 +166,10 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
       // reader taps before its image and caption have finished sliding in.
       for(const child of linkOf(slides[index]).children){
         animate(child,frames(change?direction*width:0),230);
+      }
+      const lag=drift(delta,width);
+      if(lag)for(const label of [...captions[previous],...captions[next]]){
+        animate(label,[{transform:offset(lag)},{transform:offset(0)}],230);
       }
     }
     schedule();

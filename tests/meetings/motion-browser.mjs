@@ -98,7 +98,11 @@ export async function checkMotion({actor,wide,visit,shot,watch}){
  await staff.evaluate(()=>window.effects=[]);
  await chair(staff,4).tap();
  await staff.locator('[data-seat="4"]:not(.mine)').waitFor();
- assert.equal(await color(chair(staff,4)),'#000');
+ // A committed snapshot can replace the icon between two locator calls in WebKit.
+ await staff.waitForFunction(()=>{
+  const icon=document.querySelector('[data-seat="4"]:not(.mine) .seat-icon');
+  return icon&&getComputedStyle(icon).getPropertyValue('--seat-fill').trim()==='#000';
+ });
  assert.deepEqual(await shakes(staff),[]);
  await staff.emulateMedia({reducedMotion:'reduce'});
  await chair(staff,3).tap();
@@ -126,6 +130,33 @@ export async function checkMotion({actor,wide,visit,shot,watch}){
   assert.equal(await p.evaluate(()=>window.effects.some(x=>x.id==='catalog-cover-out')),enabled);
   assert.ok(Math.abs(y-await p.evaluate(()=>scrollY))<=1);
   assert.equal(await p.locator('.catalog-find input').inputValue(),'阿瓦隆');
+  if(enabled){
+   await cover.tap();await p.locator('#edit-game').click();
+   const form=p.locator('.catalog-edit[slot=editor]');
+   await form.waitFor();
+   assert.equal(await form.locator('input[name=title]').inputValue(),'阿瓦隆');
+   assert.ok(await form.locator('input[name=title]').evaluate(el=>document.activeElement===el));
+   assert.ok(await p.evaluate(()=>window.effects.some(x=>x.id==='staff-field')));
+   for(const width of [320,390,1280]){
+    await p.setViewportSize({width,height:844});
+    await p.waitForTimeout(300);
+    await shot(p,'catalog-inline-'+width);
+    const sizes=await p.locator('#booklist').evaluate(el=>[el.clientWidth,el.scrollWidth]);
+    assert.ok(sizes[1]<=sizes[0]+1,'editor overflow '+width+' '+sizes);
+    assert.equal(await p.locator('#edit-game:visible').count(),0);
+    const a=await p.locator('.hero .poster').boundingBox(),b=await p.locator('.hero .name').boundingBox();
+    assert.ok(a.x+a.width<=b.x,'keep the full game name visible at '+width);
+   }
+   await p.setViewportSize({width:390,height:844});
+   await form.locator('[data-cancel]').click();
+   await form.waitFor({state:'detached'});
+   assert.equal(await p.locator('.catalog-find input').inputValue(),'阿瓦隆');
+   await cover.tap();
+   await p.locator('#booklist').evaluate(el=>el.scrollTop=el.scrollHeight);
+   await p.keyboard.press('Escape');
+   await p.locator('#booklist[open]').waitFor({state:'detached'});
+   assert.equal(await p.evaluate(()=>window.effects.filter(x=>x.id==='catalog-cover-out').length),2);
+  }
   await p.evaluate(()=>window.effects=[]);
   await p.emulateMedia({reducedMotion:'reduce'});
   await cover.tap();await p.locator('#booklist[open]').waitFor();

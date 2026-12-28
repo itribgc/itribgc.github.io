@@ -50,6 +50,10 @@ html:has(:is(#inbox-thread,#personal-thread)[open]),body:has(:is(#inbox-thread,#
 :is(#inbox-thread,#personal-thread):not([open]){display:none}
 :is(#inbox-thread,#personal-thread)[open]{display:flex;flex-direction:column}
 :is(#inbox-thread,#personal-thread)::backdrop{background:rgba(5,16,19,.68)}
+@media(prefers-reduced-motion:no-preference){
+  :is(#inbox-thread,#personal-thread).thread-leaving::backdrop{animation:thread-unshade .31s ease-out forwards}
+  @keyframes thread-unshade{to{opacity:0}}
+}
 body.dark-mode :is(#inbox-thread,#personal-thread) {
   --surface:#1b292c;--wash:#142023;--ink:#f7f2e7;--muted:#b1c6c3;--edge:#40585a;--accent:#8de0d0;
 }

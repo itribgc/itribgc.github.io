@@ -1,3 +1,4 @@
+import {managementTabs} from './management-tabs.mjs?v=d1';
 // Decorative marks have no links, no user content and no backend of their own.
 // One mount belongs to the approved staff session and the current Hydejack page.
 const flightKey='bgc.night-flight.v1';
@@ -158,6 +159,7 @@ function titleMark(main,signal){
 function mount(signal){
   const main=document.querySelector('main');
   if(!main)return;
+  managementTabs(main,signal);
   lightSidebar(signal);
   flight(main,signal);
   titleMark(main,signal);
@@ -183,7 +185,7 @@ export function decorate(){
   const controller=new AbortController(),{signal}=controller;
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';
-  sheet.href='/assets/css/night-decor.css?v=ab1';
+  sheet.href='/assets/css/night-decor.css?v=d1';
   const html=document.documentElement;
   let started=false;
   const wake=()=>{

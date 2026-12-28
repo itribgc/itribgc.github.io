@@ -3,6 +3,8 @@ import {markMissing} from '../news/missing.mjs?v=ab1';
 import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from '../news/content.mjs?v=archive1';
 import {bytes,readableError} from '../news/store.mjs';
 import {readBody,saveBody,displayBody} from './rich.mjs?v=ops1';
+import {proofing} from '../news/proofing.mjs?v=d1';
+import {savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 
 // A picker replaces only the current text node. Preserve formatting around
 // the caret and keep the selection when a touch moves focus to a suggestion.
@@ -51,14 +53,17 @@ export async function compose({db,user,input,id,old}){
   const session={active:()=>host.isConnected&&active(),onLock:value=>{for(const b of buttons)b.disabled=value;}};
   const surface=writer(host,session,initial);
   const {paper,say,lock}=surface;
+  const reader=proofing(surface,host,session);
   const picker=window.BGCDiscussion.picker(paper,db,user,old?.mentions,caret(surface));
   const sync=()=>{
+    if(reader.open())reader.leave(false);
     const text=paper.innerText.trim();
     input.value=text||(paper.querySelector('img')?'（圖片）':'');
   };
   paper.addEventListener('input',sync);
   sync();
   function cleanup(){
+    reader.leave(false);
     picker?.remove();host.remove();cover.placeholder=placeholder;
     form.classList.remove('guide-visual');
     input.value='';
@@ -69,12 +74,21 @@ export async function compose({db,user,input,id,old}){
     busy:()=>session.busy,
     preview(box,content){
       if(!session.active()||session.busy)return;
+      if(reader.open()){reader.leave();return;}
       const {out}=cleanBody(paper);
       if(!out.textContent.trim()&&!out.querySelector('img')){say('請先輸入文章內容或加入圖片。',true);markMissing(paper);return;}
       displayBody(content,out.innerHTML);
       window.BGCDiscussion.markText(content,window.BGCDiscussion.tags(paper));
-      box.style.display='block';say('');
-      box.scrollIntoView({block:'nearest'});
+      const toggle=form.querySelector('#guidePreviewBtn'),label=toggle.textContent;
+      const position=document.createComment('preview');
+      box.before(position);host.before(box);
+      const back=document.createElement('button');
+      back.type='button';back.className='guide-preview-btn';back.textContent='← 繼續編輯';
+      box.prepend(back);toggle.textContent='繼續編輯';say('');
+      return reader.show(box,back,()=>{
+        position.replaceWith(box);back.remove();content.replaceChildren();toggle.textContent=label;
+        box.hidden=false;
+      });
     },
     async save(ref,payload){
       if(!session.active()||session.busy)throw Error('請確認編輯狀態後再試。');
@@ -84,6 +98,7 @@ export async function compose({db,user,input,id,old}){
         const post=await prepareStory(payload.title,payload.summary,paper,say);
         if(!session.active())throw Error('請重新確認身分。');
         await saveBody(db,ref,payload,post,old);
+        if(session.active())savedCue(form.querySelector('#guideSaveBtn,#guidePublishBtn'));
         say('已儲存圖文，約 '+sizeLabel(bytes(post.html)+post.cover.length)+'。');
       }catch(e){
         const reason=e.code==='permission-denied'?'文章可能已更新或權限已變更。請先保留內文，再重新開啟文章確認。':readableError(e);

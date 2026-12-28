@@ -114,7 +114,12 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 #club-rounds .round-facts dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.38rem 1.4rem;margin-bottom:.65rem;font-variant-numeric:tabular-nums}
 #club-rounds .round-facts :is(dt,dd) {padding:0;margin:0}
 #club-rounds .round-facts dt {color:var(--survey-ink);font-weight:bold}
-#club-rounds .round-edit-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;align-items:end;margin:1rem 0 .5rem}
+#club-rounds .round-edit > label {display:block;color:var(--survey-ink);font-weight:bold}
+#club-rounds .round-edit dl {align-items:center;margin-top:.75rem}
+#club-rounds .round-edit input {display:block}
+@media(max-width:27rem){
+  #club-rounds .round-edit .round-deadline + dd {grid-column:1/-1}
+}
 #club-rounds .round-edit small {display:block;margin-bottom:.5rem}
 #club-rounds .round-edit .round-controls {margin-bottom:0}
 #club-rounds .round-edit input[type="datetime-local"] {min-width:0;max-width:100%}

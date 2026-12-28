@@ -1,4 +1,5 @@
 import {listenMembers,changeRole} from './store.mjs?v=names1';
+import {filterRows,rosterRow,stopFilter} from '../../assets/js/club-feedback.mjs?v=d1';
 const root=document.querySelector('#officers');
 const {ADMIN_UID,isAllowed}=window.BGCMemberLabPolicy;
 const thisYear=Number(new Intl.DateTimeFormat('en-US',{year:'numeric',timeZone:'Asia/Taipei'}).format(new Date()));
@@ -10,14 +11,15 @@ function show(db,uid){
  year.value=thisYear;
  let rows=[],live=true,busy=false,ready=false;
  const roleOf=m=>m.uid===ADMIN_UID?'網站管理員':m.role?.active?'現任幹部':'一般社員';
+ const matches=m=>(filter.value==='全部'||filter.value===roleOf(m))&&
+   (m.name+' '+m.realName).toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase());
  function draw(){
   if(!live)return;
   counts.textContent=ready?'社員 '+rows.length+' 人 · 現任幹部 '+rows.filter(m=>roleOf(m)==='現任幹部').length+' 人':'讀取社員名單中…';
   people.replaceChildren();
-  const query=search.value.trim().toLocaleLowerCase();
   for(const m of [...rows].sort((a,b)=>a.name.localeCompare(b.name,'zh-TW')||a.uid.localeCompare(b.uid))){
    const label=roleOf(m);
-   if((filter.value!=='全部'&&filter.value!==label)||!(m.name+' '+m.realName).toLocaleLowerCase().includes(query))continue;
+   if(!matches(m))continue;
    const row=document.createElement('div');row.className='person';
    const id=document.createElement('div');id.className='identity';id.textContent='站內 ID　'+m.name;
    const sub=document.createElement('strong');sub.textContent='真實姓名　'+m.realName;id.append(sub);row.append(id);
@@ -29,7 +31,7 @@ function show(db,uid){
     if(m.role?.active&&Number(year.value)>m.role.year){
      const renew=document.createElement('button');renew.textContent='續任';renew.disabled=busy;renew.onclick=()=>submit(m,true);row.append(renew);
     }
-   }people.append(row);
+   }people.append(rosterRow(row,m));
   }
   if(ready&&!people.childElementCount)people.textContent='沒有符合條件的社員。';
  }
@@ -44,9 +46,10 @@ function show(db,uid){
   catch(e){if(live){message.textContent='';err.textContent='儲存失敗。'+e.message;}}
   finally{busy=false;draw();}
  }
- search.oninput=filter.onchange=year.oninput=draw;
+ search.oninput=filter.onchange=()=>filterRows(people,matches,draw);
+ year.oninput=draw;
  const stop=listenMembers(db,items=>{ready=true;rows=items;draw();},()=>{live=false;root.textContent='名單無法讀取。請確認管理員權限與網路後重新整理。';});
- draw();return ()=>{live=false;stop();};
+ draw();return ()=>{live=false;stopFilter(people);stop();};
 }
 let stop=()=>{},epoch=0;
 async function session(user,check,db){

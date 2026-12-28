@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {chatWindow} from './window.mjs?v=ab1';
+import {chatWindow} from './window.mjs?v=d1';
 import {watchStaff} from '../officer-center/role.mjs?v=2';
 const root=document.querySelector('#personal-chat-launch');
 let stop=()=>{};
@@ -17,10 +17,11 @@ function openChat(db,user,countIncoming=true){
   const trigger=document.createElement('button');
   trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');
   trigger.textContent=allowed?'開啟個人官方聊天室':'查看桌長通知';
-  trigger.onclick=()=>{
-   if(!close&&root.isConnected)close=chatWindow({db,user,hostOnly:!allowed,trigger,countIncoming,draft,
+  trigger.openFrom=origin=>{
+   if(!close&&root.isConnected)close=chatWindow({db,user,hostOnly:!allowed,trigger:origin,countIncoming,draft,
     onClose(text){draft=text;close=null;}});
   };
+  trigger.onclick=()=>trigger.openFrom(trigger);
   root.replaceChildren(trigger);trigger.click();
  });
  stop=()=>{release();close?.();draft='';root.replaceChildren();};

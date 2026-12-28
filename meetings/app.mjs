@@ -1,4 +1,5 @@
 import {cancelMeeting} from './cancellation.mjs?v=hosts4';
+import {savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {activeHosts,notifyHosts} from './rewards.mjs?v=hosts3';
 import {saveCSV,taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
 import {assertSameSeat,tapToRelease} from './seat-hold.mjs?v=g1';
@@ -6,12 +7,12 @@ import {states,seats,firstOpenSeat,position,occupant,availability,transfer,saveT
 import {seatFeedback} from './seat-motion.mjs?v=glow1';
 import {localStore,firestoreStore,deleteArchivedMeeting,previewReady} from './store.mjs?v=hosts3';
 import {guestKey} from '../registrations/guest.mjs?v=g1';
-import {guestList} from './guest-seats.mjs?v=ops1';
+import {guestList} from './guest-seats.mjs?v=d1';
 const guests=guestList();
 import {CLOUD_PILOT,seatTesters,MEETINGS_PUBLIC_ENABLED} from './config.mjs';
 import {createCoverStore} from './cover-store.mjs?v=ops1';
 import {titles,gameText,description,thumbnail,checkMeetingSize,clearArchivedImages} from './table-info.mjs?v=games1';
-import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=ops1';
+import {renderGames,paintGames,esc,levelTag,tableLevels,openBooks} from './game-view.mjs?v=d1';
 const root=document.querySelector('#meeting-app'),page=root.dataset.page;
 const feedback=seatFeedback(root);
 let covers,planner;
@@ -73,8 +74,8 @@ async function bindMaterial(m){
   const [pool,weekly,editor,tableUI,people]=await Promise.all([
    staff&&!data.offers?requestFile(m,'offers'):null,
    !data.ok?requestFile(m,'weekly'):null,
-   staff?import('./game-editor.mjs?v=ops1'):null,
-   staff?import('./table-planner.mjs?v=hosts3'):null,
+   staff?import('./game-editor.mjs?v=d1'):null,
+   staff?import('./table-planner.mjs?v=d1'):null,
    staff&&!data.people?requestFile(m,'hosts'):null
   ]);
   if(!valid())return;
@@ -503,6 +504,7 @@ async function update(id,change,text,player,cards,settings=false){
  }
  if(player===admin&&saved.places?.[player])selectGuest(meeting());
  render();
+ if(settings&&page==='admin')savedCue(schedule()?.querySelector('button[type=submit],button:not([type])'));
  if(!player)syncHomeGames(saved);
 }
 root.onchange=e=>{
@@ -675,7 +677,7 @@ root.onsubmit=async e=>{
  if(m.registrationId&&f.dataset.kind==='table'&&!f.hasAttribute('data-planned')){
   const data=materialFor(m);
   if(!data.ok||!data.offers)throw Error('請先載入本場桌遊。');
-  const {readGameEditor}=await import('./game-editor.mjs?v=ops1');
+  const {readGameEditor}=await import('./game-editor.mjs?v=d1');
   edit=readGameEditor(f,data.offers,data.cards,m);
  }
  if(!authorized()||!f.isConnected||m.id!==current)return;

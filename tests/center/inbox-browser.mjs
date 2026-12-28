@@ -45,6 +45,14 @@ async function visit(uid,memberId='',route='/officer-center/'){
  const width=Number(process.env.WIDTH)||(small?390:1280);
  const p=await browser.newPage({viewport:{width,height:small?844:920},hasTouch:small,colorScheme:dark?'dark':'light',locale:'zh-TW'});
  p.setDefaultTimeout(10500);
+ await p.addInitScript(()=>{
+  const original=Element.prototype.animate;
+  window.returns=[];
+  Element.prototype.animate=function(frames,options){
+   if(options?.id?.startsWith('return-'))window.returns.push(options.id);
+   return original.call(this,frames,options);
+  };
+ });
  p.on('pageerror',e=>errors.push(e.name));
  await p.route('**/*',async r=>{
   const url=new URL(r.request().url()),path=url.pathname;
@@ -138,6 +146,7 @@ try{
  await p.locator('.ticket').first().filter({hasText:'後續問題'}).waitFor();
  await attached(b);assert.equal(await input.inputValue(),'小樹的回覆草稿');
  await hit(close);await closed();
+ assert.deepEqual(await p.evaluate(()=>window.returns),['return-inbox']);
  assert.ok(Math.abs(await p.evaluate(()=>scrollY)-before)<3,'restore inbox scroll position');
  assert.ok(await b.evaluate(el=>el===document.activeElement));
  await hit(a);await attached(a);assert.equal(await input.inputValue(),'');
@@ -206,6 +215,9 @@ try{
  assert.equal(await own.locator('#personal-person').textContent(),'守夜人-官方');
  if(shots)await personal.screenshot({path:resolve(shots,'personal-'+engine.name()+'-'+(small?'phone':'desktop')+'.png')});
  await hit(own.locator('.thread-close'));
+ await own.waitFor({state:'detached'});
+ assert.deepEqual(await personal.evaluate(()=>window.returns),['return-personal']);
+ assert.equal(await button.evaluate(el=>document.activeElement===el),true);
  assert.equal(await personal.locator('dialog.club-thread').count(),0);
  await hit(button);
  await own.waitFor();
@@ -213,13 +225,18 @@ try{
  await hit(own.locator('button[type=submit]'));
  await own.getByText('只給官方的測試',{exact:true}).waitFor();
  assert.equal((await read(chat(operator))).lastText,'只給官方的測試');
+ await personal.emulateMedia({reducedMotion:'reduce'});
  await hit(own.locator('.thread-close'));
+ await own.waitFor({state:'detached'});
+ assert.deepEqual(await personal.evaluate(()=>window.returns),['return-personal']);
  await quit(personal);await personal.close();
  const fromPhone=await visit(operator,'inboxMiddle','/official-chat/');
  const chatPage=fromPhone.locator('#personal-thread[open]');
  await chatPage.getByText('只給官方的測試',{exact:true}).waitFor();
  assert.equal(await chatPage.getByText('補充訊息',{exact:true}).count(),0);
  await hit(chatPage.locator('.thread-close'));
+ await chatPage.waitFor({state:'detached'});
+ assert.deepEqual(await fromPhone.evaluate(()=>window.returns),['return-personal']);
  await hit(fromPhone.locator('#personal-chat-launch button'));
  await chatPage.waitFor();
  await quit(fromPhone);await fromPhone.close();

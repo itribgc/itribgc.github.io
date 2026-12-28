@@ -1,4 +1,5 @@
 import {adjust,integer,project} from './ledger.mjs?v=ops1';
+import {filterRows,rosterRow,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {directory} from './members.mjs?v=ops1';
 import {historyPanel} from './history.mjs?v=ops1';
 import {yearReset} from './year.mjs?v=ops1';
@@ -67,6 +68,7 @@ async function open(db,user){
       if(!personLabel(p).toLowerCase().includes(q))continue;
       const d=getBalance(p.uid),locked=busy||!!draft||(!attendance&&d.enabled===false);
       const row=body.insertRow(),identity=row.insertCell(),label=document.createElement('label');
+      rosterRow(row,p);
       const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(p.uid);check.disabled=locked;
       check.onchange=()=>{if(check.checked)selected.add(p.uid);else selected.delete(p.uid);pending();};
       label.append(check,p.name+(!attendance&&d.enabled===false?'（點數已停用）':''));identity.append(label);
@@ -162,7 +164,7 @@ async function open(db,user){
       return;
     }
     busy=true;section('manage').inert=true;
-    const failures=[];
+    const failures=[],committed=new Set();
     try{
       const id=accounts.doc().id;
       const items=changes.map(([uid,value])=>{
@@ -176,6 +178,7 @@ async function open(db,user){
           if(i.delta||i.attendance!==getBalance(i.uid).attendanceCount){
             await adjust(db,user.uid,{id,source:attendance?'attendance':'manual',reason},i);
             if(!active())return;
+            committed.add(i.uid);
             balances.set(i.uid,{...getBalance(i.uid),balance:i.before+i.delta,attendanceCount:i.attendance,revision:i.version+1});
           }
           edits.delete(i.uid);reasons.delete(i.uid);feedback.set(i.uid,{text:'已儲存'});
@@ -186,7 +189,18 @@ async function open(db,user){
       say(failures.length?'未儲存 '+failures.join('、')+'。若餘額已變動，請重新整理後再編輯。':'已儲存 '+items.length+' 位社員的'+metric+'。');
     }catch(e){
       say(e.message);if(only)feedback.set(only,{error:true,text:e.message});
-    }finally{busy=false;if(active()){section('manage').inert=false;showRows();}}
+    }finally{
+      busy=false;
+      if(active()){
+        section('manage').inert=false;showRows();
+        if(committed.size){
+          if(!only&&committed.size===changes.length)savedCue(action('save'));
+          for(const button of panel.querySelectorAll('[data-save-row]')){
+            if(committed.has(button.dataset.saveRow))savedCue(button);
+          }
+        }
+      }
+    }
   }
   action('save').onclick=()=>saveChanges();
   action('commit').onclick=async()=>{
@@ -214,7 +228,10 @@ async function open(db,user){
     showRows();say('調整已列入待儲存。');
   }catch(e){say(e.message);}};
   action('clear').onclick=()=>{selected.clear();showRows();};
-  field('search').oninput=showRows;
+  field('search').oninput=()=>{
+    const q=field('search').value.trim().toLowerCase();
+    filterRows(list('roster'),p=>personLabel(p).toLowerCase().includes(q),()=>{if(active())showRows();});
+  };
   action('refresh').onclick=async()=>{if(edits.size&&!confirm('重新整理會放棄尚未儲存的修改，確定繼續？'))return;
     try{await refresh();edits.clear();reasons.clear();feedback.clear();selected.clear();showRows();say('名單已更新。');}catch(e){say(e.message);}};
   field('file').onchange=()=>{

@@ -208,7 +208,17 @@ h1{font-size:25px}
 }
 
 #booklist{background:var(--bg);overflow:auto}
+#booklist.returning{border-color:transparent;pointer-events:none}
+#booklist.returning > :is(header,main),#booklist.returning::backdrop{animation:book-return 210ms ease forwards}
+@keyframes book-return{to{opacity:0}}
 #booklist .layout.single{display:block;max-width:790px}
+#booklist.editing :is(.links,.introduction,.tips,.foot,hr){display:none}
+#booklist.editing .hero{grid-template-columns:clamp(78px,19vw,120px) minmax(0,1fr);column-gap:18px;align-items:center}
+#booklist.editing .poster{grid-row:auto;min-height:0;min-width:0;width:100%;max-width:100%;align-self:center;aspect-ratio:1}
+#booklist.editing .statbar{margin-top:5px}
+#booklist.editing .name{align-self:center}
+#booklist.editing .layout.single{margin-top:18px}
+#booklist.editing slot{display:contents}
 #booklist header{padding-top:env(safe-area-inset-top)}
 #reader .read-head{padding-top:max(10px,env(safe-area-inset-top))}
 /* A long chapter option must not make the reader wider than a phone. */

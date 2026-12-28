@@ -150,7 +150,7 @@ permalink: /home/
 </div>
 
 <script type="module">
-  import {mountCarousel} from '/news/home-carousel.mjs?v=swipe1';
+  import {mountCarousel} from '/news/home-carousel.mjs?v=d1';
   const root=document.getElementById('carousel');
   const slides=root.querySelectorAll('.carousel-slide');
   root.hidden=!slides.length;

@@ -1,3 +1,18 @@
+/* The original active-tab marker resumes as soon as the temporary rail is removed. */
+nav:is(.ops-tabs,.press-tabs,.round-tabs) > [aria-current]:has(> .night-tab-rail) {
+  border-bottom-color:transparent!important;box-shadow:none!important;
+}
+nav:is(.ops-tabs,.press-tabs,.round-tabs) > [aria-current]:has(> .night-tab-rail)::after {visibility:hidden}
+.night-tab-rail {
+  position:absolute;bottom:-3px;left:0;width:100%;height:3px;z-index:1;
+  pointer-events:none;background:var(--survey-accent,currentColor);
+}
+.night-tab-rail::after {
+  content:"";position:absolute;top:50%;left:50%;width:.5rem;height:.5rem;
+  background:var(--metal,var(--glow,#c18a3e));transform:translate(-50%,-50%) rotate(45deg);
+}
+.ops-tabs .night-tab-rail {bottom:0}
+.ops-tabs .night-tab-rail::after {width:.4rem;height:.4rem}
 /* The illustration never becomes a tap target or a stop in keyboard navigation. */
 .night-mark {
   --night-jade:#166c63;

@@ -2,9 +2,10 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=flow1';
-import {mountSections} from './home-sections.mjs?v=flow1';
+import {mountCarousel} from './home-carousel.mjs?v=d1';
+import {mountSections} from './home-sections.mjs?v=d1';
 import {mountHomeLift} from './home-lift.mjs?v=glow1';
+import {mountHomeReturn} from './home-return.mjs?v=d1';
 
 // The public HTML remains the original post list. Install the preview only
 // after the current session's staff check, then discard it on role changes.
@@ -22,10 +23,12 @@ export function home(db,user,staff){
   for(const card of extra)card.remove();
   heading.replaceWith(title);
   template.after(hub);
-  const stopPosts=staffHome(db,user);
+  const effects=mountHomeReturn(list,hub,title,main.querySelector('#homeCarousel'));
+  const stopPosts=staffHome(db,user,effects.settled);
   const stopSections=mountSections(hub,db,user,staff);
   const stopLift=mountHomeLift(list,hub,main.querySelector('#homeCarousel'));
   return ()=>{
+    effects.stop();
     stopLift();
     stopSections?.();
     stopPosts();
@@ -67,7 +70,7 @@ function fillCarousel(root,slides){
   mountCarousel(root);
 }
 
-export function staffHome(db,user){
+export function staffHome(db,user,settled=()=>{}){
   const main=document.querySelector('main');
   const carousel=main?.querySelector('#homeCarousel');
   if(!carousel)return ()=>{};
@@ -116,6 +119,6 @@ export function staffHome(db,user){
       mountCarousel(carousel);
     });
   }
-  render().catch(()=>{ /* The original page remains usable offline. */ });
+  render().catch(()=>{ /* The original page remains usable offline. */ }).finally(()=>{if(live)settled();});
   return ()=>{live=false;for(const restore of undo.reverse())restore();};
 }

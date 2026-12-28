@@ -176,6 +176,12 @@ main:has(#meeting-app.catalog) h1.page-title{
 #meeting-app.catalog .catalog-fields,#meeting-app.catalog .cover-field{display:grid;gap:1rem}
 #meeting-app.catalog .cover-field{text-align:center;justify-items:center;gap:.75rem}
 #meeting-app.catalog .catalog-edit [data-art]{grid-row:auto;width:100%;max-width:11rem}
+#meeting-app.catalog .catalog-edit[slot=editor] {gap:1rem;margin:1rem 0 0}
+#meeting-app.catalog .catalog-edit[slot=editor] .edit-content {grid-template-columns:minmax(0,1fr);gap:1rem}
+#meeting-app.catalog .catalog-edit[slot=editor] .cover-field {grid-template-columns:minmax(5rem,26%) minmax(0,1fr);align-items:center}
+#meeting-app.catalog .catalog-edit[slot=editor] [data-art] {grid-row:span 2;max-width:8rem}
+#meeting-app.catalog .catalog-edit[slot=editor] [data-inline-status]:empty {display:none}
+#meeting-app.catalog .catalog-edit[slot=editor] input[name=title] {font-size:max(16px,1rem)}
 #meeting-app.catalog label.upload-action{
  position:relative;overflow:hidden;color:var(--accent);padding:.5rem .85rem;
  border:1px solid var(--outline);border-radius:.55rem;min-height:46px;

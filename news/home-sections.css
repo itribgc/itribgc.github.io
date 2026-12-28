@@ -68,11 +68,29 @@
 .home-hub[hidden],
 .home-hub [hidden] { display: none !important; }
 .home-heading {
+  position:relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .6rem;
   margin-bottom: 1rem;
+}
+.home-divider{position:absolute;pointer-events:none;color:var(--home-gold);height:2px;transform:translateY(-1px)}
+.home-divider::before,.home-divider::after{content:"";position:absolute;display:block}
+.home-divider::before{inset:0;background:linear-gradient(90deg,transparent,var(--home-ink),currentColor,var(--home-ink),transparent);opacity:.68}
+.home-divider::after{width:8px;height:8px;top:-3px;left:calc(50% - 4px);transform:rotate(45deg);background:currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .home-divider:not(.lit)::before{transform:scaleX(0)}
+  .home-divider:not(.lit)::after{opacity:.45}
+  .home-divider.lit::before{animation:home-divider-open .62s cubic-bezier(.2,.74,.25,1) .13s both}
+  .home-divider.lit::after{animation:home-gold-pulse .78s ease-out}
+  @keyframes home-divider-open{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes home-gold-pulse{26%{background:#fff1b7;box-shadow:0 0 13px 4px #efae48b3;transform:rotate(45deg) scale(1.35)}}
+  main .home-just-read{animation:home-trace 1.6s ease-out both}
+  @keyframes home-trace{
+    0%,100%{outline:2px solid transparent;outline-offset:4px}
+    14%,56%{outline:2px solid var(--home-ink,#49afab);outline-offset:2px}
+  }
 }
 .home-heading h2 {
   display: flex;

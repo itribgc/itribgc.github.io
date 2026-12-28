@@ -5,6 +5,8 @@ import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from './content.mjs?v=ed1';
 import {sheet,writer} from './writer.mjs?v=ed1';
 import {markMissing} from './missing.mjs?v=ab1';
 import {pagePicker} from './links.mjs?v=ed1';
+import {savedCue} from '../assets/js/club-feedback.mjs?v=d1';
+import {proofing} from './proofing.mjs?v=d1';
 
 export function editor(host,store,session,previous=null){
   let current=previous;
@@ -18,7 +20,8 @@ export function editor(host,store,session,previous=null){
     '</section><section class="press-proof" hidden></section>';
   const q=sel=>host.querySelector(sel),title=q('[data-title]'),summary=q('[data-summary]');
   const main=q('.press-editor'),proof=q('.press-proof'),actions=q('.press-save');
-  const {paper,say,lock,mark}=writer(main,session,previous?.html,pagePicker);
+  const surface=writer(main,session,previous?.html,pagePicker);
+  const {paper,say,lock,mark}=surface,reader=proofing(surface,main,session);
   if(previous){title.value=previous.title;summary.value=previous.summary;}
   title.oninput=summary.oninput=mark;
   function state(){
@@ -38,15 +41,16 @@ export function editor(host,store,session,previous=null){
     if(openLink){openLink.querySelector('[role=alert]').textContent='請先加入連結或按取消，再儲存貼文。';openLink.querySelector('select').focus();return;}
     if(mode==='draft'&&current?.status==='published'&&!confirm('確定要下架並保留為草稿？首頁和輪播將不再顯示這篇貼文。'))return;
     let missing;
-    lock(true);say('正在壓縮圖片並檢查貼文…');
+    surface.remember();lock(true);say('正在壓縮圖片並檢查貼文…');
     try{
       const post=await prepareStory(title.value,summary.value,paper,say);
       if(!session.active())return;
       const size=sizeLabel(bytes(post.html)+bytes(post.title)+bytes(post.summary)+post.cover.length);
       if(mode==='preview'){
-        const back=button('← 繼續編輯',()=>{main.hidden=false;proof.hidden=true;proof.replaceChildren();title.focus();});
+        const back=button('← 繼續編輯',()=>reader.leave());
         proof.replaceChildren(back,el('small','press-size','含縮圖約 '+size),story(post,cleanBody,true));
-        main.hidden=true;proof.hidden=false;back.focus();say('');return;
+        await reader.show(proof,back,()=>proof.replaceChildren());
+        say('');return;
       }
       const published=mode==='published';
       const saved=await store.save(current,post,published);
@@ -54,6 +58,7 @@ export function editor(host,store,session,previous=null){
       current=saved;session.dirty=false;
       session.saved(saved.id);
       state();say((published?'已上架，僅幹部與管理員可見。':'已儲存為草稿。')+'含縮圖約 '+size+'。');
+      savedCue(actions.children[published?2:0]);
     }catch(e){
       say(readableError(e),true);
       if(!title.value.trim())missing=title;

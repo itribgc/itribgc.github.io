@@ -1,4 +1,5 @@
 import {watchStaff} from '../../officer-center/role.mjs';
+import {filterRows,rosterRow,stopFilter} from '../../assets/js/club-feedback.mjs?v=d1';
 
 const db=firebase.firestore(), auth=firebase.auth(), access=db.collection('clubAccess');
 const admin=window.BGCMemberLabPolicy.ADMIN_UID;
@@ -31,6 +32,7 @@ function clear(){
   version++;
   stopAccess();
   panel.hidden=true;
+  stopFilter(list);
   list.replaceChildren();
   search.value=filter.value='';
   search.oninput=filter.onchange=null;
@@ -58,18 +60,22 @@ auth.onAuthStateChanged(user=>{
       const people=new Map(users.docs.map(d=>{
         const {displayName,email}=d.data();
         const name=names.get(d.id)||displayName||email||'姓名待補';
-        return [d.id,{name,email,displayName}];
+        return [d.id,{uid:d.id,name,email,displayName}];
       }));
       let records=new Map();
+      const enabledFor=uid=>uid===admin||records.get(uid)?.enabled!==false;
+      const matches=({uid,name,email,displayName})=>
+        (!filter.value||filter.value===(enabledFor(uid)?'啟用':'停用'))&&
+        [name,email,displayName].join(' ').toLowerCase().includes(search.value.trim().toLowerCase());
       function draw(){
+        if(!current())return;
         list.replaceChildren();
         let count=0;
         for(const [uid,person] of people){
-          const {name,email,displayName}=person, previous=records.get(uid);
-          const enabled=uid===admin||previous?.enabled!==false;
+          if(!matches(person))continue;
+          const {name,email}=person, previous=records.get(uid);
+          const enabled=enabledFor(uid);
           const state=enabled?'啟用':'停用';
-          if(filter.value&&state!==filter.value)continue;
-          if(![name,email,displayName].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))continue;
           count++;
           const role=uid===admin?'管理員':officers.has(uid)?'幹部':'社員';
           const row=document.createElement('article'), info=document.createElement('div');
@@ -112,11 +118,11 @@ auth.onAuthStateChanged(user=>{
             };
             row.append(button);
           }
-          list.append(row);
+          list.append(rosterRow(row,person));
         }
         find('[data-count]').textContent='顯示 '+count+' 人，共 '+people.size+' 人';
       }
-      search.oninput=filter.onchange=draw;
+      search.oninput=filter.onchange=()=>filterRows(list,matches,draw);
       stopAccess=access.onSnapshot({includeMetadataChanges:true},snapshot=>{
         if(!current()||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
         records=new Map(snapshot.docs.map(d=>[d.id,d.data()]));

@@ -1,8 +1,8 @@
 import {duration} from '../registrations/survey.mjs?v=tw2';
-import {esc,levelTag} from './game-view.mjs?v=ops1';
+import {esc,levelTag} from './game-view.mjs?v=d1';
 import {titles} from './table-info.mjs?v=games1';
 import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=hosts3';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=hosts3';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=d1';
 import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=hosts3';
 
 const marker=(name,n)=>name+'・'+planTitle(n);

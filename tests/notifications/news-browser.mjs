@@ -37,7 +37,7 @@ try{
     await L('.press-edit img').first().waitFor({timeout:12000}).catch(async e=>{console.log(await L('.press-feedback').innerText());throw e;});
     for(const w of [390,1100,320,768]){await p.setViewportSize({width:w,height:1000});await delay(150);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
     await L('.press-save button').nth(1).click();await L('.press-proof .press-story').waitFor();await L('.press-proof button').click();
-    await L('.press-main').click();await p.waitForFunction(()=>location.search.includes('id=')||!!document.querySelector('.press-error'));assert.ok(new URL(p.url()).searchParams.get('id'));
+    await L('.press-save .press-main').click();await p.waitForFunction(()=>location.search.includes('id=')||!!document.querySelector('.press-feedback.press-error')?.textContent);assert.ok(new URL(p.url()).searchParams.get('id'));
   }
 
   // Select all three sources and verify staff vs member visibility.
@@ -114,7 +114,7 @@ try{
      return image.size*5;
     });
     await t.locator('img').nth(4).waitFor({timeout:30000});console.log('source bytes',raw);await L('.press-save button').first().click();
-    await p.waitForFunction(()=>location.search.includes('id=')||!!document.querySelector('.press-error'),null,{timeout:22000});
+    await p.waitForFunction(()=>location.search.includes('id=')||!!document.querySelector('.press-feedback.press-error')?.textContent,null,{timeout:22000});
     console.log('draft',await L('.press-feedback').textContent());
     const data=await p.evaluate(async()=>{const id=new URL(location.href).searchParams.get('id');
     const doc=await firebase.firestore().doc('clubNewsBodies/'+id).get({source:'server'}),card=(await firebase.firestore().doc('clubNews/'+id).get({source:'server'})).data();
@@ -190,6 +190,7 @@ try{
       assert.equal(dims[0],dims[1]);
      }
      await p.setViewportSize({width:390,height:920});
+     await L('#guidePreview button').first().click();
      await L('.press-tools').scrollIntoViewIfNeeded();
 
      await L('#guidePublishBtn').click();await p.waitForURL('**/guides/post/?id=*',{waitUntil:'domcontentloaded'}).catch(async e=>{console.log(await L('#guideEditorMsg').textContent(),await L('.press-feedback').textContent());throw e;});

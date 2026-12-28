@@ -3,6 +3,7 @@ import {time,report,download} from './reports.mjs?v=paper1';
 import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
 import {choiceLabel,choices} from './survey.mjs';
 import {showResponse} from './survey-form.mjs?v=hosts3';
+import {rosterRow,filterRows,stopFilter} from '../assets/js/club-feedback.mjs?v=d1';
 
 export function results(ctx,entries){
   const {r,detail,ref,members,active,say,button,error,readMembers,readPeople}=ctx;
@@ -63,9 +64,14 @@ export function results(ctx,entries){
     }
     body.append(row);
   }
+  let shown;
+  const matches=m=>choice.value==='全部意願'||choice.value===choiceLabel(m.choice);
+  const missingMatches=m=>(scope.value==='全部有效社員'||m.eligible===(scope.value==='本場範圍'))&&m.name.includes(findMissing.value.trim());
   function draw(){
     if(!active())return;
-    const {registered,missing}=report(members,people);
+    stopFilter(ul);stopFilter(missingList);
+    shown=report(members,people);
+    const {registered,missing}=shown;
     const pending=missing.filter(m=>m.eligible).length;
     counts.textContent='已報名 '+registered.length+' 人';
     const willing=registered.filter(m=>m.choice==='主動開桌'||m.choice==='需要時可協助').length;
@@ -83,15 +89,22 @@ export function results(ctx,entries){
       }
     }
     summary.textContent='未報名社員 · 本場 '+pending+' 人（尚未開放 '+(missing.length-pending)+' 人）';
+    drawMissing();drawRegistered();
+  }
+  function drawMissing(){
+    if(!active())return;
     missingList.replaceChildren();
-    for(const m of byScope(missing)){
-      if(m.name.includes(findMissing.value.trim()))missingList.append(node('li',m.name+(m.eligible?'':' · 尚未開放')));
+    for(const m of shown.missing){
+      if(missingMatches(m))missingList.append(rosterRow(node('li',m.name+(m.eligible?'':' · 尚未開放')),m));
     }
     if(!missingList.children.length)missingList.append(node('li','沒有符合條件的未報名社員。'));
+  }
+  function drawRegistered(){
+    if(!active())return;
     ul.replaceChildren();
-    for(const m of registered){
-      if(choice.value!=='全部意願'&&choice.value!==choiceLabel(m.choice))continue;
-      const li=node('li','','attendance-person');
+    for(const m of shown.registered){
+      if(!matches(m))continue;
+      const li=rosterRow(node('li','','attendance-person'),m);
       const body=node('div','','round-record');
       body.append(node('strong',m.name+(m.access==='本場範圍'?'':' · '+m.access)));
       showResponse(body,m);
@@ -102,7 +115,8 @@ export function results(ctx,entries){
     }
     if(!ul.children.length)ul.append(node('li','沒有符合條件的報名社員。'));
   }
-  scope.onchange=choice.onchange=findMissing.oninput=draw;
+  scope.onchange=findMissing.oninput=()=>filterRows(missingList,missingMatches,drawMissing);
+  choice.onchange=()=>filterRows(ul,matches,drawRegistered);
   const fail=err=>{
     if(!active())return;
     if(err.code==='permission-denied')detail.replaceChildren();
@@ -124,5 +138,5 @@ export function results(ctx,entries){
       try{const rows=await readPeople();if(active()&&token===revision){people=rows;draw();}}catch(err){fail(err);}
     },fail));
   }
-  return ()=>listeners.forEach(stop=>stop());
+  return ()=>{stopFilter(ul);stopFilter(missingList);listeners.forEach(stop=>stop());};
 }

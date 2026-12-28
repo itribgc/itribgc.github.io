@@ -1,4 +1,4 @@
-import {mountCarousel} from './home-carousel.mjs?v=swipe1';
+import {mountCarousel} from './home-carousel.mjs?v=d1';
 import {el,link,picture,button,kind} from './views.mjs?v=20261218r';
 
 // Show the same swipe behavior when arranging the homepage slides.
