@@ -2,7 +2,7 @@
 // visible meeting are considered, never its roster or the signup wish list.
 import {identify,listedTitles} from '../meetings/library.mjs?v=tw2';
 import {coverId,isCover} from '../meetings/cover-store.mjs?v=ops1';
-import {CLOUD_PILOT,MEETINGS_PUBLIC_ENABLED,seatTesters} from '../meetings/config.mjs';
+import {CLOUD_PILOT} from '../meetings/config.mjs';
 import {server} from './store.mjs';
 
 const titles=new Map(listedTitles.map(({id,names})=>[id,names[0]]));
@@ -27,17 +27,32 @@ export function tableGames(meeting){
   return [...names.values()];
 }
 
-async function recentGames(db,uid,staff,active){
+async function recentGames(db,uid,active){
   // The seating pointer also checks the preview window and the latest
   // registration. Never enumerate meeting history for ordinary members.
   const {firestoreStore}=await import('../meetings/store.mjs?v=hosts3');
   if(!active())return [];
   const [board]=await firestoreStore(db,true,uid,true).all();
-  if(board||!staff||!active())return tableGames(board);
-  const history=await db.collection('meetingAdminPilot').orderBy('opens','desc').limit(5).get(server);
-  const [latest]=history.docs.map(doc=>doc.data()).filter(m=>m.status==='已結束')
-    .sort((a,b)=>(b.when??b.opens)-(a.when??a.opens));
-  return tableGames(latest);
+  const live=tableGames(board);
+  if(live.length||!active())return live;
+  // Drafts and cancellations can occupy the first page. Use the existing
+  // index, reading extra pages only if all earlier rows were ineligible.
+  const history=db.collection('meetingAdminPilot').orderBy('opens','desc');
+  let cursor;
+  for(let page=0;page<3&&active();page++){
+    const chunk=await (cursor?history.startAfter(cursor):history).limit(5).get(server);
+    const ended=chunk.docs.map(doc=>doc.data()).filter(m=>m.status==='已結束')
+      .sort((a,b)=>(b.when??b.opens)-(a.when??a.opens));
+    for(const meeting of ended){
+      const games=tableGames(meeting);
+      if(games.length)return games;
+    }
+    if(chunk.size<5)return [];
+    cursor=chunk.docs.at(-1);
+  }
+  // The bounded lookup could not prove there is no meeting.
+  if(active())throw Error('暫時無法確認上一場開桌資料。');
+  return [];
 }
 
 function* shuffled(random){
@@ -53,13 +68,12 @@ function* shuffled(random){
 
 // Look up just the relevant keys. A single bounded query checks overrides,
 // custom games and removals together, without reading the entire catalogue.
-async function matches(db,names,staff,canRead,active){
+async function matches(db,names,canRead,active){
   const keys=canRead?await Promise.all(names.map(coverId)):[];
   if(!active())return [];
   const records=new Map();
   if(canRead){
-    const collection=staff?'meetingGameLibrary':'meetingGameTitles';
-    const rows=await db.collection(collection)
+    const rows=await db.collection('meetingGameLibrary')
       .where(firebase.firestore.FieldPath.documentId(),'in',keys).limit(keys.length).get(server);
     for(const doc of rows.docs)records.set(doc.id,doc.data());
   }
@@ -69,8 +83,8 @@ async function matches(db,names,staff,canRead,active){
     const game=identify(name);
     let title=titles.get(game.id);
     if(row){
-      if(!row.name||identify(row.name).id!==game.id||staff&&row.hidden!==false)continue;
-      title=staff?row.displayName||row.name:title||row.name;
+      if(!row.name||identify(row.name).id!==game.id||row.hidden!==false)continue;
+      title=row.displayName||row.name;
     }
     if(title)results.push({title,key,cover:game.cover,genre:game.genre,summary:row?.how||game.how,
       href:'/meetings/library/?rules=1&book='+encodeURIComponent(game.id)});
@@ -78,7 +92,7 @@ async function matches(db,names,staff,canRead,active){
   return results;
 }
 
-async function collect(db,candidates,staff,canRead,active){
+async function collect(db,candidates,canRead,active){
   const items=[],seen=new Set();
   const source=candidates[Symbol.iterator]();
   while(active()&&items.length<displayCount){
@@ -90,23 +104,23 @@ async function collect(db,candidates,staff,canRead,active){
       if(!seen.has(id)){batch.push(value);seen.add(id);}
     }
     if(!batch.length)break;
-    const found=await matches(db,batch,staff,canRead,active);
+    const found=await matches(db,batch,canRead,active);
     items.push(...found.slice(0,displayCount-items.length));
   }
   return items;
 }
 
 export async function recommendations(db,user,staff,active,random=Math.random){
-  const canRead=CLOUD_PILOT&&(staff||MEETINGS_PUBLIC_ENABLED||Object.hasOwn(seatTesters,user.uid));
-  let games=[];
-  if(canRead){
-    try{games=await recentGames(db,user.uid,staff,active);}
-    catch{ /* The built-in catalogue remains usable without seating access. */ }
-  }
-  let items=await collect(db,games,staff,canRead,active);
+  // No ordinary session (including seat testers) should query the board.
+  // Leave read errors to the section's retry control. A failed query does
+  // not establish that there is no recent meeting.
+  if(!staff||!active())return [];
+  const canRead=CLOUD_PILOT;
+  const games=canRead?await recentGames(db,user.uid,active):[];
+  let items=await collect(db,games,canRead,active);
   const weekly=items.length>0;
   // Don't fill short lineups with unrelated games or previous meetings.
-  if(!weekly)items=await collect(db,shuffled(random),staff,canRead,active);
+  if(!weekly)items=await collect(db,shuffled(random),canRead,active);
   if(!active())return [];
   return Promise.all(items.map(async ({key,genre,...item})=>{
     if(canRead){

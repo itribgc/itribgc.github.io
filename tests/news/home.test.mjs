@@ -169,9 +169,10 @@ test('no meeting or account queries for an ordinary reader; staff follow preview
   }});
   const random=()=>0;
   const local=await recommendations(db,user,false,active,random);
-  assert.equal(local.length,4);
-  assert.equal(new Set(local.map(g=>g.href)).size,4);
-  assert.ok(local.every(game=>game.label.includes('典籍精選')));
+  assert.deepEqual(local,[]);
+  const {seatTesters}=await import('../../meetings/config.mjs');
+  const tester={uid:Object.keys(seatTesters)[0]};
+  assert.deepEqual(await recommendations(db,tester,false,active,random),[]);
   assert.equal(db.reads.length,0);
   assert.deepEqual((await recommendations(db,user,true,active,random)).map(g=>g.title),['花磚物語']);
   marker.previewAt=1;
@@ -228,4 +229,27 @@ test('a recent session with no matches falls back to the catalogue, never a mix 
   const before=db.reads.length;
   assert.deepEqual(await recommendations(db,user,true,()=>false),[]);
   assert.equal(db.reads.length,before);
+});
+
+test('a failed server read is retryable, never interpreted as an empty meeting',async()=>{
+  const offline={collection(){throw Object.assign(Error('offline'),{code:'unavailable'});}};
+  await assert.rejects(recommendations(offline,user,true,active,()=>assert.fail('unexpected shuffle')),/offline/);
+});
+
+test('an empty current board with every table closed uses the last completed lineup',async()=>{
+  const db=database({clubMeetingState:{seating:{sid:'new'}},meetingAdminPilot:{
+    new:{status:'開放選位',pilotSeats:true,untilEnded:true,tables:[{closed:true,games:['太陽神']}]},
+    old:{status:'已結束',opens:18,tables:[{games:['阿瓦隆']}]}
+  }});
+  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual(rows.map(row=>row.title),['阿瓦隆']);
+});
+
+test('new drafts and cancelled meetings cannot displace the previous real lineup',async()=>{
+  const history={last:{status:'已結束',opens:1,tables:[{games:['風聲']}]}};
+  for(let i=2;i<9;i++)history['d'+i]={opens:i,status:i%2?'草稿':'已取消',tables};
+  const db=database({meetingAdminPilot:history});
+  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual(rows.map(row=>row.title),['風聲']);
+  assert.equal(db.reads.filter(r=>r[0]==='meetingAdminPilot').length,2);
 });

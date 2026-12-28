@@ -127,7 +127,7 @@ export function mountSections(hub,db,user,staff){
     issue:()=>recentIssues(db,active),
     forum:()=>read().forum(),
     game:async()=>{
-      const {recommendations}=await import('./home-game.mjs?v=officer4');
+      const {recommendations}=await import('./home-game.mjs?v=officer5');
       if(active())return recommendations(db,user,staff,active);
     },
     points:()=>staff&&topThree(db,read(),active)
