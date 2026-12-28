@@ -2,7 +2,7 @@ import {el,link} from './views.mjs?v=20261218r';
 import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
 import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
 import {jacket} from '../newsletter/ui.mjs?v=ed1';
-import {mountCarousel} from './home-carousel.mjs?v=motion2';
+import {mountCarousel} from './home-carousel.mjs?v=flow1';
 import {recentIssues,homeReader,topThree} from './home-data.mjs?v=lift1';
 
 function piece(id){

@@ -14,6 +14,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
   const controller=new AbortController(),{signal}=controller;
   const on=(el,type,fn,options)=>el?.addEventListener(type,fn,{signal,...options});
   let index=0,forward=books?-1:1,timer,hover=false,drag,blockClick=false,animations=[],outgoing;
+  let learnDirection=ordered;
   const wrap=i=>(i+slides.length)%slides.length;
   const stop=()=>clearTimeout(timer);
   function schedule(){
@@ -118,11 +119,10 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
     }
     if(drag.axis!=='x')return;
     const {width}=drag,delta=Math.max(-width,Math.min(width,dx));
-    // A dice shelf always leaves page 1 for page 2. Let the first completed
-    // pull choose the forward direction, so repeated swipes keep counting up
-    // and reversing the gesture takes the reader back. The banner still wraps.
+    // Only the first completed pull from the opening page sets the direction.
+    // Once learned, reversing at page 1 must wrap to the last face.
     const direction=delta<0?1:-1;
-    const next=wrap(index+(ordered&&index===0?1:direction*forward));
+    const next=wrap(index+(learnDirection&&index===0?1:direction*forward));
     const other=slides[next];
     if(drag.other!==other)reset(drag.other);
     Object.assign(drag,{other,direction,delta,next});
@@ -145,7 +145,8 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
       const end=change?-direction*width:0;
       const leaving=change?slides[index]:other;
       if(change){
-        if(ordered&&index===0)forward=direction;
+        if(learnDirection&&index===0)forward=direction;
+        learnDirection=false;
         select(next);
       }
       if(books){schedule();return;}

@@ -1,0 +1,201 @@
+// Local Firebase SDK and demo-club-chat only. See tests/operations/README.md.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {runInContext} from 'node:vm';
+import {port,ADMIN_UID,member,patch,makeToken,read,runtime} from '../operations/local.mjs';
+
+const {chromium,webkit}=createRequire(import.meta.url)('playwright');
+const sdk=process.env.SURVEY_FIREBASE_DIR,shots=process.env.SURVEY_SHOTS;
+assert.ok(sdk&&port===8265);
+const host='http://127.0.0.1:'+port;
+const FixtureDate=runInContext('Date',runtime);
+const file=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
+const html=await file('_includes/officer-inbox.html');
+const theme=process.env.SURVEY_THEME?await readFile(process.env.SURVEY_THEME,'utf8'):'';
+const engine=process.argv.includes('--webkit')?webkit:chromium;
+const small=!process.argv.includes('--desktop'),dark=!process.argv.includes('--light');
+const operator=process.argv.includes('--admin')?ADMIN_UID:'inboxOperator';
+const users=[['inboxFirst','松果'],['inboxMiddle','小樹'],['inboxLast','山雀']];
+const chat=uid=>'pilotOfficialChats/'+uid;
+const now=Date.now();
+async function incoming(uid,number,text,at,unread=false){
+ const mid=String(number).padStart(20,'0'),stamp=new FixtureDate(at);
+ await patch(chat(uid)+'/messages/'+mid,{senderMode:'member',senderUid:uid,read:!unread,counted:true,sentAt:stamp,text});
+ await patch(chat(uid),{lastMode:'member',lastText:text,lastId:mid,lastAt:stamp,unreadMembers:unread?1:0});
+}
+await member(operator,true);
+await patch('memberNames/'+operator,{realName:'測試幹部',at:new FixtureDate(now)});
+await member('inboxGuest');
+for(const [i,[uid,name]] of users.entries()){
+ await member(uid,true);
+ await patch('memberNames/'+uid,{realName:name,at:new FixtureDate(now)});
+ await incoming(uid,1,'例會提問 '+(i+1),now-i*4000,i===1);
+}
+for(let j=1;j<=30;j++){
+ await incoming('inboxLast',j,'遊戲討論 '+j,now-60000+j*1000);
+}
+const browser=await engine.launch(engine===chromium?{channel:'chrome'}:{});
+const errors=[];
+async function visit(uid,memberId=''){
+ const width=Number(process.env.WIDTH)||(small?390:1280);
+ const p=await browser.newPage({viewport:{width,height:small?844:920},hasTouch:small,colorScheme:dark?'dark':'light',locale:'zh-TW'});
+ p.setDefaultTimeout(10500);
+ p.on('pageerror',e=>errors.push(e.name));
+ await p.route('**/*',async r=>{
+  const url=new URL(r.request().url()),path=url.pathname;
+  if(url.origin!==host)return r.abort();
+  if(/^\/(google\.firestore\.|v1\/)/.test(path))return r.continue();
+  if(path==='/officer-center/'){
+   const who=JSON.stringify({uid});
+   const role=uid===operator?'staff':'member';
+   return r.fulfill({contentType:'text/html;charset=utf-8',body:`<!doctype html>
+    <html lang="zh-Hant" data-service-role="${role}" data-community="${role}">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/cabin/community.css">
+    <body class="${dark?'dark':'light'}-mode">
+    <script src="/firebase-app-compat.js"></script><script src="/firebase-firestore-compat.js"></script>
+    <script>
+     const user=${who};
+     sessionStorage.setItem('club-avatar-v1:'+user.uid+':chosen',String(Date.now()+60000));
+     window.BGCMemberLabPolicy={ADMIN_UID:${JSON.stringify(ADMIN_UID)}};
+     firebase.initializeApp({projectId:'demo-club-chat',apiKey:'demo-key',appId:'demo-app'});
+     const db=firebase.firestore();db.settings({experimentalForceLongPolling:true});
+     db.useEmulator('127.0.0.1',${port},{mockUserToken:${JSON.stringify(makeToken(uid))}});
+     firebase.auth=()=>({currentUser:user});window.chatPreview={db,user};
+    </script>
+    <script type="module">import {setCabinAccess} from '/cabin/entry.mjs';setCabinAccess(user,${uid===operator});</script>
+    <main>${html}</main></body></html>`});
+  }
+  if(/^\/firebase-(app|firestore)-compat\.js$/.test(path))return r.fulfill({contentType:'text/javascript',path:resolve(sdk,path.slice(1))});
+  if(path==='/theme.css')return r.fulfill({contentType:'text/css',body:theme+'\n'+await file('assets/css/custom.css')+
+    '\nhtml,body{margin:0;padding:0;visibility:visible;opacity:1}body.light-mode{background:#fff9ed;color:#292d31}body.dark-mode{background:#292d31;color:#f1f1f1}main{max-width:920px;padding:1rem .7rem;margin:auto;box-sizing:border-box}'});
+  if(/^\/(cabin|news|admin|site-notices|newsletter|officer-center|official-chat|assets|meetings|points|guides|membership)\/[\w./-]+\.(m?js|css|woff2?|ttf|webp|png|svg)$/.test(path)&&!path.includes('..')){
+   return r.fulfill({path:fileURLToPath(new URL('../..'+path,import.meta.url)),
+    ...(path.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
+  }
+  return r.fulfill({status:404});
+ });
+ await p.goto(host+'/officer-center/'+(memberId?'?from=notification&member='+memberId:''));
+ return p;
+}
+const quit=p=>p.evaluate(()=>firebase.firestore().terminate());
+const hit=el=>small?el.tap():el.click();
+try{
+ const p=await visit(operator);
+ const ticket=who=>p.locator('.ticket').filter({hasText:who});
+ const [a,b,c]=users.map(([,name])=>ticket(name));
+ const thread=p.locator('#official-chat'),input=thread.locator('textarea');
+ const filter=p.locator('#inbox-title + label input');
+ const dialog=p.getByRole('dialog');
+ const close=p.getByRole('button',{name:'關閉聊天室'});
+ const magnifier=p.getByRole('button',{name:'搜尋歷史訊息'});
+ const log=thread.locator('ol');
+ const attached=async row=>{
+  await input.waitFor();
+  assert.equal(await dialog.count(),1);
+  assert.equal(await row.getAttribute('aria-haspopup'),'dialog');
+  assert.equal(await dialog.getAttribute('id'),await row.getAttribute('aria-controls'));
+  assert.equal(await dialog.locator('#inbox-person').textContent(),await row.locator('.member-id').evaluate(e=>e.childNodes[1].textContent));
+  assert.ok(await dialog.evaluate(el=>{
+   const r=el.getBoundingClientRect(),field=el.querySelector('textarea').getBoundingClientRect();
+   return el.matches(':modal')&&r.left>=0&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&
+    field.top>r.top&&field.bottom<=r.bottom&&el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1;
+  }));
+ };
+ const closed=async()=>{
+  await p.locator('#inbox-thread[open]').waitFor({state:'detached'});
+  assert.equal(await p.locator('#official-chat').count(),0);
+ };
+ await b.waitFor();await b.locator('.unread-badge').waitFor();
+ // A long results page should stay in place behind the dialog.
+ await p.locator('main').evaluate(el=>{el.style.paddingBlock='125vh';});
+ const before=await b.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY;});
+ assert.ok(before>0);
+ await hit(b);await attached(b);
+ await thread.getByText('例會提問 2',{exact:true}).waitFor();
+ await b.locator('.unread-badge').waitFor({state:'detached'});
+ assert.equal(await dialog.locator('input[type=search]:visible').count(),0);
+ if(shots)await p.screenshot({path:resolve(shots,'chat-'+engine.name()+'-'+(small?'phone':'desktop')+'.png')});
+ await input.fill('小樹的回覆草稿');
+ await input.evaluate(el=>{el.dataset.marker='same';el.setSelectionRange(1,4);});
+ await incoming('inboxMiddle',2,'補充訊息',now+2000);
+ await p.locator('.ticket').first().filter({hasText:'補充訊息'}).waitFor();
+ await thread.getByText('補充訊息',{exact:true}).waitFor();
+ await attached(b);
+ assert.ok(await input.evaluate(el=>document.activeElement===el&&el.dataset.marker==='same'&&el.selectionStart===1&&el.selectionEnd===4));
+ await incoming('inboxFirst',2,'後續問題',now+3000);
+ await p.locator('.ticket').first().filter({hasText:'後續問題'}).waitFor();
+ await attached(b);assert.equal(await input.inputValue(),'小樹的回覆草稿');
+ await hit(close);await closed();
+ assert.ok(Math.abs(await p.evaluate(()=>scrollY)-before)<3,'restore inbox scroll position');
+ assert.ok(await b.evaluate(el=>el===document.activeElement));
+ await hit(a);await attached(a);assert.equal(await input.inputValue(),'');
+ await input.fill('松果的回覆草稿');
+ await p.keyboard.press('Escape');await closed();
+ await hit(b);await attached(b);assert.equal(await input.inputValue(),'小樹的回覆草稿');
+ if(small)await p.touchscreen.tap(3,3);else await p.mouse.click(3,3);
+ await closed();
+ await filter.fill('找不到這個人');await p.getByText('沒有符合的對話。').waitFor();
+ await filter.fill('補充訊息');assert.equal(await p.locator('.ticket:visible').count(),1);
+ await hit(b);await attached(b);await hit(close);await closed();
+ assert.equal(await filter.inputValue(),'補充訊息');
+ await filter.fill('');await hit(c);await attached(c);
+ await thread.getByText('遊戲討論 30',{exact:true}).waitFor();
+ assert.equal(await log.locator('li').count(),25);
+ await log.locator('li:last-child night-author .club-face').waitFor();
+ if(shots)await p.screenshot({path:resolve(shots,'chat-long-'+engine.name()+'-'+(small?'phone':'desktop')+'.png')});
+ const latest=()=>log.evaluate(el=>el.scrollTop>0&&el.scrollHeight-el.clientHeight-el.scrollTop<3);
+ assert.ok(await latest(),'open directly at the latest message');
+ if(small){
+  await input.focus();
+  await p.setViewportSize({width:p.viewportSize().width,height:420});
+  await p.waitForFunction(()=>document.querySelector('dialog').getBoundingClientRect().bottom<=innerHeight);
+  await attached(c);
+  assert.ok(await latest(),'keep last message visible after viewport shrinks');
+  if(shots)await p.screenshot({path:resolve(shots,'chat-compact-'+engine.name()+'.png')});
+  await p.setViewportSize({width:p.viewportSize().width,height:844});
+  await p.waitForFunction(()=>document.querySelector('dialog').getBoundingClientRect().height>600);
+ }
+ await log.evaluate(el=>el.scrollTop=0);
+ await hit(thread.locator('#older'));
+ await thread.getByText('遊戲討論 1',{exact:true}).waitFor({state:'attached'});
+ assert.equal(await log.locator('li').count(),30);
+ await log.evaluate(el=>el.scrollTop=60);
+ await incoming('inboxLast',31,'新來訊',now+4000);
+ await thread.getByText('新來訊',{exact:true}).waitFor({state:'attached'});
+ assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-60)<3,'incoming message must not interrupt reading older history');
+ await hit(magnifier);
+ const search=thread.locator('input[type=search]');
+ await search.fill('遊戲討論 19');assert.equal(await log.locator('li:visible').count(),1);
+ await hit(magnifier);
+ assert.equal(await log.locator('li:visible').count(),31);
+ assert.ok(await latest());
+ await hit(close);await closed();
+ await hit(a);await attached(a);
+ assert.equal(await input.inputValue(),'松果的回覆草稿');
+ await hit(thread.locator('button[type=submit]'));
+ await thread.locator('li.mine').getByText('松果的回覆草稿').waitFor();
+ await thread.locator('[data-staff-reply]').filter({hasText:'測試幹部'}).waitFor();
+ assert.equal((await read(chat('inboxFirst'))).lastText,'松果的回覆草稿');
+ assert.equal((await read(chat('inboxMiddle'))).lastText,'補充訊息');
+ assert.equal(await input.inputValue(),'');
+ await quit(p);await p.close();
+ const linked=await visit(operator,'inboxMiddle');
+ await linked.locator('#inbox-thread[open]').getByText('補充訊息',{exact:true}).waitFor();
+ if(operator!==ADMIN_UID){
+  await patch('clubRoles/'+operator,{active:false});
+  await linked.getByText('僅現任幹部及網站管理員可以使用。').waitFor();
+  assert.equal(await linked.locator('#official-chat,.ticket').count(),0);
+ }
+ await quit(linked);await linked.close();
+ const guest=await visit('inboxGuest','inboxMiddle');
+ await guest.getByText('僅現任幹部及網站管理員可以使用。').waitFor();
+ await guest.waitForTimeout(360);
+ assert.equal(await guest.locator('#official-chat,.ticket').count(),0);
+ await quit(guest);await guest.close();
+ assert.deepEqual(errors,[]);
+ console.log(engine.name(),small?'mobile':'desktop',dark?'dark':'light','passed modal, dismiss, read, reorder, focus, draft, filter, history, send, direct link, roles');
+}finally{await browser.close();}

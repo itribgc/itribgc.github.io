@@ -71,9 +71,9 @@ async function run(engine,phone){
     }
     await page.mouse.up();
   };
-  // Home dice start at one. A reader may pull right or drag left to
-  // scroll towards the right. Keep the progression consistent in both cases.
-  const dice=async (pull,books=false)=>{
+  // Start a fresh shelf for each initial direction. A short pull must not
+  // choose its direction, and returning to one must not choose it again.
+  const circle=async (pull,books,dx)=>{
     rect=await open();
     await page.evaluate(async ({url,books})=>{
       const {mountCarousel}=await import(url);
@@ -88,24 +88,33 @@ async function run(engine,phone){
       }
       mountCarousel(root,{paused:true,ordered:true,books});
     },{url:entry.match(/from '([^']+)'/)[1],books});
-    for(const dx of [-115,115]){
-      await pull(dx,0);await current(1);
-      if(books){
-        const slots=await track.locator(':scope > div').evaluateAll(slides=>slides.map(s=>[
-          s.dataset.book,s.inert,s.querySelector('a').getAttribute('aria-current')
-        ]));
-        assert.deepEqual(slots,[[dx>0?'right':'left',false,'false'],['center',false,'true'],[dx>0?'left':'right',false,'false']]);
-        assert.equal(await track.evaluate(t=>t.style.getPropertyValue('--book-pull')),'');
-      }
-      await pull(dx,0);await current(2);
-      await pull(-dx,0);await current(1);
-      await pull(-dx,0);await current(0);
+    await pull(-Math.sign(dx)*20,0);await current(0);
+    await pull(dx,0);await current(1);
+    if(books){
+      const slots=await track.locator(':scope > div').evaluateAll(slides=>slides.map(s=>[
+        s.dataset.book,s.inert,s.querySelector('a').getAttribute('aria-current')
+      ]));
+      assert.deepEqual(slots,[[dx>0?'right':'left',false,'false'],['center',false,'true'],[dx>0?'left':'right',false,'false']]);
+      assert.equal(await track.evaluate(t=>t.style.getPropertyValue('--book-pull')),'');
     }
-    const sequence=[[0,1],[1,2],[2,1],[1,0]];
+    await pull(dx,0);await current(2);
+    await pull(dx,0);await current(0);
+    await pull(-dx,0);await current(2);
+    await pull(-dx,0);await current(1);
+    await pull(-dx,0);await current(0);
+    await pull(dx,0);await current(1);
+    await pull(-dx,0);await current(0);
+    const sequence=[[0,1],[1,2],[2,0],[0,2],[2,1],[1,0],[0,1],[1,0]];
     const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
-    assert.deepEqual(await page.evaluate(()=>window.rolls),reduced?[]:[...sequence,...sequence]);
+    assert.deepEqual(await page.evaluate(()=>window.rolls),reduced?[]:sequence);
     await page.waitForFunction(()=>document.querySelectorAll('.home-carousel-dot svg').length===3);
     assert.deepEqual(await dots.locator('svg').evaluateAll(all=>all.map(svg=>svg.dataset.face)),['0','1','2']);
+    await dots.nth(2).click();await current(2);
+    await dots.nth(2).press('ArrowRight');await current(0);
+    await pull(-dx,0);await current(2);
+  };
+  const dice=async (pull,books=false)=>{
+    for(const dx of [-115,115])await circle(pull,books,dx);
   };
   if(phone){
     await shot('slide-phone');

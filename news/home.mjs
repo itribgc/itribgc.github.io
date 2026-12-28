@@ -2,8 +2,8 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=motion2';
-import {mountSections} from './home-sections.mjs?v=motion2';
+import {mountCarousel} from './home-carousel.mjs?v=flow1';
+import {mountSections} from './home-sections.mjs?v=flow1';
 import {mountHomeLift} from './home-lift.mjs?v=motion2';
 
 // The public HTML remains the original post list. Install the preview only

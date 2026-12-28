@@ -77,7 +77,7 @@ function previewPage(user,staff){
   stopPreview();stopPreview=()=>{};
   previewRoot=root;previewUid=user?.uid;
   if(!root)return;
-  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=motion2');
+  const load=article?import('../news/reading.mjs?v=motion1'):import('../news/home.mjs?v=flow1');
   load.then(module=>{
     if(version!==previewVersion||!root.isConnected||auth.currentUser?.uid!==user.uid||
         !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return;
