@@ -112,7 +112,10 @@ export async function publishTableGames(db,meeting,active){
 export async function recommendations(db,user,staff,active,random=Math.random){
   if(!active())return [];
   const canRead=CLOUD_PILOT&&staff;
-  const games=!CLOUD_PILOT?[]:canRead?await recentGames(db,user.uid,active):await readTitles(db,active);
+  // The same title-only publication drives the pilot and a later rollout.
+  // Only staff may recover a missing legacy feed, never ordinary members.
+  const published=CLOUD_PILOT?await readTitles(db,active):[];
+  const games=canRead&&!published.length&&active()?await recentGames(db,user.uid,active):published;
   let items=await collect(db,games,canRead,active);
   const weekly=items.length>0;
   // Don't fill short lineups with unrelated games or previous meetings.

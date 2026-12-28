@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {recentIssues,homeReader,topThree} from '../../news/home-data.mjs';
+import {recentIssues,editionCopy,homeReader,topThree} from '../../news/home-data.mjs';
 import {tableGames,recommendations,publishTableGames} from '../../news/home-game.mjs';
 import {coverId} from '../../meetings/cover-store.mjs?v=ops1';
 
@@ -97,6 +97,16 @@ test('recent editions include the three originals, hidden markers and updated da
   rows['20250508']={removed:true};
   assert.deepEqual(await issues(),[]);
   assert.ok(db.reads.every(([collection])=>collection==='clubNewsletters'));
+});
+
+test('issue highlights follow the reviewed file, and an editor can supply a different game',async()=>{
+  const rows=await recentIssues(database({}),active);
+  assert.deepEqual(rows.map(row=>editionCopy(row).game),['璀璨寶石','花磚物語','卡坦島']);
+  assert.ok(rows.every(row=>editionCopy(row).summary===row.summary&&editionCopy(row).play.length>15));
+  assert.equal(editionCopy({...rows[0],file:'replacement',digest:'other'}).game,undefined);
+  const edited={...rows[0],summary:'當週活動回顧\r\n《卡坦島》 交換資源蓋村莊。'};
+  assert.deepEqual(editionCopy(edited),{summary:'當週活動回顧',game:'卡坦島',play:'交換資源蓋村莊。'});
+  assert.equal(editionCopy({summary:'《一般活動》仍是一期原有的摘要。'}).game,undefined);
 });
 
 test('show only three newest issues, including a tie across the page boundary, without reading PDFs',async()=>{
@@ -251,6 +261,16 @@ test('new drafts and cancelled meetings cannot displace the previous real lineup
   const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
   assert.deepEqual(rows.map(row=>row.title),['風聲']);
   assert.equal(db.reads.filter(r=>r[0]==='meetingAdminPilot').length,2);
+});
+
+test('the staff preview uses published names directly without reading a board, roster or seat pointer',async()=>{
+  const db=database({clubHomeGames:{last:{titles:['太陽神','風聲']}},
+    clubMeetingState:{seating:{sid:'should-not-read'}},
+    meetingAdminPilot:{'should-not-read':{status:'開放選位',tables:[{games:['阿瓦隆']}]}}});
+  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual(rows.map(g=>g.title),['太陽神','風聲']);
+  assert.deepEqual(db.reads.slice(0,2),[['clubHomeGames','current'],['clubHomeGames','last']]);
+  assert.ok(db.reads.every(([name])=>['clubHomeGames','meetingGameLibrary','meetingGameCovers'].includes(name)));
 });
 
 test('the future member view reads only the title feed, even for an account with seat access',async()=>{

@@ -3,6 +3,27 @@ import {guideMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {rankMembers} from '../rankings/model.mjs';
 import {server} from './store.mjs';
 
+// These short game notes describe the reviewed PDFs, not other uploads
+// for the same period. A replacement file does not inherit the old note.
+const issueNotes=new Map([
+  ['0cf091db4125737e',['卡斯卡迪亞之旅','每輪選一片地形和一隻動物。拼出大片棲地，還要讓動物排成能得分的隊形。']],
+  ['20260206',['璀璨寶石','用寶石買發展卡，每張卡都能讓之後的購買更便宜。湊齊指定顏色，還能吸引貴族來訪。']],
+  ['20250508',['花磚物語','從工坊挑走同色花磚，鋪上牆時和相鄰的花磚一起計分。小心拿太多，掉到地上會扣分。']],
+  ['20250304',['卡坦島','擲骰收集資源，和對手談交易。用木材和磚塊修路，搶先在好地點蓋村莊。']]
+]);
+
+export function editionCopy(item){
+  const summary=(item.summary||'').trim();
+  const lines=summary.split(/\r?\n/);
+  const note=lines.at(-1).trim().match(/^《([^《》]{1,40})》\s*(.{1,120})$/u);
+  if(note&&note[2].trim()&&lines.length>1){
+    return {summary:lines.slice(0,-1).join('\n').trim(),game:note[1].trim(),play:note[2].trim()};
+  }
+  const key=item.file?item.digest?.slice(0,16):item.id;
+  const [game,play]=issueNotes.get(key)||[];
+  return {summary,game,play};
+}
+
 // The publication list combines uploaded editions and static originals.
 // A removal marker has no period. Check only originals that could make the
 // first three, and follow a tie across the cutoff in the same order as the shelf.

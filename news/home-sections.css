@@ -296,7 +296,33 @@
   max-width: 26rem;
   color: #e0efeb;
   font-size: .87rem;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
+}
+.home-issue-note {
+  width: 100%;
+  max-width: 25rem;
+  margin-top: .32rem;
+  border-top: 1px solid #f0cc846b;
+  padding-top: .44rem;
+  font-size: .89rem;
+  line-height: 1.55;
+  color: #f2f7ef;
+}
+.home-issue-game {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .12rem;
+  color: #ffdb9d;
+  font-weight: bold;
+  text-wrap: balance;
+}
+.home-issue-game svg { width: 1.14em; height: 1.14em; margin-right: .12em; }
+.home-issue-play {
+  display: block;
+  margin-top: .12rem;
+  text-wrap: pretty;
 }
 .home-read {
   display: block;

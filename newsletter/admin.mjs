@@ -28,6 +28,7 @@ function editor(host,before,state,save,back){
         </div>
         <label>刊名<input name="title" maxlength="80" required></label>
         <label>本期簡介（選填）<textarea name="summary" rows="4" maxlength="150" placeholder="這一期有哪些活動、賽事或桌遊故事？"></textarea></label>
+        <small>想在首頁加上桌遊簡介，請在摘要後另起一行，寫下《桌遊名稱》和玩法。例如「《卡坦島》擲骰收集資源，和對手交易，修路蓋村莊。」</small>
         <small data-impact></small>
         <p data-notice role="status" tabindex="-1"></p>
         <div class="ed-actions">
