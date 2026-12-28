@@ -1,4 +1,4 @@
-import {conversation} from './conversation.mjs?v=glow1';
+import {conversation} from './conversation.mjs?v=ab1';
 import {hostMail} from './host-mail.mjs?v=ops1';
 import {officialPortrait} from '../cabin/community.mjs?v=ops1';
 

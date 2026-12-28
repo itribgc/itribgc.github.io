@@ -1,4 +1,5 @@
 import {sheet,writer} from '../news/writer.mjs?v=archive1';
+import {markMissing} from '../news/missing.mjs?v=ab1';
 import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from '../news/content.mjs?v=archive1';
 import {bytes,readableError} from '../news/store.mjs';
 import {readBody,saveBody,displayBody} from './rich.mjs?v=ops1';
@@ -64,11 +65,12 @@ export async function compose({db,user,input,id,old}){
   }
   return {
     paper,sync,cleanup,lock,
+    missing(field){markMissing(field===input?paper:field);},
     busy:()=>session.busy,
     preview(box,content){
       if(!session.active()||session.busy)return;
       const {out}=cleanBody(paper);
-      if(!out.textContent.trim()&&!out.querySelector('img')){say('請先輸入文章內容或加入圖片。',true);return;}
+      if(!out.textContent.trim()&&!out.querySelector('img')){say('請先輸入文章內容或加入圖片。',true);markMissing(paper);return;}
       displayBody(content,out.innerHTML);
       window.BGCDiscussion.markText(content,window.BGCDiscussion.tags(paper));
       box.style.display='block';say('');

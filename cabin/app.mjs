@@ -1,5 +1,6 @@
 import {ring,isWarden} from './warden.mjs?v=armor1';
-import {awards,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
+import {awards,defaults,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
+import {cottage} from './cottage.mjs?v=ab1';
 import {activities} from './community.mjs?v=eng1';
 import {currentOfficer} from './authors.mjs?v=club19';
 import {cabinStore} from './store.mjs?v=club19';
@@ -20,7 +21,7 @@ export function mount(root,user,role){
   const mine=target===user.uid;
   const abort=new AbortController(),{signal}=abort;
   let tab=location.hash==='#shop'?'shop':'closet',slot='avatar',state,draft,working=false,pendingImage='',revision=0;
-  let activity,insignia,officer=isWarden(target);
+  let activity,insignia,officer=isWarden(target),entered=false;
   const find=id=>state.items.find(p=>p.id===id);
   const own=id=>state.owned.has(id);
   function tell(text,failed=false){
@@ -28,8 +29,11 @@ export function mount(root,user,role){
     message.textContent=text;message.classList.toggle('nw-error',failed);
   }
   function profile(){
+    const hearth=manager&&(!draft.banner||draft.banner===defaults.banner||/^starter-color-[0-7]$/.test(draft.banner));
+    const detail=hearth?cottage(!entered):'';
+    entered=true;
     return `<div class="nw-card nw-profile">
-      <div class="nw-cover">${art(find(draft.banner))}</div>
+      <div class="nw-cover${hearth?' nw-hearth':''}">${art(find(draft.banner))}${detail}</div>
       <div class="nw-person">
         <div class="nw-face club-face${officer?ring(target):''}"${officer?(isWarden(target)?' title="網站管理員"':' title="本屆幹部"'):''}>${art(find(draft.avatar))}</div>
         <div><strong>${esc(state.name)}</strong>${art(find(draft.title))}</div>

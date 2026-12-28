@@ -1,0 +1,82 @@
+/* The illustration never becomes a tap target or a stop in keyboard navigation. */
+.night-mark {
+  --night-jade:#166c63;
+  display:block; box-sizing:border-box; color:#9b5918; line-height:0;
+  pointer-events:none; user-select:none; -webkit-user-select:none;
+}
+body.dark-mode .night-mark {color:#edbe76;--night-jade:#88daca}
+@media(prefers-color-scheme:dark) {
+  body:not(.light-mode) .night-mark {color:#edbe76;--night-jade:#88daca}
+}
+.night-mark>svg {display:block;width:100%;height:auto;max-width:100%;overflow:visible;margin:0}
+.night-lantern {
+  position:absolute;z-index:2;top:0;left:max(.75rem,calc(50% - 9.6rem));
+  width:clamp(2.4rem,5.4vh,3.7rem);
+}
+.night-lantern .night-swing {transform-origin:50% 0}
+.night-flame {transform-origin:50% 79%}
+h1.page-title:has(>.night-flight){position:relative}
+.night-flight{position:absolute;right:0;top:50%;width:min(44%,14rem);transform:translateY(-50%);opacity:0}
+.night-flight>svg{overflow:hidden;filter:drop-shadow(0 0 6px #ffe8b64d)}
+.night-wing{filter:drop-shadow(0 0 1px #ffe8b6aa)}
+.night-bird{opacity:0}
+.night-vine {width:min(65%,12rem);margin:.55rem 0 .85rem}
+.night-clock {display:inline-block;width:1.4em;max-width:25%;margin-left:.35em;vertical-align:-.1em}
+.night-gear,.night-counter,.night-needle,.night-shine {transform-box:fill-box;transform-origin:center}
+.night-counter {color:var(--night-jade)}
+.night-needle {transform-origin:50% 76%}
+main .night-stars {width:min(70%,10rem);margin:1.5rem auto 0}
+main .night-stars+hr.dingbat {margin:0 0 4rem}
+main .night-stars+hr.dingbat::after {display:none}
+
+@media (prefers-reduced-motion:no-preference) {
+  .night-lantern.is-awake .night-swing {animation:night-breeze 2.22s ease-in-out}
+  .night-lantern.is-awake .night-flame {animation:night-flicker .53s ease-in-out 4}
+  .night-flight {animation:night-pass 3.4s ease-in-out both}
+  .night-mist {animation:night-cloud 3.4s ease-in-out both}
+  .night-bird {animation:night-fly 2.37s .21s linear both}
+  .night-bird.night-second {animation:night-follow 2.22s .81s linear both}
+  .night-wing {animation:night-beat .49s ease-in-out 5}
+  .night-second .night-wing {animation-delay:.73s;animation-duration:.42s}
+  .night-vine.is-awake .night-stem {animation:night-trace 1.05s ease-out both;stroke-dasharray:1}
+  .night-vine.is-awake .night-leaves {animation:night-bud .66s .56s ease-out both}
+  .night-clock.is-awake .night-gear {animation:night-wind 1.21s cubic-bezier(.2,.54,.3,1) both}
+  .night-clock.is-awake .night-counter {animation:night-wind 1.21s cubic-bezier(.2,.54,.3,1) both;--turn:120deg}
+  .night-clock.is-awake .night-needle {animation:night-aim 1.22s ease-out both}
+  .night-clock.is-awake .night-lock {animation:night-lock .68s .95s ease-in-out both}
+  .night-stars.is-awake .night-line {stroke-dasharray:1;animation:night-trace 1.16s ease-in-out both}
+  .night-stars.is-awake .night-detail {animation-delay:.68s}
+  .night-stars.is-awake .night-shine {animation:night-twinkle .88s 1.61s ease-out both}
+  .night-stars:not(.is-awake) .night-line,.night-stars:not(.is-awake) .night-shine,
+  .night-vine:not(.is-awake) svg {opacity:0}
+}
+@keyframes night-breeze {
+  0%{transform:rotate(-12deg)}22%{transform:rotate(10deg)}
+  45%{transform:rotate(-6deg)}66%{transform:rotate(3.8deg)}
+  84%{transform:rotate(-1.6deg)}100%{transform:rotate(0)}
+}
+@keyframes night-flicker {40%{transform:scale(.92,.81) skewX(7deg)}70%{transform:scale(1.12,1.08)}}
+@keyframes night-pass {0%,100%{opacity:0}17%,83%{opacity:1}}
+@keyframes night-cloud {from{transform:translateX(-15px)}to{transform:translateX(16px)}}
+@keyframes night-beat {0%,100%{transform:scaleY(.86)}48%{transform:scaleY(-.55)}70%{transform:scaleY(.02)}}
+@keyframes night-fly {
+  0%{opacity:0;transform:translate(0,78px) rotate(-8deg)}
+  12%{opacity:1}50%{transform:translate(137px,43px) rotate(-5deg)}
+  88%{opacity:1}100%{opacity:0;transform:translate(281px,18px)}
+}
+@keyframes night-follow {
+  0%{opacity:0;transform:translate(0,88px) scale(.74)}
+  10%{opacity:1}50%{transform:translate(140px,61px) rotate(-8deg) scale(.74)}
+  85%{opacity:1}100%{opacity:0;transform:translate(280px,38px) scale(.74)}
+}
+@keyframes night-trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes night-bud {from{opacity:0;transform:scale(.9,.22)}75%{transform:scale(1,1.08)}to{opacity:1;transform:none}}
+@keyframes night-wind {from{transform:rotate(var(--turn,-120deg))}to{transform:rotate(0)}}
+@keyframes night-aim {from{transform:rotate(-82deg)}76%{transform:rotate(5deg)}90%{transform:rotate(-2deg)}to{transform:rotate(0)}}
+@keyframes night-lock {0%{opacity:.5}48%{opacity:1;filter:drop-shadow(0 0 6px #ffbb52)}100%{opacity:1}}
+@keyframes night-twinkle {
+  0%{opacity:0;transform:scale(.12)}
+  48%{opacity:1;transform:scale(1.45);filter:drop-shadow(0 0 7px #ffbe50)}
+  100%{opacity:1;transform:scale(1)}
+}
+@media print {.night-mark{display:none}}

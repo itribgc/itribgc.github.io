@@ -1,5 +1,5 @@
 import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=glow1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=glow1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=ab1';
 import {watchHostMail} from './host-mail.mjs?v=ops1';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -48,7 +48,7 @@ document.addEventListener('click',e=>{
   if(launch){launch.click();return;}
   if(personal||document.querySelector('dialog.club-thread[open]'))return;
   const version=++chatVersion;
-  import('./window.mjs?v=glow1').then(({chatWindow})=>{
+  import('./window.mjs?v=ab1').then(({chatWindow})=>{
     if(version!==chatVersion||auth.currentUser?.uid!==user.uid||!trigger.isConnected||
       !window.BGCEnrollment.ready(user.uid)||staff!==window.BGCEnrollment.staff(user.uid))return;
     personal=chatWindow({db:firebase.firestore(),user,hostOnly:!staff,trigger,draft,
@@ -61,7 +61,7 @@ function syncNotices(user,staff) {
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  import('../site-notices/bell.mjs?v=glow1').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=ab1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -113,6 +113,18 @@ function previewPage(user,staff){
     console.warn('暫時無法載入首頁或文章預覽。');
   });
 }
+let stopDecor=()=>{},decorVersion=0;
+function syncDecor(user,staff){
+  const version=++decorVersion;
+  stopDecor();
+  stopDecor=()=>{};
+  if(!staff||user.isAnonymous)return;
+  import('../assets/js/night-decor.mjs?v=ab1').then(({decorate})=>{
+    if(version===decorVersion&&auth.currentUser?.uid===user.uid&&window.BGCEnrollment.staff(user.uid)){
+      stopDecor=decorate();
+    }
+  }).catch(()=>console.warn('暫時無法載入夜間裝飾。'));
+}
 function session(user) {
   stopPersonal();
   const staff=!!user && window.BGCEnrollment.staff(user.uid);
@@ -123,6 +135,7 @@ function session(user) {
   setCabinAccess(user,staff);
   syncNotices(user,staff);
   previewPage(user,staff);
+  syncDecor(user,staff);
   if(staff)stopCounts=watchCounts(firebase.firestore(),user.uid);
   else if(user&&Object.hasOwn(seatTesters,user.uid)){
     stopCounts=watchHostMail(firebase.firestore(),user.uid,docs=>{
@@ -135,5 +148,7 @@ function session(user) {
 window.BGCEnrollment?.watch(session);
 document.addEventListener('hy-push-state-load',()=>{
   const user=auth.currentUser;
-  previewPage(user,!!user&&window.BGCEnrollment?.staff(user.uid));
+  const staff=!!user&&window.BGCEnrollment?.staff(user.uid);
+  previewPage(user,staff);
+  syncDecor(user,staff);
 });

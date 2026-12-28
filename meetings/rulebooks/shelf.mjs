@@ -206,7 +206,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=film88';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=ab1';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -328,8 +328,9 @@ export async function showShelf(cards,selected,controller,catalog){
  $('lang').onchange=refresh;
  $('format').onchange=refresh;
  $('selector').onchange=()=>choose(+$('selector').value);
+ let gemKey;
  function renderArt(g){
-  const {cover,level,rating}=g.art(),img=$('cover');
+  const {cover,level,rating,weight100}=g.art(),img=$('cover');
   img.hidden=!cover;
   img.onerror=()=>{img.hidden=true;};
   if(cover){if(img.getAttribute('src')!==cover)img.src=cover;img.alt=g.name+' 外盒';}
@@ -337,6 +338,20 @@ export async function showShelf(cards,selected,controller,catalog){
   $('stats').replaceChildren(...[['team',g.players],['clock',g.time],['scale',level]].filter(([,info])=>info).map(([glyph,info])=>{
    const span=elem('span');span.innerHTML=icon(glyph);span.append(info);return span;
   }));
+  // Share the exact hundredths with the text label, including officer overrides.
+  if(catalog?.edit&&Number.isInteger(weight100)&&weight100>=100&&weight100<=500){
+   const gems=elem('span',null,'book-gems'),key=g.canonical+'|'+weight100;
+   gems.setAttribute('aria-hidden','true');
+   if(gemKey!==key)gems.classList.add('book-gems-enter');
+   gemKey=key;
+   for(let i=0;i<5;i++){
+    const stone=elem('i'),fill=elem('i');
+    fill.style.width=Math.max(0,Math.min(100,weight100-i*100))+'%';
+    fill.style.animationDelay=(110+92*i)+'ms';
+    stone.append(fill);gems.append(stone);
+   }
+   $('stats').lastElementChild?.append(gems);
+  }
   if(rating){
    const ref=elem('a',rating.label+'評測 ↗');
    ref.href=rating.url;ref.rel='noopener noreferrer';ref.target='_blank';

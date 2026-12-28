@@ -89,6 +89,27 @@ body.dark-mode :is(#inbox-thread,#personal-thread) {
 :is(#inbox-thread,#personal-thread) #official-chat li{min-width:0;box-sizing:border-box;padding:.6rem .8rem;line-height:1.45;border-color:var(--edge)}
 :is(#inbox-thread,#personal-thread) #official-chat li:not(.mine){background:var(--surface);color:var(--ink);border-top-left-radius:.25rem}
 :is(#inbox-thread,#personal-thread) #official-chat li.mine{border-top-right-radius:.25rem}
+/* Keep the divider outside the observed bubble and the message count. */
+dialog.club-thread #official-chat ol:has(.chat-resume) {container-type:inline-size}
+dialog.club-thread #official-chat .chat-resume {position:relative}
+dialog.club-thread #official-chat ol:not(.chat-filtered) .chat-resume {margin-top:2.1rem}
+dialog.club-thread #official-chat .chat-resume-label {
+  position:absolute;left:-1px;bottom:100%;margin:0 0 .42rem;display:flex;
+  gap:.65rem;align-items:center;white-space:nowrap;line-height:1.45;
+  width:100cqi;color:var(--accent);font-size:max(.8rem,13px);pointer-events:none
+}
+dialog.club-thread #official-chat .chat-filtered .chat-resume-label {display:none}
+.club-thread .chat-resume-label::before,.club-thread .chat-resume-label::after{
+  content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor);
+  transform-origin:right center
+}
+.club-thread .chat-resume-label::after{background:linear-gradient(90deg,currentColor,transparent);transform-origin:left center}
+@media(prefers-reduced-motion:no-preference){
+  .club-thread .chat-resume-label::before,.club-thread .chat-resume-label::after{
+    animation:chat-first-line .48s cubic-bezier(.2,.7,.2,1) var(--resume-delay,-.48s) both
+  }
+}
+@keyframes chat-first-line {from{transform:scaleX(0)}to{transform:scaleX(1)}}
 :is(#inbox-thread,#personal-thread) #official-chat li strong{color:inherit;gap:.4rem}
 :is(#inbox-thread,#personal-thread) #official-chat li small{color:inherit;opacity:.8;font-size:max(.75rem,12px)}
 :is(#inbox-thread,#personal-thread) #official-chat .chat-composer{

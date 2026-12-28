@@ -22,6 +22,19 @@ body.dark-mode .nw {
 .nw-row>div+div {text-align:right}
 .nw .nw-profile {padding:0;overflow:hidden;box-shadow:0 .4rem 1.4rem #20140919}
 .nw-cover {aspect-ratio:4/1;min-height:140px;background:var(--well);border-bottom:3px solid var(--line)}
+.nw-cover.nw-hearth{position:relative;width:100%;overflow:hidden}
+.nw-hearth+.nw-person{position:relative}
+.nw-lodge{position:absolute;right:4%;bottom:-1px;width:min(56%,17rem);height:auto;max-height:100%;pointer-events:none;filter:drop-shadow(0 3px 5px #0003)}
+.nw-lodge .nw-windows{filter:drop-shadow(0 0 6px #ffc35d)}
+.nw-smoke{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .nw-arrival .nw-windows{animation:nw-firelight 1.1s ease-out both}
+  .nw-arrival .nw-smoke{opacity:.75}
+  .nw-arrival .nw-smoke path{stroke-dasharray:1;animation:nw-chimney 2s .48s ease-in-out both}
+  .nw-arrival .nw-smoke path+path{animation-delay:1.18s}
+}
+@keyframes nw-firelight{0%,12%{fill:#203341;filter:none}48%{fill:#ffedb7;filter:drop-shadow(0 0 10px #ffe1a5)}68%{fill:#e0a058}}
+@keyframes nw-chimney{0%{stroke-dashoffset:1;opacity:0}25%{opacity:.9}70%{opacity:.5}100%{stroke-dashoffset:-1;opacity:0}}
 .nw-person {display:flex;align-items:center;gap:1rem;padding:0 5% .9rem}
 .nw-person strong {display:block;font-size:1.4rem;margin:.5rem 0}
 .nw-face {width:clamp(88px,25%,152px);aspect-ratio:1;flex-shrink:0;margin-top:-2.75rem;border-radius:50%;border:4px solid var(--paper);box-shadow:0 0 0 2px var(--line);background:var(--well);overflow:hidden}

@@ -61,7 +61,7 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=hosts3');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=ab1');
       const people=await readPeople();
       if(!active())return;
       const p=people[0];

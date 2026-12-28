@@ -182,7 +182,8 @@ export function mountBell(db,user,staff) {
           item.title=meta.title;copy.children[1].textContent=item.title;update(meta);
         });
         if(item.postPath)lookup(item.postPath).then(meta=>{if(current() && row.isConnected)update(meta);});
-        row.onclick=()=>openItem(item);
+        if(staff&&!read)row.classList.add('has-wax');
+        row.onclick=()=>openItem(item,glyph);
         list.append(row);
         if(focus===item.key)row.focus({preventScroll:true});
       }
@@ -190,8 +191,23 @@ export function mountBell(db,user,staff) {
     if(!busy) status.textContent=errors.size?'部分通知尚未同步，請確認網路後再重新整理。':'';
     place();
   }
-  async function openItem(item) {
+  // A read receipt can repaint all rows. Keep the click effect independent
+  // from it and never wait for an animation before opening the destination.
+  function breakSeal(glyph){
+    if(!staff||!glyph?.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const at=glyph.getBoundingClientRect(),box=panel.getBoundingClientRect();
+    const wax=element('i','club-broken-wax');
+    glyph.classList.add('opening-seal');
+    wax.setAttribute('aria-hidden','true');
+    wax.style.top=(at.top-box.top+panel.scrollTop-6)+'px';
+    wax.style.left=(at.right-box.left-13)+'px';
+    wax.append(element('i'),element('i'));
+    panel.append(wax);
+    setTimeout(()=>{wax.remove();glyph.classList.remove('opening-seal');},510);
+  }
+  async function openItem(item,glyph) {
     if(busy || !current())return;
+    if(!seen.has(item.key))breakSeal(glyph);
     const view=++visit;
     busy=true;status.textContent='正在開啟…';
     try {

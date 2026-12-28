@@ -55,7 +55,7 @@ async function route(ctx){
     return;
   }
   if(office&&id){
-    const [{results},survey]=await Promise.all([import('./results.mjs?v=post2'),store.one(id)]);
+    const [{results},survey]=await Promise.all([import('./results.mjs?v=ab1'),store.one(id)]);
     if(valid())results(ctx,survey);
     return;
   }

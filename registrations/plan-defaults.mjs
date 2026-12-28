@@ -65,8 +65,21 @@ export function attachDefaults(group,resolve,read){
    minimum:edited.has('minimum')?fields.minimum.value:'',
    maximum:edited.has('maximum')?fields.maximum.value:''
   });
+  let delay=0;
   for(const key of Object.keys(values)){
-   if(!edited.has(key)&&fields[key].value!==values[key])fields[key].value=values[key];
+   const field=fields[key];
+   if(edited.has(key)||field.value===values[key])continue;
+   field.value=values[key];
+   // Never animate the first hydration or a cleared value. The actual
+   // selected values are available immediately, including during a submit.
+   if(signature===undefined||!field.value||!globalThis.BGCEnrollment?.staff?.()||
+      matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+   field.getAnimations?.().find(a=>a.id==='plan-suggested')?.cancel();
+   field.animate?.([{transform:'translateY(-5px)',opacity:.7},
+     {transform:'translateY(1px)',opacity:1,boxShadow:'0 0 0 2px #bc8b4d',offset:.57},
+     {transform:'none',boxShadow:'0 0 0 0 transparent'}],
+     {id:'plan-suggested',duration:420,delay,easing:'ease-out'});
+   delay+=55;
   }
   // Keep the current button focused while unrelated input / catalogue events arrive.
   const key=JSON.stringify([games,chosen,edited.size]);

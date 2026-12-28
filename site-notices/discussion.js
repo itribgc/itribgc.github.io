@@ -41,6 +41,30 @@
     return `<button type="button" class="club-like-count" data-likers="${names.join(',')}" aria-haspopup="dialog" aria-label="查看按讚名單，${value} 人" title="查看按讚名單">${emoji?'👍 ':''}${value}</button>`;
   }
   const animated=()=>enabled()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function traceReply(card,form) {
+    if(!animated()||!card.animate)return;
+    const portrait=card.querySelector('.club-member-link night-author');
+    if(!portrait)return;
+    const box=card.getBoundingClientRect(),from=portrait.getBoundingClientRect(),to=form.getBoundingClientRect();
+    const x=from.left-box.left,y=from.top-box.top+from.height/2;
+    const end=to.left-box.left,base=to.top-box.top+14;
+    const rail=Math.max(3,Math.min(x,end)*.44);
+    if(from.width<1||end<6||base-y<20)return;
+    const ns='http://www.w3.org/2000/svg',wire=document.createElementNS(ns,'svg');
+    const line=document.createElementNS(ns,'path');
+    wire.classList.add('club-reply-trace');
+    wire.setAttribute('aria-hidden','true');
+    wire.setAttribute('viewBox',[0,0,box.width,box.height].join(' '));
+    wire.setAttribute('preserveAspectRatio','none');
+    line.setAttribute('pathLength','1');
+    line.setAttribute('d','M'+x+' '+y+' Q'+rail+' '+y+' '+rail+' '+(y+9)+' V'+(base-8)+
+      ' Q'+rail+' '+base+' '+end+' '+base+' l-4 -4 m4 4 l-4 4');
+    wire.append(line);card.append(wire);
+    const ink=line.animate([{strokeDashoffset:'1'},{strokeDashoffset:'0',opacity:1,offset:.52},
+      {strokeDashoffset:'0',opacity:1,offset:.76},{strokeDashoffset:'0',opacity:0}],
+      {id:'reply-trace',duration:950,easing:'ease-out'});
+    ink.finished.then(()=>wire.remove(),()=>wire.remove());
+  }
   function spotlight(card){
     if(!animated()||card.classList.contains('club-removed'))return;
     card.querySelector('.club-fireflies')?.remove();
@@ -388,6 +412,7 @@
       const {id,form,picker:binding,input}=open;
       if(keep && input.value)drafts.set(id,{body:input.value,mentions:tags(input)});
       else drafts.delete(id);
+      form.parentNode?.querySelector('.club-reply-trace')?.remove();
       binding?.remove();form.remove();open=null;
       document.getElementById('comment-'+id)?.querySelector('.club-reply')?.setAttribute('aria-expanded','false');
     }
@@ -428,6 +453,7 @@
       input.value=draft?.body||'';
       open={id:row.id,form,input,picker:picker(input,db,user,draft?.mentions,null,!!discussion?.totals)};
       input.focus();
+      traceReply(card,form);
     }
     function pointTo(id,newlySent=false) {
       if(!id || (!newlySent && highlighted===id)) return;

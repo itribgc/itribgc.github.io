@@ -83,10 +83,22 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   }
  }
  let filterMessages,search,jump,seeking=false;
+ // Anchor the initial reading boundary to a document, not to an array
+ // index. Receipts rebuild the list and must not advance or replay the line.
+ let boundary,markedAt;
+ const markStart=()=>inWindow&&(staff||window.BGCEnrollment?.staff?.(user.uid));
  const atEnd=()=>list.scrollHeight-list.clientHeight-list.scrollTop<=5;
  function render(prepend=false,arrived=false){
   const top=inWindow?list.scrollTop:0,height=inWindow?list.scrollHeight:0;
   const follow=inWindow&&(seeking||atEnd());
+  const first=boundary===undefined&&markStart()&&docs.length>0;
+  if(first){
+   boundary=[...docs].reverse().find(s=>{
+    const m=s.data();
+    return m.senderMode===(staff?'member':'official')&&!m.read;
+   })?.id||null;
+   markedAt=performance.now();
+  }
   observer.disconnect();unread.clear();list.replaceChildren();
   for(const snap of [...docs].reverse()){
    const m=snap.data(),mine=m.senderMode===(staff?'official':'member'),li=document.createElement('li');
@@ -114,6 +126,15 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間）';
    if(mine)meta.textContent+=m.read?' · 已讀':' · 未讀';
    li.append(who,p,meta);
+   if(snap.id===boundary&&markStart()){
+    li.classList.add('chat-resume');
+    const marker=document.createElement('span');
+    marker.className='chat-resume-label';
+    marker.textContent='從這裡接著讀';
+    const elapsed=performance.now()-markedAt;
+    if(elapsed<480)marker.style.setProperty('--resume-delay',-elapsed+'ms');
+    li.prepend(marker);
+   }
    if(!mine&&!m.read&&!confirmed.has(snap.id)){
     unread.set(li,snap);observer.observe(li);
    }
@@ -123,6 +144,10 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   if(inWindow){
    filterMessages();
    list.scrollTop=prepend?top+list.scrollHeight-height:follow?list.scrollHeight:top;
+   const line=first&&list.querySelector('.chat-resume-label');
+   if(line&&!search.value.trim()){
+    list.scrollTop+=line.getBoundingClientRect().top-list.getBoundingClientRect().top-8;
+   }
    if(arrived&&(!follow||search.value.trim()))jump.hidden=false;
    if(staff)void resolveStaff(Array.from(list.querySelectorAll('[data-staff-reply]'),el=>el.dataset.staffReply));
   }else status.textContent=summary();
@@ -149,6 +174,7 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   };
   filterMessages=()=>{
    const key=search.value.trim().toLowerCase();
+   list.classList.toggle('chat-filtered',!!key);
    let matches=0;
    for(const row of list.children){
     row.hidden=!!key&&!row.querySelector('p').textContent.toLowerCase().includes(key);

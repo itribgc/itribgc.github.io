@@ -3,6 +3,7 @@ import {storyURL,bytes,readableError} from './store.mjs';
 import {cleanBody,prepareStory,sizeLabel,MAX_IMAGES} from './content.mjs?v=ed1';
 
 import {sheet,writer} from './writer.mjs?v=ed1';
+import {markMissing} from './missing.mjs?v=ab1';
 import {pagePicker} from './links.mjs?v=ed1';
 
 export function editor(host,store,session,previous=null){
@@ -36,6 +37,7 @@ export function editor(host,store,session,previous=null){
     const openLink=q('.press-link-form:not([hidden])');
     if(openLink){openLink.querySelector('[role=alert]').textContent='請先加入連結或按取消，再儲存貼文。';openLink.querySelector('select').focus();return;}
     if(mode==='draft'&&current?.status==='published'&&!confirm('確定要下架並保留為草稿？首頁和輪播將不再顯示這篇貼文。'))return;
+    let missing;
     lock(true);say('正在壓縮圖片並檢查貼文…');
     try{
       const post=await prepareStory(title.value,summary.value,paper,say);
@@ -52,8 +54,16 @@ export function editor(host,store,session,previous=null){
       current=saved;session.dirty=false;
       session.saved(saved.id);
       state();say((published?'已上架，僅幹部與管理員可見。':'已儲存為草稿。')+'含縮圖約 '+size+'。');
-    }catch(e){say(readableError(e),true);}
-    finally{if(session.active())lock(false);}
+    }catch(e){
+      say(readableError(e),true);
+      if(!title.value.trim())missing=title;
+      else if(!paper.textContent.trim()&&!paper.querySelector('img'))missing=paper;
+    }finally{
+      if(session.active()){
+        lock(false);
+        if(missing)markMissing(missing);
+      }
+    }
   }
   state();
 }

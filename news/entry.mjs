@@ -134,7 +134,7 @@ window.BGCEnrollment?.watch(user=>{
         const {curate}=await import('./curate.mjs?v=swipe1');
         if(active())await curate(body,db,store,state);
       }else{
-        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=ed1'),id?store.read(id,true):null]);
+        const [{editor},previous]=await Promise.all([import('./editor.mjs?v=ab1'),id?store.read(id,true):null]);
         if(active())editor(body,store,state,previous);
       }
     }

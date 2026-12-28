@@ -73,6 +73,21 @@ body.dark-mode :where(.club-alerts,.club-phone,.club-comment,.club-mention-tools
 .club-notice-thumb.has-cover svg {width:15px;height:15px}
 .club-alert-item[data-key^="b:"] .club-notice-thumb span {color:#fff0aa}
 .club-alert-item:not(.is-read) .club-notice-thumb:after {content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;background:#f04455;box-shadow:0 0 0 1.5px var(--club-paper);border-radius:50%}
+.club-alert-item.has-wax .club-notice-thumb::after,.club-broken-wax>i {
+  display:grid;place-items:center;content:"◆";width:18px;height:18px;top:-6px;right:-5px;
+  background:radial-gradient(circle at 38% 25%,#e45749,#9a2225 72%);color:#ffdda4;
+  border-radius:50% 44% 53% 46%;font:normal 10px/1 sans-serif;
+  box-shadow:inset 0 0 0 2px #8c2027,inset 0 0 0 3px #f68a65,0 1px 2px #35141782
+}
+.club-alert-item.has-wax .club-notice-thumb.opening-seal::after{visibility:hidden}
+.club-broken-wax {position:absolute;z-index:2;pointer-events:none}
+.club-broken-wax>i{position:absolute;top:0;left:0;clip-path:polygon(0 0,56% 0,42% 46%,57% 52%,43% 100%,0 100%);animation:notice-wax .46s ease-out both}
+.club-broken-wax>i::before{content:"◆"}
+.club-broken-wax>i+i{--wax-dir:1;clip-path:polygon(56% 0,100% 0,100% 100%,43% 100%,57% 52%,42% 46%)}
+@keyframes notice-wax{
+  34%{transform:translate(calc(5px * var(--wax-dir,-1)),-6px) scale(1.2);opacity:1}
+  to{transform:translate(calc(15px * var(--wax-dir,-1)),10px) rotate(calc(50deg * var(--wax-dir,-1)));opacity:0}
+}
 .club-alerts .club-notice-text b,.club-alerts .club-notice-text span {
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
 }
@@ -107,6 +122,9 @@ dialog.club-phone::backdrop {background:#07161899}
 .club-phone button:first-child,.club-comment .club-send {background:#176460;color:white;font-weight:bold;padding-inline:1rem}
 .club-phone button:disabled,.club-comment button:disabled {opacity:.65;cursor:default}
 .club-comment {scroll-margin-block:6rem;overflow-wrap:anywhere}
+.club-comment:has(>.club-reply-trace){position:relative}
+.club-comment>.club-reply-trace{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
+  fill:none;stroke:var(--club-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
 .club-comment.club-comment-target {outline:2px solid #bf8137;outline-offset:3px}
 .club-comment.club-nested {
   box-sizing:border-box;margin-inline-start:clamp(.65rem,3.5vw,2rem);

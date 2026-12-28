@@ -11,14 +11,20 @@ function download(survey,rows){
 }
 function totals(survey,rows){
   const result=stats(survey,rows);
+  const fields=questions(survey);
+  const choices=fields.filter(q=>q.options.length);
+  const tabs=choices.length<2?'':`<div class="sv-topics" role="group" aria-label="查看各題統計">
+    <button type="button" data-topic="">全部</button>
+    ${choices.map(q=>`<button type="button" data-topic="${q.key}" title="${esc(q.label)}">第 ${fields.indexOf(q)+1} 題</button>`).join('')}
+  </div>`;
   const metric=(label,count,style)=>`<div class="${style}"><span>${label}</span><strong>${count}</strong> 人</div>`;
   return `<div class="sv-totals">${metric('已回覆',rows.length,'')}${metric('參加',result.yes,'sv-yes')}${metric('不參加',result.no,'sv-no')}</div>
     ${result.groups.length&&rows.length?`<details class="sv-groups" open>
-    <summary>選項統計</summary><div class="sv-graphs">
-    ${result.groups.map(g=>`<section>
+    <summary>選項統計</summary>${tabs}<div class="sv-graphs">
+    ${result.groups.map((g,i)=>`<section data-graph="${choices[i].key}" style="--sv-ticks:${Math.min(20,g.count||1)}">
       <h4>${esc(g.label)}</h4>
       <small class="sv-note">${g.count} 人回答${g.kind==='multi'?'，可複選':''}</small>
-      ${g.choices.map(c=>`<div class="sv-bar"><span>${esc(c.option)}</span><progress aria-label="${esc(c.option)}" value="${c.count}" max="${g.count||1}"></progress><strong>${c.count} 人</strong></div>`).join('')}
+      ${g.choices.map(c=>`<div class="sv-bar"><span>${esc(c.option)}</span><div class="sv-track"><progress aria-label="${esc(c.option)}" value="${c.count}" max="${g.count||1}"></progress></div><strong>${c.count} 人</strong></div>`).join('')}
     </section>`).join('')}</div></details>`:''}`;
 }
 export function results(ctx,survey){
@@ -53,7 +59,30 @@ export function results(ctx,survey){
     <p class="sv-note">時間採臺灣時間。匯出包含本場所有回覆，請妥善保管社員資料。</p>`;
   const el=s=>root.querySelector(s),people=el('[data-people]'),search=el('input[type=search]'),filter=el('select'),exporter=el('[data-export]'),close=el('[data-close]');
   const msg=el('[data-msg]');
-  let rows=[],hasLoaded=false;
+  let rows=[],hasLoaded=false,topic='',lastTotals;
+  const summary=el('[data-totals]');
+  function showTopic(animate){
+    for(const button of summary.querySelectorAll('[data-topic]')){
+      button.setAttribute('aria-pressed',String(button.dataset.topic===topic));
+    }
+    for(const section of summary.querySelectorAll('[data-graph]')){
+      section.hidden=!!topic&&section.dataset.graph!==topic;
+      if(section.hidden||!animate||matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+      for(const bar of section.querySelectorAll('progress')){
+        if(!bar.value||!bar.animate)continue;
+        const ratio=bar.value/bar.max;
+        const steps=Math.max(1,Math.round(ratio*Math.min(20,bar.max)));
+        bar.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 '+(1-ratio)*100+'% 0 0)'}],
+          {id:'survey-tally',duration:Math.min(600,steps*75+120),easing:'steps('+steps+',end)'});
+      }
+    }
+  }
+  summary.onclick=e=>{
+    const btn=e.target.closest('[data-topic]');
+    if(!btn||!valid()||btn.dataset.topic===topic)return;
+    topic=btn.dataset.topic;
+    showTopic(true);
+  };
   function draw(){
     const expanded=new Set([...people.querySelectorAll('details[open]')].map(d=>d.recordId));
     const needle=search.value.trim().toLocaleLowerCase();
@@ -138,9 +167,16 @@ export function results(ctx,survey){
   dispose(store.results(survey.id,all=>{
     if(!valid())return;
     const fold=el('.sv-groups')?.open;
+    const first=!hasLoaded,focused=summary.contains(document.activeElement)?document.activeElement:null;
     rows=all;hasLoaded=true;
-    el('[data-totals]').innerHTML=totals(survey,rows);
+    const next=totals(survey,rows);
+    if(next!==lastTotals){
+      lastTotals=next;
+      summary.innerHTML=next;
+      showTopic(first);
+    }
     if(fold===false&&el('.sv-groups'))el('.sv-groups').open=false;
+    if(focused&&!focused.isConnected)summary.querySelector(focused.matches('summary')?'summary':'[aria-pressed="true"]')?.focus({preventScroll:true});
     exporter.disabled=!rows.length;
     draw();
   },fail));

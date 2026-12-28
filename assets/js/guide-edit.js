@@ -219,6 +219,13 @@ console.log("guide-edit.js 已載入");
   }
 
   function validateGuide() {
+    function missing(field, message) {
+      if (composer) composer.missing(field);
+      else if (window.BGCEnrollment?.staff?.(currentUser.uid)) {
+        import("/news/missing.mjs?v=ab1").then(m => m.markMissing(field)).catch(() => {});
+      }
+      return message;
+    }
     const category = getCategoryValue();
     const title = titleInput.value.trim();
     const gameName = gameInput.value.trim();
@@ -228,14 +235,14 @@ console.log("guide-edit.js 已載入");
 
     if (!currentUser) return "請先登入。";
     if (!canEditArticle()) return "你沒有編輯這篇文章的權限。";
-    if (!allowedCategories.includes(category)) return "請選擇正確的文章分類。";
-    if (!title) return "請輸入文章標題。";
+    if (!allowedCategories.includes(category)) return missing(categoryInput, "請選擇正確的文章分類。");
+    if (!title) return missing(titleInput, "請輸入文章標題。");
     if (title.length > 60) return "文章標題請控制在 60 字以內。";
-    if (!gameName) return "請輸入主題名稱。";
+    if (!gameName) return missing(gameInput, "請輸入主題名稱。");
     if (gameName.length > 40) return "主題名稱請控制在 40 字以內。";
-    if (!summary) return "請輸入文章摘要。";
+    if (!summary) return missing(summaryInput, "請輸入文章摘要。");
     if (summary.length > 180) return "文章摘要請控制在 180 字以內。";
-    if (!content) return "請輸入文章內容。";
+    if (!content) return missing(contentInput, "請輸入文章內容。");
     if (content.length > 10000) return "文章內容請控制在 10000 字以內。";
     if (coverImage && !isValidImageUrl(coverImage)) return "封面圖片網址格式不正確。";
 
@@ -300,7 +307,7 @@ console.log("guide-edit.js 已載入");
           setMsg("這篇文章使用幹部測試中的圖文編輯器，請聯絡管理員協助修改。");
           return;
         }
-        const {compose} = await import("/guides/compose.mjs?v=ops1");
+        const {compose} = await import("/guides/compose.mjs?v=ab1");
         if (session !== editingSession) return;
         const binding = await compose({db,user:currentUser,input:contentInput,id:currentGuideId,old:currentGuideData});
         if (session !== editingSession) { binding.cleanup(); return; }

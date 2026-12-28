@@ -111,6 +111,14 @@ body.dark-mode #activity-surveys {
 #activity-surveys progress { display:block; width:100%; height:.65rem; border:0; border-radius:1rem; overflow:hidden; accent-color:var(--sv-key); }
 #activity-surveys progress::-webkit-progress-bar { background:var(--sv-line); }
 #activity-surveys progress::-webkit-progress-value { background:var(--sv-key); }
+#activity-surveys .sv-topics{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 1rem}
+#activity-surveys .sv-topics button{border:1px solid var(--sv-line);padding:.35rem .75rem;font-size:.9rem;min-height:2.3rem;border-radius:2rem;background:transparent;color:var(--sv-key)}
+#activity-surveys .sv-topics button[aria-pressed=true]{background:var(--sv-cta);border-color:var(--sv-cta);color:var(--sv-invert)}
+#activity-surveys .sv-track{background:var(--sv-line);border-radius:3px;overflow:hidden;
+  --sv-strip:repeating-linear-gradient(90deg,#000 0 calc(100% / var(--sv-ticks) - 1.5px),transparent 0 calc(100% / var(--sv-ticks)));
+  -webkit-mask-image:var(--sv-strip);mask-image:var(--sv-strip)}
+#activity-surveys .sv-track progress{border-radius:0}
+#activity-surveys .sv-bar strong{white-space:nowrap}
 #activity-surveys .sv-filters { grid-template-columns:minmax(0,1fr) minmax(7.2rem,auto); }
 #activity-surveys .sv-person { margin:0; border-bottom:1px solid var(--sv-line); }
 #activity-surveys .sv-person summary { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; padding:.9rem 0; }

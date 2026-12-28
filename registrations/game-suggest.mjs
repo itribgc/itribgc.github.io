@@ -1,4 +1,4 @@
-import {attachDefaults,gameInfo} from './plan-defaults.mjs?v=ops1';
+import {attachDefaults,gameInfo} from './plan-defaults.mjs?v=ab1';
 import {gameSegments,gameNames,titleLimit} from './survey.mjs?v=tw2';
 import {listedNames as builtins,identify} from '../meetings/library.mjs?v=tw2';
 import {catalogueMatches,editionBase,editionKey,matchedTitle} from '../meetings/catalog-search.mjs?v=ops1';

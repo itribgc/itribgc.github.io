@@ -105,7 +105,7 @@ console.log("guide-list.js 已載入");
     `;
   }
 
-  async function renderGuides() {
+  async function renderGuides(deal = false) {
     if (!guideList || !currentUser) return;
     const version = ++rendering;
 
@@ -116,9 +116,11 @@ console.log("guide-list.js 已載入");
       return;
     }
 
-    guideList.innerHTML = `
-      <div class="guide-empty">文章載入中...</div>
-    `;
+    if (!deal || !window.BGCEnrollment?.staff?.(currentUser.uid)) {
+      guideList.innerHTML = `
+        <div class="guide-empty">文章載入中...</div>
+      `;
+    }
 
     let html = "";
 
@@ -136,6 +138,7 @@ console.log("guide-list.js 已載入");
       const coverImage = guide.coverImage || "";
       const viewCount = Number(guide.viewCount || 0);
       const commentCount = await getCommentCount(guideId);
+      if (version !== rendering || !currentUser) return;
       if (version !== rendering) return;
       const createdAt = formatDate(guide.createdAt);
 
@@ -196,12 +199,23 @@ console.log("guide-list.js 已載入");
     guideList.innerHTML = html;
 
     bindDeleteButtons();
+    if (deal && window.BGCEnrollment?.staff?.(currentUser.uid) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      [...guideList.querySelectorAll(".guide-card-cover")].slice(0, 3).forEach((cover, i) => {
+        cover.animate?.([
+          { transform: "translate(-10px, 7px) rotate(-5deg) scale(.94)", opacity: .35 },
+          { transform: "translate(1px, -1px) rotate(.7deg)", opacity: 1, offset: .74 },
+          { transform: "none", opacity: 1 }
+        ], { id: "forum-deal", duration: 390, delay: i * 75, fill: "backwards", easing: "ease-out" });
+      });
+    }
   }
 
   function bindFilterButtons() {
     filterButtons.forEach(function (btn) {
       btn.addEventListener("click", function () {
         const selectedCategory = btn.dataset.category || "all";
+        const changed = selectedCategory !== currentCategory;
+        if (!changed && window.BGCEnrollment?.staff?.(currentUser?.uid)) return;
 
         currentCategory = selectedCategory;
 
@@ -211,7 +225,7 @@ console.log("guide-list.js 已載入");
 
         btn.classList.add("active");
 
-        renderGuides();
+        renderGuides(changed);
       });
     });
   }
