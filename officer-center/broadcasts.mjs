@@ -48,7 +48,7 @@ export async function deliverBroadcast(db, job, uid, actorUid) {
 }
 
 export function broadcastCenter(root, db, user) {
-  root.innerHTML = `<details><summary>訊息與通知中心</summary><h3>官方廣播</h3>
+  root.innerHTML = `<h3>官方廣播</h3>
     <p>測試期間僅寄給幹部與管理員。全體廣播會出現在通知鈴鐺，指定社員則收到私人訊息。已開啟手機通知的收件人會一併收到推播。</p>
     <form><label>接收對象 <select name="group"><option value="all">全體社員</option><option value="selected">指定社員</option></select></label>
     <label>標題 <input name="title" required maxlength="100"></label>
@@ -58,7 +58,7 @@ export function broadcastCenter(root, db, user) {
     <button type="submit">預覽廣播</button></form>
     <section class="broadcast-preview" hidden><h4>發送前確認</h4><p class="delivery-channels"></p><fieldset class="recipient-picker" hidden><legend>勾選本次收件人</legend><div></div></fieldset><p class="audience" aria-live="polite"></p><p class="timing"></p><p class="copy"></p><p class="promotion-preview"></p>
     <button type="button" class="confirm">確認發送</button> <button type="button" class="back">返回編輯</button></section>
-    <p role="status"></p><section class="schedule-list"></section><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button></details>`;
+    <p role="status"></p><section class="schedule-list"></section><h3>發送紀錄</h3><div class="history"></div><button type="button" class="more" hidden>載入更早紀錄</button>`;
   const find = s => root.querySelector(s);
   const form = find('form'), preview = find('.broadcast-preview'), status = find('[role=status]');
   const history = find('.history'), more = find('.more'), jobs = db.collection('pilotOfficialBroadcasts');
@@ -131,7 +131,6 @@ export function broadcastCenter(root, db, user) {
     } catch { say('無法取得發送紀錄，請重新開啟通知中心。'); }
     finally { if (live) setBusy(false); }
   }
-  find('details').ontoggle = e => { if (e.target.open && !started) loadPage(); };
   more.onclick = loadPage;
 
   async function sendMissing(job, ask) {
@@ -261,5 +260,8 @@ export function broadcastCenter(root, db, user) {
     }
     finally { if (live) setBusy(false); }
   };
-  return () => { live=false; schedules.stop(); draft=null; root.replaceChildren(); };
+  return {
+    open(){ if (!started) loadPage(); },
+    stop(){ live=false; schedules.stop(); draft=null; root.replaceChildren(); }
+  };
 }

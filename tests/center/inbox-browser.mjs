@@ -105,7 +105,7 @@ try{
  const ticket=who=>p.locator('.ticket').filter({hasText:who});
  const [a,b,c]=users.map(([,name])=>ticket(name));
  const thread=p.locator('#official-chat'),input=thread.locator('textarea');
- const filter=p.locator('#inbox-title + label input');
+ const filter=p.locator('.inbox-search input');
  const dialog=p.getByRole('dialog');
  const close=p.getByRole('button',{name:'關閉聊天室'});
  const magnifier=p.getByRole('button',{name:'搜尋歷史訊息'});
@@ -127,6 +127,33 @@ try{
   assert.equal(await p.locator('#official-chat').count(),0);
  };
  await b.waitFor();await b.locator('.unread-badge').waitFor();
+ const inboxTab=p.getByRole('tab',{name:'服務收件匣'});
+ const noticesTab=p.getByRole('tab',{name:'訊息與通知中心'});
+ const title=p.locator('.broadcasts input[name=title]');
+ assert.equal(await inboxTab.getAttribute('aria-selected'),'true');
+ assert.equal(await title.count(),0);
+ const sameRow=await p.locator('.ops-tabs button').evaluateAll(tabs=>tabs.map(el=>el.offsetTop));
+ assert.ok(sameRow.length===2&&sameRow[0]===sameRow[1]);
+ await filter.fill('小樹');
+ await hit(noticesTab);
+ await title.waitFor();
+ assert.equal(await filter.isVisible(),false);
+ assert.equal(await p.getByRole('tabpanel').count(),1);
+ await title.fill('未送出的廣播草稿');
+ await p.locator('.broadcasts textarea[name=body]').fill('切回來時還在');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ if(shots)await p.screenshot({path:resolve(shots,'notices-'+engine.name()+'-'+p.viewportSize().width+'.png')});
+ await noticesTab.press('ArrowRight');
+ assert.equal(await inboxTab.getAttribute('aria-selected'),'true');
+ assert.equal(await filter.inputValue(),'小樹');
+ assert.equal(await p.locator('.ticket:visible').count(),1);
+ await inboxTab.press('Home');
+ assert.equal(await title.inputValue(),'未送出的廣播草稿');
+ assert.equal(await p.locator('.broadcasts textarea[name=body]').inputValue(),'切回來時還在');
+ await hit(inboxTab);
+ await filter.fill('');
+ if(shots)await p.screenshot({path:resolve(shots,'tickets-'+engine.name()+'-'+p.viewportSize().width+'.png')});
+ console.log('PASS staff tabs, draft, filter, lazy history, keyboard navigation');
  // A long results page should stay in place behind the dialog.
  await p.locator('main').evaluate(el=>{el.style.paddingBlock='125vh';});
  const before=await b.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY;});
@@ -293,6 +320,7 @@ try{
  await quit(fromPhone);await fromPhone.close();
  const linked=await visit(operator,'inboxMiddle');
  await linked.locator('#inbox-thread[open]').getByText('補充訊息',{exact:true}).waitFor();
+ assert.equal(await linked.locator('#tab-inbox').getAttribute('aria-selected'),'true');
  if(operator!==ADMIN_UID){
   await patch('clubRoles/'+operator,{active:false});
   await linked.getByText('僅現任幹部及網站管理員可以使用。').waitFor();
@@ -302,7 +330,7 @@ try{
  const guest=await visit('inboxGuest','inboxMiddle');
  await guest.getByText('僅現任幹部及網站管理員可以使用。').waitFor();
  await guest.waitForTimeout(360);
- assert.equal(await guest.locator('#official-chat,.ticket').count(),0);
+ assert.equal(await guest.locator('#official-chat,.ticket,.ops-tabs,.broadcasts').count(),0);
  await quit(guest);await guest.close();
  const noChat=await visit('inboxGuest','','/official-chat/');
  await noChat.getByText('測試期間僅開放現任幹部及網站管理員使用。').waitFor();

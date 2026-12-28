@@ -1,22 +1,55 @@
 import {chatWindow} from '../official-chat/window.mjs?v=e1';
 import {memberRealName} from '../cabin/community.mjs?v=e1';
 import {watchStaff} from './role.mjs?v=2';
-import {broadcastCenter} from './broadcasts.mjs?v=20261218r';
+import {broadcastCenter} from './broadcasts.mjs?v=tabs1';
 const root=document.querySelector('#officer-inbox');
 function inbox(db,user){
- root.innerHTML=`<section class="broadcasts inbox-panel"></section>
-  <section class="inbox-panel" aria-labelledby="inbox-title">
-   <h2 id="inbox-title">服務收件匣</h2>
-   <label>搜尋社員或最近訊息 <input type="search"></label>
+ root.innerHTML=`<nav class="ops-tabs" role="tablist" aria-label="通訊管理分頁">
+   <button type="button" role="tab" id="tab-notices" aria-controls="center-notices">訊息與通知中心</button>
+   <button type="button" role="tab" id="tab-inbox" aria-controls="center-inbox">服務收件匣</button>
+  </nav>
+  <section class="broadcasts inbox-panel ops" id="center-notices" data-section="notices" role="tabpanel" aria-labelledby="tab-notices" hidden></section>
+  <section class="inbox-panel" id="center-inbox" data-section="inbox" role="tabpanel" aria-labelledby="tab-inbox">
+   <label class="inbox-search">搜尋社員或最近訊息 <input type="search"></label>
    <div class="tickets"></div>
    <p class="no-tickets" hidden>沒有符合的對話。</p>
   </section>`;
- const stopBroadcasts=broadcastCenter(root.querySelector('.broadcasts'),db,user);
- const search=root.querySelector('#inbox-title + label input'),tickets=root.querySelector('.tickets');
+ const tabs=[...root.querySelectorAll('[role=tab]')];
+ const notices=root.querySelector('#center-notices');
+ let broadcasts;
+ const search=root.querySelector('.inbox-search input'),tickets=root.querySelector('.tickets');
  const empty=root.querySelector('.no-tickets');
  const buttons=new Map(),drafts=new Map();
  let rows=[],names=new Map(),active=true,selected=null,closeChat=()=>{};
  let target=new URLSearchParams(location.search).get('member'),nameVersion=0;
+
+ // Keep both panels mounted. Opening a tab must not discard a partially
+ // written broadcast, reset a search or create a second chat subscription.
+ function activate(chosen){
+  for(const tab of tabs){
+   const showing=tab===chosen;
+   tab.tabIndex=showing?0:-1;
+   tab.setAttribute('aria-selected',String(showing));
+   if(showing)tab.setAttribute('aria-current','page');
+   else tab.removeAttribute('aria-current');
+   root.querySelector('#'+tab.getAttribute('aria-controls')).hidden=!showing;
+  }
+  if(!notices.hidden){
+   target=null;
+   broadcasts??=broadcastCenter(notices,db,user);
+   broadcasts.open();
+  }
+ }
+ for(const tab of tabs){
+  tab.onclick=()=>activate(tab);
+  tab.onkeydown=e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   const next=e.key==='Home'?tabs[0]:e.key==='End'?tabs[1]:tabs.find(t=>t!==tab);
+   e.preventDefault();next.focus();next.click();
+  };
+ }
+ // The staff envelope and incoming-message deep links both open the inbox.
+ activate(root.querySelector('#tab-inbox'));
 
  function select(id){
   if(!active||!root.isConnected||selected||!names.has(id))return;
@@ -92,7 +125,7 @@ function inbox(db,user){
   names=next;rows=s.docs;draw();
  },denied);
  function cleanup(){
-  active=false;stopBroadcasts();stopInbox();closeChat();search.oninput=null;
+  active=false;broadcasts?.stop();stopInbox();closeChat();search.oninput=null;
   rows=[];names.clear();buttons.clear();drafts.clear();tickets.replaceChildren();
  }
  search.oninput=()=>{target=null;filter();};return cleanup;
