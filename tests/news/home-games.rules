@@ -1,0 +1,55 @@
+    // Two fixed, non-listable slots. Clients never need a meeting document
+    // to read a lineup. The companion bindings are private even to readers.
+    function homeGamesReader() {
+      return attUser() && attStaff();
+    }
+    function homeGamePick(m,p,name) {
+      let row=m.tables[p.t];
+      let game=row.games[p.g];
+      return p.keys().hasOnly(['t','g']) && p.t is int && p.g is int &&
+        p.t>=0 && p.g>=0 && row.get('closed',false)==false &&
+        name is string && name.size()>0 && name.size()<=200 && name.matches('.*[^\\s].*') &&
+        name==(game is string ? game : game.name);
+    }
+    function homeGameList(m,p,n) {
+      return p is list && n is list && n.size()<=4 && p.size()==n.size() &&
+        n.toSet().size()==n.size() &&
+        (n.size()<1 || homeGamePick(m,p[0],n[0])) &&
+        (n.size()<2 || homeGamePick(m,p[1],n[1])) &&
+        (n.size()<3 || homeGamePick(m,p[2],n[2])) &&
+        (n.size()<4 || homeGamePick(m,p[3],n[3]));
+    }
+    function homeGameSource(slot,s,m,reading) {
+      return (slot=='last' && m.status=='已結束') ||
+        (slot=='current' && m.status=='開放選位' && m.pilotSeats==true &&
+          get(/databases/$(database)/documents/clubMeetingState/seating).data.sid==s.sid &&
+          (!reading || (currentSeat(m,s.sid) &&
+            (m.get('untilEnded',false) || request.time<timestamp.value(m.closes)))));
+    }
+    function homeGameValid(slot,s,d,reading) {
+      let m=get(/databases/$(database)/documents/meetingAdminPilot/$(s.sid)).data;
+      return s.keys().hasOnly(['sid','positions']) && s.sid is string &&
+        s.sid.matches('^[a-zA-Z0-9_-]{1,128}$') && d.keys().hasOnly(['titles']) &&
+        homeGameSource(slot,s,m,reading) && homeGameList(m,s.positions,d.titles);
+    }
+    function homeGameRecent(s,previous) {
+      let old=get(/databases/$(database)/documents/meetingAdminPilot/$(previous.sid));
+      let next=get(/databases/$(database)/documents/meetingAdminPilot/$(s.sid)).data;
+      return old==null || old.data.status!='已結束' ||
+        next.get('when',next.opens)>=old.data.get('when',old.data.opens);
+    }
+    match /clubHomeGameSources/{slot} {
+      allow create, update: if attUser() && attStaff() &&
+        (slot!='last' || resource==null || resource.data.sid==request.resource.data.sid ||
+          homeGameRecent(request.resource.data,resource.data)) &&
+        homeGameValid(slot,request.resource.data,
+          getAfter(/databases/$(database)/documents/clubHomeGames/$(slot)).data,false);
+    }
+    match /clubHomeGames/{slot} {
+      allow get: if slot in ['current','last'] && homeGamesReader() &&
+        (resource==null || homeGameValid(slot,
+          get(/databases/$(database)/documents/clubHomeGameSources/$(slot)).data,resource.data,true));
+      allow create, update: if attUser() && attStaff() &&
+        homeGameValid(slot,getAfter(/databases/$(database)/documents/clubHomeGameSources/$(slot)).data,
+          request.resource.data,false);
+    }

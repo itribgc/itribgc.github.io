@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {recentIssues,homeReader,topThree} from '../../news/home-data.mjs';
-import {tableGames,recommendations} from '../../news/home-game.mjs';
+import {tableGames,recommendations,publishTableGames} from '../../news/home-game.mjs';
 import {coverId} from '../../meetings/cover-store.mjs?v=ops1';
 
 const active=()=>true;
@@ -169,11 +169,10 @@ test('no meeting or account queries for an ordinary reader; staff follow preview
   }});
   const random=()=>0;
   const local=await recommendations(db,user,false,active,random);
-  assert.deepEqual(local,[]);
-  const {seatTesters}=await import('../../meetings/config.mjs');
-  const tester={uid:Object.keys(seatTesters)[0]};
-  assert.deepEqual(await recommendations(db,tester,false,active,random),[]);
-  assert.equal(db.reads.length,0);
+  assert.equal(local.length,4);
+  assert.equal(new Set(local.map(g=>g.href)).size,4);
+  assert.ok(local.every(game=>game.label.includes('典籍精選')));
+  assert.deepEqual(db.reads,[['clubHomeGames','current'],['clubHomeGames','last']]);
   assert.deepEqual((await recommendations(db,user,true,active,random)).map(g=>g.title),['花磚物語']);
   marker.previewAt=1;
   const [live,...others]=await recommendations(db,user,true,active,random);
@@ -231,25 +230,56 @@ test('a recent session with no matches falls back to the catalogue, never a mix 
   assert.equal(db.reads.length,before);
 });
 
-test('a failed server read is retryable, never interpreted as an empty meeting',async()=>{
+test('the future member view reads only the title feed, even for an account with seat access',async()=>{
+  const {seatTesters}=await import('../../meetings/config.mjs');
+  const feed={current:{titles:['Avalon','阿瓦隆','太陽神']},last:{titles:['花磚物語']}};
+  const db=database({clubHomeGames:feed});
+  const read=()=>recommendations(db,{uid:Object.keys(seatTesters)[0]},false,active,()=>assert.fail('unexpected shuffle'));
+  const games=await read();
+  assert.deepEqual(games.map(g=>g.title),['阿瓦隆','太陽神']);
+  assert.deepEqual(db.reads,[['clubHomeGames','current']]);
+  assert.ok(games.every(g=>!('sourceName' in g)&&g.label.startsWith('近期開桌')));
+  delete feed.current;
+  assert.deepEqual((await read()).map(g=>g.title),['花磚物語']);
+  feed.current={titles:['自訂的棋']};
+  assert.equal((await read())[0].title,'自訂的棋');
+  assert.ok(db.reads.every(([path])=>path==='clubHomeGames'));
+});
+
+test('a scheduled board uses the last completed game, not a random title, and outages are retryable',async()=>{
+  const last={titles:['阿瓦隆']};
+  const db={collection(name){
+    assert.equal(name,'clubHomeGames');
+    return {doc:slot=>({get:async()=>{
+      if(slot==='last')return snapshot(slot,last);
+      throw Object.assign(Error('scheduled'),{code:'permission-denied'});
+    }})};
+  }};
+  const read=(db,staff=false)=>recommendations(db,user,staff,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual((await read(db)).map(g=>g.title),['阿瓦隆']);
   const offline={collection(){throw Object.assign(Error('offline'),{code:'unavailable'});}};
-  await assert.rejects(recommendations(offline,user,true,active,()=>assert.fail('unexpected shuffle')),/offline/);
+  await assert.rejects(read(offline),/offline/);
+  await assert.rejects(read(offline,true),/offline/);
+  await assert.rejects(read(database({clubHomeGames:{current:{titles:['風聲'],roster:{}}}})),/格式/);
+  assert.deepEqual(await recommendations(offline,user,false,()=>false),[]);
 });
 
-test('an empty current board with every table closed uses the last completed lineup',async()=>{
-  const db=database({clubMeetingState:{seating:{sid:'new'}},meetingAdminPilot:{
-    new:{status:'開放選位',pilotSeats:true,untilEnded:true,tables:[{closed:true,games:['太陽神']}]},
-    old:{status:'已結束',opens:18,tables:[{games:['阿瓦隆']}]}
-  }});
-  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
-  assert.deepEqual(rows.map(row=>row.title),['阿瓦隆']);
-});
-
-test('new drafts and cancelled meetings cannot displace the previous real lineup',async()=>{
-  const history={last:{status:'已結束',opens:1,tables:[{games:['風聲']}]}};
-  for(let i=2;i<9;i++)history['d'+i]={opens:i,status:i%2?'草稿':'已取消',tables};
-  const db=database({meetingAdminPilot:history});
-  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
-  assert.deepEqual(rows.map(row=>row.title),['風聲']);
-  assert.equal(db.reads.filter(r=>r[0]==='meetingAdminPilot').length,2);
+test('projection saves only matched titles and original positions in separate documents, in one batch',async()=>{
+  const db=database({meetingGameLibrary:{[await coverId('風聲')]:{name:'風聲',hidden:true}}});
+  const writes=[],commits=[];
+  db.batch=()=>({set:(ref,data)=>writes.push(data),commit:async()=>commits.push(writes.length)});
+  const meeting={status:'開放選位',id:'fixture',roster:{h:'桌長甲'},tables:[
+    {order:4,games:['阿瓦隆','太陽神','璀璨寶石']},
+    {order:1,games:['風聲','查無桌遊',{name:'Avalon'},'花磚物語']},
+    {order:2,closed:true,games:['伊斯坦堡']}
+  ]};
+  await publishTableGames(db,meeting,active);
+  assert.deepEqual(writes,[
+    {sid:'fixture',positions:[{t:1,g:2},{t:1,g:3},{t:0,g:1},{t:0,g:2}]},
+    {titles:['Avalon','花磚物語','太陽神','璀璨寶石']}
+  ]);
+  assert.deepEqual(commits,[2]);
+  await publishTableGames(db,{...meeting,status:'草稿'},active);
+  await publishTableGames(db,meeting,()=>false);
+  assert.deepEqual(commits,[2]);
 });

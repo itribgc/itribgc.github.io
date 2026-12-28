@@ -106,6 +106,7 @@ async function bindMaterial(m){
     if(latest.rev<=saved.rev)items[items.indexOf(latest)]=saved;
     data.rev=saved.guideRev;data.cards=cards;
     msg=message;render();
+    syncHomeGames(saved);
    },
    reload(){if(valid()){material=null;msg='';render();}}
   });
@@ -409,6 +410,28 @@ async function refresh(draw=true){
  const seq=++readVersion,rows=await store.all();
  if(authorized()&&seq===readVersion){items=rows.sort(newest);if(draw)render();}
 }
+// Publish only after the meeting transaction succeeds. A recommendation
+// failure must not retry a seat move, host notification or points settlement.
+async function syncHomeGames(saved){
+ if(page!=='admin'||!CLOUD_PILOT||!['開放選位','已結束'].includes(saved?.status))return;
+ const version=generation;
+ const active=()=>version===generation&&authorized();
+ try{
+  const {publishTableGames}=await import('../news/home-game.mjs?v=games1');
+  if(active())await publishTableGames(firebase.firestore(),saved,active);
+ }catch{
+  if(!active()||current!==saved.id)return;
+  const line=root.querySelector('[data-home-games-warning]')||document.createElement('p');
+  line.dataset.homeGamesWarning='';line.setAttribute('role','status');
+  line.textContent='例會已儲存，首頁桌遊推薦尚未同步。';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='重試同步';
+  retry.onclick=()=>{
+   if(!active()||current!==saved.id)return;
+   line.remove();syncHomeGames(meeting());
+  };
+  line.append(' ',retry);root.prepend(line);
+ }
+}
 async function update(id,change,text,player,cards,settings=false){
  const version=generation;
  const saved=await store.update(id,old=>{if(version!==generation||!authorized())throw Error('請重新登入');const next=change(old);next.rev=(old?.rev||0)+1;return next;},player,cards,null,settings);
@@ -431,6 +454,7 @@ async function update(id,change,text,player,cards,settings=false){
  // Wait for the committed move, not an optimistic board snapshot or a retry.
  if(player===admin&&saved.places?.[player])selectGuest(meeting());
  render();
+ if(!player)syncHomeGames(saved);
 }
 root.onchange=e=>{
  if(e.target.id==='pick'){
