@@ -1,5 +1,5 @@
 <link rel="stylesheet" href="/news/home-carousel.css?v=swipe1">
-<link rel="stylesheet" href="/news/home-sections.css?v=deck3">
+<link rel="stylesheet" href="/news/home-sections.css?v=officer4">
 <style>
   .home-carousel {
     position: relative;
@@ -238,13 +238,10 @@
 
 {% include activity-posts.html channel="home" %}
 <div class="home-post-section">
-  <div class="home-heading">
-    <h2 class="home-post-section-title"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck3#cards"></use></svg>最新文章</h2>
-    <a class="home-more no-push-state no-mark" href="{{ '/example/' | relative_url }}">文章列表</a>
-  </div>
+  <h2 class="home-post-section-title">最新文章</h2>
 
   <div class="home-post-list">
-    {% for post in site.posts limit: 4 %}
+    {% for post in site.posts limit: 12 %}
       <a class="home-post-card" href="{{ post.url | relative_url }}">
         {% if post.image and post.image.path %}
           <img class="home-post-card-img" src="{{ post.image.path | relative_url }}" alt="{{ post.title | escape }}">
@@ -264,40 +261,46 @@
   </div>
 </div>
 
+<template data-home-preview>
+  <div class="home-heading">
+    <h2 class="home-post-section-title"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=officer4#cards"></use></svg>最新文章</h2>
+    <a class="home-more no-push-state no-mark" href="{{ '/example/' | relative_url }}">文章列表</a>
+  </div>
 <div class="home-hub" data-home-hub hidden>
   <div class="home-features">
     <section class="home-feature" data-channel="issue" aria-labelledby="home-issue">
       <div class="home-heading">
-        <h2 id="home-issue"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck3#book"></use></svg>最新電子報</h2>
+        <h2 id="home-issue"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=officer4#book"></use></svg>最新電子報</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/newsletter/' | relative_url }}">電子報專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="forum" aria-labelledby="home-forum">
       <div class="home-heading">
-        <h2 id="home-forum"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck3#chat"></use></svg>論壇新文</h2>
+        <h2 id="home-forum"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=officer4#chat"></use></svg>論壇新文</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/guides/' | relative_url }}">社員論壇專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="game" aria-labelledby="home-game">
       <div class="home-heading">
-        <h2 id="home-game"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck3#pawn"></use></svg>推薦桌遊</h2>
+        <h2 id="home-game"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=officer4#pawn"></use></svg>推薦桌遊</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/meetings/library/' | relative_url }}">守夜人典籍專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="points" aria-labelledby="home-points" hidden>
       <div class="home-heading">
-        <h2 id="home-points"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck3#crown"></use></svg>點數前三名</h2>
+        <h2 id="home-points"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=officer4#crown"></use></svg>點數前三名</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/rankings/' | relative_url }}">點數查詢專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
   </div>
 </div>
+</template>
 
 <script type="module">
-  import {mountCarousel} from '/news/home-carousel.mjs?v=deck3';
+  import {mountCarousel} from '/news/home-carousel.mjs?v=officer4';
   mountCarousel(document.querySelector('main #homeCarousel'));
 </script>

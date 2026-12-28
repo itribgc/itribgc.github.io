@@ -57,16 +57,30 @@ function database(data){
   }};
 }
 
-test('the home and PWA share one feed, a four-post limit and five separate destinations',()=>{
+test('home and PWA default to the original posts and keep five preview links inside an inert template',()=>{
   const source=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
   for(const file of ['index.html','pwa-test/index.html'])assert.match(source(file),/include club-home.html/);
   const html=source('_includes/club-home.html');
   const below=html.slice(html.indexOf('class="home-post-section"'));
-  assert.match(below,/site\.posts limit: 4 /);
+  const [original,template]=below.split('<template data-home-preview>');
+  assert.match(original,/site\.posts limit: 12 /);
+  assert.doesNotMatch(original,/data-home-hub|home-more|home-heading/);
+  assert.ok(template.includes('data-home-hub hidden'));
+  assert.match(source('news/home.mjs'),/\.slice\(4\)/);
+  assert.match(source('news/home.mjs'),/!window\.BGCEnrollment\.staff\(user\.uid\)/);
   assert.deepEqual([...below.matchAll(/class="home-more [^"]*" href="\{\{ '([^']+)'/g)].map(m=>m[1]),
     ['/example/','/newsletter/','/guides/','/meetings/library/','/rankings/']);
   assert.match(below,/data-channel="points"[^>]*hidden/);
   assert.match(source('news/home.mjs'),/store\.page\(true,null,4\)/);
+});
+
+test('the profile shortcut follows chat and stays independent from unread counters',()=>{
+  const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
+  const nav=read('_includes/staff-service-navbar.html').split('<template id="service-links-template">')[1];
+  assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"/g)].map(r=>r[1]),['/officer-center/','/official-chat/','/cabin/']);
+  assert.match(nav,/class="nav-cabin no-mark" aria-label="個人小屋"/);
+  assert.equal((nav.match(/class="nav-unread"/g)||[]).length,2);
+  assert.match(read('official-chat/entry.mjs'),/if \(!badge\) continue/);
 });
 
 test('recent editions include the three originals, hidden markers and updated dates',async()=>{

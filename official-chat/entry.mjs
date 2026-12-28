@@ -8,8 +8,9 @@ import {watchPersonalUnread} from './unread.mjs';
 const counts = new Map([['/officer-center/', 0], ['/official-chat/', 0]]);
 function renderBadges() {
   for (const link of document.querySelectorAll('#_navbar staff-service-links a')) {
-    const count = counts.get(link.getAttribute('href')) || 0;
     const badge = link.querySelector('.nav-unread');
+    if (!badge) continue;
+    const count = counts.get(link.getAttribute('href')) || 0;
     badge.hidden = count === 0;
     badge.textContent = count ? String(count) : '';
     link.setAttribute('aria-label', count ? link.title + '，' + count + ' 則未讀' : link.title);
@@ -64,14 +65,21 @@ function clearCounts() {
   for (const path of counts.keys()) counts.set(path, 0);
   renderBadges();
 }
-let stopHomepage=()=>{},homeVersion=0;
+let stopHomepage=()=>{},homeVersion=0,homeRoot=null,homeUid;
 function homepage(user,staff){
+  const root=user&&staff?document.querySelector('main #homeCarousel,main template[data-home-preview]'):null;
+  if(root&&root===homeRoot&&homeUid===user.uid)return;
   const version=++homeVersion;
   stopHomepage();stopHomepage=()=>{};
-  if(!user||!document.querySelector(staff?'#homeCarousel,#carousel':'main [data-home-hub]'))return;
-  import('../news/home.mjs?v=deck3').then(({home})=>{
-    if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=home(firebase.firestore(),user,staff);
-  }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
+  homeRoot=root;homeUid=user?.uid;
+  if(!root)return;
+  import('../news/home.mjs?v=officer4').then(({home})=>{
+    if(version===homeVersion&&root.isConnected&&auth.currentUser?.uid===user.uid)
+      stopHomepage=home(firebase.firestore(),user,staff);
+  }).catch(()=>{
+    if(version===homeVersion)homeRoot=null;
+    console.warn('首頁貼文暫時無法載入。');
+  });
 }
 function session(user) {
   const staff=!!user && window.BGCEnrollment.staff(user.uid);
@@ -92,3 +100,7 @@ function session(user) {
   }
 }
 window.BGCEnrollment?.watch(session);
+document.addEventListener('hy-push-state-load',()=>{
+  const user=auth.currentUser;
+  homepage(user,!!user&&window.BGCEnrollment?.staff(user.uid));
+});

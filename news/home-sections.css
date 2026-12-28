@@ -1,5 +1,5 @@
 /* Club colours, wooden tokens and brass rules over the existing page theme. */
-.home-post-section,
+.home-post-section:has(> .home-heading),
 .home-hub {
   --home-ink: #11666c;
   --home-gold: #905714;
@@ -11,7 +11,7 @@
   color: var(--body-color);
   container-type: inline-size;
 }
-.dark-mode .home-post-section,
+.dark-mode .home-post-section:has(> .home-heading),
 .dark-mode .home-hub {
   --home-ink: #87e2d9;
   --home-gold: #edbc73;

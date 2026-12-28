@@ -2,15 +2,15 @@ import {el,link} from './views.mjs?v=20261218r';
 import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
 import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
 import {jacket} from '../newsletter/ui.mjs?v=ed1';
-import {mountCarousel} from './home-carousel.mjs?v=deck3';
-import {recentIssues,homeReader,topThree} from './home-data.mjs?v=deck3';
+import {mountCarousel} from './home-carousel.mjs?v=officer4';
+import {recentIssues,homeReader,topThree} from './home-data.mjs?v=officer4';
 
 function piece(id){
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
   svg.setAttribute('aria-hidden','true');
   svg.setAttribute('focusable','false');
-  use.setAttribute('href','/news/home-pieces.svg?v=deck3#'+id);
+  use.setAttribute('href','/news/home-pieces.svg?v=officer4#'+id);
   svg.append(use);
   return svg;
 }
@@ -111,7 +111,7 @@ function scoreboard(rows){
 }
 
 export function mountSections(hub,db,user,staff){
-  if(!hub)return;
+  if(!hub||!staff)return;
   const controller=new AbortController();
   const {signal}=controller;
   const active=()=>!signal.aborted&&hub.isConnected&&
@@ -127,7 +127,7 @@ export function mountSections(hub,db,user,staff){
     issue:()=>recentIssues(db,active),
     forum:()=>read().forum(),
     game:async()=>{
-      const {recommendations}=await import('./home-game.mjs?v=deck3');
+      const {recommendations}=await import('./home-game.mjs?v=officer4');
       if(active())return recommendations(db,user,staff,active);
     },
     points:()=>staff&&topThree(db,read(),active)

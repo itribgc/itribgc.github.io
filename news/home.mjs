@@ -2,13 +2,34 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=deck3';
-import {mountSections} from './home-sections.mjs?v=deck3';
+import {mountCarousel} from './home-carousel.mjs?v=officer4';
+import {mountSections} from './home-sections.mjs?v=officer4';
 
+// The public HTML remains the original post list. Install the preview only
+// after the current session's staff check, then discard it on role changes.
 export function home(db,user,staff){
-  const stopPosts=staff?staffHome(db,user):null;
-  const stopSections=mountSections(document.querySelector('main [data-home-hub]'),db,user,staff);
-  return ()=>{stopSections?.();stopPosts?.();};
+  const main=document.querySelector('main');
+  if(!main||!staff||!user?.uid||firebase.auth().currentUser?.uid!==user.uid||
+     !window.BGCEnrollment?.ready(user.uid)||!window.BGCEnrollment.staff(user.uid))return ()=>{};
+  const template=main.querySelector('template[data-home-preview]');
+  const heading=main.querySelector('.home-post-section > .home-post-section-title');
+  const list=main.querySelector('.home-post-list');
+  if(!template||!heading||!list)return staffHome(db,user);
+  const content=template.content.cloneNode(true);
+  const title=content.querySelector('.home-heading'),hub=content.querySelector('[data-home-hub]');
+  const extra=[...list.querySelectorAll(':scope > .home-post-card')].slice(4);
+  for(const card of extra)card.remove();
+  heading.replaceWith(title);
+  template.after(hub);
+  const stopPosts=staffHome(db,user);
+  const stopSections=mountSections(hub,db,user,staff);
+  return ()=>{
+    stopSections?.();
+    stopPosts();
+    hub.remove();
+    title.replaceWith(heading);
+    list.append(...extra);
+  };
 }
 
 function storyLink(meta,slide=false){
