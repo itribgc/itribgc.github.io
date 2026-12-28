@@ -2,7 +2,7 @@ const running=new WeakMap();
 
 // The original homepage, curated slides and editor preview share one set of
 // gestures. Replacing a staff selection also drops the previous timer/drag.
-export function mountCarousel(root,{interval=3500,paused=false,forwardRight=false,list=false}={}){
+export function mountCarousel(root,{interval=3500,paused=false,ordered=false}={}){
   if(!root)return;
   running.get(root)?.();
   const track=root.querySelector('.home-carousel-track,.press-rail,[data-swipe-track]');
@@ -13,7 +13,7 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const controller=new AbortController(),{signal}=controller;
   const on=(el,type,fn,options)=>el?.addEventListener(type,fn,{signal,...options});
-  let index=0,timer,hover=false,drag,blockClick=false,animations=[];
+  let index=0,forward=1,timer,hover=false,drag,blockClick=false,animations=[];
   const wrap=i=>(i+slides.length)%slides.length;
   const stop=()=>clearTimeout(timer);
   function schedule(){
@@ -32,10 +32,8 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
     slides.forEach((slide,i)=>{
       const active=i===index;
       slide.classList.toggle('active',active);
-      // A compact list keeps every headline focusable. Only the highlighted
-      // row expands, while a full-page carousel hides inactive links.
-      slide.inert=!list&&!active;
-      slide.setAttribute('aria-hidden',String(!list&&!active));
+      slide.inert=!active;
+      slide.setAttribute('aria-hidden',String(!active));
       dots[i]?.classList.toggle('active',active);
       dots[i]?.setAttribute('aria-pressed',String(active));
     });
@@ -52,7 +50,7 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
     const before=slides[index];
     cancelMotion();
     select(next);
-    if(!list&&before!==slides[index]){
+    if(before!==slides[index]){
       animate(before,[{opacity:1},{opacity:0}],450);
       animate(slides[index],[{opacity:0},{opacity:1}],450);
     }
@@ -69,8 +67,7 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
     if(!drag)return;
     const {link,id,other}=drag;
     drag=null;
-    if(list)reset(link);
-    else{reset(slides[index]);reset(other);}
+    reset(slides[index]);reset(other);
     track.classList.remove('swiping');
     if(link.hasPointerCapture(id))link.releasePointerCapture(id);
   }
@@ -84,17 +81,15 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
     }
     if(drag.axis!=='x')return;
     const {width}=drag,delta=Math.max(-width,Math.min(width,dx));
-    // A rightward pull on a newest-first archive reveals the next older
-    // item. Keep the physical translation independent of that reading order.
-    const direction=delta<0?1:-1,next=wrap(index+(forwardRight?-direction:direction));
+    // A dice shelf always leaves page 1 for page 2. Let the first completed
+    // pull choose the forward direction, so repeated swipes keep counting up
+    // and reversing the gesture takes the reader back. The banner still wraps.
+    const direction=delta<0?1:-1;
+    const next=wrap(index+(ordered&&index===0?1:direction*forward));
     const other=slides[next];
     if(drag.other!==other)reset(drag.other);
     Object.assign(drag,{other,direction,delta,next});
     track.classList.add('swiping');
-    if(list){
-      drag.link.style.transform=offset(delta*.15);
-      return;
-    }
     slides[index].style.transform=offset(delta);
     other.style.opacity='1';
     other.style.transform=offset(delta+direction*width);
@@ -106,13 +101,12 @@ export function mountCarousel(root,{interval=3500,paused=false,forwardRight=fals
     clearDrag();
     if(other){
       const change=!cancel&&Math.abs(delta)>=Math.min(64,width*.14);
-      if(list){
-        if(change)select(next);
-        return;
-      }
       const end=change?-direction*width:0;
       const leaving=change?slides[index]:other;
-      if(change)select(next);
+      if(change){
+        if(ordered&&index===0)forward=direction;
+        select(next);
+      }
       const frames=shift=>[delta,end].map(x=>({transform:offset(x+shift),opacity:1}));
       animate(leaving,frames(change?0:direction*width),230);
       // The selected link must stay under the entire viewport, even if the

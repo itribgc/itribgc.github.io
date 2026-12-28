@@ -161,7 +161,7 @@
 /* Every item shares one grid cell. Different covers and title lengths never
    move the page underneath a finger. The small dice are real page controls. */
 .home-shelf,
-.home-forum {
+.home-featured {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -311,13 +311,15 @@
   font-weight: bold;
 }
 
-/* Forum front page with one anchored story and an independently browsable list. */
-.home-forum { gap: .65rem; }
+/* Keep the lead in place and give the rest one shared, swipeable row. */
+.home-featured { gap: .65rem; }
+.home-featured .home-track { border-radius: .55rem; }
+.home-featured .home-title { text-wrap: balance; }
 .home-preview .home-lead {
   display: flex;
   align-items: flex-end;
   isolation: isolate;
-  min-height: 12rem;
+  min-height: 14rem;
   color: white;
   padding: 3.2rem 1.15rem 1rem;
   background: #163d3e;
@@ -346,7 +348,7 @@
 .home-lead::before {
   content: "";
   z-index: 0;
-  background: linear-gradient(180deg, #091d220d 0%,#0a24263b 24%,#081c20f2 81%);
+  background: linear-gradient(to top, #071b20f7, #071b20cb 2.1rem, transparent 6.6rem);
 }
 .home-lead .home-copy {
   position: relative;
@@ -354,21 +356,7 @@
   text-align: left;
   text-shadow: 0 1px 4px #021418;
 }
-.home-lead .home-label { color: #ffde9a; }
-.home-lead .home-title { color: #fff9ef; font-size: 1.36rem; }
-.home-lead .home-summary { color: #e4f1ee; -webkit-line-clamp: 2; font-size: .9rem; }
-.home-forum .home-track { border-radius: .55rem; align-content: start; }
-.home-forum .home-track li { grid-area: auto; opacity: 1; pointer-events: auto; }
-.home-forum .home-track li:not(.active) .home-brief {
-  grid-template-columns: 1.9rem minmax(0,1fr) .68rem;
-  background: transparent;
-  min-height: 44px;
-  padding-block: .38rem;
-}
-.home-forum .home-track li:not(.active) + li:not(.active) { border-top: 1px dashed var(--home-line); }
-.home-forum li:not(.active) .home-label { display: none; }
-.home-forum li:not(.active) .home-title { font-size: .92rem; color: inherit; -webkit-line-clamp: 1; }
-.home-forum .home-title { text-wrap: balance; }
+.home-lead .home-title { color: #fff9ef; font-size: 1.32rem; }
 .home-preview .home-brief {
   display: grid;
   grid-template-columns: 4.25rem minmax(0,1fr) .68rem;
@@ -380,6 +368,8 @@
   background: var(--home-wash);
 }
 .home-brief .home-art {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 100%;
@@ -387,6 +377,8 @@
   border-radius: .36rem;
   background: var(--home-line);
 }
+.home-brief .home-art img { position: absolute; inset: 0; }
+.home-games .home-brief .home-art img { object-fit: contain; }
 .home-brief .home-art svg { width: 64%; height: 64%; }
 .home-brief .home-title { font-size: 1rem; }
 .home-brief::after {
@@ -402,12 +394,14 @@
 .home-preview .home-game {
   display: flex;
   align-items: center;
-  gap: 1.4rem;
-  padding: .65rem .45rem .65rem .6rem;
+  gap: 1.6rem;
+  padding: 1.45rem 1rem 1.45rem 1.05rem;
+  border-radius: .85rem;
+  background: radial-gradient(ellipse at 18% 60%, #cb953129, transparent 55%), var(--home-wash);
 }
 .home-game .home-art {
   position: relative;
-  flex: 0 0 min(33%,7.75rem);
+  flex: 0 0 min(42%,10rem);
   aspect-ratio: 1;
   isolation: isolate;
   display: grid;
@@ -449,7 +443,19 @@
   filter: drop-shadow(0 3px 2px #2216055c);
 }
 .home-game .home-title { font-size: 1.27rem; }
-.home-game .home-summary { -webkit-line-clamp: 4; }
+.home-game .home-summary { display: none; }
+@container (min-width: 32rem) {
+  .home-game .home-summary { display: -webkit-box; max-width: 36rem; }
+  .home-preview .home-game { padding-right: 1.6rem; gap: 2rem; }
+}
+.home-game .home-detail {
+  margin-top: .42rem;
+  color: var(--home-ink);
+  font-size: .9rem;
+  font-weight: bold;
+}
+.home-games .home-label { -webkit-line-clamp: 2; }
+.home-games .home-brief .home-label { -webkit-line-clamp: 1; }
 
 /* Colour and a printed rank work together, including tied places. */
 .home-hub .home-scores,
@@ -458,7 +464,7 @@
   padding: 0;
   list-style: none;
 }
-.home-scores { align-self: center; }
+.home-scores { display: grid; align-content: space-evenly; }
 .home-scores li {
   display: flex;
   align-items: center;
@@ -516,7 +522,8 @@
 @container (max-width: 20rem) {
   .home-heading h2 { font-size: 1.06rem; gap: .35rem; }
   .home-heading .home-more { font-size: .85rem; gap: .2rem; }
-  .home-preview .home-game { gap: 1rem; }
+  .home-preview .home-game { gap: 1.2rem; padding-inline: .95rem .65rem; }
+  .home-game .home-title { font-size: 1.15rem; }
   .home-preview .home-brief { grid-template-columns: 3.9rem minmax(0,1fr) .55rem; gap: .6rem; }
   .home-flag { font-size: .74rem; padding: .26rem .7rem .26rem .44rem; }
   .home-title { font-size: 1rem; }

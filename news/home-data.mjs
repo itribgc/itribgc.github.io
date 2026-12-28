@@ -32,7 +32,7 @@ function forumPreview(doc){
   if(!doc?.fields)return null;
   const f=doc.fields;
   const meta=guideMeta(doc.name.split('/').at(-1),{
-    title:f.title?.stringValue,summary:f.summary?.stringValue,
+    title:f.title?.stringValue,
     status:f.status?.stringValue,coverImage:f.coverImage?.stringValue
   });
   if(!meta)return null;
@@ -60,7 +60,7 @@ export function homeReader(project,user,signal){
     async forum(){
       const rows=await post('runQuery',{structuredQuery:{
         from:[{collectionId:'guides'}],
-        select:{fields:['title','summary','category','coverImage','status','createdAt'].map(fieldPath=>({fieldPath}))},
+        select:{fields:['title','category','coverImage','status','createdAt'].map(fieldPath=>({fieldPath}))},
         where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'published'}}},
         orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:4
       }});

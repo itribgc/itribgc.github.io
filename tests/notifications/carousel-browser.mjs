@@ -71,6 +71,21 @@ async function run(engine,phone){
     }
     await page.mouse.up();
   };
+  // Home dice start at one. A reader may pull right or drag left to
+  // scroll towards the right. Keep the progression consistent in both cases.
+  const dice=async pull=>{
+    rect=await open();
+    await page.evaluate(async url=>{
+      const {mountCarousel}=await import(url);
+      mountCarousel(document.querySelector('#homeCarousel'),{paused:true,ordered:true});
+    },entry.match(/from '([^']+)'/)[1]);
+    for(const dx of [-115,115]){
+      await pull(dx,0);await current(1);
+      await pull(dx,0);await current(2);
+      await pull(-dx,0);await current(1);
+      await pull(-dx,0);await current(0);
+    }
+  };
   if(phone){
     await shot('slide-phone');
     const cdp=await page.context().newCDPSession(page);
@@ -110,6 +125,7 @@ async function run(engine,phone){
     await swipe(-130,0);await current(1);
     await page.waitForFunction(()=>document.querySelectorAll('.home-carousel-dot')[2].classList.contains('active'),null,{timeout:5400});
     await current(2);
+    await dice(swipe);
   }else{
     await mouse(-175,3,true);await current(1);
     await mouse(175);await current(0);
@@ -148,6 +164,7 @@ async function run(engine,phone){
     await page.waitForTimeout(3700);await current(1);
     await mouse(-190);await current(2);
     assert.equal(await track.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+    await dice(mouse);
   }
   assert.deepEqual(errors,[]);
   console.log(engine.name(),phone?'touch':'mouse and keyboard','passed');

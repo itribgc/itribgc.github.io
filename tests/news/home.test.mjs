@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {recentIssues,homeReader,topThree} from '../../news/home-data.mjs';
-import {tableGames,recommendation} from '../../news/home-game.mjs';
+import {tableGames,recommendations} from '../../news/home-game.mjs';
 import {coverId} from '../../meetings/cover-store.mjs?v=ops1';
 
 const active=()=>true;
+const documentId=Symbol('documentId');
+test.before(()=>{globalThis.firebase={firestore:{FieldPath:{documentId:()=>documentId}}};});
+test.after(()=>{delete globalThis.firebase;});
 const user={uid:'fixture',getIdToken:async()=>'fixture'};
 const snapshot=(id,data)=>({id,data:()=>data,exists:!!data});
 
@@ -36,6 +39,19 @@ function database(data){
         reads.push([name,id]);
         return snapshot(id,rows[id]);
       }}),
+      where(field,operator,ids){
+        assert.equal(field,documentId);
+        assert.equal(operator,'in');
+        assert.equal(ids.length,new Set(ids).size);
+        return {limit:n=>({async get(opts){
+          assert.equal(opts.source,'server');
+          assert.ok(n>0&&n<=8&&n===ids.length);
+          reads.push([name,ids,n]);
+          // Firestore does not return matches in the order of the keys.
+          const docs=ids.filter(id=>rows[id]).reverse().map(id=>snapshot(id,rows[id]));
+          return {docs,size:docs.length};
+        }})};
+      },
       orderBy:(field,order)=>{assert.equal(order,'desc');return query(field);}
     };
   }};
@@ -93,7 +109,7 @@ test('forum uses one published preview query, with no body or author fields and 
     assert.equal(q.where.fieldFilter.value.stringValue,'published');
     assert.equal(q.orderBy[0].field.fieldPath,'createdAt');
     assert.equal(q.orderBy[0].direction,'DESCENDING');
-    assert.deepEqual(q.select.fields.map(f=>f.fieldPath),['title','summary','category','coverImage','status','createdAt']);
+    assert.deepEqual(q.select.fields.map(f=>f.fieldPath),['title','category','coverImage','status','createdAt']);
     return Response.json([{},...[1,2,3,4,5,6].map(i=>({document:{name:'guides/test'+i,fields:{
       status:{stringValue:i===1||calls===1?'draft':'published'},
       title:{stringValue:'測試文章'+i},createdAt:{timestampValue:'2026-11-09T17:35:00Z'}
@@ -138,27 +154,64 @@ test('no meeting or account queries for an ordinary reader; staff follow preview
     older:{status:'已結束',opens:4,tables:[{games:['風聲']}]}
   }});
   const random=()=>0;
-  const local=await recommendation(db,user,false,active,random);
-  assert.match(local.label,/典籍精選/);
+  const local=await recommendations(db,user,false,active,random);
+  assert.equal(local.length,4);
+  assert.equal(new Set(local.map(g=>g.href)).size,4);
+  assert.ok(local.every(game=>game.label.includes('典籍精選')));
   assert.equal(db.reads.length,0);
-  assert.equal((await recommendation(db,user,true,active,random)).title,'花磚物語');
+  assert.deepEqual((await recommendations(db,user,true,active,random)).map(g=>g.title),['花磚物語']);
   marker.previewAt=1;
-  const live=await recommendation(db,user,true,active,random);
+  const [live,...others]=await recommendations(db,user,true,active,random);
+  assert.deepEqual(others,[]);
   assert.equal(live.title,'阿瓦隆');
   assert.equal(live.href,'/meetings/library/?rules=1&book=avalon');
 });
 
-test('custom game uses the saved name, description and encoded detail key, a hidden title is skipped',async()=>{
+test('custom game uses the saved name and encoded detail key, a hidden title is skipped',async()=>{
   const name='測試棋 & 牌';
   const data={name,displayName:'本週自訂桌遊',how:'動動腦',hidden:false};
   const db=database({clubMeetingState:{seating:{sid:'new'}},meetingAdminPilot:{
     new:{status:'開放選位',untilEnded:true,pilotSeats:true,tables:[{games:[name]}]}
   },meetingGameLibrary:{[await coverId(name)]:data}});
-  const pick=()=>recommendation(db,user,true,active,()=>0);
+  const pick=async()=>(await recommendations(db,user,true,active,()=>0))[0];
   const item=await pick();
   assert.equal(item.title,data.displayName);
   assert.equal(item.summary,data.how);
   assert.ok(item.href.includes('%26'));
   data.hidden=true;
   assert.match((await pick()).label,/典籍精選/);
+});
+
+test('one lead plus three from the same session, respecting order, aliases, visibility and the cover read limit',async()=>{
+  const hidden='伊斯坦堡';
+  const meeting={status:'開放選位',pilotSeats:true,untilEnded:true,tables:[
+    {order:4,games:['卡坦島','殖民火星']},
+    {order:3,games:['風聲','花磚物語']},
+    {order:2,closed:true,games:['璀璨寶石']},
+    {order:1,games:['無法對應',hidden,'Avalon',{name:'阿瓦隆'},'太陽神']}
+  ]};
+  const db=database({clubMeetingState:{seating:{sid:'thisWeek'}},
+    meetingAdminPilot:{thisWeek:meeting,old:{status:'已結束',opens:12,tables:[{games:['璀璨寶石']}]}},
+    meetingGameLibrary:{[await coverId(hidden)]:{name:hidden,hidden:true}}
+  });
+  const rows=await recommendations(db,user,true,active);
+  assert.deepEqual(rows.map(row=>row.title),['阿瓦隆','太陽神','風聲','花磚物語']);
+  assert.equal(new Set(rows.map(row=>row.href)).size,4);
+  assert.ok(rows.every(row=>row.label.includes('近期開桌')));
+  assert.equal(db.reads.filter(([c])=>c==='meetingGameCovers').length,4);
+  assert.equal(db.reads.filter(([c])=>c==='meetingGameLibrary').length,2);
+  assert.deepEqual(db.reads.filter(([c])=>c==='meetingAdminPilot'),[['meetingAdminPilot','thisWeek']]);
+});
+
+test('a recent session with no matches falls back to the catalogue, never a mix from an earlier meeting',async()=>{
+  const db=database({meetingAdminPilot:{
+    latest:{status:'已結束',opens:16,tables:[{games:['找不到的測試名稱']}]},
+    old:{status:'已結束',opens:15,tables:[{games:['花磚物語']}]}
+  }});
+  const fallback=await recommendations(db,user,true,active,()=>.7);
+  assert.equal(fallback.length,4);
+  assert.ok(fallback.every(row=>row.label.includes('典籍精選')));
+  const before=db.reads.length;
+  assert.deepEqual(await recommendations(db,user,true,()=>false),[]);
+  assert.equal(db.reads.length,before);
 });
