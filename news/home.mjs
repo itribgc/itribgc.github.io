@@ -3,6 +3,13 @@ import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
 import {mountCarousel} from './home-carousel.mjs?v=swipe1';
+import {mountSections} from './home-sections.mjs?v=hub1';
+
+export function home(db,user,staff){
+  const stopPosts=staff?staffHome(db,user):null;
+  const stopSections=mountSections(document.querySelector('main [data-home-hub]'),db,user,staff);
+  return ()=>{stopSections?.();stopPosts?.();};
+}
 
 function storyLink(meta,slide=false){
   const a=link('',meta.href,slide?'':'home-post-card');
@@ -44,7 +51,7 @@ export function staffHome(db,user){
   const store=newsStore(db,user),undo=[];
   const allowed=()=>live&&main.isConnected&&window.BGCEnrollment?.staff(user.uid)&&firebase.auth().currentUser?.uid===user.uid;
   async function render(){
-    const [{rows},config]=await Promise.all([store.page(true,null,12),store.settings()]);
+    const [{rows},config]=await Promise.all([store.page(true,null,4),store.settings()]);
     if(!allowed())return;
     // Update only the contents of the original Hydejack blocks. The old
     // imported cards already have the correct full-size assets and URLs.
@@ -65,12 +72,11 @@ export function staffHome(db,user){
       stories.push(old||storyLink(meta));
     }
     if(list&&(config||stories.length)){
-      const section=list.closest('.home-post-section');
-      const before=[...list.childNodes],hidden=section?.hidden;
-      const items=[...stories,...cards.filter(a=>!importedPath(a.pathname))].slice(0,12);
+      const before=[...list.childNodes];
+      const items=[...stories,...cards.filter(a=>!importedPath(a.pathname))].slice(0,4);
       list.replaceChildren(...items);
-      if(section)section.hidden=!items.length;
-      undo.push(()=>{list.replaceChildren(...before);if(section)section.hidden=hidden;});
+      if(!items.length)list.append(el('p','home-quiet','目前沒有新文章。'));
+      undo.push(()=>list.replaceChildren(...before));
     }
     if(!config)return;
     const lookup=articleInfo(db);

@@ -68,9 +68,9 @@ let stopHomepage=()=>{},homeVersion=0;
 function homepage(user,staff){
   const version=++homeVersion;
   stopHomepage();stopHomepage=()=>{};
-  if(!staff||!document.querySelector('#homeCarousel,#carousel'))return;
-  import('../news/home.mjs?v=rows1').then(({staffHome})=>{
-    if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=staffHome(firebase.firestore(),user);
+  if(!user||!document.querySelector(staff?'#homeCarousel,#carousel':'main [data-home-hub]'))return;
+  import('../news/home.mjs?v=hub1').then(({home})=>{
+    if(version===homeVersion&&auth.currentUser?.uid===user.uid)stopHomepage=home(firebase.firestore(),user,staff);
   }).catch(()=>console.warn('首頁貼文暫時無法載入。'));
 }
 function session(user) {
