@@ -7,6 +7,9 @@
 #meeting-app>h2+p{margin-bottom:1rem}
 #meeting-app .my-seat button{font-size:.92em;padding:.3em .65em}
 #meeting-app .my-seat{margin-block-start:1.55em;display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.8rem}
+#meeting-app .my-seat.seat-steady{display:grid;max-width:30rem;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;overflow-wrap:anywhere}
+#meeting-app .my-seat .seat-placeholder{visibility:hidden;pointer-events:none}
+@media(max-width:600px){#meeting-app .seat-steady>span>span{display:block}}
 #meeting-app [data-action="delete-meeting"]{color:#86182a;background:#fff0f1;border-color:#a41f35}
 #meeting-app .meeting-cancellation{justify-content:space-between;border-bottom:1px solid var(--line);padding:0 0 1rem;margin-bottom:1rem}
 #meeting-app .meeting-cancellation button{min-height:44px;color:#952c31;background:transparent;border-color:#bc7275}

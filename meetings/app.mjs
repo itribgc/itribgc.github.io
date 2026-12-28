@@ -150,13 +150,14 @@ let promptTimer;
 // rebuild the chairs mid-animation, so keep its original clock and seat.
 let settling;
 const sitDuration=480;
+const staffSeatEffects=()=>!seatOnly&&authorized()&&window.BGCEnrollment?.staff?.(admin);
 function settleChair(m){
  if(!settling)return;
  const {player,table,seat,since}=settling;
  const elapsed=performance.now()-since;
  const position=m?.places?.[player];
  if(elapsed>=sitDuration||settling.id!==m?.id||position?.table!==table||position?.seat!==seat||
-    seatOnly||!authorized()||!window.BGCEnrollment?.staff(admin)||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    !staffSeatEffects()||matchMedia('(prefers-reduced-motion: reduce)').matches){
   settling=null;return;
  }
  const chair=[...root.querySelectorAll('button.chair.mine')].find(b=>b.dataset.table===table&&b.dataset.seat===String(seat));
@@ -223,9 +224,18 @@ function board(m){
  const preview=status(m)==='桌次預覽中';
  const p=position(m,actor),myTable=m.tables.find(t=>t.id===p?.table);
  const cancellable=p&&myTable?.host!==actor&&m.cancel&&status(m)==='開放選位';
+ // The first confirmed seat used to insert a button and a paragraph above
+ // the table. Keep that space stable so the selected chair stays under the tap.
+ const steady=staffSeatEffects()&&m.cancel&&status(m)==='開放選位'&&myTable?.host!==actor;
+ const withGuest=guests.has(admin);
+ const cancelText=withGuest?(actor===admin?'取消本人座位':'取消朋友座位'):'取消選位';
+ const cancelControl=cancellable?btn('cancel',cancelText):steady?
+  '<button type="button" disabled aria-hidden="true" class="seat-placeholder">'+cancelText+'</button>':'';
+ const who=withGuest?(actor===admin?'正在替本人選位':'正在替朋友選位'):'我的座位';
+ const where=myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位';
  const controls=preview?'':`${(seatOnly||m.registrationId)?(guests.has(admin)?'':'<p>選位身分：'+esc(m.roster[admin])+'</p>'):'<label>測試選位身分<select id="actor">'+options(Object.hasOwn(m.roster,actor)?memberOptions(m):[['','請選擇測試身分'],...memberOptions(m)],actor)+'</select></label>'}
   ${guests.switcher(m,admin,actor)}
-  <p class="my-seat"><span>${guests.has(admin)?(actor===admin?'正在替本人選位':'正在替朋友選位'):'我的座位'}：${myTable?esc(myTable.name)+' · 第 '+p.seat+' 席':'尚未選位'}</span>${cancellable?btn('cancel',guests.has(admin)?(actor===admin?'取消本人座位':'取消朋友座位'):'取消選位'):''}</p>${cancellable&&!guests.has(admin)?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`;
+  <p class="my-seat${steady?' seat-steady':''}"><span>${who}：${steady?'<span>'+where+'</span>':where}</span>${cancelControl}</p>${(steady||cancellable)&&!withGuest?'<p class="seat-help">點一下自己的藍色座位即可取消選位，例會報名仍會保留。</p>':''}`;
  return `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
  <filter id="chair-ink" color-interpolation-filters="sRGB">
  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"/>
@@ -481,7 +491,7 @@ async function update(id,change,text,player,cards,settings=false){
  // Wait for the committed move, not an optimistic board snapshot or a retry.
  if(page==='seat'&&player){
   const place=saved.places?.[player];
-  settling=place&&!seatOnly?{id,player,table:place.table,seat:place.seat,since:performance.now()}:null;
+  settling=place&&staffSeatEffects()?{id,player,table:place.table,seat:place.seat,since:performance.now()}:null;
  }
  if(player===admin&&saved.places?.[player])selectGuest(meeting());
  render();
