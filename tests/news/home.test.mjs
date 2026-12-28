@@ -230,6 +230,29 @@ test('a recent session with no matches falls back to the catalogue, never a mix 
   assert.equal(db.reads.length,before);
 });
 
+test('a failed server read is retryable, never interpreted as an empty meeting',async()=>{
+  const offline={collection(){throw Object.assign(Error('offline'),{code:'unavailable'});}};
+  await assert.rejects(recommendations(offline,user,true,active,()=>assert.fail('unexpected shuffle')),/offline/);
+});
+
+test('an empty current board with every table closed uses the last completed lineup',async()=>{
+  const db=database({clubMeetingState:{seating:{sid:'new'}},meetingAdminPilot:{
+    new:{status:'開放選位',pilotSeats:true,untilEnded:true,tables:[{closed:true,games:['太陽神']}]},
+    old:{status:'已結束',opens:18,tables:[{games:['阿瓦隆']}]}
+  }});
+  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual(rows.map(row=>row.title),['阿瓦隆']);
+});
+
+test('new drafts and cancelled meetings cannot displace the previous real lineup',async()=>{
+  const history={last:{status:'已結束',opens:1,tables:[{games:['風聲']}]}};
+  for(let i=2;i<9;i++)history['d'+i]={opens:i,status:i%2?'草稿':'已取消',tables};
+  const db=database({meetingAdminPilot:history});
+  const rows=await recommendations(db,user,true,active,()=>assert.fail('unexpected shuffle'));
+  assert.deepEqual(rows.map(row=>row.title),['風聲']);
+  assert.equal(db.reads.filter(r=>r[0]==='meetingAdminPilot').length,2);
+});
+
 test('the future member view reads only the title feed, even for an account with seat access',async()=>{
   const {seatTesters}=await import('../../meetings/config.mjs');
   const feed={current:{titles:['Avalon','阿瓦隆','太陽神']},last:{titles:['花磚物語']}};
@@ -280,6 +303,7 @@ test('projection saves only matched titles and original positions in separate do
   ]);
   assert.deepEqual(commits,[2]);
   await publishTableGames(db,{...meeting,status:'草稿'},active);
+  await publishTableGames(db,{...meeting,status:'已結束',tables:[{closed:true,games:['風聲']}]},active);
   await publishTableGames(db,meeting,()=>false);
   assert.deepEqual(commits,[2]);
 });

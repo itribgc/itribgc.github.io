@@ -20,10 +20,24 @@ async function recentGames(db,uid,active){
   const [board]=await firestoreStore(db,true,uid,true).all();
   const live=tableGames(board);
   if(live.length||!active())return live;
-  const history=await db.collection('meetingAdminPilot').orderBy('opens','desc').limit(5).get(server);
-  const [latest]=history.docs.map(doc=>doc.data()).filter(m=>m.status==='已結束')
-    .sort((a,b)=>(b.when??b.opens)-(a.when??a.opens));
-  return tableGames(latest);
+  // Drafts and cancellations can occupy the first page. Use the existing
+  // index, reading extra pages only if all earlier rows were ineligible.
+  const history=db.collection('meetingAdminPilot').orderBy('opens','desc');
+  let cursor;
+  for(let page=0;page<3&&active();page++){
+    const chunk=await (cursor?history.startAfter(cursor):history).limit(5).get(server);
+    const ended=chunk.docs.map(doc=>doc.data()).filter(m=>m.status==='已結束')
+      .sort((a,b)=>(b.when??b.opens)-(a.when??a.opens));
+    for(const meeting of ended){
+      const games=tableGames(meeting);
+      if(games.length)return games;
+    }
+    if(chunk.size<5)return [];
+    cursor=chunk.docs.at(-1);
+  }
+  // The bounded lookup could not prove there is no meeting.
+  if(active())throw Error('暫時無法確認上一場開桌資料。');
+  return [];
 }
 
 function* shuffled(random){
@@ -86,6 +100,9 @@ async function collect(db,candidates,canRead,active){
 export async function publishTableGames(db,meeting,active){
   if(!active()||!['開放選位','已結束'].includes(meeting.status))return;
   const entries=tableEntries(meeting);
+  // Finishing a meeting with every table closed should not erase the
+  // previous completed lineup. Current boards are rechecked by rules.
+  if(meeting.status==='已結束'&&!entries.length)return;
   const valid=await collect(db,entries.map(({name})=>name.trim()),true,active);
   if(!active())return;
   const selected=new Set(valid.map(item=>item.sourceName));
