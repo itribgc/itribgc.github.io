@@ -1,3 +1,26 @@
+html[data-club-daybreak] .color-transition,html[data-club-daybreak] body{transition:none!important}
+html[data-club-daybreak]::view-transition-old(root),
+html[data-club-daybreak]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-club-daybreak]::view-transition-new(root){animation:night-daybreak .51s cubic-bezier(.28,.61,.26,1) both}
+@keyframes night-daybreak{
+  from{clip-path:circle(0 at var(--sun-x) var(--sun-y))}
+  to{clip-path:circle(var(--sun-r) at var(--sun-x) var(--sun-y))}
+}
+.sidebar-nav:has(.night-waypoint){position:relative}
+.night-waypoint{
+  position:absolute;pointer-events:none;width:2px;transform-origin:top;
+  background:linear-gradient(#f3ae3f15,#fed582);box-shadow:0 0 8px #f9b23966;
+}
+.night-waypoint.ascending{transform-origin:bottom;background:linear-gradient(#fed582,#f3ae3f15)}
+.night-waypoint::after{
+  content:"";position:absolute;bottom:-4px;left:-3px;width:8px;height:8px;
+  transform:rotate(45deg);background:#ffe9a3;box-shadow:0 0 5px 2px #ffae4d,0 0 12px 5px #ff902277;
+}
+.night-waypoint.ascending::after{bottom:auto;top:-4px}
+body>img.night-story-flight{
+  position:fixed;pointer-events:none;object-fit:cover;max-width:none;margin:0;
+  z-index:1190;box-shadow:0 12px 32px #090e1c40;
+}
 /* The original active-tab marker resumes as soon as the temporary rail is removed. */
 nav:is(.ops-tabs,.press-tabs,.round-tabs) > [aria-current]:has(> .night-tab-rail) {
   border-bottom-color:transparent!important;box-shadow:none!important;

@@ -1,6 +1,7 @@
 import {fallback,starter,starters,colors,titles,faceData,roomURL,publicName} from './starters.mjs?v=20261218r';
 import {articleInfo,guideMeta,threadLink,validId,showCover} from '../site-notices/articles.mjs?v=eng1';
 import {newsScope} from '../news/discussion.mjs?v=eng1';
+import {publicId} from '../site-notices/ids.mjs?v=club19';
 
 const server={source:'server'};
 const el=(tag,text='',css='')=>{
@@ -149,7 +150,23 @@ function longPress(link,tip,signal) {
   },true);
   signal.addEventListener('abort',()=>{reset();clearTimeout(hideTimer);},{once:true});
 }
-export function likeDirectory(db,signal) {
+function dealLikers(grid,first){
+  if(!grid.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=grid.getBoundingClientRect(),center=box.left+grid.clientWidth/2;
+  const cards=Array.from(grid.children).slice(first,first+10);
+  const edge=box.bottom;
+  const positions=cards.map(card=>card.getBoundingClientRect());
+  cards.forEach((card,i)=>{
+    if(positions[i].top>=edge)return;
+    const offset=center-(positions[i].left+positions[i].width/2);
+    card.animate([
+      {transform:'translate('+offset*.75+'px, 24px) rotate('+(-offset*.055)+'deg) scale(.78)',opacity:0},
+      {transform:'translate(0,-3px) rotate('+(offset*.025)+'deg) scale(1.015)',opacity:1,offset:.72},
+      {transform:'none',opacity:1}
+    ],{id:'club-deal',duration:320,delay:Math.min(i,6)*32,fill:'backwards',easing:'cubic-bezier(.22,.7,.25,1)'});
+  });
+}
+export function likeDirectory(db,signal,staff=false) {
   const names=new Map();
   document.addEventListener('click',event=>{
     const btn=event.target.closest('button.club-like-count');
@@ -161,26 +178,38 @@ export function likeDirectory(db,signal) {
     const more=el('button','顯示更多','club-show-more'),stop=new AbortController();
     dialog.addEventListener('close',()=>stop.abort(),{once:true});
     const hint=el('p',uids.length?'按一下造訪小屋，滑鼠移入或長按可查看名稱。':'目前沒有按讚紀錄。');
+    if(staff&&uids.length){
+      grid.classList.add('club-liker-cards');
+      grid.style.setProperty('--hand-count',Math.min(5,uids.length));
+      hint.textContent='共 '+uids.length+' 位社員按讚，點選頭像就能造訪小屋。';
+    }
     let shown=0;
     function add(){
+      const first=shown;
       for(const uid of uids.slice(shown,shown+20)){
         const link=el('a'),node=el('night-author');
         link.href=roomURL(uid);link.draggable=false;link.className='club-member-link';
         link.setAttribute('aria-label','社員的小屋');
         node.dataset.uid=uid;node.dataset.faceOnly='';link.append(node);grid.append(link);
-        if(!names.has(uid))names.set(uid,db.collection('users').doc(uid).get(server).then(d=>publicName(d.data()?.displayName)).catch(()=>{names.delete(uid);return '守夜人';}));
+        const label=staff?el('span','…','club-member-id'):null;
+        if(label)link.append(label);
+        if(!names.has(uid))names.set(uid,db.collection('users').doc(uid).get(server)
+          .then(d=>publicId(uid,d.data())||'守夜人').catch(()=>{names.delete(uid);return '守夜人';}));
         names.get(uid).then(name=>{
           if(!signal.aborted&&link.isConnected){
             link.setAttribute('aria-label',name+' 的小屋');
+            if(label)label.textContent=name;
             if(tip.dataset.owner===link.href)tip.textContent=name;
           }
         });
         longPress(link,tip,stop.signal);
       }
       shown+=20;more.hidden=shown>=uids.length;
+      if(staff&&dialog.open)dealLikers(grid,first);
     }
     more.onclick=add;
     dialog.append(hint,grid,more,tip);add();dialog.showModal();
+    if(staff)dealLikers(grid,0);
     grid.onscroll=()=>{tip.hidden=true;};
   },{signal,capture:true});
 }

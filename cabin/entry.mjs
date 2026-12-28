@@ -1,5 +1,5 @@
 import {cabinRole} from './access.mjs?v=pilot2';
-import {offerStarter,likeDirectory} from './community.mjs?v=eng1';
+import {offerStarter,likeDirectory} from './community.mjs?v=e1';
 import {validId} from '../site-notices/articles.mjs?v=20261218r';
 let viewer, role, closeRoom, watchers, session, generation=0;
 function room(){return document.querySelector('section.nw[data-cabin]');}
@@ -18,7 +18,7 @@ function updateRoom(){
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs?v=ab1').then(module=>{
+  import('./app.mjs?v=e1').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }
@@ -28,7 +28,7 @@ export function setCabinAccess(user,staff=false){
   session?.abort();session=new AbortController();
   if(viewer){
     const db=firebase.firestore();
-    likeDirectory(db,session.signal);
+    likeDirectory(db,session.signal,role==='staff');
     offerStarter(db,viewer,!!role,session.signal);
   }
   watchers?.clear();

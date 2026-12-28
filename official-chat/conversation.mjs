@@ -1,4 +1,4 @@
-import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=ops1';
+import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=e1';
 import {articleInfo} from '../site-notices/articles.mjs?v=20261218r';
 const limit=25;
 const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
@@ -11,14 +11,17 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    for(const label of root.querySelectorAll('[data-member-real]'))label.textContent=name;
  }).catch(()=>{});
  root.innerHTML='<p>這是你與守夜人-官方的私人對話。</p><button id="older" hidden>載入更早的 25 則</button><ol aria-label="訊息"></ol><p role="status">讀取中…</p><form class="chat-composer"><label><span class="composer-label">訊息</span><textarea aria-label="訊息" required maxlength="2000" rows="3"></textarea></label><button type="submit" aria-label="送出訊息"><span class="send-label">送出訊息</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3.5 22 12 3 20.5 5 13l10-1-10-1z"/></svg></button></form><p role="alert"></p>';
- const inWindow=!!root.closest('dialog.club-thread');
+ const room=root.closest('dialog.club-thread'),inWindow=!!room;
  if(inWindow)root.firstElementChild.remove(); // The dialog header identifies the member and sender.
  const find=s=>root.querySelector(s),list=find('ol'),older=find('#older'),status=find('[role=status]'),error=find('[role=alert]'),form=find('form'),input=find('textarea'),send=find('form button');
  const chat=db.collection('pilotOfficialChats').doc(memberUid),messages=chat.collection('messages'),query=messages.orderBy('sentAt','desc');
  let docs=[],more=false,loading=false,pending=null,windowIds=new Set(),version=0;
  const current=()=>active;
  const unread=new Map(),writing=new Set(),confirmed=new Set();
- const foreground=()=>current()&&document.visibilityState==='visible'&&document.hasFocus();
+ // A scaled, still-opening bubble isn't a read receipt. Re-evaluate visibility
+ // after landing, and never mark a message read during a cancelled opening.
+ const foreground=()=>current()&&document.visibilityState==='visible'&&document.hasFocus()&&
+  (!room||(room.open&&!room.inert&&!room.classList.contains('thread-opening')));
  async function acknowledge(snap){
   if(!foreground()||writing.has(snap.id)||confirmed.has(snap.id))return;
   writing.add(snap.id);
@@ -54,6 +57,7 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   if(foreground())for(const row of unread.keys())observer.observe(row);
  }
  document.addEventListener('visibilitychange',observeAgain);
+ root.addEventListener('club-thread-ready',observeAgain);
  window.addEventListener('focus',observeAgain);
  window.addEventListener('online',observeAgain);
  // Only the private service inbox resolves audit records. Never attach staff names to messages.
@@ -88,7 +92,12 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
  let boundary,markedAt;
  const markStart=()=>inWindow&&(staff||window.BGCEnrollment?.staff?.(user.uid));
  const atEnd=()=>list.scrollHeight-list.clientHeight-list.scrollTop<=5;
- function render(prepend=false,arrived=false){
+ const waiting=new Set();
+ function clearJump(){
+  waiting.clear();
+  jump.hidden=true;
+ }
+ function render(prepend=false,arrived=[]){
   const top=inWindow?list.scrollTop:0,height=inWindow?list.scrollHeight:0;
   const follow=inWindow&&(seeking||atEnd());
   const first=boundary===undefined&&markStart()&&docs.length>0;
@@ -143,12 +152,19 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   older.hidden=!more;older.disabled=loading;
   if(inWindow){
    filterMessages();
+   if(arrived.length&&(!follow||search.value.trim())){
+    for(const d of arrived)waiting.add(d.id);
+    jump.textContent='↓ '+waiting.size+' 則新訊息';
+    jump.hidden=false;
+   }
    list.scrollTop=prepend?top+list.scrollHeight-height:follow?list.scrollHeight:top;
    const line=first&&list.querySelector('.chat-resume-label');
    if(line&&!search.value.trim()){
-    list.scrollTop+=line.getBoundingClientRect().top-list.getBoundingClientRect().top-8;
+    const box=list.getBoundingClientRect();
+    // getBoundingClientRect includes the pop-open scale. scrollTop doesn't.
+    const scale=box.height/list.offsetHeight||1;
+    list.scrollTop+=(line.getBoundingClientRect().top-box.top)/scale-8;
    }
-   if(arrived&&(!follow||search.value.trim()))jump.hidden=false;
    if(staff)void resolveStaff(Array.from(list.querySelectorAll('[data-staff-reply]'),el=>el.dataset.staffReply));
   }else status.textContent=summary();
  }
@@ -161,14 +177,16 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   const history=document.createElement('div');history.className='chat-history';
   list.before(history);history.append(status,older);
   const anchor=document.createElement('div');anchor.className='chat-jump';
+  anchor.setAttribute('aria-live','polite');
   jump=document.createElement('button');jump.type='button';jump.hidden=true;
   jump.textContent='↓ 有新訊息';jump.setAttribute('aria-label','查看最新訊息');
   anchor.append(jump);list.after(anchor);
   // A read receipt can rebuild the log before a smooth jump finishes.
-  list.onscroll=()=>{if(atEnd()){seeking=false;if(!search.value.trim())jump.hidden=true;}};
+  list.onscroll=()=>{if(atEnd()){seeking=false;if(!search.value.trim())clearJump();}};
   list.onpointerdown=list.onwheel=list.onkeydown=()=>{seeking=false;};
   jump.onclick=()=>{
-   search.value='';filterMessages();jump.hidden=true;
+   search.value='';filterMessages();clearJump();
+   list.focus({preventScroll:true});
    seeking=!atEnd();
    list.scrollTo({top:list.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
@@ -182,15 +200,16 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
    }
    status.textContent=key?'符合 '+matches+' 則訊息':summary();
   };
-  search.oninput=()=>{filterMessages();list.scrollTop=list.scrollHeight;if(!search.value.trim())jump.hidden=true;};
+  list.tabIndex=0;
+  search.oninput=()=>{filterMessages();list.scrollTop=list.scrollHeight;if(!search.value.trim())clearJump();};
  }
  const unsubscribe=query.limit(limit).onSnapshot(s=>{
   if(!current()||s.metadata.hasPendingWrites)return;
   const live=s.docs,newIds=new Set(live.map(d=>d.id));
   // The latest window may also change on read receipts or reconnection.
   // Only a new incoming document warrants a jump prompt.
-  const arrived=docs.length>0&&live.some(d=>!windowIds.has(d.id)&&
-   d.data().senderMode===(staff?'member':'official')&&!d.data().read);
+  const arrived=inWindow&&docs.length?live.filter(d=>!windowIds.has(d.id)&&
+   d.data().senderMode===(staff?'member':'official')&&!d.data().read):[];
   // A disconnected window may miss more than one page. Restart the cursor at the known window.
   if(!docs.length||!live.some(d=>windowIds.has(d.id))){docs=live;more=live.length===limit;version++;}
   else docs=[...live,...docs.filter(d=>!newIds.has(d.id))];
@@ -250,6 +269,7 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   active=false;
   unsubscribe();observer.disconnect();unread.clear();
   document.removeEventListener('visibilitychange',observeAgain);
+  root.removeEventListener('club-thread-ready',observeAgain);
   window.removeEventListener('focus',observeAgain);
   window.removeEventListener('online',observeAgain);
  };

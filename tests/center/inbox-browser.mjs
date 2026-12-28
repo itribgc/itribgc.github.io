@@ -23,10 +23,10 @@ const operator=process.argv.includes('--admin')?ADMIN_UID:'inboxOperator';
 const users=[['inboxFirst','松果'],['inboxMiddle','小樹'],['inboxLast','山雀']];
 const chat=uid=>'pilotOfficialChats/'+uid;
 const now=Date.now();
-async function incoming(uid,number,text,at,unread=false){
+async function incoming(uid,number,text,at,unread=false,count=unread?1:0){
  const mid=String(number).padStart(20,'0'),stamp=new FixtureDate(at);
  await patch(chat(uid)+'/messages/'+mid,{senderMode:'member',senderUid:uid,read:!unread,counted:true,sentAt:stamp,text});
- await patch(chat(uid),{lastMode:'member',lastText:text,lastId:mid,lastAt:stamp,unreadMembers:unread?1:0});
+ await patch(chat(uid),{lastMode:'member',lastText:text,lastId:mid,lastAt:stamp,unreadMembers:count});
 }
 await member(operator,true);
 await patch('memberNames/'+operator,{realName:'測試幹部',at:new FixtureDate(now)});
@@ -47,9 +47,10 @@ async function visit(uid,memberId='',route='/officer-center/'){
  p.setDefaultTimeout(10500);
  await p.addInitScript(()=>{
   const original=Element.prototype.animate;
-  window.returns=[];
+  window.returns=[];window.opens=[];
   Element.prototype.animate=function(frames,options){
    if(options?.id?.startsWith('return-'))window.returns.push(options.id);
+   if(options?.id?.startsWith('open-'))window.opens.push(options.id);
    return original.call(this,frames,options);
   };
  });
@@ -63,9 +64,9 @@ async function visit(uid,memberId='',route='/officer-center/'){
    const role=uid===operator?'staff':'member';
    const shell=route==='/shell/';
    const page=shell?`<div id="_navbar"><div class="nav-btn-bar"></div></div>${navbar}
-     <link rel="stylesheet" href="/official-chat/chat.css?v=glow1">
+     <link rel="stylesheet" href="/official-chat/chat.css?v=e1">
      <script>window.BGCEnrollment={staff:()=>${uid===operator},ready:()=>true,watch:f=>{f(user);return ()=>{}}}</script>
-     <script type="module" src="/official-chat/entry.mjs?v=glow1"></script>`:
+     <script type="module" src="/official-chat/entry.mjs?v=e1"></script>`:
      route==='/official-chat/'?direct:html;
    return r.fulfill({contentType:'text/html;charset=utf-8',body:`<!doctype html>
     <html lang="zh-Hant" data-service-role="${role}" data-community="${role}">
@@ -131,6 +132,7 @@ try{
  const before=await b.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY;});
  assert.ok(before>0);
  await hit(b);await attached(b);
+ assert.deepEqual(await p.evaluate(()=>window.opens),['open-inbox']);
  await thread.getByText('例會提問 2',{exact:true}).waitFor();
  await b.locator('.unread-badge').waitFor({state:'detached'});
  assert.equal(await dialog.locator('input[type=search]:visible').count(),0);
@@ -185,6 +187,17 @@ try{
  await thread.getByText('新來訊',{exact:true}).waitFor({state:'attached'});
  assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-60)<3,'incoming message must not interrupt reading older history');
  const jump=thread.getByRole('button',{name:'查看最新訊息'});
+ await jump.waitFor();
+ assert.equal(await jump.textContent(),'↓ 1 則新訊息');
+ await incoming('inboxLast',32,'第二個訊息',now+4200,true,2);
+ await jump.filter({hasText:'2 則新訊息'}).waitFor();
+ assert.ok(await jump.evaluate(el=>{
+  const box=el.getBoundingClientRect(),room=el.closest('#official-chat');
+  return box.top>=room.querySelector('ol').getBoundingClientRect().bottom-1&&
+   box.bottom<=room.querySelector('.chat-composer').getBoundingClientRect().top+1;
+ }));
+ assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-60)<3);
+ assert.equal((await read(chat('inboxLast'))).unreadMembers,2);
  await hit(jump);
  await p.waitForFunction(()=>{const l=document.querySelector('#official-chat ol');return l.scrollHeight-l.scrollTop-l.clientHeight<4;});
  await jump.waitFor({state:'hidden'});
@@ -193,7 +206,7 @@ try{
  const search=thread.locator('input[type=search]');
  await search.fill('遊戲討論 19');assert.equal(await log.locator('li:visible').count(),1);
  await hit(magnifier);
- assert.equal(await log.locator('li:visible').count(),31);
+ assert.equal(await log.locator('li:visible').count(),32);
  assert.ok(await latest());
  await hit(close);await closed();
  await hit(a);await attached(a);
@@ -211,6 +224,8 @@ try{
  const own=personal.locator('#personal-thread[open]');
  await hit(button);
  await own.locator('textarea').fill('只給官方的測試');
+ assert.deepEqual(await personal.evaluate(()=>window.opens),['open-personal']);
+ await personal.waitForFunction(()=>!document.querySelector('.thread-opening'));
  assert.equal(new URL(personal.url()).pathname,'/shell/');
  assert.equal(await own.locator('#personal-person').textContent(),'守夜人-官方');
  if(shots)await personal.screenshot({path:resolve(shots,'personal-'+engine.name()+'-'+(small?'phone':'desktop')+'.png')});
@@ -229,11 +244,47 @@ try{
  await hit(own.locator('.thread-close'));
  await own.waitFor({state:'detached'});
  assert.deepEqual(await personal.evaluate(()=>window.returns),['return-personal']);
+ await hit(button);await own.waitFor();
+ assert.deepEqual(await personal.evaluate(()=>window.opens),['open-personal','open-personal']);
+ await personal.keyboard.press('Escape');await own.waitFor({state:'detached'});
  await quit(personal);await personal.close();
+ // Interrupt the landing while a real unread document is already rendered.
+ // Scaling a bubble into view must not by itself generate a read receipt.
+ const mail=n=>chat(operator)+'/messages/'+String(n).padStart(20,'0');
+ const deliver=(n,read=false)=>patch(mail(n),{senderMode:'official',system:true,
+   text:'官方訊息 '+n,sentAt:new FixtureDate(Date.now()+n*1000),read});
+ for(let i=1;i<=15;i++)await deliver(i,i!==15);
+ const quick=await visit(operator,'','/shell/'),room=quick.locator('#personal-thread');
+ const launch=quick.locator('staff-service-links a[href="/official-chat/"]');
+ await quick.evaluate(()=>{
+   const run=Element.prototype.animate;
+   Element.prototype.animate=function(k,o){
+     const a=run.call(this,k,o);
+     if(o?.id==='open-personal'){a.pause();a.currentTime=120;}
+     return a;
+   };
+ });
+ await hit(launch);
+ await room.getByText('官方訊息 15',{exact:true}).waitFor();
+ await quick.waitForTimeout(140);
+ await quick.keyboard.press('Escape');await room.waitFor({state:'detached'});
+ assert.equal((await read(mail(15))).read,false);
+ await quit(quick);await quick.close();
  const fromPhone=await visit(operator,'inboxMiddle','/official-chat/');
  const chatPage=fromPhone.locator('#personal-thread[open]');
  await chatPage.getByText('只給官方的測試',{exact:true}).waitFor();
  assert.equal(await chatPage.getByText('補充訊息',{exact:true}).count(),0);
+ await fromPhone.waitForFunction(()=>!document.querySelector('.thread-opening'));
+ const personalLog=chatPage.locator('ol');
+ await personalLog.evaluate(el=>el.scrollTop=35);
+ await deliver(16);await deliver(17);
+ const recent=chatPage.getByRole('button',{name:'查看最新訊息'});
+ await recent.filter({hasText:'2 則新訊息'}).waitFor();
+ assert.ok(Math.abs(await personalLog.evaluate(el=>el.scrollTop)-35)<3);
+ await hit(recent);
+ await fromPhone.waitForFunction(()=>{const log=document.querySelector('#personal-thread ol');return log.scrollHeight-log.clientHeight-log.scrollTop<5;});
+ await recent.waitFor({state:'hidden'});
+ console.log('PASS interrupted opening stays unread, personal chat batches and jumps');
  await hit(chatPage.locator('.thread-close'));
  await chatPage.waitFor({state:'detached'});
  assert.deepEqual(await fromPhone.evaluate(()=>window.returns),['return-personal']);

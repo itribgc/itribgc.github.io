@@ -95,10 +95,42 @@ export function mountBell(db,user,staff) {
   const list=element('div','club-alert-list'),status=element('p','club-alert-status'),settings=element('footer');
   status.setAttribute('role','status');
   panel.append(heading,list,status,settings);document.body.append(panel);
+  // Only a new thread event may surface here. A fresh session, a receipt or
+  // reopening a page should never replay the existing bell history.
+  let peek,peekTimer;
+  function clearPeek(){
+    clearTimeout(peekTimer);peek?.remove();peek=null;
+  }
+  function replyPeek(item){
+    if(!staff||!current()||!document.hasFocus()||document.hidden||!button.isConnected||
+       !/^[cn]:/.test(item.key)||document.querySelector('dialog[open],html[data-watchfire]'))return;
+    if(peek?.contains(document.activeElement))return;
+    clearPeek();
+    const hint=peek=element('aside','club-reply-peek');
+    hint.setAttribute('aria-label','新留言通知');hint.dataset.notice=item.key;
+    const show=element('button'),hide=element('button',null,'×');
+    show.type=hide.type='button';hide.setAttribute('aria-label','關閉留言提示');
+    const label=element('span',null,item.kind.replace(/^社員 /,'有人'));
+    label.setAttribute('role','status');
+    show.append(element('b',null,item.mark),label,element('span',null,'›'));
+    hide.onclick=()=>{clearPeek();button.focus({preventScroll:true});};
+    show.onclick=()=>{clearPeek();openItem(item);};
+    const pause=()=>clearTimeout(peekTimer);
+    const expire=()=>{pause();peekTimer=setTimeout(()=>{if(peek===hint&&!hint.contains(document.activeElement))clearPeek();},5500);};
+    hint.onpointerenter=pause;hint.onpointerleave=expire;
+    hint.addEventListener('focusin',pause);
+    hint.addEventListener('focusout',expire);
+    hint.append(show,hide);document.body.append(hint);place();expire();
+  }
   function place() {
-    if(panel.hidden)return;
+    if(panel.hidden&&!peek)return;
     const box=button.getBoundingClientRect();
     const y=Math.max(8,Math.min(box.bottom+8,innerHeight-110));
+    if(peek){
+      peek.style.top='max(env(safe-area-inset-top),'+y+'px)';
+      peek.style.right=Math.max(8,Math.min(innerWidth-box.right,innerWidth-peek.offsetWidth-8))+'px';
+    }
+    if(panel.hidden)return;
     panel.style.top=y+'px';
     panel.style.right=Math.max(8,Math.min(innerWidth-box.right,innerWidth-panel.offsetWidth-8))+'px';
     panel.style.maxHeight=Math.max(90,innerHeight-y-10)+'px';
@@ -110,6 +142,7 @@ export function mountBell(db,user,staff) {
   }
   let launchId='';
   function remount() {
+    clearPeek();
     const sameLaunch=launchId&&!panel.hidden&&location.pathname==='/pwa-test/';
     if(!sameLaunch)close();
     const bar=document.querySelector('#_navbar .nav-btn-bar');
@@ -132,6 +165,7 @@ export function mountBell(db,user,staff) {
     const count=seen?rows.filter(item=>!seen.has(item.key)).length:0;
     if(!panel.hidden&&!details&&!document.hidden&&seen)acknowledge(rows[0]?.at);
     dot.hidden=!count||!rows.some(item=>!seen.has(item.key)&&newer(item.at,openedAt));
+    if(peek&&(dot.hidden||seen?.has(peek.dataset.notice)||!rows.some(item=>item.key===peek.dataset.notice)))clearPeek();
     button.setAttribute('aria-label',count?'站內通知，有 '+count+' 則未讀':'站內通知');
     if(panel.hidden || details)return;
     summary.textContent=count?count+' 則未讀':'最近 5 則';
@@ -212,7 +246,7 @@ export function mountBell(db,user,staff) {
     busy=true;status.textContent='正在開啟…';
     try {
       let message,href=item.href;
-      if((item.id||item.forumId)&&href&&location.pathname.startsWith('/pwa-test/'))href='/pwa-test'+href;
+      if((item.id||item.forumId||href?.startsWith('/guides/post/'))&&href&&location.pathname.startsWith('/pwa-test/'))href='/pwa-test'+href;
       if(item.id&&item.postPath)href=(await articleInfo(db)(item.postPath))?.href;
       // Only historic broadcasts need a conversation lookup.
       if(item.id && typeof item.body!=='string' && !href) {
@@ -234,10 +268,11 @@ export function mountBell(db,user,staff) {
       if(href) {
         // A full navigate also remounts asynchronous comments for same-page links.
         const url=new URL(href,location.origin);
-        if(location.pathname===url.pathname && location.search===url.search && url.hash) {
+        if(location.pathname===url.pathname && new URLSearchParams(location.search).get('id')===url.searchParams.get('id') && url.hash) {
           const node=document.getElementById(url.hash.slice(1));
           if(node){
-            close();history.replaceState(history.state,'',url.href);
+            close();history.replaceState(history.state,'',location.pathname+location.search+url.hash);
+            if(window.BGCDiscussion?.locate?.(node))return;
             document.querySelector('.club-comment-target')?.classList.remove('club-comment-target');
             node.classList.add('club-comment-target');node.scrollIntoView({block:'center'});node.focus({preventScroll:true});
             window.BGCDiscussion?.spotlight?.(node);
@@ -255,11 +290,15 @@ export function mountBell(db,user,staff) {
       copy.append(element('strong','',item.title),element('p','',item.body??(text.startsWith(item.title+'\n')?text.slice(item.title.length+1):text)));
       list.replaceChildren(back,copy);back.focus();place();
     } catch {
-      if(current() && view===visit) status.textContent='開啟失敗，請確認網路或重新整理後再試。';
+      if(current() && view===visit){
+        if(panel.hidden)button.click();
+        status.textContent='開啟失敗，請確認網路或重新整理後再試。';
+      }
     } finally {if(view===visit)busy=false;}
   }
 
   button.onclick=()=>{
+    clearPeek();
     if(!panel.hidden)return close(true);
     button.setAttribute('aria-expanded','true');panel.hidden=false;
     redraw();place();
@@ -278,9 +317,13 @@ export function mountBell(db,user,staff) {
   document.addEventListener('pointerdown',e=>{
     if(!panel.hidden && !panel.contains(e.target) && !button.contains(e.target))close();
   },opt);
-  document.addEventListener('keydown',e=>{if(!panel.hidden && e.key==='Escape'){e.preventDefault();close(true);}},opt);
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(peek)clearPeek();
+    if(!panel.hidden){e.preventDefault();close(true);}
+  },opt);
   document.addEventListener('hy-push-state-load',remount,opt);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden)redraw();},opt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPeek();else if(!panel.hidden)redraw();},opt);
   window.addEventListener('resize',place,opt);
   window.addEventListener('scroll',place,{...opt,passive:true});
   function watch(key,query) {
@@ -300,7 +343,9 @@ export function mountBell(db,user,staff) {
         const first=newest(streams)[0];
         if(first?.key.startsWith(key+':')&&!seen.has(first.key)&&
           !previous.some(row=>row?.key===first.key)&&newer(first.at,openedAt)&&
-          (!before.length||newer(first.at,before[0].at)))chime();
+          (!before.length||newer(first.at,before[0].at))){
+          chime();replyPeek(first);
+        }
       }
     },()=>{
       if(!current())return;
@@ -320,7 +365,7 @@ export function mountBell(db,user,staff) {
   if(staff)watch('g',db.collection('guides').where('status','==','published').where('notifyUids','array-contains',uid).orderBy('noticeAt','desc').limit(LIMIT));
   if(staff)watch('b',chat.collection('notices').orderBy('at','desc').limit(LIMIT));
   return ()=>{
-    live=false;abort.abort();stopPhone();
+    live=false;abort.abort();stopPhone();clearPeek();
     for (const stop of stops)stop();
     button.remove();panel.remove();
   };

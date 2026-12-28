@@ -61,7 +61,7 @@ firebase.auth().onAuthStateChanged(user=>{
     }
     async function member(r,ref,active,reload){
       const readPeople=()=>registrations(firebase.app().options.projectId,user,r.id,false);
-      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=ab1');
+      const {surveyForm,showResponse}=await import('./survey-form.mjs?v=e1');
       const people=await readPeople();
       if(!active())return;
       const p=people[0];
@@ -116,7 +116,7 @@ firebase.auth().onAuthStateChanged(user=>{
       const ctx={...common,r,ref,members,active,readMembers,readPeople,refresh,button};
       const info=meetingInfo(detail,r);
       let syncEditor=empty;
-      const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=d1')]);
+      const [entries,{results}]=await Promise.all([readPeople(),import('./results.mjs?v=e1')]);
       if(!active())return;
       if(view==='admin'){
         const {adminTools,registrationEditor}=await import('./manage.mjs?v=d1');

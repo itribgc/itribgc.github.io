@@ -1,6 +1,6 @@
 import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=glow1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=ab1';
-import {watchHostMail} from './host-mail.mjs?v=ops1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=e1';
+import {watchHostMail} from './host-mail.mjs?v=e1';
 import {seatTesters} from '../meetings/config.mjs';
 
 import {watchPersonalUnread} from './unread.mjs';
@@ -48,7 +48,7 @@ document.addEventListener('click',e=>{
   if(launch){if(launch.openFrom)launch.openFrom(trigger);else launch.click();return;}
   if(personal||document.querySelector('dialog.club-thread[open]'))return;
   const version=++chatVersion;
-  import('./window.mjs?v=d1').then(({chatWindow})=>{
+  import('./window.mjs?v=e1').then(({chatWindow})=>{
     if(version!==chatVersion||auth.currentUser?.uid!==user.uid||!trigger.isConnected||
       !window.BGCEnrollment.ready(user.uid)||staff!==window.BGCEnrollment.staff(user.uid))return;
     personal=chatWindow({db:firebase.firestore(),user,hostOnly:!staff,trigger,draft,
@@ -61,7 +61,7 @@ function syncNotices(user,staff) {
   stopNotices();
   stopNotices=()=>{};
   if(!user || user.isAnonymous)return;
-  import('../site-notices/bell.mjs?v=ab1').then(({mountBell})=>{
+  import('../site-notices/bell.mjs?v=e1').then(({mountBell})=>{
     if(current===noticeVersion && auth.currentUser?.uid===user.uid){
       stopNotices=mountBell(firebase.firestore(),user,staff);
     }
@@ -119,7 +119,7 @@ function syncDecor(user,staff){
   stopDecor();
   stopDecor=()=>{};
   if(!staff||user.isAnonymous)return;
-  import('../assets/js/night-decor.mjs?v=d1').then(({decorate})=>{
+  import('../assets/js/night-decor.mjs?v=e1').then(({decorate})=>{
     if(version===decorVersion&&auth.currentUser?.uid===user.uid&&window.BGCEnrollment.staff(user.uid)){
       stopDecor=decorate();
     }

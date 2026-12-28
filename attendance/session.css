@@ -239,6 +239,7 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 #club-rounds .survey-lookup [role=option] small {display:block;margin:.15rem 0 0;font-size:.85em;opacity:.85}
 #club-rounds .survey-lookup .survey-box-art {display:grid;place-items:center;width:44px;height:44px;flex:none;background:var(--survey-wash);border-radius:.35rem;overflow:hidden}
 #club-rounds .survey-lookup img {width:100%;height:100%;object-fit:contain;margin:0}
+body>img.survey-collected-art{position:fixed;z-index:2040;pointer-events:none;margin:0;object-fit:contain;border-radius:5px;filter:drop-shadow(0 3px 4px #1118)}
 #club-rounds .survey-limits,#club-rounds .survey-summary {
   display:grid;
   gap:.65rem;

@@ -51,6 +51,8 @@ html:has(:is(#inbox-thread,#personal-thread)[open]),body:has(:is(#inbox-thread,#
 :is(#inbox-thread,#personal-thread)[open]{display:flex;flex-direction:column}
 :is(#inbox-thread,#personal-thread)::backdrop{background:rgba(5,16,19,.68)}
 @media(prefers-reduced-motion:no-preference){
+  :is(#inbox-thread,#personal-thread).thread-opening::backdrop{animation:thread-shade .24s ease-out both}
+  @keyframes thread-shade{from{opacity:0}}
   :is(#inbox-thread,#personal-thread).thread-leaving::backdrop{animation:thread-unshade .31s ease-out forwards}
   @keyframes thread-unshade{to{opacity:0}}
 }
@@ -151,13 +153,16 @@ dialog.club-thread #official-chat .chat-filtered .chat-resume-label {display:non
 #personal-thread #official-chat textarea{font-size:max(16px,1rem)}
 #personal-thread #official-chat > p:not([role]){padding:.7rem 1rem;margin:0;color:var(--muted)}
 #personal-thread .club-phone{margin:.25rem .6rem;max-height:28%;overflow-y:auto;flex:none}
-.club-thread .chat-jump{position:relative;flex:none;height:0;display:grid;justify-items:center}
+.club-thread .chat-jump{flex:none;display:grid;justify-items:center}
 .club-thread #official-chat .chat-jump button{
-  position:absolute;bottom:.75rem;box-shadow:0 3px 14px #00131044;
+  position:static;min-height:44px;margin-block:.25rem;box-shadow:0 2px 7px #00131026;
   background:#17675e;color:white;border:1px solid #a8e6d8;
   font-size:max(14px,.9rem);padding-inline:1rem;border-radius:2rem;cursor:pointer
 }
 @media(prefers-reduced-motion:no-preference){
-  .club-thread .chat-jump button:not([hidden]){animation:chat-arrive .2s ease-out}
-  @keyframes chat-arrive{from{opacity:0;transform:translateY(.6rem)}}
+  .club-thread .chat-jump button:not([hidden]){animation:chat-arrive .32s cubic-bezier(.22,.85,.34,1)}
+  @keyframes chat-arrive{from{opacity:0;transform:translateY(.42rem) scale(.9)}72%{transform:scale(1.04)}}
+}
+@media(max-height:28rem){
+  .club-thread #official-chat .chat-jump button{margin-block:0;padding-block:.1rem;min-height:34px}
 }

@@ -1,7 +1,7 @@
 import {ring,isWarden} from './warden.mjs?v=armor1';
 import {awards,defaults,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
 import {cottage} from './cottage.mjs?v=ab1';
-import {activities} from './community.mjs?v=eng1';
+import {activities} from './community.mjs?v=e1';
 import {currentOfficer} from './authors.mjs?v=club19';
 import {cabinStore} from './store.mjs?v=club19';
 
@@ -187,9 +187,17 @@ export function mount(root,user,role){
     if(adminPage||!mine)return;
     if(d.tab){tab=d.tab;render();tell('');}
     if(d.try){
-      const p=find(d.try);draft[p.slot]=p.id;render();
+      const p=find(d.try),ribbon=manager&&p.slot==='title'&&draft.title!==p.id;
+      draft[p.slot]=p.id;render();
       const card=area.querySelector('.nw-profile');
       if(card.getBoundingClientRect().top<0)card.scrollIntoView({block:'center'});
+      if(ribbon&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        card.querySelector('.nw-medal')?.animate?.([
+          {clipPath:'inset(0 49% round 8px)',transform:'scaleY(.72)',filter:'brightness(1.35)'},
+          {clipPath:'inset(0 0 round 8px)',transform:'scaleY(1.1)',filter:'brightness(1.14)',offset:.74},
+          {clipPath:'inset(0 0 round 8px)',transform:'scaleY(1)',filter:'brightness(1)'}
+        ],{duration:420,easing:'cubic-bezier(.2,.66,.26,1)'});
+      }
       tell(own(p.id)?'已選取，儲存後套用。':'試穿預覽，不會扣款。');
     }
     if(d.buy)confirmPurchase(find(d.buy));

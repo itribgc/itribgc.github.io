@@ -399,12 +399,18 @@
     return result;
   }
 
+  const destinations=new WeakMap();
+  function locate(card){
+    const visit=destinations.get(card);
+    if(!visit||!card.isConnected)return false;
+    visit();return true;
+  }
   function controller(db,postPath,identity,discussion) {
-    let open=null,byId=new Map(),highlighted='',focus=null;
+    let open=null,byId=new Map(),highlighted='',focus=null,lastHash='',stopVisit;
     const drafts=new Map();
     function reset() {
       open?.picker?.remove();open?.form.remove();open=null;byId.clear();
-      drafts.clear();highlighted='';focus=null;
+      stopVisit?.();drafts.clear();highlighted=lastHash='';focus=null;
     }
     function item(id) {return byId.get(id)?.data;}
     function cancel(keep=false) {
@@ -455,19 +461,46 @@
       input.focus();
       traceReply(card,form);
     }
-    function pointTo(id,newlySent=false) {
-      if(!id || (!newlySent && highlighted===id)) return;
-      const node=document.getElementById('comment-'+id);
-      if(!node) return;
+    function pointTo(id,local=false) {
+      if(!id||!byId.has(id))return;
+      stopVisit?.();
       highlighted=id;
-      document.querySelector('.club-comment-target')?.classList.remove('club-comment-target');
-      node.classList.add('club-comment-target');
-      requestAnimationFrame(()=>{
-        if(!node.isConnected)return;
-        node.scrollIntoView({block:'center'});
-        node.focus({preventScroll:true});
-        if(!newlySent)spotlight(node);
-      });
+      const html=document.documentElement;
+      let frame,veil,timer;
+      const cancel=stopVisit=()=>{
+        cancelAnimationFrame(frame);veil?.disconnect();clearTimeout(timer);
+        if(stopVisit===cancel)stopVisit=null;
+      };
+      // The conversation and the login cover finish independently. Resolve
+      // the current card after both are ready, even if a snapshot replaced it.
+      function show(){
+        if(html.hasAttribute('data-watchfire'))return;
+        veil?.disconnect();
+        frame=requestAnimationFrame(()=>{
+          const node=document.getElementById('comment-'+id);
+          if(!node||!byId.has(id)){cancel();return;}
+          for(const old of document.querySelectorAll('.club-comment-target')){
+            old.classList.remove('club-comment-target');old.querySelector('.club-fireflies')?.remove();
+          }
+          node.classList.add('club-comment-target');
+          const box=node.getBoundingClientRect(),tall=box.height>innerHeight*.75;
+          const drift=!local&&animated()&&Math.abs(box.top-innerHeight/2)<innerHeight*1.5;
+          node.focus({preventScroll:true});
+          node.scrollIntoView({block:tall?'start':'center',behavior:drift?'smooth':'instant'});
+          if(local){cancel();return;}
+          clearTimeout(timer);
+          timer=setTimeout(()=>{
+            const current=document.getElementById('comment-'+id);
+            if(current&&highlighted===id)spotlight(current);
+            cancel();
+          },drift?310:0);
+        });
+      }
+      if(html.hasAttribute('data-watchfire')){
+        veil=new MutationObserver(show);
+        veil.observe(html,{attributes:true,attributeFilter:['data-watchfire']});
+        timer=setTimeout(cancel,30000);
+      }else show();
     }
     function beforeRender() {
       if(!open)return;
@@ -482,6 +515,7 @@
         const {data,parent,depth,id}=row;
         card.id='comment-'+id;card.tabIndex=-1;
         card.classList.add('club-comment');
+        destinations.set(card,()=>{lastHash=location.hash;pointTo(id);});
         if(id===highlighted)card.classList.add('club-comment-target');
         if(removed(data)){
           card.classList.add('club-removed');
@@ -516,9 +550,14 @@
       }
       focus=null;
       const match=/^#comment-([a-zA-Z0-9_-]+)$/.exec(location.hash);
-      if(match && !highlighted)pointTo(match[1]);
+      if(match&&lastHash!==location.hash&&byId.has(match[1])){
+        lastHash=location.hash;pointTo(match[1]);
+      }
     }
     return {beforeRender,afterRender,reset,item};
   }
-  window.BGCDiscussion={watch,enabled,ids,forumIds,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText,spotlight};
+  window.addEventListener?.('hashchange',()=>{
+    if(/^#comment-[a-zA-Z0-9_-]+$/.test(location.hash))locate(document.getElementById(location.hash.slice(1)));
+  });
+  window.BGCDiscussion={watch,enabled,ids,forumIds,removed,removeComment,authorLink,likeMarkup,splitLike,picker,tags,guideTags,commentTags,post,arrange,controller,markText,spotlight,locate};
 })();

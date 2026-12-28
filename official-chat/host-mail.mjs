@@ -1,5 +1,5 @@
 import {taipeiTime} from '../assets/js/club-csv.mjs?v=ops1';
-import {officialPortrait} from '../cabin/community.mjs?v=ops1';
+import {officialPortrait} from '../cabin/community.mjs?v=e1';
 
 export function watchHostMail(db,uid,show){
  const query=db.collection('pilotOfficialChats').doc(uid).collection('messages')

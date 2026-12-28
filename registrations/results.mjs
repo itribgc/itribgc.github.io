@@ -2,7 +2,7 @@ import {node,block,optionList,searchBox} from './round-ui.mjs?v=paper1';
 import {time,report,download} from './reports.mjs?v=paper1';
 import {guestStatus,guestApproved,reviewGuest} from './guest.mjs?v=seats1';
 import {choiceLabel,choices} from './survey.mjs';
-import {showResponse} from './survey-form.mjs?v=hosts3';
+import {showResponse} from './survey-form.mjs?v=e1';
 import {rosterRow,filterRows,stopFilter} from '../assets/js/club-feedback.mjs?v=d1';
 
 export function results(ctx,entries){

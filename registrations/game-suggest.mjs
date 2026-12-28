@@ -8,6 +8,34 @@ import {readStock,stockMatches,stockKey} from '../meetings/club-stock.mjs?v=ops1
 export {matchedTitle};
 
 const node=(kind,text='')=>Object.assign(document.createElement(kind),{textContent:text});
+// Animate only a thumbnail the search already loaded. The form's own preview
+// remains the source of truth, including alternate spellings and editions.
+function collectGame(area,name,cover,from){
+ const preview=document.getElementById(area.getAttribute('aria-describedby'));
+ if(!preview||!preview.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const chip=[...preview.querySelectorAll('span')].find(span=>span.textContent===name);
+ if(!chip)return;
+ const to=chip.getBoundingClientRect();
+ if(!to.width||to.bottom<0||to.top>innerHeight)return;
+ const flight=from?.width&&cover.naturalWidth&&!cover.hidden;
+ if(flight){
+  // The results have already been detached, so reuse the original img.
+  const x=to.left+(to.width-from.width)/2-from.left,y=to.top+(to.height-from.height)/2-from.top;
+  cover.className='survey-collected-art';
+  Object.assign(cover.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'});
+  cover.setAttribute('aria-hidden','true');
+  document.body.append(cover);
+  const move=cover.animate([
+   {transform:'none',opacity:1},
+   {transform:'translate('+x*.54+'px,'+(y*.54-14)+'px) rotate(-8deg) scale(1.1)',opacity:1,offset:.5},
+   {transform:'translate('+x+'px,'+y+'px) rotate(4deg) scale(.46)',opacity:0}
+  ],{duration:330,easing:'cubic-bezier(.2,.68,.36,1)'});
+  const remove=()=>cover.remove();
+  move.finished.then(remove,remove);
+ }
+ chip.animate([{transform:'scale(1)'},{transform:'scale(1.06)',boxShadow:'0 0 0 2px #d5a545'},{transform:'scale(1)'}],
+  {duration:290,delay:flight?220:0,easing:'ease-out'});
+}
 export function currentGame(value,cursor){
  return gameSegments(value).find(segment=>cursor<=segment.end);
 }
@@ -93,14 +121,16 @@ export function attachSuggestions(host,{db,staff,active}){
    if(!segment||(!club&&!segment.value)||area.selectionEnd>segment.end)return;
    const query=segment.value,seq=version;
    const valid=()=>version===seq&&live()&&!area.matches(':disabled');
-   function pick(name){
+   function pick(name,cover){
     if(!valid())return;
     const {text,cursor}=replaceGame(area.value,segment,name);
     if(text.length>titleLimit){note.textContent='超過 '+titleLimit+' 字，請先縮短其他內容。';return;}
+    const from=staff?cover.getBoundingClientRect():null;
     area.focus({preventScroll:true});
     area.value=text;area.setSelectionRange(cursor,cursor);
     area.dispatchEvent(new Event('input',{bubbles:true}));
     close();inventory=null;
+    if(staff&&live())collectGame(area,name,cover,from);
    }
    function render({titles,overrides,offline,items}){
     if(!valid())return;
@@ -133,7 +163,7 @@ export function attachSuggestions(host,{db,staff,active}){
      item.append(frame,copy);
      if(base&&matchedTitle(base)===name)item.append(node('small','基本版'));
      item.addEventListener('pointerdown',e=>{choosing=true;if(e.pointerType==='mouse')e.preventDefault();});
-     item.onclick=()=>{choosing=false;pick(name);};
+     item.onclick=()=>{choosing=false;pick(name,pic);};
      return item;
     }));
     box.hidden=false;
