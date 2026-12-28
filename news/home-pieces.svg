@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Small two-tone pieces for the club home page. Each instance gets its
+       metal or enamel colour from its surroundings. -->
+  <symbol id="cards" viewBox="0 0 48 48">
+    <g stroke="#342c25" stroke-width="2.2" stroke-linejoin="round">
+      <rect x="6" y="8" width="24" height="33" rx="4" transform="rotate(-14 18 24)" fill="#77c9bd"/>
+      <path d="m7 16 4-6 6 4-4 6z" fill="#236560" stroke="none"/>
+      <g transform="rotate(13 29 24)">
+        <rect x="16" y="6" width="25" height="35" rx="4" fill="#c88a45"/>
+        <rect x="16" y="4" width="25" height="34" rx="4" fill="#ffdf99"/>
+        <path d="m28.5 12 7 9-7 9-7-9z" fill="#b75038" stroke="none"/>
+        <path d="M20 9h2m13 24h2" stroke="#b75038" stroke-linecap="round"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="book" viewBox="0 0 48 48">
+    <path d="M3 10q11-4 21 2 10-6 21-2v29q-10-3-21 2-9-5-21-2Z" fill="#4fa89c" stroke="#233638" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M6 7q9-2 18 3 9-5 18-3v27q-8-2-18 3-10-5-18-3Z" fill="#ffe0a1" stroke="#513e28" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 10v26l3-2V9Z" fill="#c48a43"/>
+    <path d="M10 14q5-1 10 2m-10 4q5-1 10 2m-10 4 6 1" stroke="#89542c" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M31 8q3-2 7-2v19l-4-4-3 4Z" fill="#be5135"/>
+  </symbol>
+  <symbol id="chat" viewBox="0 0 48 48">
+    <g stroke="#263734" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M38 16q7 0 7 7v7q0 7-7 7l2 7-11-7h-5q-6 0-6-7V23q0-7 6-7Z" fill="#edac5b"/>
+      <path d="M11 5h17q8 0 8 8v9q0 8-8 8h-8L8 38l2-8q-7-1-7-8v-9q0-8 8-8Z" fill="#82dbcf"/>
+    </g>
+    <path d="M6 14q0-6 6-6h15" stroke="#d3fff1" fill="none" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 18h.2m7.2 0h.2m7.2 0h.2" stroke="#174947" stroke-width="4.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pawn" viewBox="0 0 48 48">
+    <path d="M18 15a8 8 0 1 1 12 0c7 1 16 8 16 13 0 3-5 2-12 0l5 13q1 4-3 4h-6q-2 0-3-2l-3-7-4 7q-1 2-3 2h-6q-4 0-3-4l5-13c-7 2-12 3-12 0 0-5 10-12 17-13Z" fill="#9b4832" stroke="#482b24" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M18 15a8 8 0 1 1 12 0c7 1 14 7 14 10 0 2-4 1-13-2l6 16q1 2-2 2h-6l-5-11-6 11h-7q-2 0-1-3l6-15C8 26 4 26 4 24c0-3 8-8 14-9Z" fill="#ef9661"/>
+    <path d="M19 10q1-5 6-5M8 22l8-4" fill="none" stroke="#ffe3aa" stroke-width="2.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="crown" viewBox="0 0 60 48">
+    <g fill="currentColor" stroke="#563920" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M8 37 3 12l16 9L30 4l11 17 16-9-5 25Z"/>
+      <rect x="8" y="35" width="44" height="9" rx="3"/>
+      <circle cx="30" cy="5" r="3.6"/><circle cx="4.5" cy="12" r="3.3"/><circle cx="55.5" cy="12" r="3.3"/>
+    </g>
+    <path d="m7 16 11 7 3 11H11Zm25-6 8 13 12-7-3 17-4-7-8 6Z" fill="#643308" opacity=".24"/>
+    <path d="m30 10-9 13-3 10 5-2ZM9 37h42v2H9Z" fill="#fff" opacity=".58"/>
+    <path d="m14 25 3 4-3 3-3-3zm32 0 3 4-3 3-3-3z" fill="#32665e"/>
+    <path d="M12 42h36" stroke="#492e1f" stroke-opacity=".35" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="die1" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="3.1" fill="currentColor"/>
+  </symbol>
+  <symbol id="die2" viewBox="0 0 24 24">
+    <g fill="currentColor"><circle cx="7" cy="7" r="2.9"/><circle cx="17" cy="17" r="2.9"/></g>
+  </symbol>
+  <symbol id="die3" viewBox="0 0 24 24">
+    <g fill="currentColor"><circle cx="5.6" cy="5.6" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18.4" cy="18.4" r="2.4"/></g>
+  </symbol>
+</svg>

@@ -2,12 +2,12 @@ const running=new WeakMap();
 
 // The original homepage, curated slides and editor preview share one set of
 // gestures. Replacing a staff selection also drops the previous timer/drag.
-export function mountCarousel(root,{interval=3500,paused=false}={}){
+export function mountCarousel(root,{interval=3500,paused=false,forwardRight=false,list=false}={}){
   if(!root)return;
   running.get(root)?.();
-  const track=root.querySelector('.home-carousel-track,.press-rail');
+  const track=root.querySelector('.home-carousel-track,.press-rail,[data-swipe-track]');
   if(!track||track.children.length<2)return;
-  const slides=[...track.children],dots=[...root.querySelectorAll('.home-carousel-dot,.press-pins button')];
+  const slides=[...track.children],dots=[...root.querySelectorAll('.home-carousel-dot,.press-pins button,[data-swipe-page]')];
   const linkOf=slide=>slide.matches('a')?slide:slide.querySelector('a');
   const play=root.querySelector('.press-pause');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,8 +32,10 @@ export function mountCarousel(root,{interval=3500,paused=false}={}){
     slides.forEach((slide,i)=>{
       const active=i===index;
       slide.classList.toggle('active',active);
-      slide.inert=!active;
-      slide.setAttribute('aria-hidden',String(!active));
+      // A compact list keeps every headline focusable. Only the highlighted
+      // row expands, while a full-page carousel hides inactive links.
+      slide.inert=!list&&!active;
+      slide.setAttribute('aria-hidden',String(!list&&!active));
       dots[i]?.classList.toggle('active',active);
       dots[i]?.setAttribute('aria-pressed',String(active));
     });
@@ -50,7 +52,7 @@ export function mountCarousel(root,{interval=3500,paused=false}={}){
     const before=slides[index];
     cancelMotion();
     select(next);
-    if(before!==slides[index]){
+    if(!list&&before!==slides[index]){
       animate(before,[{opacity:1},{opacity:0}],450);
       animate(slides[index],[{opacity:0},{opacity:1}],450);
     }
@@ -67,7 +69,8 @@ export function mountCarousel(root,{interval=3500,paused=false}={}){
     if(!drag)return;
     const {link,id,other}=drag;
     drag=null;
-    reset(slides[index]);reset(other);
+    if(list)reset(link);
+    else{reset(slides[index]);reset(other);}
     track.classList.remove('swiping');
     if(link.hasPointerCapture(id))link.releasePointerCapture(id);
   }
@@ -81,10 +84,17 @@ export function mountCarousel(root,{interval=3500,paused=false}={}){
     }
     if(drag.axis!=='x')return;
     const {width}=drag,delta=Math.max(-width,Math.min(width,dx));
-    const direction=delta<0?1:-1,other=slides[wrap(index+direction)];
+    // A rightward pull on a newest-first archive reveals the next older
+    // item. Keep the physical translation independent of that reading order.
+    const direction=delta<0?1:-1,next=wrap(index+(forwardRight?-direction:direction));
+    const other=slides[next];
     if(drag.other!==other)reset(drag.other);
-    Object.assign(drag,{other,direction,delta});
+    Object.assign(drag,{other,direction,delta,next});
     track.classList.add('swiping');
+    if(list){
+      drag.link.style.transform=offset(delta*.15);
+      return;
+    }
     slides[index].style.transform=offset(delta);
     other.style.opacity='1';
     other.style.transform=offset(delta+direction*width);
@@ -92,13 +102,17 @@ export function mountCarousel(root,{interval=3500,paused=false}={}){
   function finish(e,cancel=false){
     if(e.pointerId!==drag?.id)return;
     if(!cancel)move(e);
-    const {other,direction,delta,width}=drag;
+    const {other,direction,delta,width,next}=drag;
     clearDrag();
     if(other){
       const change=!cancel&&Math.abs(delta)>=Math.min(64,width*.14);
+      if(list){
+        if(change)select(next);
+        return;
+      }
       const end=change?-direction*width:0;
       const leaving=change?slides[index]:other;
-      if(change)select(index+direction);
+      if(change)select(next);
       const frames=shift=>[delta,end].map(x=>({transform:offset(x+shift),opacity:1}));
       animate(leaving,frames(change?0:direction*width),230);
       // The selected link must stay under the entire viewport, even if the

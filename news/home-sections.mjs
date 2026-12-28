@@ -1,36 +1,104 @@
 import {el,link} from './views.mjs?v=20261218r';
 import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
-import {latestIssue,homeReader,topThree} from './home-data.mjs?v=hub1';
+import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
+import {jacket} from '../newsletter/ui.mjs?v=ed1';
+import {mountCarousel} from './home-carousel.mjs?v=deck2';
+import {recentIssues,homeReader,topThree} from './home-data.mjs?v=deck2';
 
-function preview(item){
-  const a=link('',item.href,'home-pick no-mark');
-  const source=safeCover(item.cover);
+function piece(id){
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('focusable','false');
+  use.setAttribute('href','/news/home-pieces.svg?v=deck2#'+id);
+  svg.append(use);
+  return svg;
+}
+
+function preview(item,style){
+  const a=link('',item.href,'home-pick no-mark '+style);
   a.title=item.title;
+  const frame=el('span','home-art');
+  const source=safeCover(item.cover);
   if(source){
-    const frame=el('span','home-art');
     const image=new Image();
     image.alt='';image.decoding='async';image.loading='lazy';image.referrerPolicy='no-referrer';
-    image.onerror=()=>frame.remove();
+    image.onerror=()=>frame.replaceChildren(piece('cards'));
     frame.append(image);
-    a.append(frame);
     image.src=source;
-  }
+  }else frame.append(piece('cards'));
   const text=el('span','home-copy');
   if(item.label)text.append(el('span','home-label',item.label));
   text.append(el('strong','home-title',item.title));
-  if(item.summary)text.append(el('span','home-summary',item.summary));
-  a.append(text);
+  if(item.summary&&style!=='home-brief')text.append(el('span','home-summary',item.summary));
+  a.append(frame,text);
+  if(style==='home-lead')a.append(el('span','home-flag','最新貼文'));
+  if(style==='home-game')frame.append(piece('pawn'));
   return a;
+}
+
+function edition(item,index){
+  const a=link('',item.path,'home-pick no-mark home-issue');
+  a.setAttribute('aria-label','翻閱 '+item.title);
+  const custom=item.title!==defaultTitle(item.period);
+  const month=monthLabel(item.period);
+  const art=el('span','home-jacket');
+  art.append(jacket({...item,cover:safeCover(item.cover)},index!==0));
+  const text=el('span','home-copy');
+  text.append(el('strong','home-title',custom?item.title:month),
+    el('span','home-pages',(custom?month+'　·　':'')+'共 '+item.pages+' 頁'));
+  if(item.summary)text.append(el('span','home-summary',item.summary));
+  text.append(el('span','home-read','翻閱本期 →'));
+  a.append(el('span','home-flag',index?'往期回顧':'最新一期'),art,text);
+  return a;
+}
+
+// Both shelves are manual. Changing editions never moves the lead article,
+// restarts the main carousel or sends another Firestore request.
+function shelf(items,label,build,signal,list=false){
+  const box=el('div','home-shelf'),track=el('ol','home-track');
+  track.dataset.swipeTrack='';
+  track.setAttribute('aria-label',label);
+  const pins=el('div','home-dice');
+  pins.setAttribute('role','group');
+  pins.setAttribute('aria-label','切換'+label);
+  items.forEach((item,i)=>{
+    const slide=el('li',i?'':'active');
+    slide.append(build(item,i));track.append(slide);
+    if(items.length<2)return;
+    const button=el('button','home-die');
+    button.type='button';
+    button.dataset.swipePage=String(i+1);
+    button.title=item.title;
+    button.setAttribute('aria-label',label+' '+(i+1)+' / '+items.length+'，'+item.title);
+    button.append(piece('die'+(i+1)));
+    pins.append(button);
+  });
+  box.append(track);
+  if(items.length>1){
+    box.append(pins);
+    const stop=mountCarousel(box,{paused:true,forwardRight:true,list});
+    signal.addEventListener('abort',stop,{once:true});
+  }
+  return box;
+}
+
+function forum([lead,...others],signal){
+  const section=el('div','home-forum');
+  section.append(preview(lead,'home-lead'));
+  if(others.length)section.append(shelf(others,'更多論壇文章',item=>preview(item,'home-brief'),signal,true));
+  return section;
 }
 
 function scoreboard(rows){
   const list=el('ol','home-scores');
   for(const {rank,name,points} of rows){
     const row=el('li');
-    const place=el('span','home-place',String(rank));
+    row.dataset.place=rank;
+    const place=el('span','home-place');
     place.setAttribute('role','img');
     place.setAttribute('aria-label','第 '+rank+' 名');
-    place.dataset.place=rank;
+    place.append(piece('crown'),el('span','',String(rank)));
     const score=el('strong','home-score',points.toLocaleString('zh-TW'));
     score.append(el('span','',' 點'));
     row.append(place,el('span','home-player',name),score);
@@ -42,7 +110,8 @@ function scoreboard(rows){
 export function mountSections(hub,db,user,staff){
   if(!hub)return;
   const controller=new AbortController();
-  const active=()=>!controller.signal.aborted&&hub.isConnected&&
+  const {signal}=controller;
+  const active=()=>!signal.aborted&&hub.isConnected&&
     firebase.auth().currentUser?.uid===user.uid&&window.BGCEnrollment?.ready(user.uid)&&
     window.BGCEnrollment.staff(user.uid)===staff;
   if(!active())return;
@@ -50,18 +119,21 @@ export function mountSections(hub,db,user,staff){
   hub.classList.toggle('home-with-points',staff);
   hub.querySelector('[data-channel="points"]').hidden=!staff;
   let reader;
-  const read=()=>reader??=homeReader(firebase.app().options.projectId,user,controller.signal);
+  const read=()=>reader??=homeReader(firebase.app().options.projectId,user,signal);
   const channels={
-    issue:async()=>{
-      const issue=await latestIssue(db,active);
-      return issue&&{...issue,href:issue.path,label:issue.pages?'共 '+issue.pages+' 頁':''};
-    },
+    issue:()=>recentIssues(db,active),
     forum:()=>read().forum(),
     game:async()=>{
       const {recommendation}=await import('./home-game.mjs?v=hub1');
       if(active())return recommendation(db,user,staff,active);
     },
     points:()=>staff&&topThree(db,read(),active)
+  };
+  const render={
+    issue:rows=>shelf(rows,'電子報',edition,signal),
+    forum:rows=>forum(rows,signal),
+    game:item=>preview(item,'home-game'),
+    points:scoreboard
   };
   const empty={
     issue:'目前沒有上架的電子報。',forum:'目前沒有公開文章。',
@@ -75,8 +147,8 @@ export function mountSections(hub,db,user,staff){
     try{
       const result=await channels[key]();
       if(!active())return;
-      const node=key==='points'?result?.length&&scoreboard(result):result&&preview(result);
-      box.replaceChildren(node||el('p','home-quiet',empty[key]));
+      const hasItems=Array.isArray(result)?result.length:!!result;
+      box.replaceChildren(hasItems?render[key](result):el('p','home-quiet',empty[key]));
     }catch{
       if(!active())return;
       const message=el('p','home-quiet','暫時無法載入。');

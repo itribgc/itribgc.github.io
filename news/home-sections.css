@@ -1,11 +1,13 @@
-/* Match the archive's ink, gold markers and dividers in either theme. */
+/* Club colours, wooden tokens and brass rules over the existing page theme. */
 .home-post-section,
 .home-hub {
   --home-ink: #11666c;
-  --home-gold: #a46a20;
+  --home-gold: #905714;
   --home-muted: #52646a;
   --home-line: rgba(36, 95, 99, .24);
-  --home-wash: rgba(30, 123, 124, .06);
+  --home-wash: rgba(30, 123, 124, .07);
+  --home-die: #cee1d8;
+  --home-pip: #345856;
   color: var(--body-color);
   container-type: inline-size;
 }
@@ -16,41 +18,37 @@
   --home-muted: #b8caca;
   --home-line: rgba(162, 216, 211, .23);
   --home-wash: rgba(139, 223, 220, .06);
+  --home-die: #3a5355;
+  --home-pip: #d2ece5;
 }
-.home-hub {
-  max-width: 1100px;
-  margin: 2.4rem auto 0;
-}
+.home-hub { max-width: 1100px; margin: 2.4rem auto 0; }
 .home-hub[hidden],
 .home-hub [hidden] { display: none !important; }
 .home-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .65rem;
+  gap: .6rem;
   margin-bottom: 1rem;
 }
 .home-heading h2 {
   display: flex;
-  gap: .55rem;
   align-items: center;
-  white-space: nowrap;
   flex: none;
+  gap: .48rem;
   margin: 0;
   padding: 0;
+  white-space: nowrap;
   font-size: 1.25rem;
   line-height: 1.4;
   letter-spacing: .02em;
 }
 .home-heading h2.home-post-section-title { margin: 0; font-size: 1.5rem; }
-.home-heading h2::before {
-  content: "";
-  display: block;
-  flex: 0 0 .4rem;
-  height: .4rem;
-  margin-inline-start: .1rem;
-  background: var(--home-gold);
-  transform: rotate(45deg);
+.home-heading .home-piece {
+  width: 1.36em;
+  height: 1.36em;
+  color: #f8c45f;
+  filter: drop-shadow(0 2px 1px #2e180e27);
 }
 .home-heading .home-more {
   display: inline-flex;
@@ -75,43 +73,39 @@
   transform: rotate(45deg);
 }
 .home-heading .home-more:hover,
-.home-pick:hover .home-title { text-decoration: underline; text-underline-offset: .25em; }
+.home-pick:hover .home-title { text-decoration: underline; text-underline-offset: .2em; }
 .home-heading a:focus-visible,
 .home-hub a:focus-visible,
-.home-retry:focus-visible { outline: 2px solid var(--home-ink); outline-offset: 3px; }
+.home-hub button:focus-visible { outline: 2px solid var(--home-ink); outline-offset: 3px; }
 .home-features {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 2.15rem 2rem;
+  gap: 1.65rem 2rem;
 }
 .home-hub:not(.home-with-points) [data-channel="game"] { grid-column: 1/-1; }
-.home-feature { min-width: 0; }
+.home-feature {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
 .home-feature .home-heading {
-  margin-bottom: .95rem;
-  padding-bottom: .25rem;
+  margin-bottom: .8rem;
+  padding-bottom: .24rem;
   border-bottom: 1px solid var(--home-line);
 }
 .home-preview {
+  flex: 1;
   display: grid;
-  align-content: center;
+  grid-template-columns: minmax(0,1fr);
   min-height: 8.2rem;
 }
 .home-preview .home-pick {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+  position: relative;
   min-width: 0;
-  border: 0;
   color: inherit;
   text-decoration: none;
-}
-.home-art {
-  display: block;
-  flex: 0 0 min(34%, 7.35rem);
-  aspect-ratio: 1;
-  border-radius: .48rem;
-  overflow: hidden;
-  background: var(--home-wash);
+  border: 0;
 }
 .home-art img {
   display: block;
@@ -119,21 +113,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
 }
-[data-channel="issue"] .home-art {
-  flex-basis: min(31%, 6.1rem);
-  aspect-ratio: 17/22;
-  border-radius: 2px .32rem .32rem 2px;
-  box-shadow: .15rem .19rem 0 var(--home-line), 0 .3rem .6rem rgba(0,0,0,.15);
-}
-[data-channel="issue"] img,
-[data-channel="game"] img { object-fit: contain; }
 .home-copy {
   display: grid;
-  gap: .38rem;
+  gap: .32rem;
+  align-content: center;
   min-width: 0;
   overflow-wrap: anywhere;
-  text-align: left;
 }
 .home-label,
 .home-title,
@@ -152,7 +139,7 @@
 .home-title {
   font-size: 1.13rem;
   color: var(--home-ink);
-  line-height: 1.45;
+  line-height: 1.42;
   -webkit-line-clamp: 2;
 }
 .home-summary {
@@ -161,11 +148,7 @@
   line-height: 1.55;
   -webkit-line-clamp: 3;
 }
-.home-quiet {
-  margin: 0;
-  font-size: .95rem;
-  color: var(--home-muted);
-}
+.home-quiet { align-self: center; margin: 0; font-size: .95rem; color: var(--home-muted); }
 .home-retry {
   background: transparent;
   border: none;
@@ -174,61 +157,382 @@
   min-height: 44px;
   cursor: pointer;
 }
-.home-scores,
-.home-scores li {
+
+/* Every item shares one grid cell. Different covers and title lengths never
+   move the page underneath a finger. The small dice are real page controls. */
+.home-shelf,
+.home-forum {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: 1fr auto;
+}
+.home-hub .home-track,
+.home-hub .home-track li {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
 }
+.home-hub .home-track { position: relative; overflow: hidden; border-radius: .85rem; }
+.home-track li { grid-area: 1/1; opacity: 0; pointer-events: none; }
+.home-track li.active { opacity: 1; pointer-events: auto; }
+.home-track a.home-pick:focus-visible { outline-offset: -4px; }
+.home-hub .home-dice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: .22rem;
+}
+.home-dice::before,.home-dice::after {
+  content: "";
+  width: 3.4rem;
+  height: 1px;
+  margin: 0 .5rem;
+  background: linear-gradient(90deg, transparent, var(--home-line));
+}
+.home-dice::after { transform: rotate(180deg); }
+.home-dice .home-die {
+  background: none;
+  border: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+.home-die svg {
+  width: 21px;
+  height: 21px;
+  padding: 1px;
+  border-radius: 5px;
+  color: var(--home-pip);
+  background: var(--home-die);
+  box-shadow: inset 0 1px 1px #ffffff40, 0 2px #213e405c;
+}
+.home-die.active svg {
+  color: #583b1c;
+  background: #f7cf82;
+  box-shadow: inset 0 1px 2px #fff5bd, 0 2px #ad7132, 0 3px 7px #1c100926;
+  transform: translateY(-2px) rotate(-9deg) scale(1.13);
+}
+.home-die:focus-visible { border-radius: .45rem; }
+.home-flag {
+  position: absolute;
+  z-index: 1;
+  top: 1.05rem;
+  left: 0;
+  padding: .3rem 1.1rem .3rem .7rem;
+  background: #ffda8f;
+  color: #503416;
+  clip-path: polygon(0 0,100% 0,90% 50%,100% 100%,0 100%);
+  font-weight: bold;
+  font-size: .83rem;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  text-shadow: none;
+}
+
+/* The same illustrated night forest and book binding as 電子報報. */
+.home-preview .home-issue {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 20.5rem;
+  padding: 1.65rem 1.4rem 1.35rem;
+  background: linear-gradient(transparent 41%, #0e272bbd 87%),
+    #163636 url('/newsletter/dusk.svg') 94% center / cover no-repeat;
+  color: #fff6dc;
+  text-shadow: 0 1px 3px #122827;
+}
+.home-issue::before {
+  content: "";
+  position: absolute;
+  inset: .48rem;
+  border-radius: .55rem;
+  border: 1px solid #eec27870;
+  pointer-events: none;
+}
+.home-issue .home-jacket {
+  position: relative;
+  width: min(35cqw,8rem);
+  margin-bottom: 1rem;
+}
+.home-jacket .ed-cover {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #17403b;
+  border-radius: 2px .28rem .28rem 2px;
+  transform: rotate(-5deg);
+  box-shadow: 2px 1px #e7d7ae,4px 2px #a5936d,6px 3px #e0d2af,7px 5px #192326,0 12px 22px #03141494;
+}
+.home-jacket .ed-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#17191642,transparent 2%,#e8e0c63b 3%,#070b0830 4%,transparent 7%);
+}
+.home-jacket img {
+  display: block;
+  margin: 0;
+  width: 100%;
+  max-height: 10.4rem;
+  height: auto;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.home-jacket .ed-missing { padding: .8rem; font-weight: bold; overflow-wrap: anywhere; }
+.home-issue .home-copy { justify-items: center; gap: .18rem; }
+.home-issue .home-title { color: #fff7e8; font-size: 1.33rem; text-wrap: balance; }
+.home-pages { color: #f1d299; font-size: .82rem; }
+.home-issue .home-summary {
+  margin: .17rem 0;
+  max-width: 26rem;
+  color: #e0efeb;
+  font-size: .87rem;
+  -webkit-line-clamp: 2;
+}
+.home-read {
+  display: block;
+  margin-top: .42rem;
+  border-radius: .38rem;
+  background: #f9d592;
+  color: #213531;
+  box-shadow: 0 2px #b37d41;
+  padding: .38rem 1rem;
+  text-shadow: none;
+  font-size: .92rem;
+  font-weight: bold;
+}
+
+/* Forum front page with one anchored story and an independently browsable list. */
+.home-forum { gap: .65rem; }
+.home-preview .home-lead {
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  min-height: 12rem;
+  color: white;
+  padding: 3.2rem 1.15rem 1rem;
+  background: #163d3e;
+  border-radius: .85rem;
+  overflow: hidden;
+}
+.home-lead .home-art,
+.home-lead::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.home-lead .home-art {
+  display: grid;
+  place-items: start end;
+  background: radial-gradient(ellipse at 75% 25%,#417d70,transparent 67%),
+    repeating-linear-gradient(45deg,#ffffff0d 0 1px,transparent 1px 12px);
+}
+.home-lead .home-art img { position: absolute; inset: 0; }
+.home-lead .home-art svg {
+  margin: .75rem 1.6rem 0 0;
+  width: 7.5rem;
+  height: 7.5rem;
+  transform: rotate(9deg);
+}
+.home-lead::before {
+  content: "";
+  z-index: 0;
+  background: linear-gradient(180deg, #091d220d 0%,#0a24263b 24%,#081c20f2 81%);
+}
+.home-lead .home-copy {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  text-shadow: 0 1px 4px #021418;
+}
+.home-lead .home-label { color: #ffde9a; }
+.home-lead .home-title { color: #fff9ef; font-size: 1.36rem; }
+.home-lead .home-summary { color: #e4f1ee; -webkit-line-clamp: 2; font-size: .9rem; }
+.home-forum .home-track { border-radius: .55rem; align-content: start; }
+.home-forum .home-track li { grid-area: auto; opacity: 1; pointer-events: auto; }
+.home-forum .home-track li:not(.active) .home-brief {
+  grid-template-columns: 1.9rem minmax(0,1fr) .68rem;
+  background: transparent;
+  min-height: 44px;
+  padding-block: .38rem;
+}
+.home-forum .home-track li:not(.active) + li:not(.active) { border-top: 1px dashed var(--home-line); }
+.home-forum li:not(.active) .home-label { display: none; }
+.home-forum li:not(.active) .home-title { font-size: .92rem; color: inherit; -webkit-line-clamp: 1; }
+.home-forum .home-title { text-wrap: balance; }
+.home-preview .home-brief {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0,1fr) .68rem;
+  align-items: center;
+  gap: .85rem;
+  text-align: left;
+  padding: .6rem .84rem .6rem .6rem;
+  border-radius: .55rem;
+  background: var(--home-wash);
+}
+.home-brief .home-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: .36rem;
+  background: var(--home-line);
+}
+.home-brief .home-art svg { width: 64%; height: 64%; }
+.home-brief .home-title { font-size: 1rem; }
+.home-brief::after {
+  content: "";
+  width: .48rem;
+  height: .48rem;
+  border: solid var(--home-ink);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+
+/* The game rests on a pair of cards, with a single wooden player piece. */
+.home-preview .home-game {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: .65rem .45rem .65rem .6rem;
+}
+.home-game .home-art {
+  position: relative;
+  flex: 0 0 min(33%,7.75rem);
+  aspect-ratio: 1;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+.home-game .home-art::before,
+.home-game .home-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #dbc399;
+  border-radius: .48rem;
+  background: #315959;
+  box-shadow: 0 3px 9px #1d160f28;
+  transform: rotate(-8deg);
+  z-index: -2;
+}
+.home-game .home-art::after {
+  background: #f6ecd4;
+  transform: rotate(3deg);
+  z-index: -1;
+  border-color: #f6ecd4;
+}
+.home-game .home-art img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  border-radius: .45rem;
+  transform: rotate(3deg);
+}
+.home-game .home-art svg:first-child { width: 69%; height: 69%; }
+.home-game .home-art svg:last-child:not(:only-child) {
+  position: absolute;
+  width: 33%;
+  height: 33%;
+  right: -11%;
+  bottom: -9%;
+  transform: rotate(11deg);
+  filter: drop-shadow(0 3px 2px #2216055c);
+}
+.home-game .home-title { font-size: 1.27rem; }
+.home-game .home-summary { -webkit-line-clamp: 4; }
+
+/* Colour and a printed rank work together, including tied places. */
+.home-hub .home-scores,
+.home-hub .home-scores li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-scores { align-self: center; }
 .home-scores li {
   display: flex;
   align-items: center;
-  gap: .75rem;
-  min-height: 2.75rem;
+  gap: .65rem;
+  min-height: 3.12rem;
 }
-.home-scores li + li { border-top: 1px dotted var(--home-line); }
+.home-scores li::after {
+  content: "";
+  flex: 1;
+  border-bottom: 2px dotted var(--home-line);
+}
 .home-place {
   display: grid;
+  position: relative;
+  flex: 0 0 2.62rem;
   place-items: center;
-  flex: 0 0 1.7rem;
-  height: 1.7rem;
-  background: #f6cf80;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgba(68,42,21,.12);
-  color: #513416;
+  height: 2.4rem;
+  color: #ffcb60;
   font-weight: 700;
   line-height: 1;
 }
-.home-place[data-place="2"] { background: #d3dfe3; color: #304750; }
-.home-place[data-place="3"] { background: #eab38c; color: #512913; }
+.home-place svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 1px #1f0e0333);
+}
+.home-place span { position: relative; color: #3b291c; margin-top: .18em; font-size: .89rem; }
+.home-scores [data-place="1"] .home-place::after {
+  content: "";
+  position: absolute;
+  inset: 0 -.35rem;
+  background: radial-gradient(ellipse,#ffce5c36,transparent 70%);
+  z-index: -1;
+}
+.home-scores [data-place="2"] .home-place { color: #cee2e9; }
+.home-scores [data-place="3"] .home-place { color: #efa478; }
 .home-player { overflow-wrap: anywhere; }
+.home-scores [data-place="1"] .home-player { font-weight: 700; color: var(--home-gold); }
 .home-score {
-  margin-left: auto;
+  order: 1;
   white-space: nowrap;
   color: var(--home-ink);
   font-variant-numeric: tabular-nums;
-  font-size: 1.12rem;
+  font-size: 1.16rem;
 }
-.home-score span {
-  font-size: .85rem;
-  font-weight: normal;
-  color: var(--home-muted);
-}
+.home-score span { color: var(--home-muted); font-size: .85rem; font-weight: normal; }
+
 @container (max-width: 41rem) {
-  .home-features { grid-template-columns: minmax(0,1fr); row-gap: 1.8rem; }
-  .home-preview { min-height: 6.5rem; }
+  .home-features { grid-template-columns: minmax(0,1fr); row-gap: 1.5rem; }
   .home-heading { gap: .35rem; margin-bottom: .7rem; }
-  .home-feature .home-heading { margin-bottom: .85rem; }
   .home-heading h2,
   .home-heading h2.home-post-section-title { font-size: 1.2rem; }
 }
-@container (max-width: 19rem) {
+@container (max-width: 20rem) {
   .home-heading h2 { font-size: 1.06rem; gap: .35rem; }
   .home-heading .home-more { font-size: .85rem; gap: .2rem; }
-  .home-preview .home-pick { gap: .75rem; }
+  .home-preview .home-game { gap: 1rem; }
+  .home-preview .home-brief { grid-template-columns: 3.9rem minmax(0,1fr) .55rem; gap: .6rem; }
+  .home-flag { font-size: .74rem; padding: .26rem .7rem .26rem .44rem; }
   .home-title { font-size: 1rem; }
+  .home-issue .home-title, .home-lead .home-title { font-size: 1.18rem; }
   .home-summary { font-size: .9rem; }
 }
 @supports not (container-type: inline-size) {
   .home-features { grid-template-columns: minmax(0,1fr); }
+  .home-issue .home-jacket { width: 7rem; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .home-brief .home-art { transition: transform .2s ease; }
+  .home-brief:hover .home-art { transform: rotate(-4deg); }
+  .home-jacket .ed-cover,.home-game .home-art,.home-die svg,.home-lead img { transition: transform .22s ease; }
+  .home-issue:hover .ed-cover { transform: translateY(-3px) rotate(-2deg); }
+  .home-game:hover .home-art { transform: translateY(-3px) rotate(-2deg); }
+  .home-die:not(.active):hover svg { transform: rotate(8deg); }
+  .home-lead:hover img { transform: scale(1.035); }
 }

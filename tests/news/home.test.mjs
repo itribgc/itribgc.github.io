@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {latestIssue,homeReader,topThree} from '../../news/home-data.mjs';
+import {recentIssues,homeReader,topThree} from '../../news/home-data.mjs';
 import {tableGames,recommendation} from '../../news/home-game.mjs';
 import {coverId} from '../../meetings/cover-store.mjs?v=ops1';
 
@@ -53,26 +53,35 @@ test('the home and PWA share one feed, a four-post limit and five separate desti
   assert.match(source('news/home.mjs'),/store\.page\(true,null,4\)/);
 });
 
-test('latest newsletter respects uploaded issues, replacements, older edits and removal markers',async()=>{
+test('recent editions include the three originals, hidden markers and updated dates',async()=>{
   const rows={},db=database({clubNewsletters:rows});
-  const latest=()=>latestIssue(db,active);
-  assert.equal((await latest()).path,'/newsletter-2026-02~06/');
+  const issues=()=>recentIssues(db,active);
+  assert.deepEqual((await issues()).map(o=>o.id),['20260206','20250508','20250304']);
+  assert.equal((await issues())[0].path,'/newsletter-2026-02~06/');
   rows['20260206']={removed:true};
-  assert.equal((await latest()).id,'20250508');
+  assert.deepEqual((await issues()).map(o=>o.id),['20250508','20250304']);
   rows['20250508']={period:'20250102',title:'往期訂正'};
-  assert.equal((await latest()).id,'20250304');
+  assert.deepEqual((await issues()).map(o=>o.id),['20250304','20250508']);
   rows['20250304']={removed:true};
-  assert.equal((await latest()).title,'往期訂正');
+  assert.equal((await issues())[0].title,'往期訂正');
   rows['20250508']={removed:true};
-  assert.equal(await latest(),undefined);
-  for(const i of [1,2,3]){
-    rows['a'.repeat(19)+i]={file:'fixture',period:'20260810',updatedAt:{seconds:i},title:'新刊'+i};
-  }
-  assert.equal((await latest()).path,'/newsletter/read/?id='+'a'.repeat(19)+'3');
+  assert.deepEqual(await issues(),[]);
   assert.ok(db.reads.every(([collection])=>collection==='clubNewsletters'));
 });
 
-test('forum requests a single published preview without body or author fields, uses a fresh token',async t=>{
+test('show only three newest issues, including a tie across the page boundary, without reading PDFs',async()=>{
+  const rows={},db=database({clubNewsletters:rows});
+  for(const i of [1,2,3,4,5,6]){
+    rows['a'.repeat(19)+i]={file:'fixture',period:'20260810',updatedAt:{seconds:i},title:'新刊'+i};
+  }
+  const editions=await recentIssues(db,active);
+  assert.deepEqual(editions.map(e=>e.title),['新刊6','新刊5','新刊4']);
+  assert.equal(editions[0].path,'/newsletter/read/?id='+'a'.repeat(19)+'6');
+  assert.deepEqual(db.reads,[['clubNewsletters','period',4],['clubNewsletters','period',4]]);
+  assert.deepEqual(await recentIssues(db,()=>false),[]);
+});
+
+test('forum uses one published preview query, with no body or author fields and a fresh token',async t=>{
   let calls=0;
   const reader=homeReader('demo',{getIdToken:async()=>String(++calls)},new AbortController().signal);
   t.mock.method(globalThis,'fetch',async (url,options)=>{
@@ -80,18 +89,21 @@ test('forum requests a single published preview without body or author fields, u
     assert.equal(options.headers.Authorization,'Bearer '+calls);
     assert.equal(options.cache,'no-store');
     const {structuredQuery:q}=JSON.parse(options.body);
-    assert.equal(q.limit,1);
+    assert.equal(q.limit,4);
     assert.equal(q.where.fieldFilter.value.stringValue,'published');
     assert.equal(q.orderBy[0].field.fieldPath,'createdAt');
     assert.equal(q.orderBy[0].direction,'DESCENDING');
     assert.deepEqual(q.select.fields.map(f=>f.fieldPath),['title','summary','category','coverImage','status','createdAt']);
-    return Response.json([{document:{name:'guides/demo',fields:{status:{stringValue:calls===1?'draft':'published'},
-      title:{stringValue:'測試文章'},createdAt:{timestampValue:'2026-11-09T17:35:00Z'}}}}]);
+    return Response.json([{},...[1,2,3,4,5,6].map(i=>({document:{name:'guides/test'+i,fields:{
+      status:{stringValue:i===1||calls===1?'draft':'published'},
+      title:{stringValue:'測試文章'+i},createdAt:{timestampValue:'2026-11-09T17:35:00Z'}
+    }}}))]);
   });
-  assert.equal(await reader.forum(),null);
-  const row=await reader.forum();
-  assert.equal(row.href,'/guides/post/?id=demo');
-  assert.match(row.label,/2026\/11\/10/);
+  assert.deepEqual(await reader.forum(),[]);
+  const [lead,...others]=await reader.forum();
+  assert.equal(lead.href,'/guides/post/?id=test2');
+  assert.match(lead.label,/2026\/11\/10/);
+  assert.deepEqual(others.map(row=>row.href),[3,4,5].map(i=>'/guides/post/?id=test'+i));
   assert.equal(calls,2);
 });
 

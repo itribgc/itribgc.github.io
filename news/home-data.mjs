@@ -3,25 +3,44 @@ import {guideMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {rankMembers} from '../rankings/model.mjs';
 import {server} from './store.mjs';
 
-// The shelf mixes three static editions with uploads. A deletion marker has
-// no period, so check an apparent static winner before linking to it.
-export async function latestIssue(db,active){
+// The publication list combines uploaded editions and static originals.
+// A removal marker has no period. Check only originals that could make the
+// first three, and follow a tie across the cutoff in the same order as the shelf.
+export async function recentIssues(db,active){
   const issues=db.collection('clubNewsletters'),byDate=issues.orderBy('period','desc');
   const docs=new Map();
   let query=byDate;
   while(active()){
-    const page=await query.limit(2).get(server);
+    const page=await query.limit(4).get(server);
     for(const doc of page.docs)docs.set(doc.id,doc);
-    let latest=mergeIssues(docs.values())[0];
-    while(active()&&latest&&original(latest.id)&&!docs.has(latest.id)){
-      docs.set(latest.id,await issues.doc(latest.id).get(server));
-      latest=mergeIssues(docs.values())[0];
+    let top=mergeIssues(docs.values()).slice(0,3);
+    while(active()){
+      const check=top.filter(item=>original(item.id)&&!docs.has(item.id));
+      if(!check.length)break;
+      const edits=await Promise.all(check.map(item=>issues.doc(item.id).get(server)));
+      for(const doc of edits)docs.set(doc.id,doc);
+      top=mergeIssues(docs.values()).slice(0,3);
     }
     const last=page.docs.at(-1);
-    // Only continue across a tie. mergeIssues uses edit time to break it.
-    if(page.size<2||!latest||last.data().period<latest.period)return latest;
+    if(page.size<4||top.length===3&&last.data().period<top[2].period)return top;
     query=byDate.startAfter(last);
   }
+  return [];
+}
+
+function forumPreview(doc){
+  if(!doc?.fields)return null;
+  const f=doc.fields;
+  const meta=guideMeta(doc.name.split('/').at(-1),{
+    title:f.title?.stringValue,summary:f.summary?.stringValue,
+    status:f.status?.stringValue,coverImage:f.coverImage?.stringValue
+  });
+  if(!meta)return null;
+  const date=new Date(f.createdAt?.timestampValue);
+  const time=Number.isFinite(date.getTime())?date.toLocaleDateString('zh-TW',{
+    timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'
+  }):'';
+  return {...meta,label:[f.category?.stringValue,time].filter(Boolean).join(' · ')};
 }
 
 // Project only the forum preview and member document keys. Neither the full
@@ -43,21 +62,10 @@ export function homeReader(project,user,signal){
         from:[{collectionId:'guides'}],
         select:{fields:['title','summary','category','coverImage','status','createdAt'].map(fieldPath=>({fieldPath}))},
         where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'published'}}},
-        orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:1
+        orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:4
       }});
-      const doc=rows.find(row=>row.document)?.document;
-      if(!doc)return null;
-      const f=doc.fields;
-      const meta=guideMeta(doc.name.split('/').at(-1),{
-        title:f.title?.stringValue,summary:f.summary?.stringValue,
-        status:f.status?.stringValue,coverImage:f.coverImage?.stringValue
-      });
-      if(!meta)return null;
-      const date=new Date(f.createdAt?.timestampValue);
-      const time=Number.isFinite(date.getTime())?date.toLocaleDateString('zh-TW',{
-        timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'
-      }):'';
-      return {...meta,label:[f.category?.stringValue,time].filter(Boolean).join(' · ')};
+      // One leading story followed by up to three distinct compact rows.
+      return rows.map(row=>forumPreview(row.document)).filter(Boolean).slice(0,4);
     },
     async members(ids){
       if(!ids.length)return [];

@@ -1,5 +1,5 @@
 <link rel="stylesheet" href="/news/home-carousel.css?v=swipe1">
-<link rel="stylesheet" href="/news/home-sections.css?v=hub1">
+<link rel="stylesheet" href="/news/home-sections.css?v=deck2">
 <style>
   .home-carousel {
     position: relative;
@@ -239,7 +239,7 @@
 {% include activity-posts.html channel="home" %}
 <div class="home-post-section">
   <div class="home-heading">
-    <h2 class="home-post-section-title">最新文章</h2>
+    <h2 class="home-post-section-title"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck2#cards"></use></svg>最新文章</h2>
     <a class="home-more no-push-state no-mark" href="{{ '/example/' | relative_url }}">文章列表</a>
   </div>
 
@@ -268,28 +268,28 @@
   <div class="home-features">
     <section class="home-feature" data-channel="issue" aria-labelledby="home-issue">
       <div class="home-heading">
-        <h2 id="home-issue">最新電子報</h2>
+        <h2 id="home-issue"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck2#book"></use></svg>最新電子報</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/newsletter/' | relative_url }}">電子報專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="forum" aria-labelledby="home-forum">
       <div class="home-heading">
-        <h2 id="home-forum">論壇新文</h2>
+        <h2 id="home-forum"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck2#chat"></use></svg>論壇新文</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/guides/' | relative_url }}">社員論壇專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="game" aria-labelledby="home-game">
       <div class="home-heading">
-        <h2 id="home-game">推薦桌遊</h2>
+        <h2 id="home-game"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck2#pawn"></use></svg>推薦桌遊</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/meetings/library/' | relative_url }}">守夜人典籍專區</a>
       </div>
       <div class="home-preview"></div>
     </section>
     <section class="home-feature" data-channel="points" aria-labelledby="home-points" hidden>
       <div class="home-heading">
-        <h2 id="home-points">點數前三名</h2>
+        <h2 id="home-points"><svg class="home-piece" aria-hidden="true" focusable="false"><use href="/news/home-pieces.svg?v=deck2#crown"></use></svg>點數前三名</h2>
         <a class="home-more no-push-state no-mark" href="{{ '/rankings/' | relative_url }}">點數查詢專區</a>
       </div>
       <div class="home-preview"></div>
@@ -298,6 +298,6 @@
 </div>
 
 <script type="module">
-  import {mountCarousel} from '/news/home-carousel.mjs?v=swipe1';
+  import {mountCarousel} from '/news/home-carousel.mjs?v=deck2';
   mountCarousel(document.querySelector('main #homeCarousel'));
 </script>

@@ -2,8 +2,8 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=swipe1';
-import {mountSections} from './home-sections.mjs?v=hub1';
+import {mountCarousel} from './home-carousel.mjs?v=deck2';
+import {mountSections} from './home-sections.mjs?v=deck2';
 
 export function home(db,user,staff){
   const stopPosts=staff?staffHome(db,user):null;
