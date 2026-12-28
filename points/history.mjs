@@ -67,6 +67,7 @@ export function historyPanel({db,root,active,name}){
     catch{state.textContent='檔案未儲存，請重新匯出。';}
    };
    state.append(download);
+   download.dispatchEvent(new CustomEvent('bgc-ledger-ready',{bubbles:true}));
   }catch{if(active())state.textContent='未能取得全部資料，未匯出不完整的檔案。';}
   finally{csv.disabled=choose.disabled=false;}
  };

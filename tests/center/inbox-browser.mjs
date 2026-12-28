@@ -47,10 +47,12 @@ async function visit(uid,memberId='',route='/officer-center/'){
  p.setDefaultTimeout(10500);
  await p.addInitScript(()=>{
   const original=Element.prototype.animate;
-  window.returns=[];window.opens=[];
+  window.returns=[];window.opens=[];window.arrivals=[];window.portraitAtStart=false;
   Element.prototype.animate=function(frames,options){
    if(options?.id?.startsWith('return-'))window.returns.push(options.id);
    if(options?.id?.startsWith('open-'))window.opens.push(options.id);
+   if(options?.id?.startsWith('night-inbox-'))window.arrivals.push(options.id);
+   if(options?.id==='night-inbox-arrival')window.portraitAtStart=!!this.querySelector('night-author .club-face');
    return original.call(this,frames,options);
   };
  });
@@ -66,7 +68,7 @@ async function visit(uid,memberId='',route='/officer-center/'){
    const page=shell?`<div id="_navbar"><div class="nav-btn-bar"></div></div>${navbar}
      <link rel="stylesheet" href="/official-chat/chat.css?v=e1">
      <script>window.BGCEnrollment={staff:()=>${uid===operator},ready:()=>true,watch:f=>{f(user);return ()=>{}}}</script>
-     <script type="module" src="/official-chat/entry.mjs?v=f1"></script>`:
+     <script type="module" src="/official-chat/entry.mjs?v=f2"></script>`:
      route==='/official-chat/'?direct:html;
    return r.fulfill({contentType:'text/html;charset=utf-8',body:`<!doctype html>
     <html lang="zh-Hant" data-service-role="${role}" data-community="${role}">
@@ -154,6 +156,25 @@ try{
  await filter.fill('');
  if(shots)await p.screenshot({path:resolve(shots,'tickets-'+engine.name()+'-'+p.viewportSize().width+'.png')});
  console.log('PASS staff tabs, draft, filter, lazy history, keyboard navigation');
+ // No initial movement. Keep a held ticket in place until the pointer is released.
+ assert.deepEqual(await p.evaluate(()=>window.arrivals),[]);
+ await b.locator('night-author .club-face').waitFor();
+ await a.evaluate(el=>el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:4,isPrimary:true,bubbles:true})));
+ await incoming('inboxMiddle',10,'已收到試閱資料',now+700,true);
+ await p.waitForTimeout(260);
+ assert.match(await p.locator('.ticket').first().textContent(),/松果/);
+ await p.evaluate(()=>window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:4,isPrimary:true})));
+ await p.locator('.ticket').first().filter({hasText:'已收到試閱資料'}).waitFor();
+ await p.waitForFunction(()=>window.arrivals.includes('night-inbox-arrival'));
+ assert.ok(await p.evaluate(()=>window.arrivals.includes('night-inbox-shift')));
+ assert.equal(await p.evaluate(()=>window.portraitAtStart),true);
+ if(shots)await p.screenshot({path:resolve(shots,'arrival-'+engine.name()+'-'+p.viewportSize().width+'.png')});
+ await p.emulateMedia({reducedMotion:'reduce'});
+ await incoming('inboxFirst',10,'本機動態測試',now+800);
+ await p.locator('.ticket').first().filter({hasText:'本機動態測試'}).waitFor();
+ assert.equal(await p.evaluate(()=>window.arrivals.filter(n=>n==='night-inbox-arrival').length),1);
+ await p.emulateMedia({reducedMotion:'no-preference'});
+ console.log('PASS incoming sort, held ticket and reduced motion');
  // A long results page should stay in place behind the dialog.
  await p.locator('main').evaluate(el=>{el.style.paddingBlock='125vh';});
  const before=await b.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY;});

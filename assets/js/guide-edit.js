@@ -422,6 +422,7 @@ console.log("guide-edit.js 已載入");
           : "文章已儲存並重新送出審核，審核通過後才會再次公開。",
         "success"
       );
+      if (updateData.status === "pending") saveBtn.dispatchEvent(new CustomEvent("bgc-review-submitted", {bubbles:true}));
 
       setTimeout(function () {
         window.location.href = "/guides/post/?id=" + encodeURIComponent(currentGuideId);

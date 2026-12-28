@@ -216,6 +216,10 @@
       selected.set(member.uid,member.name);
       insert(replacement,q.start,q.end);
       close();
+      // Only describe the inserted range. Keep the editor text and identity private.
+      input.dispatchEvent(new CustomEvent('bgc-mention-inserted',{
+        bubbles:true,detail:{start:q.start+2,length:member.name.length}
+      }));
     }
     function highlight(i) {
       const n=search.children.length;

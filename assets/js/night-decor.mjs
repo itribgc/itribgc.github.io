@@ -162,6 +162,11 @@ function mount(signal){
   if(!main)return;
   managementTabs(main,signal);
   nightPassage(main,signal);
+  if(window.BGCDiscussion||main.querySelector('#activity-surveys,#club-points')){
+    import('./night-actions.mjs?v=f1').then(({nightActions})=>{
+      if(!signal.aborted)nightActions(main,signal);
+    }).catch(()=>{}); // Optional feedback must never block a form or a submission.
+  }
   lightSidebar(signal);
   flight(main,signal);
   titleMark(main,signal);

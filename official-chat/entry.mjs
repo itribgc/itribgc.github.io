@@ -117,7 +117,7 @@ function syncDecor(user,staff){
   stopDecor();
   stopDecor=()=>{};
   if(!staff||user.isAnonymous)return;
-  import('../assets/js/night-decor.mjs?v=e1').then(({decorate})=>{
+  import('../assets/js/night-decor.mjs?v=f1').then(({decorate})=>{
     if(version===decorVersion&&auth.currentUser?.uid===user.uid&&window.BGCEnrollment.staff(user.uid)){
       stopDecor=decorate();
     }

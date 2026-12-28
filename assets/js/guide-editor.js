@@ -561,6 +561,7 @@ console.log("guide-editor.js 已載入");
           : "文章已送出審核，審核通過後才會出現在社員論壇。",
         "success"
       );
+      if (!adminMode) publishBtn.dispatchEvent(new CustomEvent("bgc-review-submitted", {bubbles:true}));
 
       setTimeout(function () {
         window.location.href = "/guides/post/?id=" + encodeURIComponent(docRef.id);
