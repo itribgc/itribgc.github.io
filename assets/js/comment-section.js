@@ -31,6 +31,7 @@ console.log("comment-section.js 已載入");
   let currentUser = null;
   let currentDisplayName = "";
   let unsubscribeComments = null, renderVersion = 0, composer;
+  let moderation;
   const discussion = window.BGCDiscussion;
   const thread = discussion.controller(db, getPostPath(), () => ({user:currentUser, displayName:currentDisplayName}));
 
@@ -191,19 +192,12 @@ console.log("comment-section.js 已載入");
     return publishedGuidesCache;
   }
 
-  async function getCommentsByUid(uid) {
-    if (!uid) return [];
-
-    const snapshot = await db.collection("comments")
-      .where("uid", "==", uid)
-      .get();
-
-    return snapshot.docs.map(function (doc) {
-      return {
-        id: doc.id,
-        data: doc.data()
-      };
-    });
+  async function commentLikeXpFor(uid) {
+    const [comments, history] = await Promise.all([
+      db.collection("comments").where("uid", "==", uid).get(),
+      db.collection("forumCommentXp").doc(uid).get()
+    ]);
+    return comments.docs.reduce((total, doc) => total + getLikeCount(doc.data()), history.data()?.total ?? 0);
   }
 
   function calculatePostXp(uid, guides) {
@@ -258,19 +252,6 @@ console.log("comment-section.js 已載入");
     return articleGivenLikeXp;
   }
 
-  function calculateCommentReceivedLikeXp(comments) {
-    let commentLikeXp = 0;
-
-    comments.forEach(function (item) {
-      const data = item.data || {};
-      const likeCount = getLikeCount(data);
-
-      commentLikeXp += likeCount;
-    });
-
-    return commentLikeXp;
-  }
-
   async function calculateMemberLevelByUid(uid) {
     if (!uid) {
       return {
@@ -298,12 +279,11 @@ console.log("comment-section.js 已載入");
       }
 
       const guides = await getPublishedGuidesForLevel();
-      const comments = await getCommentsByUid(uid);
+      const commentLikeXp = await commentLikeXpFor(uid);
 
       const postXp = calculatePostXp(uid, guides);
       const articleReceivedLikeXp = calculateArticleReceivedLikeXp(uid, guides);
       const articleGivenLikeXp = calculateArticleGivenLikeXp(uid, guides);
-      const commentLikeXp = calculateCommentReceivedLikeXp(comments);
 
       const totalXp =
         postXp +
@@ -597,6 +577,62 @@ console.log("comment-section.js 已載入");
           border-color: #ff8a80;
           color: #ffb4a9;
         }
+
+        #firebaseCommentSection .firebase-purge-btn, .forum-purge-dialog {
+          --purge-alert: #a12b27;
+        }
+        body.dark-mode #firebaseCommentSection .firebase-purge-btn, body.dark-mode .forum-purge-dialog {
+          --purge-alert: #ffb5ad;
+        }
+        #firebaseCommentSection .firebase-purge-btn {
+          font: inherit;
+          font-size: .88rem;
+          min-height: 44px;
+          padding: .32rem .65rem;
+          color: var(--purge-alert);
+          background: transparent;
+          border: 1px solid color-mix(in srgb,currentColor 55%,transparent);
+          border-radius: .55rem;
+          cursor: pointer;
+        }
+        #firebaseCommentSection .firebase-purge-btn:hover {
+          background: color-mix(in srgb,currentColor 10%,transparent);
+        }
+        #firebaseCommentSection .firebase-comment-footer:has(> .firebase-purge-btn) {
+          flex-direction: row;
+          align-items: center;
+          flex-wrap: wrap;
+        }
+        #firebaseCommentSection .club-removed:has(.firebase-purge-btn) {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: .6rem;
+        }
+        .forum-purge-dialog {
+          box-sizing: border-box;
+          width: min(26rem,calc(100vw - 2rem));
+          padding: 1.3rem;
+          color: #302b28;
+          background: #fffaf1;
+          border: 1px solid #978a79;
+          border-radius: .85rem;
+          overflow-wrap: anywhere;
+        }
+        body.dark-mode .forum-purge-dialog { background: #262f31; color: #f3ede2; }
+        .forum-purge-dialog::backdrop { background: rgba(3,11,14,.68); }
+        .forum-purge-dialog h3 { margin: 0; color: var(--purge-alert); }
+        .forum-purge-dialog p { margin: .9rem 0; line-height: 1.55; }
+        .forum-purge-dialog .excerpt { border-left: .2rem solid var(--purge-alert); padding-left: .7rem; }
+        .forum-purge-dialog [role=alert] { color: var(--purge-alert); }
+        .forum-purge-dialog .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
+        .forum-purge-dialog button {
+          font: inherit; color: inherit; min-height: 44px; padding: .4rem .8rem;
+          border: 1px solid currentColor; background: transparent; border-radius: .5rem; cursor: pointer;
+        }
+        .forum-purge-dialog .confirm { background: #9b302a; color: white; border-color: transparent; }
+        .forum-purge-dialog button:disabled { opacity: .68; cursor: default; }
 
         .firebase-like-btn.liked {
           background: rgba(79,177,186,0.18);
@@ -959,6 +995,7 @@ console.log("comment-section.js 已載入");
     thread.beforeRender();
     commentList.innerHTML = html;
     thread.afterRender(commentList, rows);
+    moderation?.attach(commentList, rows);
 
     commentList.querySelectorAll(".firebase-like-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -991,6 +1028,7 @@ console.log("comment-section.js 已載入");
       .where("postPath", "==", postPath)
       .orderBy("createdAt", "desc")
       .onSnapshot(function (snapshot) {
+        document.dispatchEvent(new CustomEvent("bgc-forum-count", {detail:{postPath, count:snapshot.size}}));
         renderComments(snapshot);
       }, function (error) {
         console.error("讀取留言失敗：", error);
@@ -1380,7 +1418,9 @@ console.log("comment-section.js 已載入");
     discussion.watch(async function (user) {
       unsubscribeComments?.();
       unsubscribeComments = null;
-      renderVersion++;
+      const version = ++renderVersion;
+      moderation?.dispose();
+      moderation = null;
       thread.reset();
       composer?.remove();
       currentUser = user && !user.isAnonymous ? user : null;
@@ -1394,7 +1434,22 @@ console.log("comment-section.js 已載入");
 
       if (!currentUser) return;
       const name = await getCurrentDisplayName(user);
-      if (user !== currentUser) return;
+      if (user !== currentUser || version !== renderVersion) return;
+      if (isGuidePostPage() && getGuideIdFromUrl() && user.uid === window.BGCMemberLabPolicy?.ADMIN_UID) {
+        const path = getPostPath();
+        try {
+          const {forumModeration} = await import("/assets/js/forum-moderation.mjs?v=mod1");
+          if (user !== currentUser || version !== renderVersion) return;
+          moderation = forumModeration({
+            db, postPath: path, getLikeCount, formatTime,
+            allowed: () => user === currentUser && auth.currentUser?.uid === user.uid &&
+              user.uid === window.BGCMemberLabPolicy?.ADMIN_UID && getPostPath() === path
+          });
+        } catch {
+          setMessage("暫時無法載入管理員刪除功能，請重新整理。", "error");
+        }
+        if (user !== currentUser || version !== renderVersion) return;
+      }
       currentDisplayName = name;
       composer = discussion.picker(input,db,user);
 

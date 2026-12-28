@@ -1,0 +1,31 @@
+    // One cumulative counter per author. Keep no content, nicknames or voter list.
+    function forumRemovalAdmin() { return signed() && cabinAdmin(); }
+    function forumLikes(c) {
+      return c.get('likeCount', c.get('likedBy', {}).size());
+    }
+    function forumComment(c) {
+      return c.postPath is string && c.postPath.matches('guide:[^/]+')
+        && c.uid is string && c.uid.matches('[^/]+');
+    }
+    function forumTransfer(id, c) {
+      let p=/databases/$(database)/documents/forumCommentXp/$(c.uid);
+      let next=getAfter(p).data;
+      return next.last==id && next.at==request.time
+        && next.total==(exists(p) ? get(p).data.total : 0)+forumLikes(c);
+    }
+    match /forumCommentXp/{uid} {
+      function exactTransfer(d) {
+        let src=/databases/$(database)/documents/comments/$(d.last);
+        let c=get(src).data;
+        return d.keys().hasOnly(['last','total','at']) && d.at==request.time
+          && d.total is int && d.total>0 && d.last is string && d.last.matches('[^/]+')
+          && c.uid==uid && forumComment(c) && forumLikes(c)>0
+          && !existsAfter(src) && forumTransfer(d.last,c);
+      }
+      allow get: if signed();
+      allow create, update: if forumRemovalAdmin() && exactTransfer(request.resource.data);
+    }
+    match /comments/{forumRemovalId} {
+      allow delete: if forumRemovalAdmin() && forumComment(resource.data)
+        && (forumLikes(resource.data)==0 || forumTransfer(forumRemovalId,resource.data));
+    }

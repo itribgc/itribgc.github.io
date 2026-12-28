@@ -166,18 +166,14 @@
   async function getUserComments(uid) {
     const own = scope => scope.collection("comments").where("uid", "==", uid);
     const staff = window.BGCEnrollment?.newsActivity?.(uid);
-    const [snapshot, news] = await Promise.all([
+    const [snapshot, news, history] = await Promise.all([
       own(db).get(),
-      staff ? own(db.doc("clubNewsActivity/staff")).get({source: "server"}).catch(() => null) : null
+      staff ? own(db.doc("clubNewsActivity/staff")).get({source: "server"}).catch(() => null) : null,
+      db.collection("forumCommentXp").doc(uid).get()
     ]);
     // Existing articles and imported copies share their original comments.
     const rows = news && window.BGCEnrollment.newsActivity(uid) ? [...snapshot.docs, ...news.docs] : snapshot.docs;
-    return rows.map(function (doc) {
-      return {
-        id: doc.id,
-        data: doc.data()
-      };
-    });
+    return {rows: rows.map(doc => ({id: doc.id, data: doc.data()})), historicalLikes: history.data()?.total ?? 0};
   }
 
   function calculatePostXp(uid, guides) {
@@ -263,11 +259,11 @@
     };
   }
 
-  function calculateCommentReceivedLikeXp(comments) {
-    let commentLikeXp = 0;
-    let totalCommentLikes = 0;
+  function calculateCommentReceivedLikeXp({rows, historicalLikes}) {
+    let commentLikeXp = historicalLikes;
+    let totalCommentLikes = historicalLikes;
 
-    comments.forEach(function (item) {
+    rows.forEach(function (item) {
       const data = item.data || {};
       const likeCount = getLikeCount(data);
 

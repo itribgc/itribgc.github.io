@@ -122,7 +122,7 @@ http.createServer(async(req,res)=>{
   #_navbar{position:static;display:block;transform:none;max-width:100vw}#_navbar .nav-btn-bar{display:flex;height:64px;align-items:center;max-width:100%;padding:0 4px}
   .nav-span{flex:1}main{padding:10px;max-width:960px;margin:auto;box-sizing:border-box}#errors{background:#d13232;color:white}
   </style><script>window.addEventListener('error',e=>{const p=document.createElement('p');p.textContent=e.message;document.body?.prepend(p)})</script>
-  ${signIn}</head>
+  ${signIn}${u.searchParams.has('profile')?'<script src="/assets/js/profile-exp-bar.js"></script>':''}</head>
   <body class="${u.searchParams.has('light')?'light-mode':'dark-mode'}"><div id="errors"></div>
   ${path.startsWith('/reader')?'':(await file('_includes/staff-service-navbar.html'))+'<div id="_navbar"><div class="nav-btn-bar"><button class="nav-btn">☰</button><button class="nav-btn">☼</button><div class="nav-span"></div></div></div>'}
   <main>${await body(path,u)}</main></body></html>`);

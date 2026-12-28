@@ -92,18 +92,13 @@ console.log("guide-detail.js 已載入");
     return currentGuideData.likedBy[currentUser.uid] === true;
   }
 
-  async function getCommentCount(guideId) {
-    try {
-      const snapshot = await db.collection("comments")
-        .where("postPath", "==", "guide:" + guideId)
-        .get();
-
-      return snapshot.size;
-    } catch (error) {
-      console.error("讀取留言數失敗：", error);
-      return 0;
-    }
-  }
+  // Share the existing comments listener, including deletions and remote changes.
+  document.addEventListener("bgc-forum-count", ({detail}) => {
+    if (detail.postPath !== "guide:" + currentGuideId) return;
+    currentCommentCount = detail.count;
+    const stat = document.getElementById("guideCommentCount");
+    if (stat && currentGuideData?.status === "published") stat.textContent = "💬 " + currentCommentCount;
+  });
 
   async function increaseViewCountOnce() {
     if (hasCountedView || !currentGuideId || !currentUser || !currentGuideData) return;
@@ -804,7 +799,7 @@ console.log("guide-detail.js 已載入");
               : `
                 <button id="guideLikeBtn" class="guide-detail-like-btn ${liked ? "liked" : ""}" type="button">👍 ${likeCount}</button>
                 <span class="guide-detail-stat">👁 ${viewCount}</span>
-                <span class="guide-detail-stat">💬 ${currentCommentCount}</span>
+                <span id="guideCommentCount" class="guide-detail-stat">💬 ${currentGuideData.status === "published" ? currentCommentCount : 0}</span>
                 <button id="guideReportBtn" class="guide-detail-report-btn" type="button">文章有疑慮</button>
               `
           }
@@ -902,14 +897,12 @@ console.log("guide-detail.js 已載入");
         return;
       }
 
-      const [count,body,ids] = await Promise.all([
-        currentGuideData.status === "published" ? getCommentCount(currentGuideId) : 0,
+      const [body,ids] = await Promise.all([
         loadBody(currentGuideData.richVersion),
         window.BGCDiscussion.forumIds(db,[currentGuideData.authorUid])
       ]);
       if (version !== revision) return;
       currentGuideData.authorName = ids.get(currentGuideData.authorUid) || "社員";
-      currentCommentCount = count;
 
       injectDetailStyle();
       renderGuide(body);
@@ -943,6 +936,7 @@ console.log("guide-detail.js 已載入");
       stop?.(); stop = null;
       currentUser = user;
       currentGuideData = null;
+      currentCommentCount = 0;
       guideDetail.replaceChildren();
       if (!user) return;
       stop = listenGuide();
