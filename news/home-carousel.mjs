@@ -13,7 +13,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const controller=new AbortController(),{signal}=controller;
   const on=(el,type,fn,options)=>el?.addEventListener(type,fn,{signal,...options});
-  let index=0,forward=books?-1:1,timer,hover=false,drag,blockClick=false,animations=[];
+  let index=0,forward=books?-1:1,timer,hover=false,drag,blockClick=false,animations=[],outgoing;
   const wrap=i=>(i+slides.length)%slides.length;
   const stop=()=>clearTimeout(timer);
   function schedule(){
@@ -28,6 +28,7 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
     running.delete(root);
   }
   function select(next){
+    const previous=index;
     index=wrap(next);
     slides.forEach((slide,i)=>{
       const active=i===index;
@@ -47,10 +48,35 @@ export function mountCarousel(root,{interval=3500,paused=false,ordered=false,boo
       dots[i]?.classList.toggle('active',active);
       dots[i]?.setAttribute('aria-pressed',String(active));
     });
+    if(ordered&&previous!==index&&!motion.matches)rollDie(previous,index);
   }
   function cancelMotion(){
     for(const animation of animations)animation.cancel();
     animations=[];
+    outgoing?.remove();
+    outgoing=null;
+  }
+  // Keep the real page buttons still. The gold die alone travels and turns,
+  // revealing the selected face halfway through the hop.
+  function rollDie(from,to){
+    const face=dots[to]?.querySelector('svg'),prior=dots[from]?.querySelector('svg');
+    if(!face?.animate||!prior)return;
+    const dx=dots[from].offsetLeft-dots[to].offsetLeft;
+    const side=Math.sign(dx);
+    const old=outgoing=prior.cloneNode(true);
+    old.setAttribute('aria-hidden','true');
+    dots[to].append(old);
+    const start='translate('+dx+'px,-2px) rotate(-9deg) scale(1.13)';
+    const edge='translate('+dx/2+'px,-10px) rotate('+(-side*12)+'deg) scale(.04,1.1)';
+    const end='translate(0,-2px) rotate(-9deg) scale(1.13)';
+    const exit=old.animate([{transform:start},{transform:edge}],{duration:150,easing:'ease-out',fill:'forwards'});
+    exit.onfinish=exit.oncancel=()=>{
+      old.remove();
+      if(outgoing===old)outgoing=null;
+    };
+    animations.push(exit,face.animate([
+      {transform:edge},{transform:'translateY(0) rotate('+(side*6)+'deg) scale(1.16,1)',offset:.7},{transform:end}
+    ],{duration:200,delay:150,fill:'backwards',easing:'ease-out'}));
   }
   function animate(slide,frames,duration){
     if(!motion.matches&&slide.animate)animations.push(slide.animate(frames,{duration,easing:'ease-out'}));

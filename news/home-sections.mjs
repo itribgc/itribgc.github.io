@@ -2,7 +2,7 @@ import {el,link} from './views.mjs?v=20261218r';
 import {safeCover} from '../site-notices/articles.mjs?v=20261218r';
 import {defaultTitle,monthLabel} from '../newsletter/catalog.mjs?v=ed2';
 import {jacket} from '../newsletter/ui.mjs?v=ed1';
-import {mountCarousel} from './home-carousel.mjs?v=motion1';
+import {mountCarousel} from './home-carousel.mjs?v=motion2';
 import {recentIssues,homeReader,topThree} from './home-data.mjs?v=lift1';
 
 function piece(id){
@@ -95,7 +95,7 @@ function featured([lead,...others],signal,game=false){
   return section;
 }
 
-function scoreboard(rows){
+function scoreboard(rows,signal){
   const list=el('ol','home-scores');
   for(const {rank,name,points} of rows){
     const row=el('li');
@@ -108,6 +108,16 @@ function scoreboard(rows){
     score.append(el('span','',' 點'));
     row.append(place,el('span','home-player',name),score);
     list.append(row);
+  }
+  // Data may arrive 400px ahead of the viewport. Wait for the podium itself.
+  if(window.IntersectionObserver&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const arrival=new IntersectionObserver(entries=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      arrival.disconnect();
+      if(!signal.aborted)list.classList.add('home-award');
+    },{threshold:.25});
+    arrival.observe(list);
+    signal.addEventListener('abort',()=>arrival.disconnect(),{once:true});
   }
   return list;
 }
@@ -138,7 +148,7 @@ export function mountSections(hub,db,user,staff){
     issue:rows=>shelf(rows,'電子報',edition,signal),
     forum:rows=>featured(rows,signal),
     game:rows=>featured(rows,signal,true),
-    points:scoreboard
+    points:rows=>scoreboard(rows,signal)
   };
   const empty={
     issue:'目前沒有上架的電子報。',forum:'目前沒有公開文章。',

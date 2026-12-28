@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" fill="#09252a">
+  <defs>
+    <path id="pine" d="M0 0 11 32 6 29 18 54 11 50 26 77 15 72 31 101 4 94 5 116H-5L-4 94-31 101-15 72-26 77-11 50-18 54-6 29-11 32Z"/>
+    <g id="copse">
+      <use href="#pine" transform="translate(0 47) scale(.62)"/>
+      <use href="#pine" transform="translate(24 14) scale(.87)"/>
+      <use href="#pine" transform="translate(52 54) scale(.6)"/>
+      <use href="#pine" transform="translate(73 38) scale(.72)"/>
+      <use href="#pine" transform="translate(92 60) scale(.54)"/>
+    </g>
+  </defs>
+  <path d="M0 90Q82 56 144 76T262 89Q324 53 409 72T600 90V140H0Z"/>
+  <use href="#copse" transform="translate(6 -8)"/>
+  <use href="#copse" transform="translate(99 3) scale(.85)"/>
+  <use href="#copse" transform="translate(265 36) scale(-.78 .72)"/>
+  <use href="#copse" transform="translate(274 44) scale(.62 .5)"/>
+  <use href="#copse" transform="translate(342 18) scale(.77 .59)"/>
+  <use href="#copse" transform="translate(493 16) scale(-.82 .7)"/>
+  <use href="#copse" transform="translate(592 3) scale(-.96 .96)"/>
+</svg>

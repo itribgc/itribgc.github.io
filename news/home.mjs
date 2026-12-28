@@ -2,9 +2,9 @@ import {articleInfo,newsMeta} from '../site-notices/articles.mjs?v=20261218r';
 import {originals,importedPath} from './originals.mjs?v=layout1';
 import {newsStore} from './store.mjs';
 import {el,link} from './views.mjs?v=20261218r';
-import {mountCarousel} from './home-carousel.mjs?v=motion1';
-import {mountSections} from './home-sections.mjs?v=motion1';
-import {mountHomeLift} from './home-lift.mjs?v=motion1';
+import {mountCarousel} from './home-carousel.mjs?v=motion2';
+import {mountSections} from './home-sections.mjs?v=motion2';
+import {mountHomeLift} from './home-lift.mjs?v=motion2';
 
 // The public HTML remains the original post list. Install the preview only
 // after the current session's staff check, then discard it on role changes.
@@ -24,7 +24,7 @@ export function home(db,user,staff){
   template.after(hub);
   const stopPosts=staffHome(db,user);
   const stopSections=mountSections(hub,db,user,staff);
-  const stopLift=mountHomeLift(list,hub);
+  const stopLift=mountHomeLift(list,hub,main.querySelector('#homeCarousel'));
   return ()=>{
     stopLift();
     stopSections?.();

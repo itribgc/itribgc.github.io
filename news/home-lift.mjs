@@ -2,7 +2,7 @@
 // individual slides, which the carousel hides and reveals during a swipe.
 const features='[data-channel="issue"] .home-track, .home-forum > .home-lead, .home-games > .home-game';
 
-export function mountHomeLift(list,hub){
+export function mountHomeLift(list,hub,banner){
   const motion=window.matchMedia('(prefers-reduced-motion: no-preference)');
   const mobile=window.matchMedia('(max-width: 768px)');
   const viewport=window.visualViewport;
@@ -15,6 +15,8 @@ export function mountHomeLift(list,hub){
     const radius=Math.min(150,height*.17);
     let next,distance=Infinity,spread=0;
     const zoomed=viewport?.scale>1;
+    const scene=banner?.getBoundingClientRect();
+    const depth=!zoomed&&scene?.height?(middle-scene.top-scene.height/2)/((height+scene.height)/2):0;
     const game=deck&&!zoomed?deck.getBoundingClientRect():null;
     if(game?.height&&height){
       // Start fanning as the cover enters, hold it open in the reading zone.
@@ -30,6 +32,10 @@ export function mountHomeLift(list,hub){
         const delta=Math.abs(rect.top+rect.height/2-middle)-(card===lifted?14:0);
         if(delta<=radius&&delta<distance){next=card;distance=delta;}
       }
+    }
+    if(scene){
+      const value=Math.max(-1,Math.min(1,depth)).toFixed(3);
+      if(banner.style.getPropertyValue('--depth')!==value)banner.style.setProperty('--depth',value);
     }
     if(deck&&deck.style.getPropertyValue('--fan')!==String(spread))deck.style.setProperty('--fan',spread);
     if(next===lifted)return;
@@ -64,6 +70,8 @@ export function mountHomeLift(list,hub){
       }
     }
     if(enable){
+      banner?.setAttribute('data-forest','');
+      if(banner)resized?.observe(banner);
       mobile.addEventListener('change',collect);
       changed.observe(list,{childList:true});
       changed.observe(hub,{childList:true,subtree:true});
@@ -71,6 +79,8 @@ export function mountHomeLift(list,hub){
       resized?.observe(hub);
       collect();
     }else{
+      banner?.removeAttribute('data-forest');
+      banner?.style.removeProperty('--depth');
       mobile.removeEventListener('change',collect);
       deck?.style.removeProperty('--fan');
       deck=undefined;

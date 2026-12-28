@@ -26,10 +26,17 @@ firebase.auth().onAuthStateChanged(user=>{
   stopRole=watchAttendance(db,user,(allowed,staff)=>{
     reset();
     const version=generation,alive=()=>version===generation&&firebase.auth().currentUser?.uid===user?.uid;
-    function say(text,failed=false){
+    function say(text,failed=false,receipt=null){
       if(!alive())return;
       const status=el('status');
-      status.textContent=text;status.classList.toggle('form-error',failed);
+      status.classList.toggle('form-error',failed);
+      if(receipt&&staff&&!failed){
+        const ticket=node('span','','round-receipt');
+        const note=node('span','已列入本場參與名單。');
+        if(receipt.guest)note.append(node('small','攜伴 1 人 · 待審核'));
+        ticket.append(node('strong','報名成功','round-seal'),note);
+        status.replaceChildren(ticket);
+      }else status.textContent=text;
       if(text)status.scrollIntoView({block:'nearest'});
     }
     if(!allowed||(staffView&&!staff)){
@@ -81,7 +88,8 @@ firebase.auth().onAuthStateChanged(user=>{
           catch(err){throw Error(error(err));}
           if(!active())return;
           const result=p?'已更新報名資料。':'報名成功，已列入本場參與名單。';
-          say(result);
+          // A new registration is confirmed only after all transaction retries.
+          say(result,false,p?null:data);
           reload();
         }finally{busy=false;}
       },{db,staff,active});

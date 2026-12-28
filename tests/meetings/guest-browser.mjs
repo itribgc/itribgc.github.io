@@ -1,4 +1,4 @@
-// Local Chrome + isolated emulator. Use --browser with a local Firebase SDK.
+// Local Chrome or WebKit + isolated emulator. Use --browser with a local Firebase SDK.
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -7,13 +7,13 @@ import {port,project,token,commit} from '../chat/emulator.mjs';
 import policy from '../../admin/member-lab/access-policy.js';
 import {member,other,officer,first,sid,meeting,close,read,places,check,move,key,verdict} from './guest-check.mjs';
 import {checkForm,checkPlanner} from './title-browser.mjs';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const url='http://127.0.0.1:'+port,sdk=process.env.SURVEY_FIREBASE_DIR,dest=process.env.SURVEY_SHOTS;
 assert.ok(sdk&&process.argv.includes('--browser'));
 const source=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 const css=(process.env.SURVEY_THEME?await readFile(process.env.SURVEY_THEME,'utf8'):'')+'\n'+await source('assets/css/custom.css')+
   '\nhtml,body{margin:0;padding:0;visibility:visible;opacity:1}body.light-mode{background:#fff9ed;color:#292d31}body.dark-mode{background:#292d31;color:#f1f1f1}main{max-width:940px;margin:0 auto;padding:0 12px;box-sizing:border-box}';
-const browser=await chromium.launch({headless:true,channel:'chrome'});
+const browser=await (process.argv.includes('--webkit')?webkit.launch({headless:true}):chromium.launch({headless:true,channel:'chrome'}));
 const errors=[],pages=[];
 const pdfs=new Set();
 if(process.argv.includes('--books')&&process.argv.includes('--network-pdf')){
@@ -52,10 +52,11 @@ async function actor(uid,width,theme){
             window.fetch=(url,options)=>api(typeof url==='string'?url.replace('https://firestore.googleapis.com','${url}'):url,options);
             const person={uid:'${uid}',getIdTokenResult:async()=>({}),getIdToken:async()=>'${token(uid)}'};
             firebase.initializeApp({projectId:'${project}',apiKey:'demo-key',appId:'demo-app'});
+            if(${process.argv.includes('--webkit')})firebase.firestore().settings({experimentalForceLongPolling:true});
             firebase.firestore().useEmulator('127.0.0.1',${port},{mockUserToken:'${token(uid)}'});
             firebase.auth=()=>({currentUser:person,onAuthStateChanged:fn=>fn(person)});
             window.BGCMemberLabPolicy={ADMIN_UID:'${policy.ADMIN_UID}',isAllowed:u=>u.uid==='${policy.ADMIN_UID}'};
-            if(location.pathname==='/meetings/library/'){
+            if(location.pathname==='/meetings/library/'||${process.argv.includes('--motion')}){
               let current=person,staff=${uid===officer||uid===policy.ADMIN_UID},update;
               window.BGCEnrollment={
                 ready:id=>current?.uid===id,
@@ -78,7 +79,13 @@ async function actor(uid,width,theme){
   });
   return p;
 }
-if(process.argv.includes('--reader')){
+if(process.argv.includes('--motion')){
+  try{
+    const {checkMotion}=await import('./motion-browser.mjs');
+    await checkMotion({actor,wide,visit,shot,watch});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}else if(process.argv.includes('--reader')){
   try{
     const {checkReader}=await import('./reader-browser.mjs');
     await checkReader({actor,wide,visit,shot,watch});

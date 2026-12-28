@@ -1,4 +1,47 @@
 /* Club colours, wooden tokens and brass rules over the existing page theme. */
+/* Only the scenery moves vertically. Horizontal swipes and the caption
+   continue to use the full link over the original photograph. */
+@media (prefers-reduced-motion: no-preference) {
+  #homeCarousel[data-forest] .home-carousel-slide > a { position:relative; overflow:hidden; }
+  #homeCarousel[data-forest] .home-carousel-slide img {
+    scale: 1.045;
+    translate: 0 calc(var(--depth,0) * 5px);
+  }
+  #homeCarousel[data-forest] .home-carousel-slide > a::before,
+  #homeCarousel[data-forest] .home-carousel-slide > a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -15px;
+    height: 42%;
+    background: url('/news/home-woods.svg') left bottom / auto 100% repeat-x;
+    opacity: .48;
+    transform: translateY(calc(var(--depth,0) * -9px));
+    z-index: 1;
+    pointer-events: none;
+  }
+  #homeCarousel[data-forest] .home-carousel-slide > a::after {
+    height: 36%;
+    bottom: -25px;
+    background-position: 120px bottom;
+    opacity: .91;
+    transform: translateY(calc(var(--depth,0) * -24px));
+  }
+  #homeCarousel[data-forest] .home-carousel-overlay {
+    z-index: 2;
+    padding-right: clamp(64px,12%,104px);
+  }
+  #homeCarousel[data-forest] .home-carousel-overlay::after {
+    content: "";
+    position: absolute;
+    bottom: 10px;
+    right: 1%;
+    width: clamp(52px,10%,92px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    background: url('/news/home-watchfire.svg') center / contain no-repeat;
+    transform: translateY(calc(var(--depth,0) * -10px));
+  }
+}
 .home-post-section:has(> .home-heading),
 .home-hub {
   --home-ink: #11666c;
@@ -205,6 +248,8 @@
   cursor: pointer;
 }
 .home-die svg {
+  grid-area: 1 / 1;
+  pointer-events: none;
   width: 21px;
   height: 21px;
   padding: 1px;
@@ -562,6 +607,17 @@
 }
 .home-scores [data-place="2"] .home-place { color: #cee2e9; }
 .home-scores [data-place="3"] .home-place { color: #efa478; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-award .home-place { animation: club-crown .42s ease-out backwards; }
+  .home-award [data-place="2"] .home-place { animation-delay: .1s; }
+  .home-award [data-place="3"] .home-place { animation-delay: .2s; }
+  @keyframes club-crown {
+    from { opacity: 0; transform: translateY(-18px) rotate(-10deg); }
+    55% { opacity: 1; transform: translateY(2px) rotate(3deg) scale(1.03,.94); }
+    76% { transform: translateY(-3px) rotate(-2deg); }
+    to { transform: none; }
+  }
+}
 .home-player { overflow-wrap: anywhere; }
 .home-scores [data-place="1"] .home-player { font-weight: 700; color: var(--home-gold); }
 .home-score {
@@ -616,7 +672,7 @@
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .home-brief .home-art { transition: transform .2s ease; }
   .home-brief:hover .home-art { transform: rotate(-4deg); }
-  .home-jacket .ed-cover,.home-game .home-art,.home-die svg,.home-lead img { transition: transform .22s ease; }
+  .home-jacket .ed-cover,.home-game .home-art,.home-die:not(.active) svg,.home-lead img { transition: transform .22s ease; }
   .home-issue:hover .ed-cover { transform: translateY(-3px); }
   .home-books .home-issue:is(:hover,:focus-visible) .home-jacket { filter: none; }
   .home-game:hover .home-art { --spread: 1; transform: translateY(-3px); }

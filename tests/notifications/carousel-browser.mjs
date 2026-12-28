@@ -77,7 +77,16 @@ async function run(engine,phone){
     rect=await open();
     await page.evaluate(async ({url,books})=>{
       const {mountCarousel}=await import(url);
-      mountCarousel(document.querySelector('#homeCarousel'),{paused:true,ordered:true,books});
+      const root=document.querySelector('#homeCarousel');
+      window.rolls=[];
+      // Reuse the gesture fixture with one SVG face per numbered selector.
+      for(const [index,button] of [...root.querySelectorAll('.home-carousel-dot')].entries()){
+        button.innerHTML='<svg aria-hidden="true" width="1" height="1" data-face="'+index+'"></svg>';
+        new MutationObserver(records=>{
+          for(const record of records)for(const face of record.addedNodes)window.rolls.push([Number(face.dataset.face),index]);
+        }).observe(button,{childList:true});
+      }
+      mountCarousel(root,{paused:true,ordered:true,books});
     },{url:entry.match(/from '([^']+)'/)[1],books});
     for(const dx of [-115,115]){
       await pull(dx,0);await current(1);
@@ -92,6 +101,11 @@ async function run(engine,phone){
       await pull(-dx,0);await current(1);
       await pull(-dx,0);await current(0);
     }
+    const sequence=[[0,1],[1,2],[2,1],[1,0]];
+    const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    assert.deepEqual(await page.evaluate(()=>window.rolls),reduced?[]:[...sequence,...sequence]);
+    await page.waitForFunction(()=>document.querySelectorAll('.home-carousel-dot svg').length===3);
+    assert.deepEqual(await dots.locator('svg').evaluateAll(all=>all.map(svg=>svg.dataset.face)),['0','1','2']);
   };
   if(phone){
     await shot('slide-phone');

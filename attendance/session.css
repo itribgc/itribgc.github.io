@@ -36,6 +36,28 @@ body.dark-mode :is(#club-rounds,.meeting-office) {
 }
 #club-rounds [data-status] {scroll-margin-top:6rem;color:var(--survey-ink);margin:.5rem 0}
 #club-rounds [data-status]:empty {display:none}
+#club-rounds .round-receipt {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.1rem;
+  padding:.9rem 1rem;margin:0 0 .9rem;border-radius:.6rem;
+  background:var(--survey-wash);line-height:1.45;
+}
+#club-rounds .round-receipt > span {flex:1 1 9em;min-width:0}
+#club-rounds .round-receipt small {display:block;margin:.18rem 0 0;font-size:.86rem}
+#club-rounds .round-seal {
+  display:inline-grid;place-items:center;gap:.14rem;transform:rotate(-6deg);
+  color:var(--survey-error);border:3px double currentColor;border-radius:.26rem;
+  padding:.35em .65em .4em;letter-spacing:.08em;line-height:1.2;
+}
+#club-rounds .round-seal::before {content:'◆  守夜人  ◆';font-size:.68em}
+@media (prefers-reduced-motion:no-preference) {
+  #club-rounds .round-seal {animation:round-imprint .46s ease-out}
+  @keyframes round-imprint {
+    0% {opacity:0;transform:translateY(-12px) rotate(1deg) scale(1.32)}
+    46% {opacity:1;transform:rotate(-7deg) scale(.9)}
+    68% {transform:rotate(-5deg) scale(1.04)}
+    100% {transform:rotate(-6deg)}
+  }
+}
 #club-rounds [data-status].form-error,#club-rounds .form-error {color:var(--survey-error);font-weight:bold}
 #club-rounds :is(p,ul,form,dl) {margin:0;padding:0}
 #club-rounds :is(p,li,small,dt,dd,label) {line-height:1.55}

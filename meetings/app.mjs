@@ -146,6 +146,32 @@ const authorized=()=>admin && firebase.auth().currentUser?.uid===admin;
 const memberOptions=m=>Object.entries(m.roster);
 const guestPrompt='已切換為朋友，請再點一個空位替朋友選位。';
 let promptTimer;
+// Only the local, acknowledged move gets feedback. Live board updates can
+// rebuild the chairs mid-animation, so keep its original clock and seat.
+let settling;
+const sitDuration=480;
+function settleChair(m){
+ if(!settling)return;
+ const {player,table,seat,since}=settling;
+ const elapsed=performance.now()-since;
+ const position=m?.places?.[player];
+ if(elapsed>=sitDuration||settling.id!==m?.id||position?.table!==table||position?.seat!==seat||
+    seatOnly||!authorized()||!window.BGCEnrollment?.staff(admin)||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  settling=null;return;
+ }
+ const chair=[...root.querySelectorAll('button.chair.mine')].find(b=>b.dataset.table===table&&b.dataset.seat===String(seat));
+ const icon=chair?.querySelector('.seat-icon');
+ if(!icon?.animate)return;
+ icon.style.transformOrigin='50% 88%';
+ icon.animate([
+  {transform:'none'},
+  {transform:'translateY(2px) rotate(-7deg) scaleY(.9)',offset:.2},
+  {transform:'rotate(5deg) scaleY(1.03)',offset:.43},
+  {transform:'rotate(-3deg)',offset:.65},
+  {transform:'rotate(1deg)',offset:.84},
+  {transform:'none'}
+ ],{duration:sitDuration,delay:-elapsed,easing:'ease-out',id:'chair-settle'});
+}
 function hideGuestPrompt(){
  if(msg!==guestPrompt)return;
  msg='';
@@ -379,6 +405,7 @@ function render(){
   }
  }
  scheduleBoundary(m);
+ if(page==='seat')settleChair(m);
  // Reuse the current snapshots while the dropdowns for a saved table remount.
  if(page==='admin'&&covers&&m?.registrationId&&editable(m)){
   covers.watch(m.tables.flatMap(titles));
@@ -452,6 +479,10 @@ async function update(id,change,text,player,cards,settings=false){
   items=[...items.filter(m=>m.id!==id),saved].sort(newest);
  }
  // Wait for the committed move, not an optimistic board snapshot or a retry.
+ if(page==='seat'&&player){
+  const place=saved.places?.[player];
+  settling=place&&!seatOnly?{id,player,table:place.table,seat:place.seat,since:performance.now()}:null;
+ }
  if(player===admin&&saved.places?.[player])selectGuest(meeting());
  render();
  if(!player)syncHomeGames(saved);
@@ -692,6 +723,7 @@ if(page==='admin')window.addEventListener('beforeunload',e=>{
 });
 firebase.auth().onAuthStateChanged(async user=>{
  const epoch=++generation;
+ settling=null;
  clearGuide();
  clearTimeout(promptTimer);
  guests.clear();

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  <defs>
+    <radialGradient id="ember">
+      <stop stop-color="#ffb53e" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#f48216" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flame" x2="0" y2="1">
+      <stop stop-color="#ffdf69"/><stop offset="1" stop-color="#e96125"/>
+    </linearGradient>
+  </defs>
+  <circle cx="44" cy="51" r="40" fill="url(#ember)"/>
+  <ellipse cx="44" cy="75" rx="31" ry="5" fill="#110f14" opacity=".5"/>
+  <g stroke="#3c2218" stroke-width="2.5" stroke-linejoin="round">
+    <path d="m21 66 46 4-3 8-46-5Z" fill="#ad6435"/>
+    <path d="m21 70 44-11 4 9-45 11Z" fill="#92512e"/>
+    <path d="m21 70 4-1 4 8-5 2Z" fill="#fbbe72"/>
+  </g>
+  <path fill="url(#flame)" d="M46 68C27 68 23 54 33 39Q32 46 37 48C34 38 49 32 42 17Q60 32 54 46Q61 42 60 35C72 62 55 68 46 68Z"/>
+  <path fill="#fff2ae" d="M46 67C37 67 35 61 40 53L41 57Q50 48 47 41C61 60 53 67 46 67Z"/>
+  <path fill="#ffcb67" d="M31 31l3-8 1 6-3 5Zm27-7 4-9v8l-3 4ZM44 10l2-5 1 5-2 3Z"/>
+</svg>

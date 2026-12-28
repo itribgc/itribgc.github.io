@@ -152,6 +152,44 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  </div>
 </dialog>`;
 
+// Move the actual cover between its two positions, without copying the image,
+// snapshotting the player, or scrolling either the catalogue or the dialog.
+function coverTransition(origin,cover,list,controller){
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const poster=cover.parentElement;
+ function frames(){
+  if(reduce.matches||window.visualViewport?.scale>1||!origin.isConnected||!list.open||
+     !origin.naturalWidth||cover.hidden||origin.src!==cover.src)return;
+  const a=origin.getBoundingClientRect(),b=cover.getBoundingClientRect();
+  const visible=r=>r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;
+  if(!visible(a)||!visible(b)||b.bottom<=list.querySelector('header').getBoundingClientRect().bottom)return;
+  const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2;
+  const scale=Math.min(a.width,a.height)/b.width;
+  return [{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},{transform:'none'}];
+ }
+ const path=frames();
+ if(!path||!cover.animate)return;
+ const stop=()=>controller.abort();
+ // Both the image and the cover mat are already laid out at their final size.
+ // Temporarily let the moving image cross the mat, keeping its proportions.
+ poster.style.overflow='visible';
+ const enter=cover.animate(path,{duration:320,easing:'cubic-bezier(.2,.78,.23,1)',id:'catalog-cover-in'});
+ enter.finished.then(()=>poster.style.removeProperty('overflow'),()=>{});
+ const hero=list.querySelector('.name');
+ hero.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
+  {duration:250,delay:70,fill:'backwards',easing:'ease-out'});
+ let exit;
+ return ()=>{
+  // Editing, changing accounts, or closing during the entrance stays immediate.
+  if(exit||enter.playState==='running')return stop();
+  const back=frames();
+  if(!back)return stop();
+  poster.style.overflow='visible';
+  exit=cover.animate(back,{direction:'reverse',duration:185,easing:'ease-in-out',fill:'forwards',id:'catalog-cover-out'});
+  exit.finished.then(stop,stop);
+ };
+}
+
 export async function showShelf(cards,selected,controller,catalog){
  const {signal}=controller;
  const games=cards.size===1&&catalog?[...cards.values()].map(c=>({...c,...catalog.profile(c.canonical)})):
@@ -185,8 +223,9 @@ export async function showShelf(cards,selected,controller,catalog){
   document.documentElement.style.overflow=previous;
   if(list.open)list.close();
  },{once:true});
- $('exit').onclick=()=>controller.abort();
- list.oncancel=e=>{e.preventDefault();controller.abort()};
+ let dismiss=()=>controller.abort();
+ $('exit').onclick=()=>dismiss();
+ list.oncancel=e=>{e.preventDefault();dismiss()};
  $('amount').textContent=games.length+' 款';
  if(games.length===1){
   shadow.querySelector('nav').hidden=true;
@@ -549,5 +588,8 @@ export async function showShelf(cards,selected,controller,catalog){
   if(dialog.open)dialog.close();
  },{once:true});
  list.showModal();
+ if(catalog?.origin&&games.length===1){
+  dismiss=coverTransition(catalog.origin,$('cover'),list,controller)||dismiss;
+ }
  if(requested&&current>0)buttons.get(current)?.scrollIntoView({block:'nearest'});
 }
