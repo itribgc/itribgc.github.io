@@ -743,4 +743,13 @@ export const lessonFiles=new Map([
  ["?彈彈兔拉力賽",{"bgg":194028,"title":"彈彈兔拉力賽","drive":"1vuOd5aYE1OcFdr5Qa8nYDzYxTAoEIpl3","length":"1:37"}],
  ["?鈕鈕相扣",{"bgg":14039,"title":"鈕鈕相扣","drive":"1Bg9vNUw9iJHPq3KnZ50PiCg3BpY-HCax","length":"1:35"}],
  ["?瘋狂數字環",{"bgg":42207,"title":"瘋狂數字環","drive":"1jPPYoa4mPFn9HecRwWhCOpiWZ5IbRa2q","length":"1:42"}],
+ ["?蝸牛向前衝",{"bgg":259345,"title":"蝸牛向前衝","drive":"1aOqY_mmv2up-rg1HemlFNI3YnqE2d6Wo","length":"1:44"}],
+ ["?卡魯巴兒童版",{"bgg":234439,"title":"卡魯巴兒童版","drive":"1SHPhJuXq34fzNX9_0qreYtXr4a-S_t9W","length":"1:41"}],
+ ["?動手不動口",{"bgg":5014,"title":"動手不動口","drive":"1-hVSCBJ7dAH3zWaUtY3Ti1uf8n_N9J_j","length":"1:38"}],
+ ["?歪星訪客",{"bgg":231223,"title":"歪星訪客","drive":"1SlTLjk7VM5jR7SsTz8kLJQj6zdNizE8F","length":"1:41"}],
+ ["?童話迷蹤",{"bgg":264295,"title":"童話迷蹤","drive":"1IKlpRADuPFtSBgMZImRWOM2yqABROzD8","length":"1:40"}],
+ ["?咒咒咒!",{"bgg":243435,"title":"咒咒咒!","drive":"1m1CUgPWoq7-aiBHAn9XEbqStt1faXOPF","length":"1:31"}],
+ ["?動物疊疊樂:小沙場・大戰役",{"bgg":104805,"title":"動物疊疊樂：小沙場・大戰役","drive":"1wJV-uVKY_mKBGd5ZBoBUS-Zj7jm_lt4n","length":"1:29"}],
+ ["?冰炫企鵝2",{"bgg":244513,"title":"冰炫企鵝2","drive":"1O64GbRdHJn8hREkdYWQaHVGooWRD87Sm","length":"1:35"}],
+ ["?砰! 骰子版",{"bgg":143741,"title":"砰! 骰子版","drive":"1PAm08e9CmigWk8VH9CAidfEW89NHvEev","length":"1:40"}],
 ]);
