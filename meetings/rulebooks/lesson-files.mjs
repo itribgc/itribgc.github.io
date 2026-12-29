@@ -752,4 +752,11 @@ export const lessonFiles=new Map([
  ["?動物疊疊樂:小沙場・大戰役",{"bgg":104805,"title":"動物疊疊樂：小沙場・大戰役","drive":"1wJV-uVKY_mKBGd5ZBoBUS-Zj7jm_lt4n","length":"1:29"}],
  ["?冰炫企鵝2",{"bgg":244513,"title":"冰炫企鵝2","drive":"1O64GbRdHJn8hREkdYWQaHVGooWRD87Sm","length":"1:35"}],
  ["?砰! 骰子版",{"bgg":143741,"title":"砰! 骰子版","drive":"1PAm08e9CmigWk8VH9CAidfEW89NHvEev","length":"1:40"}],
+ ["?13道線索",{"bgg":208766,"title":"13道線索","drive":"1IsP-Ab9j69L9roUXZeLsqousSR8ipmdk","length":"1:30"}],
+ ["?養豬趣",{"bgg":156138,"title":"養豬趣","drive":"1CY8Q9ARNHAr4I2rJlRWX3QfnQAOhg7IR","length":"1:32"}],
+ ["?伊斯坦堡・骰子版",{"bgg":235488,"title":"伊斯坦堡・骰子版","drive":"1dQCgxsl_GX787W9nX7wZ8gKL3I5eNSpa","length":"1:28"}],
+ ["?德國心臟病極限版",{"bgg":15311,"title":"德國心臟病極限版","drive":"1N6IEzC26oZz14fZnZWu5oUOP-qO-09U3","length":"1:21"}],
+ ["?毒來毒往",{"bgg":182487,"title":"毒來毒往","drive":"1NNagX9ce1gl2v3CZFv1AAL3OMFKzf28g","length":"1:28"}],
+ ["?蜈蚣曬鞋",{"bgg":112102,"title":"蜈蚣曬鞋","drive":"1dOgJqnhoqqzBj9lyn9WBb7kmmC9HFjf3","length":"1:30"}],
+ ["?仙丹妙搖",{"bgg":181615,"title":"仙丹妙搖","drive":"1thzDigjYY0muSUyW3FNpETrsBEXFNyGB","length":"1:34"}],
 ]);
