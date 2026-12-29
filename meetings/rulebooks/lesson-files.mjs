@@ -651,4 +651,6 @@ export const lessonFiles=new Map([
  ["bgg-243",{"bgg":243,"title":"進階戰鬥班長","drive":"1x-aGGsvlUYhQfeZzC1w4VgoExYQrGhdC","length":"1:29"}],
  ["bgg-359438",{"bgg":359438,"title":"月球礦業","drive":"132F8r223Bw-z7A993IlsX968XSMoPboQ","length":"1:29"}],
  ["bgg-325635",{"bgg":325635,"title":"無出其右：小紅帽對貝武夫","drive":"1HJ2otUU80k65P6nWtNC3czGlVAtScD0n","length":"1:24"}],
+ ["bgg-434367",{"bgg":434367,"title":"日本：財閥","drive":"1c7NGioQ3C5IWLzcyzMe9NHTw5-o0cbZ7","length":"1:28"}],
+ ["bgg-444481",{"bgg":444481,"title":"星際大戰：霍斯戰役","drive":"1t6Tsk5GKvQA8RocXVaAi_rmfXyUEM8tf","length":"1:29"}],
 ]);
