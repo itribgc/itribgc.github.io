@@ -2,7 +2,7 @@ import {duration} from '../registrations/survey.mjs?v=tw2';
 import {esc,levelTag} from './game-view.mjs?v=d1';
 import {titles} from './table-info.mjs?v=games1';
 import {gameKey,planRows,planTitle,playerRange,playTime,selectRow,manualRow,totals,unchangedTables,prepareChanges} from './planning.mjs?v=hosts3';
-import {gameNotes,gamePicker} from './plan-games.mjs?v=d1';
+import {gameNotes,gamePicker} from './plan-games.mjs?v=lab1';
 import {gameCatalog,isCustom,prepareSteps} from './plan-store.mjs?v=hosts3';
 
 const marker=(name,n)=>name+'・'+planTitle(n);
@@ -31,10 +31,10 @@ function infoRow(row,m){
  return tr;
 }
 
-export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCovers,save,done,reload,guests=0}){
+export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCovers,save,done,reload,guests=0,localPlan}){
  let m=meeting,weekly=cards;
  const rows=planRows(m,people,offers),fixed=unchangedTables(m,rows);
- const catalog=gameCatalog(db),controls=new Map();
+ const catalog=localPlan?localPlan.catalog:gameCatalog(db),controls=new Map();
  const n=new Set(rows.filter(r=>r.source==='survey').map(r=>r.host)).size;
  slot.innerHTML=`<div class="plan-intro"><p><strong>報名開桌 · ${n} 人</strong>　
   ${n?'勾選劇本後填寫人數和桌號。點「調整桌遊」可改配對、移除或新增，不影響原報名。':'本場沒有人提出開桌劇本，可從報名名單手動指定。'}</p>
@@ -62,7 +62,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  const grid=q('table'),body=q('tbody'),msg=q('[data-plan-message]'),submit=q('[data-save-plan]'),add=q('[data-new-manual]');
  const state={dirty:false,busy:false,stale:false};
  let library;
- const notes=gameNotes(q('.plan-notes'),catalog,cards,covers,dirty);
+ const notes=localPlan?null:gameNotes(q('.plan-notes'),catalog,cards,covers,dirty);
  function say(text,problem=false){
   msg.classList.toggle('form-error',problem);msg.textContent=text;
  }
@@ -90,7 +90,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
   cell.innerHTML=row.games.map(n=>{
    const key=gameKey(n);
    const label=library?.get(key)?.hidden?'已從桌遊庫移除':
-    row.newGames?.has(key)?'將新增至桌遊庫':
+    row.newGames?.has(key)?(localPlan?'本場測試用':'將新增至桌遊庫'):
     library&&row.source==='survey'&&isCustom(n)&&!library.has(key)?'未收錄，可調整':'';
    return `<span>${esc(n)} ${levelTag(n,covers)}${label?'<small class="plan-flag">'+label+'</small>':''}</span>`;
   }).join('')||(picker?'請加入桌遊':'尚未提供');
@@ -112,7 +112,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    paintRow(row);
   }
   count();
-  notes.show(editableGames());syncCovers();
+  notes?.show(editableGames());syncCovers();
  }
  function append(row){
   const tr=infoRow(row,m);
@@ -199,13 +199,21 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
    for(const field of slot.querySelectorAll('[aria-invalid]'))field.removeAttribute('aria-invalid');
    for(const [row,ref] of controls)if(row.selected&&ref.search?.value.trim())
     throw Object.assign(Error('搜尋欄還有文字，請先選取桌遊、按新增或清除搜尋。'),{row,field:'game'});
-   const details=notes.read();
+   const details=notes?.read()??new Map();
    const changed=new Set([...details].filter(([,info])=>info.changed).map(([key])=>key));
    const ops=prepareChanges(m,rows,offers,changed);
    const removed=ops.filter(op=>op.remove).map(op=>op.remove.name);
-   if(removed.length&&!confirm('儲存將取消「'+removed.join('、')+'」並釋放桌長席。按「儲存例會」後才會通知原桌長。確定繼續？'))return;
+   if(removed.length&&!confirm('儲存將取消「'+removed.join('、')+'」並釋放桌長席。'+(localPlan?'僅影響測試室。':'按「儲存例會」後才會通知原桌長。')+'確定繼續？'))return;
    state.busy=true;slot.inert=true;slot.setAttribute('aria-busy','true');
    say('正在檢查排桌資料…');
+   // A rehearsal receives no database, upload or production save callback.
+   // Validate the very same rows and commit the whole local plan atomically.
+   if(localPlan){
+    const result=await localPlan.commit(ops);
+    state.dirty=false;
+    done(result,weekly,'排桌已儲存在測試室，未通知桌長。');
+    return;
+   }
    const steps=await prepareSteps(m,ops,offers,weekly,details,catalog);
    for(const step of steps){
     say('儲存排桌中 '+(countDone.length+1)+'／'+steps.length);
@@ -235,7 +243,7 @@ export function mountPlanner({slot,meeting,people,offers,cards,covers,db,syncCov
  if(add.disabled)say('本次沒有報名社員，無法指定桌長。');
  update();
  return {state,listedGames,setGuests(n){guests=n;count();},paint(key){
-   notes.paint(key);
+   notes?.paint(key);
    for(const row of rows)if(row.games.some(n=>gameKey(n)===key))paintRow(row);
   },stale,
   notice(text,problem=false){say(text,problem);msg.scrollIntoView({block:'nearest'});}};

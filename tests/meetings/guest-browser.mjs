@@ -23,14 +23,21 @@ if(process.argv.includes('--books')&&process.argv.includes('--network-pdf')){
 }
 const watch=(page,text)=>page.getByText(text,{exact:false}).first().waitFor({state:'visible'});
 const shot=async (el,name)=>{if(dest)await el.screenshot({path:resolve(dest,name+'.png')});};
-const visit=(page,path)=>page.goto(url+path,{waitUntil:'domcontentloaded',timeout:18000});
+const visit=async(page,path)=>{
+  // The emulated WebKit transport otherwise reports aborted long polls as
+  // access-control errors while navigating between two test documents.
+  if(process.argv.includes('--webkit')&&page.url().startsWith(url+'/'))
+    await page.evaluate(()=>window.firebase?.firestore().terminate());
+  return page.goto(url+path,{waitUntil:'domcontentloaded',timeout:18000});
+};
 const wide=async page=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
 async function actor(uid,width,theme){
   const ctx=await browser.newContext({viewport:{width,height:920},locale:'zh-TW',timezoneId:'Asia/Taipei',hasTouch:width<600,colorScheme:theme});
   const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(9000);
   p.on('pageerror',e=>errors.push(e.message));
   p.on('dialog',d=>d.accept());
-  await ctx.route('**/*',async route=>{
+  // Keep every network request isolated, but allow browser-local blob previews.
+  await ctx.route(/^https?:/,async route=>{
     const u=new URL(route.request().url()),path=u.pathname;
     if(pdfs.has(u.href)&&route.request().method()==='GET')return route.continue();
     if(u.origin!==url)return route.abort();

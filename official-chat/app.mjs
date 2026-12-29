@@ -1,5 +1,5 @@
 import {seatTesters} from '../meetings/config.mjs';
-import {chatWindow} from './window.mjs?v=e1';
+import {chatWindow} from './window.mjs?v=g1';
 import {watchStaff} from '../officer-center/role.mjs?v=2';
 const root=document.querySelector('#personal-chat-launch');
 let stop=()=>{};

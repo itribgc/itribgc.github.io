@@ -149,7 +149,7 @@ export function surveyForm(person,save,lookup){
       if(!event.target.matches('.survey-plan textarea'))return;
       host.removeEventListener('focusin',load);
       try{
-        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=e1');
+        const {attachSuggestions,matchedTitle}=await import('./game-suggest.mjs?v=lab1');
         if(!host.isConnected||!lookup.active())return;
         lookupTitle=matchedTitle;
         attachSuggestions(host,lookup);
@@ -207,7 +207,11 @@ export function surveyForm(person,save,lookup){
     submit.textContent=person?'儲存報名變更':choice==='不開桌'?'直接報名':'送出例會報名';
   }
   form.addEventListener('input',clearError);
-  form.addEventListener('change',toggle);
+  // Blurring a text field while pressing Save fires change between pointerdown
+  // and click. Replacing the button's text there cancels the click in WebKit.
+  form.addEventListener('change',event=>{
+    if(['choice','second','guest'].includes(event.target.name))toggle();
+  });
   direct.onclick=()=>{
     radios[2].checked=true;
     toggle();

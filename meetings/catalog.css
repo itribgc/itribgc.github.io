@@ -158,6 +158,10 @@ main:has(#meeting-app.catalog) h1.page-title{
  padding:2.15rem .6rem;background:var(--paper);border-radius:.8rem;
 }
 #meeting-app.catalog .catalog-empty>svg{width:2.25rem;height:2.25rem;color:var(--gold)}
+#meeting-app.catalog .catalog-empty>.lost-compass{width:5.8rem;height:5.8rem;filter:drop-shadow(0 .2rem .2rem #20120c30)}
+#meeting-app.catalog .compass-hand{transform-origin:50px 50px}
+#meeting-app.catalog .catalog-empty strong{max-width:100%;overflow-wrap:anywhere;min-width:0}
+#meeting-app.catalog .catalog-empty small{color:var(--muted)}
 #meeting-app.catalog .catalog-empty>div{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
 
 /* Shared editing surface and cover picker */

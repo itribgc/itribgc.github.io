@@ -3,8 +3,8 @@ import {esc} from './game-view.mjs?v=d1';
 
 // One listener per displayed meeting. A player reads just their own private registration.
 // Names stay out of the board payload, seat-reader list and the list of potential hosts.
-export function guestList(){
-  let key='',stop=()=>{},byKey=new Map(),info='',ready=false;
+export function guestList(initial){
+  let key='',stop=()=>{},byKey=initial?.names??new Map(),info=initial?.note||'',ready=!!initial;
   function clear(){
     key='';stop();stop=()=>{};byKey.clear();ready=false;info='';
   }

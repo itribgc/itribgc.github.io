@@ -18,7 +18,7 @@ function updateRoom(){
     return;
   }
   message.textContent='正在讀取小屋…';
-  import('./app.mjs?v=e1').then(module=>{
+  import('./app.mjs?v=g1').then(module=>{
     if(version===generation&&root.isConnected)closeRoom=module.mount(root,viewer,role);
   }).catch(()=>{if(version===generation)message.textContent='小屋載入失敗，請重新整理。';});
 }

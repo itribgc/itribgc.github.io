@@ -46,7 +46,7 @@ export function replaceGame(value,{start,end},name){
  const before=value.slice(0,start),after=value.slice(end);
  return {text:before+safe+after,cursor:before.length+safe.length};
 }
-export function attachSuggestions(host,{db,staff,active}){
+export function attachSuggestions(host,{db,staff,active,reference}){
  const live=()=>host.isConnected&&active();
  const images=new Map(),titlesById=new Map();
  let visible,records;
@@ -59,6 +59,7 @@ export function attachSuggestions(host,{db,staff,active}){
  let pending;
  async function library(){
   if(!pending)pending=(async()=>{
+   if(reference)return reference.titles();
    if(!staff)return indexedTitles(db,live);
    const {gameCatalog}=await import('../meetings/plan-store.mjs?v=hosts3');
    if(!live())return;
@@ -81,6 +82,7 @@ export function attachSuggestions(host,{db,staff,active}){
  // Static box art needs no Firestore read. Ask only for visible overrides
  // and coalesce requests across the six fields of this form.
  function thumbnail(name){
+  if(reference)return Promise.resolve(null);
   const key=identify(name).id;
   if(!images.has(key))images.set(key,(async()=>{
    const id=await coverId(name);
@@ -192,7 +194,7 @@ export function attachSuggestions(host,{db,staff,active}){
    if(club){
     // A single server read per focus, shared by keystrokes. Never fall back
     // to the full catalogue on an error or while waiting for a slow connection.
-    if(!inventory)inventory=readStock(db).catch(()=>null);
+    if(!inventory)inventory=(reference?reference.stock():readStock(db)).catch(()=>null);
     note.textContent='正在載入社產清單…';box.hidden=false;
     inventory.then(data=>{
      if(!valid())return;

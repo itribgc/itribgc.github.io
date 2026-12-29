@@ -1,5 +1,5 @@
-import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=glow1';
-import {setCabinAccess} from '../cabin/entry.mjs?v=e1';
+import {updateClubNavigation} from '../assets/js/club-navigation.mjs?v=lab1';
+import {setCabinAccess} from '../cabin/entry.mjs?v=g1';
 import {watchHostMail} from './host-mail.mjs?v=e1';
 import {seatTesters} from '../meetings/config.mjs';
 
@@ -48,7 +48,7 @@ document.addEventListener('click',e=>{
   if(launch){if(launch.openFrom)launch.openFrom(trigger);else launch.click();return;}
   if(personal||document.querySelector('dialog.club-thread[open]'))return;
   const version=++chatVersion;
-  import('./window.mjs?v=e1').then(({chatWindow})=>{
+  import('./window.mjs?v=g1').then(({chatWindow})=>{
     if(version!==chatVersion||auth.currentUser?.uid!==user.uid||!trigger.isConnected||
       !window.BGCEnrollment.ready(user.uid)||staff!==window.BGCEnrollment.staff(user.uid))return;
     personal=chatWindow({db:firebase.firestore(),user,hostOnly:!staff,trigger,draft,

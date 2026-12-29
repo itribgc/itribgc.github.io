@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {call,str} from '../chat/emulator.mjs';
 import {coverId} from '../../meetings/cover-store.mjs';
-import {fileURLToPath} from 'node:url';
+import {readFile} from 'node:fs/promises';
 
 export async function checkForm(p,{wide,shot,watch}){
  await p.getByText('修改報名與開桌意願',{exact:true}).tap();
@@ -116,7 +116,9 @@ export async function checkPlanner(manager,q,{wide,shot,watch}){
  const details=manager.locator('.plan-note').filter({hasText:game});
  await details.locator('summary').click();
  await details.locator('[data-intro]:enabled').fill('隔離測試簡介');
- await details.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../meetings/covers/avalon.webp',import.meta.url)));
+ // Windows WebKit does not infer a MIME type for a .webp fixture on disk.
+ await details.locator('input[type=file]').setInputFiles({name:'avalon.webp',mimeType:'image/webp',
+  buffer:await readFile(new URL('../../meetings/covers/avalon.webp',import.meta.url))});
  await watch(manager,'已壓縮，儲存排桌後會更新共用封面');
  await wide(manager);await shot(manager.locator('[data-planner]'),'dark-admin');
  await manager.setViewportSize({width:360,height:850});
@@ -127,6 +129,7 @@ export async function checkPlanner(manager,q,{wide,shot,watch}){
    document.querySelector('[data-plan-message].form-error'));
  const error=await manager.locator('[data-plan-message].form-error').allTextContents();
  assert.deepEqual(error,[]);
+ if(process.argv.includes('--webkit'))await manager.evaluate(()=>firebase.firestore().terminate());
  await manager.reload();
  await row.locator('[data-choose]:checked').waitFor();
  assert.equal(await manager.locator('tr[data-source=manual]').count(),0);

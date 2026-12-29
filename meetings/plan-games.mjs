@@ -38,7 +38,7 @@ export function gamePicker(el,row,offers,catalog,changed){
    const equivalent=ready&&!known.has(key)&&match(name);
    if(ready&&!known.has(key)){
     const extra=document.createElement('small');
-    extra.textContent=row.newGames.has(key)?'將新增至桌遊庫':equivalent?'找到同款':editionBase(name)?'請確認版本':'未收錄';
+    extra.textContent=catalog.local?'本場測試用':row.newGames.has(key)?'將新增至桌遊庫':equivalent?'找到同款':editionBase(name)?'請確認版本':'未收錄';
     title.append(extra);
    }
    const replace=()=>{
@@ -49,7 +49,7 @@ export function gamePicker(el,row,offers,catalog,changed){
     if(!row.games.some(n=>gameKey(n)===gameKey(equivalent)))line.append(button('改用「'+equivalent+'」','改用 '+equivalent,()=>{
      replacing=i;add(equivalent);
     }));
-   }else if(ready&&!known.has(key)){
+   }else if(!catalog.local&&ready&&!known.has(key)){
     const add=row.newGames.has(key);
     line.append(button(add?'取消新增':'新增至桌遊庫',(add?'取消新增 ':'新增至桌遊庫 ')+name,()=>{
      if(add)row.newGames.delete(key);
@@ -83,7 +83,7 @@ export function gamePicker(el,row,offers,catalog,changed){
   create.hidden=!raw||!!included||!!exact;
   create.textContent='新增「'+raw+'」';
   note.textContent=replacing>=0?'從清單選擇「'+row.games[replacing]+'」實際對應的桌遊，或輸入新名稱。':
-    included?'本桌已加入這款桌遊。':!create.hidden?'找不到可新增，按「儲存排桌」才會寫入桌遊庫。':
+    included?'本桌已加入這款桌遊。':catalog.local?'可選取或新增多款桌遊，只留在這場測試，不會修改典籍。':!create.hidden?'找不到可新增，按「儲存排桌」才會寫入桌遊庫。':
     survey?'只調整本桌。新增的遊戲可稍後到「守夜人典籍」補封面、簡介和攻略。':'可多選，點已加入的名稱即可移除。';
  }
  function paint(){

@@ -1,6 +1,20 @@
 import {memberRealName,officialPortrait} from '../cabin/community.mjs?v=e1';
 import {articleInfo} from '../site-notices/articles.mjs?v=20261218r';
 const limit=25;
+// Only the outgoing sender sees these. Rebuilds (e.g. several receipts
+// arriving in succession) resume the same walk instead of restarting it.
+function receiptTrail(elapsed){
+ const track=document.createElement('span');
+ track.className='chat-trail';track.setAttribute('aria-hidden','true');
+ if(elapsed>=0&&elapsed<1340){
+  track.innerHTML='<svg viewBox="0 0 54 24" focusable="false">'+[0,1,2,3].map(i=>
+   '<g transform="translate('+(7+13*i)+' '+(i%2?7:16)+') rotate(76)"><g style="animation-delay:'+(i*175-elapsed)+'ms">'+
+   '<ellipse cx="-4" cy="-1.6" rx="1.3" ry="1.8"/><ellipse cx="-1.5" cy="-4" rx="1.4" ry="1.9"/>'+
+   '<ellipse cx="1.7" cy="-4" rx="1.4" ry="1.9"/><ellipse cx="4.2" cy="-1.6" rx="1.3" ry="1.8"/>'+
+   '<path d="M-4 3Q0-4 4 3C5 7 2 5 0 5S-5 7-4 3Z"/></g></g>').join('')+'</svg>';
+ }
+ return track;
+}
 const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
 export function conversation(root,db,user,memberUid,{staff=false,memberName='社員',countIncoming=true}={}){
  let active=true;
@@ -91,6 +105,8 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
  // index. Receipts rebuild the list and must not advance or replay the line.
  let boundary,markedAt;
  const markStart=()=>inWindow&&(staff||window.BGCEnrollment?.staff?.(user.uid));
+ const walks=new Map();
+ let unreadOutgoing=new Set();
  const atEnd=()=>list.scrollHeight-list.clientHeight-list.scrollTop<=5;
  const waiting=new Set();
  function clearJump(){
@@ -133,7 +149,14 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
      p.append(document.createElement('br'),a);
    });
    meta.textContent=date.format(m.sentAt.toDate())+'（臺灣時間）';
-   if(mine)meta.textContent+=m.read?' · 已讀':' · 未讀';
+   if(mine){
+    if(markStart()){
+     const label=document.createElement('span');
+     label.className='chat-receipt';
+     label.append(receiptTrail(performance.now()-walks.get(snap.id)),m.read?' · 已讀':' · 未讀');
+     meta.append(label);
+    }else meta.textContent+=m.read?' · 已讀':' · 未讀';
+   }
    li.append(who,p,meta);
    if(snap.id===boundary&&markStart()){
     li.classList.add('chat-resume');
@@ -203,9 +226,21 @@ export function conversation(root,db,user,memberUid,{staff=false,memberName='社
   list.tabIndex=0;
   search.oninput=()=>{filterMessages();list.scrollTop=list.scrollHeight;if(!search.value.trim())clearJump();};
  }
- const unsubscribe=query.limit(limit).onSnapshot(s=>{
+ const unsubscribe=query.limit(limit).onSnapshot({includeMetadataChanges:!!markStart()},s=>{
   if(!current()||s.metadata.hasPendingWrites)return;
   const live=s.docs,newIds=new Set(live.map(d=>d.id));
+  if(markStart()&&!s.metadata.fromCache){
+   const now=performance.now(),next=new Set();
+   for(const [id,start] of walks)if(!newIds.has(id)||now-start>=1340)walks.delete(id);
+   for(const d of live){
+    const m=d.data();
+    if(m.senderMode!==(staff?'official':'member'))continue;
+    if(m.read===false)next.add(d.id);
+    else if(m.read===true&&unreadOutgoing.has(d.id)&&foreground()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+     walks.set(d.id,now);
+   }
+   unreadOutgoing=next;
+  }
   // The latest window may also change on read receipts or reconnection.
   // Only a new incoming document warrants a jump prompt.
   const arrived=inWindow&&docs.length?live.filter(d=>!windowIds.has(d.id)&&

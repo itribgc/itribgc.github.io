@@ -1,4 +1,4 @@
-import {chatWindow} from '../official-chat/window.mjs?v=e1';
+import {chatWindow} from '../official-chat/window.mjs?v=g1';
 import {memberRealName} from '../cabin/community.mjs?v=e1';
 import {watchStaff} from './role.mjs?v=2';
 import {broadcastCenter} from './broadcasts.mjs?v=tabs1';

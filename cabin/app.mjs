@@ -1,6 +1,6 @@
 import {ring,isWarden} from './warden.mjs?v=armor1';
 import {awards,defaults,esc,slots,money,art,artLoader,compress} from './catalog.mjs?v=club19';
-import {cottage} from './cottage.mjs?v=ab1';
+import {cottage,stainedGlass} from './cottage.mjs?v=g1';
 import {activities} from './community.mjs?v=e1';
 import {currentOfficer} from './authors.mjs?v=club19';
 import {cabinStore} from './store.mjs?v=club19';
@@ -188,9 +188,11 @@ export function mount(root,user,role){
     if(d.tab){tab=d.tab;render();tell('');}
     if(d.try){
       const p=find(d.try),ribbon=manager&&p.slot==='title'&&draft.title!==p.id;
+      const oldBanner=manager&&p.slot==='banner'&&draft.banner!==p.id&&area.querySelector('.nw-cover>.nw-art');
       draft[p.slot]=p.id;render();
       const card=area.querySelector('.nw-profile');
       if(card.getBoundingClientRect().top<0)card.scrollIntoView({block:'center'});
+      if(oldBanner)stainedGlass(card.querySelector('.nw-cover'),oldBanner);
       if(ribbon&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         card.querySelector('.nw-medal')?.animate?.([
           {clipPath:'inset(0 49% round 8px)',transform:'scaleY(.72)',filter:'brightness(1.35)'},
@@ -201,7 +203,11 @@ export function mount(root,user,role){
       tell(own(p.id)?'已選取，儲存後套用。':'試穿預覽，不會扣款。');
     }
     if(d.buy)confirmPurchase(find(d.buy));
-    if('reset' in d){draft={...state.look};render();tell('已還原。');}
+    if('reset' in d){
+      const oldBanner=manager&&state.look.banner!==draft.banner&&area.querySelector('.nw-cover>.nw-art');
+      draft={...state.look};render();tell('已還原。');
+      if(oldBanner)stainedGlass(area.querySelector('.nw-cover'),oldBanner);
+    }
     if('save' in d)run(async()=>{
       await store.save(draft,state.look);
       await refresh('造型已儲存，文章與留言會顯示新造型。');

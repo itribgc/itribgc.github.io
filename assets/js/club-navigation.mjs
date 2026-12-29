@@ -12,7 +12,8 @@ export function directoryGroups({staff,admin,tester,cabin,member=false}) {
   if(staff) {
     if(admin) sidebar.push(['線上桌遊','/pwa-test/games/']);
     management.push(['例會作業',[
-      ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/']
+      ['例會報名管理','/registrations/admin/'],['例會管理','/meetings/admin/'],
+      ...(admin?[['例會測試室','/admin/meeting-lab/']]:[])
     ]]);
     management.push(['社員行政',[['特殊活動管理','/activities/admin/'],['社員訪問管理','/admin/membership/'],['點數管理系統','/points/'],['通訊管理系統','/officer-center/']]]);
     if(cabin==='staff')management.push(['小屋與商店',[['造型管理','/cabin/admin/'],['造型商店','/cabin/#shop']]]);

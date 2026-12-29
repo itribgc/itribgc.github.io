@@ -21,6 +21,14 @@ html[data-service-role="staff"] body.light-mode #official-chat {
 #official-chat li.mine :is(strong,p,small) {color:inherit}
 #official-chat li p {margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #official-chat small {display:block}
+#official-chat .chat-receipt{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:middle}
+#official-chat .chat-trail{display:inline-block;width:3.15em;height:1.35em;margin-left:.25em;pointer-events:none}
+#official-chat .chat-trail svg{display:block;width:100%;height:100%;fill:#ffe8a4;filter:drop-shadow(0 1px 1px #492611a3)}
+#official-chat .chat-trail g g{opacity:0;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ #official-chat .chat-trail g g{animation:night-paw .8s ease-out both}
+}
+@keyframes night-paw{0%{opacity:0;transform:scale(.52)}18%{opacity:1;transform:scale(1.08)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.88)}}
 #official-chat textarea {display:block;box-sizing:border-box;width:100%;font:inherit;margin:.5rem 0}
 #official-chat button {min-height:44px;padding:.3rem .8rem;font:inherit}
 #official-chat [role=alert]:not(:empty) {padding:.5rem;background:#fff0f0;color:#821d2e}

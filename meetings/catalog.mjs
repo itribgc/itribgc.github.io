@@ -28,6 +28,49 @@ function icon(key){
  return `<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${glyphs[key]}</svg>`;
 }
 
+// The dial is decorative. Keep the real clear button (and keyboard focus)
+// in the search field, even while a query is being composed.
+function lostCompass(){
+ const ticks=Array.from({length:36},(_,i)=>'<path d="M50 9v'+(i%3?3:6)+'" transform="rotate('+i*10+' 50 50)"/>').join('');
+ return `<svg class="lost-compass" aria-hidden="true" viewBox="0 0 100 100" focusable="false">
+  <circle cx="50" cy="50" r="47" fill="#794527" stroke="#59351f" stroke-width="1.5"/>
+  <circle cx="50" cy="49" r="44" stroke="#eeb668" stroke-width="4" fill="#143d3d"/>
+  <path d="M14 26A43 43 0 0 1 82 20" fill="none" stroke="#fff0b3" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#e7c887" stroke-width="1.2">${ticks}</g>
+  <path d="M50 14 56 38 75 25 62 44 86 50 62 56 75 75 56 62 50 86 44 62 25 75 38 56 14 50 38 44 25 25 44 38Z" fill="#46756b"/>
+  <path d="M50 14 50 50 38 44 50 50 86 50 62 56 50 50 50 86 44 62 50 50 14 50 38 44Z" fill="#91b89c"/>
+  <g class="compass-hand"><path d="M50 10 58 50 50 90 42 50Z" fill="#e5c589" stroke="#392b22" stroke-width="1.5"/>
+    <path d="M50 10 58 50H42Z" fill="#fb7642"/><path d="M50 10V90L42 50Z" fill="#743922" opacity=".48"/>
+    <circle r="6" cx="50" cy="50" fill="#efc580" stroke="#71401c" stroke-width="2"/><circle r="2.3" cx="49" cy="49" fill="#fff0c1"/>
+  </g></svg>`;
+}
+function pointToClear(dial,clear,typing){
+ let timer,resize,spin,pulse,played=false;
+ const hand=dial.querySelector('.compass-hand');
+ const aim=()=>{
+  if(!dial.isConnected||!clear.isConnected||clear.hidden)return;
+  const a=dial.getBoundingClientRect(),b=clear.getBoundingClientRect();
+  if(!a.width||!b.width)return;
+  const angle=90+Math.atan2(b.top+b.height/2-a.top-a.height/2,b.left+b.width/2-a.left-a.width/2)*180/Math.PI;
+  const tilt=n=>'rotate('+n+'deg)';
+  hand.style.transform=tilt(angle);
+  if(played||!hand.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  played=true;
+  spin=hand.animate([-26,-66,angle+381,angle+352,angle+363,angle+360].map((n,i)=>({
+    transform:tilt(n),offset:[0,.13,.64,.79,.91,1][i]
+  })),{id:'night-compass',duration:1210,easing:'ease-in-out'});
+  pulse=clear.animate([{boxShadow:'0 0 0 0 transparent'},{boxShadow:'0 0 0 3px var(--gold)'},{boxShadow:'0 0 0 6px transparent'}],
+    {id:'night-clear',duration:650,delay:960});
+ };
+ timer=setTimeout(()=>{
+  aim();
+  if(dial.isConnected&&window.ResizeObserver){
+   resize=new ResizeObserver(aim);
+   resize.observe(dial.closest('[data-shelf]'));
+  }
+ },typing?280:0);
+ return ()=>{clearTimeout(timer);resize?.disconnect();spin?.cancel();pulse?.cancel();};
+}
 const root=document.querySelector('#meeting-app[data-page=library]');
 const db=firebase.firestore(),size=12;
 const builtin=new Map(gameNames.map(name=>[gameKey(name),name]));
@@ -47,7 +90,7 @@ function catalogue(uid,canEdit){
  root.classList.toggle('catalog-reader',!canEdit);
  const store=canEdit?gameCatalog(db):null;
  let live=true,seq=0,overrides,activeNames=[],paint=noop,paintDetail=noop,entry,dirty=false,saving=false;
- let query='',group='all',page=1,view='grid',watchTimer,stopLookup=noop;
+ let query='',group='all',page=1,view='grid',watchTimer,stopLookup=noop,stopDial=noop;
  let linked=new URLSearchParams(location.search).get('game')?.trim().slice(0,200);
  let showRules=!linked&&new URLSearchParams(location.search).get('rules')==='1',closeBooks=noop;
  if(!linked&&!showRules&&new URLSearchParams(location.search).get('view')==='videos')group='videos';
@@ -92,7 +135,7 @@ function catalogue(uid,canEdit){
  window.addEventListener('beforeunload',beforeUnload);
  async function render(notice=''){
   const version=++seq;
-  clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
+  stopDial();clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
    const guide=import('./rulebooks/entry.mjs?v=ops1');
@@ -247,7 +290,7 @@ function catalogue(uid,canEdit){
    const first=(page-1)*size,visible=matches.slice(first,first+size);
    const label=query.trim()?'找到':group==='all'?'館藏共':filter.selectedOptions[0].textContent;
    count.innerHTML=`${esc(label)} <b>${matches.length}</b> 款${last>1?' <span>顯示 '+(first+1)+'–'+(first+visible.length)+'</span>':''}`;
-   rows.replaceChildren();
+   stopDial();stopDial=noop;rows.replaceChildren();
    function paintOne(node,name){
     const game=withCover(card(name),covers);
     if(node.childElementCount&&node.dataset.cover===(game.cover||''))return;
@@ -296,9 +339,12 @@ function catalogue(uid,canEdit){
     const matching=query.trim()&&get(query.trim());
     const recover=canEdit&&group!=='removed'&&matching?.hidden;
     const text=recover?'這款桌遊已移除':query.trim()?'找不到「'+query.trim()+'」':group==='removed'?'目前沒有已移除的桌遊':'此範圍尚無桌遊';
-    rows.innerHTML=`<div class="catalog-empty">${icon('games')}<strong>${esc(text)}</strong>
+    const compass=canEdit&&query.trim()&&!recover;
+    rows.innerHTML=`<div class="catalog-empty">${compass?lostCompass():icon('games')}<strong>${esc(text)}</strong>
+     ${compass?'<small>清除搜尋，或換個名稱試試。</small>':''}
      <div>${recover?'<button type="button" data-restore>查看並復原</button>':''}
      <button type="button" data-reset>查看全部桌遊</button></div></div>`;
+    if(compass)stopDial=pointToClear(q('.lost-compass'),clear,typing);
     q('[data-reset]').onclick=()=>{group=filter.value='all';clear.click();};
     if(recover)q('[data-restore]').onclick=()=>edit(matching.name);
    }
@@ -335,7 +381,7 @@ function catalogue(uid,canEdit){
  }
  function manage(){
   if(!canEdit||!active()||!stock)return;
-  stopLookup();clearTimeout(watchTimer);covers.watch([]);paint=noop;
+  stopDial();stopLookup();clearTimeout(watchTimer);covers.watch([]);paint=noop;
   const version=++seq;
   const here=()=>active()&&seq===version;
   const state=stockView;
@@ -616,7 +662,7 @@ function catalogue(uid,canEdit){
   if(!name)title.oninput=()=>paint();
   q('[data-cancel]').onclick=()=>{
    if(!canLeave())return;
-   stopLookup();say();
+   stopDial();stopLookup();say();
    if(inline)closeBooks();
    if(restore?.stock){manage();window.scrollTo({top:restore.top,behavior:'instant'});}
    else list(restore);
@@ -714,5 +760,5 @@ function catalogue(uid,canEdit){
   }
  }
  render();
- return ()=>{live=false;seq++;stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;stopDial();stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }

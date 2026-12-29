@@ -7,21 +7,21 @@ export function assertSameSeat(meeting,uid,expected){
 
 // Let the native button generate exactly one click for touch, mouse or keyboard.
 // A drag, interrupted touch or changed chair is never a request to cancel.
-export function tapToRelease(root,release){
+export function tapToRelease(root,release,signal){
  let gesture;
  const cancel=()=>{if(gesture)gesture.cancelled=true;};
  root.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0){cancel();return;}
   const button=e.target.closest?.('button[data-release]');
   gesture=button?{button,id:e.pointerId,x:e.clientX,y:e.clientY}:null;
- });
+ },{signal});
  root.addEventListener('pointermove',e=>{
   if(gesture?.id===e.pointerId&&Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>10)cancel();
- });
- root.addEventListener('pointercancel',cancel);
- window.addEventListener('scroll',cancel,true);
- window.addEventListener('blur',cancel);
- document.addEventListener('visibilitychange',cancel);
+ },{signal});
+ root.addEventListener('pointercancel',cancel,{signal});
+ window.addEventListener('scroll',cancel,{capture:true,signal});
+ window.addEventListener('blur',cancel,{signal});
+ document.addEventListener('visibilitychange',cancel,{signal});
  root.addEventListener('click',e=>{
   const button=e.target.closest?.('button[data-release]');
   const previous=gesture;
@@ -30,7 +30,7 @@ export function tapToRelease(root,release){
   if(e.detail&&previous&&(previous.cancelled||button!==previous.button))return;
   const {table,seat}=button.dataset;
   release({table,seat},button.hasAttribute?.('data-friend')===true);
- });
+ },{signal});
 }
 
 // A cached meeting app may still import the old name during a PWA update.
