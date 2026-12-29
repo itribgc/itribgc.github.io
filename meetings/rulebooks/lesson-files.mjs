@@ -796,4 +796,8 @@ export const lessonFiles=new Map([
  ["?伐木達人",{"bgg":39206,"title":"伐木達人","drive":"1i84NRaTtPZ1SOHS56bDzotc5meLZGs8J","length":"1:33"}],
  ["?石器時代 兒童版",{"bgg":191004,"title":"石器時代 兒童版","drive":"1CkfMF2XH9RZptl70wghlYNurylMm9r_O","length":"1:42"}],
  ["?動物將棋",{"bgg":56796,"title":"動物將棋","drive":"14O-FbXdqtRYPpmFUO3iO1YkaL6iW5BPE","length":"1:40"}],
+ ["?快手疊杯2",{"bgg":158100,"title":"快手疊杯2","drive":"19VMVMwNuraTAQ6p4GFVzTQs01U5s-xku","length":"1:36"}],
+ ["?起司天堂",{"bgg":8195,"title":"起司天堂","drive":"15tSylVH8CY5STYequ6W6Dx0HyKwsLF88","length":"1:33"}],
+ ["?從前從前...",{"bgg":1234,"title":"從前從前…","drive":"1dmKCcw7e6gSis7MZ7T0lAEL73gwviOy8","length":"1:32"}],
+ ["?閃靈快手兒童版",{"bgg":244702,"title":"閃靈快手兒童版","drive":"133w5wNn3hh-PqYj-vtXaHnBE3TQJ_fMm","length":"1:37"}],
 ]);
