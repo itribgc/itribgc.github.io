@@ -807,4 +807,8 @@ export const lessonFiles=new Map([
  ["?記憶黑洞",{"bgg":217321,"title":"記憶黑洞","drive":"1G65XdIEnG8TG40Vcfefdk8tzWxagJwn_","length":"1:40"}],
  ["?奇雞連連",{"bgg":13230,"title":"奇雞連連","drive":"1GpMHlEzn3jILCEY1cHvz941T3chy4e_u","length":"1:37"}],
  ["?奶油還是派",{"bgg":37371,"title":"奶油還是派","drive":"1ySuKzvq-C6EtbkuDNE9NdDLk2VkzTcLO","length":"1:40"}],
+ ["?瓢蟲彩妝宴",{"bgg":4522,"title":"瓢蟲彩妝宴","drive":"1dESuAMdYizVxQSkdMcUiTwHOJPZpBBZB","length":"1:34"}],
+ ["?童樣聰明",{"bgg":354892,"title":"童樣聰明","drive":"1NGNI6I_i0OpNQ3-IqMM5lVbgu64P0yeF","length":"1:38"}],
+ ["?獴鷲派對",{"bgg":175,"title":"獴鷲派對","drive":"1GEoOLAkgvlfVHvZ1Lzs2hewZnK0rYoWo","length":"1:37"}],
+ ["?德國蟑螂 皇家版",{"bgg":129736,"title":"德國蟑螂 皇家版","drive":"1ZMt1uneRzZ7fKgwkMRXVStXyr172CZNX","length":"1:40"}],
 ]);
