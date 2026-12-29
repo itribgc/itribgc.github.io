@@ -709,6 +709,9 @@ const rows=[
  ["tw-s214","鯊口餘生！",["Get Bit!","Get Bit","鯊口餘生"],30539,"2–6 人","10–20 分鐘","同步出牌・預判","鯊魚在隊尾追著一列游泳機器人。大家同時亮出速度牌，撞號的機器人留在原地，其他人從小到大依次游到最前面。隊尾挨了一口還有機會反超，最後兩個機器人中領先的那一個才能獲救。","先把每個人打過的牌分色攤開。你能直接看到哪些數字已經沒人能跟你撞。","新天鵝堡桌遊","https://www.swanpanasia.com/products/get-bit",false],
  ["tw-s173","神奇果汁",["Fabled Fruit","Fabelsaft"],203427,"2–5 人","25 分鐘","手牌管理・場地變化","帶著動物拜訪森林裡的果汁攤，每回合到新地點採集水果，或交出配方要的水果換一杯果汁。換走的地點牌會由下一張新牌補上，這局留下來的攤位也能成為下次開局的森林。","先看手上兩張水果離哪份配方最近，把另一張可以順手完成的配方當備案。","新天鵝堡桌遊","https://www.swanpanasia.com/products/fabled-fruit",false],
  ["tw-s430","矮人礦坑雙人決鬥版",["Saboteur: The Duel","Saboteur Duel","矮人礦坑：雙人決鬥版"],168215,"1–2 人","30 分鐘","雙人對戰・路線規劃","兩名矮人各自從山洞挖向六張暗藏的終點牌。接通金礦的路線可能也讓對手受惠，還能用門、鑰匙及工具卡改變坑道的走向。三局下來，比一比誰帶回的金塊最多。","先從自己的起點逆向檢查通路，再考慮翻終點。看似最近的金塊也可能只連著對手。","新天鵝堡桌遊","https://www.swanpanasia.com/products/saboteur-das-duell",false],
+ ["tw-s024","平衡天使",["Bamboleo"],293,"2–6 人","10–20 分鐘","平衡・手感","圓盤只靠一顆軟木球支撐。大家輪流徒手拿走不同形狀的積木，讓盤面在傾斜時重新找到平衡。拿到一塊就多一分，貪心把盤子弄翻卻會扣分。","開局把積木分散在圓盤四周，中間留空，才不會每個人都先挑最穩的中央。","新天鵝堡桌遊","https://www.swanpanasia.com/products/bamboleo",false],
+ ["tw-s055","欲罷不能．極速版",["Can't Stop Express","Can’t Stop Express","欲罷不能極速版"],217547,"2–4 人","30 分鐘","擲骰・配對計分","五顆骰子，全桌共用。每人把四顆分成兩對，記下兩個總和，再處理一顆落單骰。每開一個新總和都可能背上負分，得反覆湊到同一數字才有收益。","先找兩種分法再落筆。同一組骰子，可能讓你新開兩列，也可能把原有的一列推進兩格。","新天鵝堡桌遊","https://www.swanpanasia.com/products/cant-stop-express",false],
+ ["tw-s461","SOLO",["Solo","梭囉！","梭囉"],3347,"2–10 人","30 分鐘","手牌管理・即時反應","輪流依照顏色、數字或符號接牌。拿到與桌面完全相同的一張就能插隊，手裡只剩一張還得記得喊出遊戲名稱。交換和傳遞手牌能在終盤改變每個人的處境。","把相同顏色放在一起，再記住手裡是否有相同數字，跟牌會更快。","新天鵝堡桌遊","https://www.swanpanasia.com/products/solo",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

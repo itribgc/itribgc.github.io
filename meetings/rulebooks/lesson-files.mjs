@@ -709,4 +709,7 @@ export const lessonFiles=new Map([
  ["?鯊口餘生!",{"bgg":30539,"title":"鯊口餘生！","drive":"1oWbTX8CEgEqQ1uFk-WbB8t70UKF6bnq6","length":"1:35"}],
  ["?神奇果汁",{"bgg":203427,"title":"神奇果汁","drive":"1hLaCTo1L2MKuC_XoNpfLoAx4V1szP9AS","length":"1:33","note":"1:12 至 1:30 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?矮人礦坑雙人決鬥版",{"bgg":168215,"title":"矮人礦坑雙人決鬥版","drive":"18NhW7sbg7dqUTKNSlxAdBx2lj_wuNhq0","length":"1:38"}],
+ ["?平衡天使",{"bgg":293,"title":"平衡天使","drive":"148anh2nUXW1cAA_88ueshgzCuCgpxpw7","length":"1:37"}],
+ ["?欲罷不能.極速版",{"bgg":217547,"title":"欲罷不能．極速版","drive":"1uMDdJhvEQDdljfJ4E2Stmpd_4wEnStqg","length":"1:33"}],
+ ["?solo",{"bgg":3347,"title":"SOLO","drive":"11WCIjRjF-fYlsYD-W-QfCe_6BBBp6NRl","length":"1:33"}],
 ]);
