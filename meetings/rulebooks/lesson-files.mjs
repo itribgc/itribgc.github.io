@@ -679,4 +679,7 @@ export const lessonFiles=new Map([
  ["puerto-rico-1897",{"bgg":367272,"title":"波多黎各 1897","drive":"17ykbMryqe8TSpnO2KiUIkLrBp66-vgR3","length":"1:38"}],
  ["mind",{"bgg":244992,"title":"心靈同步","drive":"1OERjR_aMliy3dYx9cOMEXvAL5jsy6eYc","length":"1:35"}],
  ["?空中之城",{"bgg":175117,"title":"空中之城","drive":"1KGboSQSuX7jm793HvxdrkdM8EY9RqxEN","length":"1:30"}],
+ ["?塗鴉神諭",{"bgg":419639,"title":"塗鴉神諭","drive":"17ZQetmdE_K5TzhqO8khPmU3qvk0Ixn4a","length":"1:32"}],
+ ["?眨眨眼",{"bgg":13507,"title":"眨眨眼","drive":"1hM_MZRnggaD-19MH0ItJV62ObPM5N1jF","length":"1:35"}],
+ ["?骰子街",{"bgg":143884,"title":"骰子街","drive":"16PX4MnAxFEtPIbE8-wnsuNb40sqHSCIh","length":"1:40"}],
 ]);
