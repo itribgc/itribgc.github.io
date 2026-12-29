@@ -657,4 +657,7 @@ export const lessonFiles=new Map([
  ["bgg-335764",{"bgg":335764,"title":"無出其右：傳奇之戰第二集","drive":"1gRE-3KJ60YuQGjHN2pPDRHBS1i3f_1YJ","length":"1:26"}],
  ["bgg-386368",{"bgg":386368,"title":"以斯拉與尼希米","drive":"1muWKPUs9CklENkiiXRV7Byf6b9DPZgkP","length":"1:28"}],
  ["bgg-404431",{"bgg":404431,"title":"孟菲斯","drive":"1DmiTvi2aUrmGgpkjb8J_B9gsO5kLGdml","length":"1:36"}],
+ ["bgg-218074",{"bgg":218074,"title":"神探：天使之城","drive":"1OU4MRN9aj93mXg57pAHhJvuWybuNtY9i","length":"1:33"}],
+ ["bgg-415776",{"bgg":415776,"title":"王國傳承：封建王國","drive":"1Jun9OAMNPf3qGdwQJSCNZq9v41w9uiBc","length":"1:30"}],
+ ["bgg-270633",{"bgg":270633,"title":"末日決戰：新世紀","drive":"1KXbn17-D8cXsPPrcqG8dha7skvk6paj4","length":"1:32"}],
 ]);
