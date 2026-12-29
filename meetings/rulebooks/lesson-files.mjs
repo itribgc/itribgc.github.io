@@ -666,4 +666,7 @@ export const lessonFiles=new Map([
  ["bgg-308119",{"bgg":308119,"title":"文藝復興第二版","drive":"12pvBJFnWg3i-8RXy2grjX-rs37L6kNJx","length":"1:34"}],
  ["bgg-387866",{"bgg":387866,"title":"星際大戰：無極限","drive":"1Nj4jh0oqht6Vi2PDs1zs8erGmvXmFYMy","length":"1:39"}],
  ["bgg-175095",{"bgg":175095,"title":"殭屍黎明：第三版","drive":"1vdnVma1SF_W0MJDYYPz6OeIk9Pd0_BtY","length":"1:34"}],
+ ["bgg-169427",{"bgg":169427,"title":"米達拉：無心之惡第一幕","drive":"1I7Hu-Msk8Vx1JOuWZl9p9jZOlyk9AsZ3","length":"1:35"}],
+ ["bgg-242705",{"bgg":242705,"title":"永劫遠征：奧德賽","drive":"14tzztYhXYK9uBWvvJHs0oc1BwApiZYr5","length":"1:44"}],
+ ["bgg-219650",{"bgg":219650,"title":"艾瑞迪亞：勇者之路","drive":"18IVLSuRJyUXyDdjMP-Yo-QJyBqrF_n3h","length":"1:46"}],
 ]);
