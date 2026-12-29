@@ -821,4 +821,8 @@ export const lessonFiles=new Map([
  ["?倉庫城",{"bgg":66505,"title":"倉庫城","drive":"1JBA6rFQ4OH_gkD18B14BvoSI2KZGc9CS","length":"1:41"}],
  ["?命運重置・櫻花祭",{"bgg":271044,"title":"命運重置・櫻花祭","drive":"1ksk4fKf-Lh94WWBDnwuq-I1WD6rljUXi","length":"1:45"}],
  ["?閃靈快手:魔法帽",{"bgg":197760,"title":"閃靈快手：魔法帽","drive":"1pidfAU5oetHecs9tsoO7gWm8MzXgaeEm","length":"1:43"}],
+ ["?閃靈快手11:55",{"bgg":148532,"title":"閃靈快手11:55","drive":"1vWirLpF0cqWmqOXHXx_wilmg8252T_0u","length":"1:42"}],
+ ["?三人成築 薄荷版",{"bgg":275870,"title":"三人成築 薄荷版","drive":"1XKjeorulEI7nD1uDdwGemdjTgbp4uilO","length":"1:42"}],
+ ["?我是大老闆! 紙牌版",{"bgg":125605,"title":"我是大老闆! 紙牌版","drive":"100KQU7x1_ukl-bOJvP1I6CWz4BBsz0Sh","length":"1:37"}],
+ ["?英雄總是最後一個到",{"bgg":414830,"title":"英雄總是最後一個到","drive":"1mVuuQS61YlQDBQB7I0WKr11QTwiKivEj","length":"1:28"}],
 ]);
