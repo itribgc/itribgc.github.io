@@ -772,4 +772,11 @@ export const lessonFiles=new Map([
  ["?抓得妙",{"bgg":17313,"title":"抓得妙","drive":"1b7azDW_2lOrFqFWAOcMCtxyAoytZKrj7","length":"1:32"}],
  ["?汪汪大耳朵",{"bgg":237712,"title":"汪汪大耳朵","drive":"1mKSo0GdgtJBRBpgaFddYWYRQ_hUBH_9w","length":"1:35"}],
  ["?洞洞打寶",{"bgg":218639,"title":"洞洞打寶","drive":"1gP3o3t8SXDuNfCCxXKhER82DOWd42_GF","length":"1:33"}],
+ ["?磁石魔法迷宮",{"bgg":41916,"title":"磁石魔法迷宮","drive":"1Ckk_FyNBnQzFeRGwxuHHBRyBPBbDtPxl","length":"1:38"}],
+ ["?幸運漢斯",{"bgg":285526,"title":"幸運漢斯","drive":"1ZHvkV3trz9VUyCBPf4pxgOCzIxAPefnZ","length":"1:36"}],
+ ["?外星怪",{"bgg":137153,"title":"外星怪","drive":"1rX7L4TyutYbnJWFE8j16wbm6XawCf5E5","length":"1:35"}],
+ ["?心靈同步 神通廣大",{"bgg":378851,"title":"心靈同步 神通廣大","drive":"1QjlyCymJBWD7WED-qtem_-h31LfbKRaZ","length":"1:37"}],
+ ["?黑狼嗷嗷叫",{"bgg":110598,"title":"黑狼嗷嗷叫","drive":"1NBv_OylZ3AJECgs_cmTKNE8kVBkLC6Ft","length":"1:40"}],
+ ["?終點攝影 - 最後衝刺",{"bgg":230246,"title":"終點攝影 - 最後衝刺","drive":"1tbrkV9yLGD0kv4hEVf6aCYRGtopTbXVe","length":"1:43"}],
+ ["?翻滾刺蝟與朋友",{"bgg":337249,"title":"翻滾刺蝟與朋友","drive":"1TCrQ4Bxsv4Kj0xDJco09T18rgFGgcc1e","length":"1:45"}],
 ]);
