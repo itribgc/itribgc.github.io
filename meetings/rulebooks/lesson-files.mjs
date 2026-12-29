@@ -703,4 +703,7 @@ export const lessonFiles=new Map([
  ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
  ["?浮言浪語",{"bgg":258,"title":"浮言浪語","drive":"1vtlif43a4iEge9__bsPuRe_hvCqlv9-d","length":"1:39"}],
  ["?k2",{"bgg":73761,"title":"K2","drive":"1kx2kPHb98dJb-zk3kTEg2mHlSBsVVXPx","length":"1:39"}],
+ ["?鯊口餘生!",{"bgg":30539,"title":"鯊口餘生！","drive":"1oWbTX8CEgEqQ1uFk-WbB8t70UKF6bnq6","length":"1:35"}],
+ ["?神奇果汁",{"bgg":203427,"title":"神奇果汁","drive":"1hLaCTo1L2MKuC_XoNpfLoAx4V1szP9AS","length":"1:33"}],
+ ["?矮人礦坑雙人決鬥版",{"bgg":168215,"title":"矮人礦坑雙人決鬥版","drive":"18NhW7sbg7dqUTKNSlxAdBx2lj_wuNhq0","length":"1:38"}],
 ]);
