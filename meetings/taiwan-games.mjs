@@ -701,6 +701,9 @@ const rows=[
  ["tw-s560","詞彙捕手：中文達人版",["WORD CAPTURE CHINESE MASTER","Topic_","Word Capture"],351486,"2–5 人","20 分鐘","詞語聯想・搶答","翻開的圖卡和下一張牌背一起決定題目。看水果找對應圖案，再按字數或部首搶答，已說過的詞不能重複。水果沒對上就改比拍牌速度，最後扣分最少的人獲勝。","先認清這題要找哪一種水果，再讀回答限制。","新天鵝堡桌遊","https://www.swanpanasia.com/products/word-capture-chinese-master",false],
  ["tw-s567","斑馬3重奏",["Z3BRA"],394893,"2–5 人","20 分鐘","九宮格・消除連線","交換或翻開九宮格裡的牌，讓同色或同數字的三張連成一直線就能消除，再從自己的小牌庫補滿。別忘了對手的牌也能借力，結束時剩牌最少的人獲勝。","開局翻牌時可先看能參與多條線的中心。","新天鵝堡桌遊","https://www.swanpanasia.com/products/z3bra",false],
  ["tw-s571","召喚黑貓",["ZING-A-ZAM"],370226,"2–5 人","20 分鐘","反向手牌・比點吃墩","把手牌朝外展示，自己只看得見少數牌。每人打一張、處理動物能力，通常由最大數字收下整輪的牌。有人手牌耗盡就結算，收下最多張牌的玩家獲勝。","開始時記住自己翻回來的那張牌擺在哪裡。","新天鵝堡桌遊","https://www.swanpanasia.com/products/zing-a-zam",false],
+ ["tw-s466","快手疊杯",["Speed Cups","Quick Cups"],146149,"2–4 人","15 分鐘","反應競速・圖像辨識","五隻小鳥要排成一列，換成高樓卻得把杯子疊起來。大家同時照圖排好五色杯再按鈴。搶快排錯了，題目卡就可能落到下一位手上。比賽結束時，收集最多張卡的人獲勝。","把鈴放在每個人都能輕鬆搆到的位置，先試按再開局。","新天鵝堡桌遊","https://www.swanpanasia.com/products/speed-cups",false],
+ ["tw-s568","拔毛運動會",["Zicke Zacke","Zicke Zacke Hühnerkacke","Chicken Cha Cha Cha"],3570,"2–4 人","15–20 分鐘","圖像記憶・環形追逐","翻開雞窩卡，找出前方空格的圖案。猜對就能再跑一步，遇見對手還能一躍而過，連牠尾巴上的羽毛也帶走。誰先讓自己的雞插滿全場的羽毛，誰就贏得比賽。","用固定的行列排好中央雞窩卡，記位置比記一整片圖案容易。","新天鵝堡桌遊","https://www.swanpanasia.com/products/zicke-zack",false],
+ ["tw-s555","女巫的佳釀",["Witch's Brew","Wie verhext!"],34084,"3–5 人","45 分鐘","角色選擇・風險判斷","大家從一樣的角色中暗選五張。跟出了同一個角色，你可以立即拿一份小好處，或是搶下強力效果，賭後面的人不會再把它搶走。收材料、調藥劑，在第四隻烏鴉現身的那輪結束時比總分。","第一局先看檯面上的藥劑配方，從缺少的材料倒推要選哪些角色。","新天鵝堡桌遊","https://www.swanpanasia.com/products/witchs-brew",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

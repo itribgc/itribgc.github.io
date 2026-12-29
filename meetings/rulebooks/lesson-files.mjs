@@ -685,4 +685,7 @@ export const lessonFiles=new Map([
  ["?卡努塔",{"bgg":457386,"title":"卡努塔","drive":"16lB9_z-IKTLiYUMLdScmgkLqXvkyqWIs","length":"1:36"}],
  ["?爆炸貓",{"bgg":172225,"title":"爆炸貓","drive":"1ruBoc3ZTmX1RmdG0Kr-qUrO47HE3iUal","length":"1:36"}],
  ["?來包洋芋片",{"bgg":344114,"title":"來包洋芋片","drive":"1z9MGm_MYDzSXDATGWU0HP0tgPj8gSDRj","length":"1:36"}],
+ ["?快手疊杯",{"bgg":146149,"title":"快手疊杯","drive":"15dLhBwZiO-kVQ9r1HcCaVRG4abBdJ_Vt","length":"1:31"}],
+ ["?拔毛運動會",{"bgg":3570,"title":"拔毛運動會","drive":"1T1xIa3P-sN4x-fX8NzVW3H6yNItTo8Ap","length":"1:34"}],
+ ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
 ]);
