@@ -779,4 +779,8 @@ export const lessonFiles=new Map([
  ["?黑狼嗷嗷叫",{"bgg":110598,"title":"黑狼嗷嗷叫","drive":"1NBv_OylZ3AJECgs_cmTKNE8kVBkLC6Ft","length":"1:40"}],
  ["?終點攝影 - 最後衝刺",{"bgg":230246,"title":"終點攝影 - 最後衝刺","drive":"1tbrkV9yLGD0kv4hEVf6aCYRGtopTbXVe","length":"1:43"}],
  ["?翻滾刺蝟與朋友",{"bgg":337249,"title":"翻滾刺蝟與朋友","drive":"1TCrQ4Bxsv4Kj0xDJco09T18rgFGgcc1e","length":"1:45"}],
+ ["?尋尋蜜蜜",{"bgg":245696,"title":"尋尋蜜蜜","drive":"1j4FQBDo3ecqd055UoB3wlqFbrDdzk79l","length":"1:35"}],
+ ["?哞哞穿新衣",{"bgg":244609,"title":"哞哞穿新衣","drive":"1GzAMV42ofhwTTsqR1mJA1AGMs_6ETwmH","length":"1:45"}],
+ ["?火車快飛",{"bgg":256235,"title":"火車快飛","drive":"1fdvczS75jGhTUU2-ytiPkSyrLy5QrdCX","length":"1:41"}],
+ ["?seven!",{"bgg":105866,"title":"SEVEN!","drive":"1w5OYNMQDwNSrkpNIElbNqcqC3Fsl76t6","length":"1:38"}],
 ]);

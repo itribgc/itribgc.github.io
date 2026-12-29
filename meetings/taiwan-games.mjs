@@ -746,6 +746,10 @@ const rows=[
  ["tw-s265","黑狼嗷嗷叫",["Isegrim"],110598,"2–6 人","5–15 分鐘","記憶・蒐集","五種地形、五位動物朋友，哪一種地形最先湊齊？先記住桌上的動物數量，等著被點名仰頭作答。答對能自由換牌，答錯就輪到出題的人把指定動物換回家。","開局五種地形各有一張，先看兩面，再決定想湊哪一種。","新天鵝堡桌遊","https://www.swanpanasia.com/products/isegrim",false],
  ["tw-s383","終點攝影 - 最後衝刺",["Photofinish: The Final Rush","Photo Finish: The Final Rush","終點攝影最後衝刺"],230246,"2–6 人","20 分鐘","競速・推理","從裁判的位置看卡丁車競賽。把場景和速度表合起來看，在腦中算出每臺車會停在哪裡，再用自己的攝影板排出名次。想搶下獎盃，喊停之前四臺車都要排對。","第一場用城市賽道，先把速度面和車道對齊。","新天鵝堡桌遊","https://www.swanpanasia.com/products/photofinish",false],
  ["tw-s243","翻滾刺蝟與朋友",["Hedgehog Roll & Friends","Hedgehog Roll and Friends"],337249,"1–4 人","20 分鐘","合作・手眼協調","和森林好友分工，用絨毛球黏取草莓、榛果和麥穗，照路上的符號一步一步往家走。不同好友會改變出手方式，黏得太多反而走不了，還得趕在狐狸之前回到小屋。","入門先把狐狸板翻到十二格的那面，讓刺蝟多一點時間。","新天鵝堡桌遊","https://www.swanpanasia.com/products/hedgehog-roll-friends",false],
+ ["tw-s042","尋尋蜜蜜",["Bee Smart","BeeSmart"],245696,"2–5 人","15 分鐘","觀察・計數","三十朵花排成一片花田，擲出顏色後，大家同時尋找橫排和直排合起來有最多目標色的交叉點。花心也算，選好後趕快放上蜜蜂，先採到十罐蜂蜜就贏。","先把花田看成五橫排和六直排，找交點比逐格重數快。","新天鵝堡桌遊","https://www.swanpanasia.com/products/bee-smart",false],
+ ["tw-s188","哞哞穿新衣",["Flick Fleck","Flick-Fleck"],244609,"1–4 人","15 分鐘","圖形・拼接","乳牛身上少了好幾塊花紋，每回合同時翻開一片，試著旋轉方向，把相接的黑白花紋接好。找不到位置就先放到旁邊，第一個讓乳牛身上的空格全部接好的玩家獲勝。","先看外圈已印好的花紋，從規則較多的角落試起。","新天鵝堡桌遊","https://www.swanpanasia.com/products/flick-fleck",false],
+ ["tw-s177","火車快飛",["Fairly Fast"],256235,"2–4 人","10–15 分鐘","蒐集・路線","讓小火車頭繞著車站移動，每到一邊就能從三疊圖板選一張。湊齊同一種車廂才能整組接到列車上，乘客還可能在終點替你添幾節車廂。最後直接量長度決勝。","先看清楚車廂上的點數，一個點和四個點需要的準備時間差很多。","新天鵝堡桌遊","https://www.swanpanasia.com/products/fairly-fast",false],
+ ["tw-s445","SEVEN!",["Seven!","SEVEN"],105866,"3–5 人","20 分鐘","蒐集・推理","向指定玩家索取一張有名字的牌，猜中了就能繼續問。把某一類的七張湊齊就能亮出計分，富裕類還多半分。留意別人問過什麼，猜出手牌比等著抽到更快。","先翻看同類牌上的清單，確認你缺的是哪個名稱。","新天鵝堡桌遊","https://www.swanpanasia.com/products/seven",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
