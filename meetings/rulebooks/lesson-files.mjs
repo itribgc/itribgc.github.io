@@ -669,4 +669,8 @@ export const lessonFiles=new Map([
  ["bgg-169427",{"bgg":169427,"title":"米達拉：無心之惡第一幕","drive":"1I7Hu-Msk8Vx1JOuWZl9p9jZOlyk9AsZ3","length":"1:35"}],
  ["bgg-242705",{"bgg":242705,"title":"永劫遠征：奧德賽","drive":"14tzztYhXYK9uBWvvJHs0oc1BwApiZYr5","length":"1:44"}],
  ["bgg-219650",{"bgg":219650,"title":"艾瑞迪亞：勇者之路","drive":"18IVLSuRJyUXyDdjMP-Yo-QJyBqrF_n3h","length":"1:46"}],
+ ["bgg-420498",{"bgg":420498,"title":"勢不可擋","drive":"1Mm6y7IQhZfWOcmGOVeVEfKkMrfb6hMlg","length":"1:49"}],
+ ["spy",{"bgg":67919,"title":"風聲","drive":"1xc21xSXTwFh4GSExGBgvIx_UEGBhe70C","length":"1:25"}],
+ ["werewolf",{"bgg":25821,"title":"狼人殺","drive":"1AwzGirOhEHI7oWZClNQ0hwt0lmt_nBNF","length":"1:32"}],
+ ["chalice",{"bgg":128425,"title":"星杯傳說","drive":"1wYsNpQr7YITt6DfvBznyWkQtEU8L06yD","length":"1:27"}],
 ]);
