@@ -758,6 +758,10 @@ const rows=[
  ["tw-s544","起司天堂",["Viva Topo!","Viva Mouse!"],8195,"2–4 人","20–30 分鐘","擲骰・風險","帶著一群小老鼠前進，路上可以轉進朋友家拿小塊起司，也可以冒險往終點跑。貓咪追上來就會把老鼠抓走，後半程還越跑越快。最後把起司的大小加總比高下。","兩人各有五隻老鼠，三到四人各有四隻。先把貓放在人數對應的起跑格。","新天鵝堡桌遊","https://www.swanpanasia.com/products/viva-topo",false],
  ["tw-s360","從前從前…",["Once Upon a Time: The Storytelling Card Game","Once Upon a Time","從前從前"],1234,"2–6 人","20–40 分鐘","敘事・接龍","大家接力說同一段故事，每個人都想把劇情帶向自己的秘密結局。說到重要的關鍵字就能出牌，聽到別人說出你的關鍵字，也能搶下說書權。最先出完故事卡並合理收尾就贏。","先讀自己的結局，想想故事最後應該停在怎樣的場景。","新天鵝堡桌遊","https://www.swanpanasia.com/products/once-upon-a-time",false],
  ["tw-s209","閃靈快手兒童版",["Ghost Blitz Junior","Geistesblitz Junior","閃靈快手兒童"],244702,"2–6 人","15 分鐘","反應・辨色","一翻開圖卡，大家就一起找顏色和桌上木偶完全對得上的角色。答案有時不只一個，每抓對一個就多拿一張獎勵牌。但只要抓錯一個，這回合就會空手而回。","先把四個木偶放在每個人都能碰到的位置。","新天鵝堡桌遊","https://www.swanpanasia.com/products/geistesblitz-junior",false],
+ ["tw-s493","誰是牛頭王 兒童版",["6 nimmt! Junior","Take 6! Junior","誰是牛頭王兒童版"],40958,"2–5 人","20 分鐘","親子・收集","每張照片可能拍到不只一種牛。輪到你翻一張，替四列之中的一列添個新品種。讓同一列湊齊六種牛，就能帶走這一整列。最後比相簿裡有幾張照片。","先找每一列缺哪一種牛，翻牌後比較容易挑位置。","新天鵝堡桌遊","https://www.swanpanasia.com/products/take-6-junior",false],
+ ["tw-s139","記憶黑洞",["Déjà Vu","Deja Vu","Deja-Vu"],217321,"2–6 人","15 分鐘","記憶・反應","圖卡一張張蓋過去，每件物品在整副牌裡只出現兩次。你得在第二次看見它時搶走桌上的同款物品。拿早了可能整輪白忙，因為還有三張牌會留到最後才揭曉。","先把桌上的物品攤開，不要讓小物被大片的圖案蓋住。","新天鵝堡桌遊","https://www.swanpanasia.com/products/deja-vu",false],
+ ["tw-s226","奇雞連連",["Gobblet Gobblers","Gobblers","貪吃鬼入門版"],13230,"2 人","5 分鐘","雙人・連線","在九宮格裡排出三隻同色公雞就能獲勝。你既能派新棋子，也能移走盤面上自己的公雞。大公雞可以蓋住小公雞，底下的棋子卻一直留在原地，移開時要小心對手連線。","這盒用三乘三的棋盤，圖文教學前半段就是三連線版。","新天鵝堡桌遊","https://www.swanpanasia.com/products/gobblet-gobblers",false],
+ ["tw-s009","奶油還是派",["Piece o' Cake","Aber bitte mit Sahne","Piece of Cake"],37371,"2–5 人","20 分鐘","分配・收集","每輪把十一片派排成一圈，一人切派，其他人先選，切的人最後才拿。拿到後每片都能選擇吃掉賺奶油分，或留下來爭奪那種口味的最高獎勵。五輪後把兩種分數加起來。","先洗勻五十七片，分成五疊各十一片，剩下兩片不看就收回去。","新天鵝堡桌遊","https://www.swanpanasia.com/products/aber-bitte-mit-sahne",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

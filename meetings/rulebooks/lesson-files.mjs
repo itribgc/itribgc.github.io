@@ -800,4 +800,8 @@ export const lessonFiles=new Map([
  ["?起司天堂",{"bgg":8195,"title":"起司天堂","drive":"15tSylVH8CY5STYequ6W6Dx0HyKwsLF88","length":"1:33"}],
  ["?從前從前...",{"bgg":1234,"title":"從前從前…","drive":"1dmKCcw7e6gSis7MZ7T0lAEL73gwviOy8","length":"1:32"}],
  ["?閃靈快手兒童版",{"bgg":244702,"title":"閃靈快手兒童版","drive":"133w5wNn3hh-PqYj-vtXaHnBE3TQJ_fMm","length":"1:37"}],
+ ["?誰是牛頭王 兒童版",{"bgg":40958,"title":"誰是牛頭王 兒童版","drive":"1N2Rv5YdQghjiYYX8lRupBF9w9Yr-ShSG","length":"1:38"}],
+ ["?記憶黑洞",{"bgg":217321,"title":"記憶黑洞","drive":"1G65XdIEnG8TG40Vcfefdk8tzWxagJwn_","length":"1:40"}],
+ ["?奇雞連連",{"bgg":13230,"title":"奇雞連連","drive":"1GpMHlEzn3jILCEY1cHvz941T3chy4e_u","length":"1:37"}],
+ ["?奶油還是派",{"bgg":37371,"title":"奶油還是派","drive":"1ySuKzvq-C6EtbkuDNE9NdDLk2VkzTcLO","length":"1:40"}],
 ]);
