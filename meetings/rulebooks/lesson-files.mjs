@@ -721,4 +721,6 @@ export const lessonFiles=new Map([
  ["?冰山疊企鵝",{"bgg":1439,"title":"冰山疊企鵝","drive":"1cym4zbiLn4kcQGC-12dxGeSknj3xmjLG","length":"1:18","note":"0:46 至 1:01 是無旁白的圖解練習，請對照畫面與字幕。 1:01 至 1:15 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?江洋大盜",{"bgg":171620,"title":"江洋大盜","drive":"1gj9UmKBYaXWvRox_AsnGoixZ8hlXZ96u","length":"1:37"}],
  ["?彈彈兔拉力賽",{"bgg":194028,"title":"彈彈兔拉力賽","drive":"1vuOd5aYE1OcFdr5Qa8nYDzYxTAoEIpl3","length":"1:37"}],
+ ["?鈕鈕相扣",{"bgg":14039,"title":"鈕鈕相扣","drive":"1Bg9vNUw9iJHPq3KnZ50PiCg3BpY-HCax","length":"1:35"}],
+ ["?瘋狂數字環",{"bgg":42207,"title":"瘋狂數字環","drive":"1jPPYoa4mPFn9HecRwWhCOpiWZ5IbRa2q","length":"1:42"}],
 ]);

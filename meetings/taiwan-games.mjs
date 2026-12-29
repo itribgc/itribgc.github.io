@@ -716,6 +716,8 @@ const rows=[
  ["tw-s381","冰山疊企鵝",["Penguin Pile-Up","Penguin Pile Up"],1439,"1–6 人","15 分鐘","手感・平衡","一座會搖晃的冰山，誰能把手裡的企鵝全送上去？每次只能放一隻，滑下來的企鵝卻都得帶回家。多人玩比誰先清空手邊的隊伍，單人則可以挑戰讓二十四隻全站穩。","先把冰山放在桌面中央，讓每個人都能輕鬆碰到，不用隔著別人的手臂操作。","新天鵝堡桌遊","https://www.swanpanasia.com/products/penguin-pile-up",false],
  ["tw-s523","江洋大盜",["Thieves!","Thieves"],171620,"3–6 人","20 分鐘","手牌管理・風險判斷","同一筆財物，藏在面前能幫自己得分，送到別人面前卻可能讓他成為搜查目標。桌上的警車湊到四輛就要清點財物，最富有的人得全部交出來。第七張逃離卡出現的瞬間，留下最多財物的人獲勝。","發完起手三張再把逃離卡洗回牌庫，每個人都從相同的逃離進度開始。","新天鵝堡桌遊","https://www.swanpanasia.com/products/thieves",false],
  ["tw-s410","彈彈兔拉力賽",["Rabbit Rally"],194028,"2–4 人","15 分鐘","目測・競速","擲出的顏色決定能用哪座橋。你得先用眼睛估距離，把石頭放到湖面上，才能拿起橋板試搭。架得上就能跳到新落腳處，太遠只能留在原地。率先登島的兔子拿走最大根胡蘿蔔。","把起點和終點放遠一點，留出幾次搭橋的空間。","新天鵝堡桌遊","https://www.swanpanasia.com/products/rabbit-rally",false],
+ ["tw-s190","鈕鈕相扣",["Flix Mix","紐紐相扣"],14039,"2–4 人","20–30 分鐘","圖形配對・即時反應","所有人同時在桌面上疊牌。每張牌有六顆彩色鈕扣，出牌時至少要對上兩顆，其他重疊的地方也不能錯色。等有人出完立刻停手，大家再一起檢查，最後累計扣分最少的人獲勝。","先找自己牌上相鄰的兩個顏色，再掃過桌面邊緣，比逐顆對照更容易找到位置。","新天鵝堡桌遊","https://www.swanpanasia.com/products/flix-mix",false],
+ ["tw-s483","瘋狂數字環",["Super Circles"],42207,"2–4 人","5–10 分鐘","顏色配對・即時反應","每張圓牌有四圈顏色。大家同時找出能與中央牌在相同圈數對上同一顏色的手牌，喊出圈數再搶著蓋上去。剛喊過的圈數暫時不能用，得邊聽邊看，第一個清空自己的牌庫和手牌就贏。","先把一到四環的位置認清楚，再練習看顏色。","新天鵝堡桌遊","https://www.swanpanasia.com/products/super-circles",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
