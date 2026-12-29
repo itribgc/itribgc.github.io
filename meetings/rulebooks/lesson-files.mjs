@@ -676,4 +676,7 @@ export const lessonFiles=new Map([
  ["chalice-dawn",{"bgg":0,"title":"星杯傳說：破曉","drive":"1hlQLGokBdH9RPIdLpiGsKPVjskLahQ-l","length":"1:31"}],
  ["rummikub",{"bgg":811,"title":"拉密","drive":"19enY0MSglA4CA-9l90hcARlLcqPzyUc1","length":"1:31"}],
  ["uno",{"bgg":2223,"title":"UNO","drive":"1FmlxGIQRQ5xLk5h6f5pcRHMPGc2DRBr-","length":"1:35"}],
+ ["puerto-rico-1897",{"bgg":367272,"title":"波多黎各 1897","drive":"17ykbMryqe8TSpnO2KiUIkLrBp66-vgR3","length":"1:38"}],
+ ["mind",{"bgg":244992,"title":"心靈同步","drive":"1OERjR_aMliy3dYx9cOMEXvAL5jsy6eYc","length":"1:35"}],
+ ["?空中之城",{"bgg":175117,"title":"空中之城","drive":"1KGboSQSuX7jm793HvxdrkdM8EY9RqxEN","length":"1:30"}],
 ]);
