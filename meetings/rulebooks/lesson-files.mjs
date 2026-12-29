@@ -682,4 +682,7 @@ export const lessonFiles=new Map([
  ["?塗鴉神諭",{"bgg":419639,"title":"塗鴉神諭","drive":"17ZQetmdE_K5TzhqO8khPmU3qvk0Ixn4a","length":"1:32"}],
  ["?眨眨眼",{"bgg":13507,"title":"眨眨眼","drive":"1hM_MZRnggaD-19MH0ItJV62ObPM5N1jF","length":"1:35"}],
  ["?骰子街",{"bgg":143884,"title":"骰子街","drive":"16PX4MnAxFEtPIbE8-wnsuNb40sqHSCIh","length":"1:40"}],
+ ["?卡努塔",{"bgg":457386,"title":"卡努塔","drive":"16lB9_z-IKTLiYUMLdScmgkLqXvkyqWIs","length":"1:36"}],
+ ["?爆炸貓",{"bgg":172225,"title":"爆炸貓","drive":"1ruBoc3ZTmX1RmdG0Kr-qUrO47HE3iUal","length":"1:36"}],
+ ["?來包洋芋片",{"bgg":344114,"title":"來包洋芋片","drive":"1z9MGm_MYDzSXDATGWU0HP0tgPj8gSDRj","length":"1:36"}],
 ]);
