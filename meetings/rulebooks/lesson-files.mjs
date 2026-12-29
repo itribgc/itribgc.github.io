@@ -673,4 +673,7 @@ export const lessonFiles=new Map([
  ["spy",{"bgg":67919,"title":"風聲","drive":"1xc21xSXTwFh4GSExGBgvIx_UEGBhe70C","length":"1:25"}],
  ["werewolf",{"bgg":25821,"title":"狼人殺","drive":"1AwzGirOhEHI7oWZClNQ0hwt0lmt_nBNF","length":"1:32"}],
  ["chalice",{"bgg":128425,"title":"星杯傳說","drive":"1wYsNpQr7YITt6DfvBznyWkQtEU8L06yD","length":"1:27"}],
+ ["chalice-dawn",{"bgg":0,"title":"星杯傳說：破曉","drive":"1hlQLGokBdH9RPIdLpiGsKPVjskLahQ-l","length":"1:31"}],
+ ["rummikub",{"bgg":811,"title":"拉密","drive":"19enY0MSglA4CA-9l90hcARlLcqPzyUc1","length":"1:31"}],
+ ["uno",{"bgg":2223,"title":"UNO","drive":"1FmlxGIQRQ5xLk5h6f5pcRHMPGc2DRBr-","length":"1:35"}],
 ]);
