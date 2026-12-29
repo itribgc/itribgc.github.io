@@ -829,4 +829,8 @@ export const lessonFiles=new Map([
  ["?三人成築 薄荷版",{"bgg":275870,"title":"三人成築 薄荷版","drive":"1XKjeorulEI7nD1uDdwGemdjTgbp4uilO","length":"1:42"}],
  ["?我是大老闆! 紙牌版",{"bgg":125605,"title":"我是大老闆! 紙牌版","drive":"100KQU7x1_ukl-bOJvP1I6CWz4BBsz0Sh","length":"1:37","note":"1:14 至 1:34 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?英雄總是最後一個到",{"bgg":414830,"title":"英雄總是最後一個到","drive":"1mVuuQS61YlQDBQB7I0WKr11QTwiKivEj","length":"1:28","note":"0:51 至 1:08 是無旁白的圖解練習，請對照畫面與字幕。 1:08 至 1:25 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["?當個創世神",{"bgg":269603,"title":"當個創世神","drive":"1-oxrbBijpfqOjtqrD0LwarQ-91nLoHUB","length":"1:45"}],
+ ["?當個創世神:衝出地獄門",{"bgg":368956,"title":"當個創世神：衝出地獄門","drive":"1hk6D3AjrWHLORtAGbN2AXWflRECaf09A","length":"1:43"}],
+ ["?非洲之旅紙牌版",{"bgg":398,"title":"非洲之旅紙牌版","drive":"1k2hK8dHJbqYVCaZRAJu__aNuJYlkM5xY","length":"1:41"}],
+ ["?狼人",{"bgg":63539,"title":"狼人","drive":"1ne9kA65c-yydVMeCahp4wo2AUWbYpcBv","length":"1:44"}],
 ]);
