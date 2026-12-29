@@ -701,6 +701,9 @@ export const lessonFiles=new Map([
  ["?埃及考古:新旅程",{"bgg":191300,"title":"埃及考古：新旅程","drive":"1k8VPh84qayoiuUuIhzDGr-Dl-VTxKpZ_","length":"1:27"}],
  ["?米寶戰爭",{"bgg":192120,"title":"米寶戰爭","drive":"1JlmxkzniqLy93yh9-0AxdrY0jTBQwJWt","length":"1:29"}],
  ["?黑潮",{"bgg":452364,"title":"黑潮","drive":"1ZmPEw8xygBVqno3bwzIx9K8L-yFkBHrq","length":"1:35"}],
+ ["?史粘姆藝術家",{"bgg":453206,"title":"史粘姆藝術家","drive":"1QRG0RtOPdLFQ0oeUDyRTdE7CV3aTOFxL","length":"1:29"}],
+ ["?駭客棋",{"bgg":444893,"title":"駭客棋","drive":"1LW4J8G3jZGOVwYkU9JbbFFXVMnh6xGrE","length":"1:32"}],
+ ["?小搗蛋與糖",{"bgg":426982,"title":"小搗蛋與糖","drive":"1dEeKGsCZ6nXMb59WehwNuVrSIsDO_jFQ","length":"1:38"}],
  ["?快手疊杯",{"bgg":146149,"title":"快手疊杯","drive":"15dLhBwZiO-kVQ9r1HcCaVRG4abBdJ_Vt","length":"1:31"}],
  ["?拔毛運動會",{"bgg":3570,"title":"拔毛運動會","drive":"1T1xIa3P-sN4x-fX8NzVW3H6yNItTo8Ap","length":"1:34"}],
  ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
@@ -711,5 +714,5 @@ export const lessonFiles=new Map([
  ["?矮人礦坑雙人決鬥版",{"bgg":168215,"title":"矮人礦坑雙人決鬥版","drive":"18NhW7sbg7dqUTKNSlxAdBx2lj_wuNhq0","length":"1:38"}],
  ["?平衡天使",{"bgg":293,"title":"平衡天使","drive":"148anh2nUXW1cAA_88ueshgzCuCgpxpw7","length":"1:37"}],
  ["?欲罷不能.極速版",{"bgg":217547,"title":"欲罷不能．極速版","drive":"1uMDdJhvEQDdljfJ4E2Stmpd_4wEnStqg","length":"1:33"}],
- ["?solo",{"bgg":3347,"title":"SOLO","drive":"11WCIjRjF-fYlsYD-W-QfCe_6BBBp6NRl","length":"1:33"}],
+ ["?solo",{"bgg":3347,"title":"SOLO","drive":"11WCIjRjF-fYlsYD-W-QfCe_6BBBp6NRl","length":"1:33","note":"1:11 至 1:29 是無旁白的圖解練習，請對照畫面與字幕。"}],
 ]);
