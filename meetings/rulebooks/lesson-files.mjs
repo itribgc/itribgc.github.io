@@ -660,4 +660,7 @@ export const lessonFiles=new Map([
  ["bgg-218074",{"bgg":218074,"title":"神探：天使之城","drive":"1OU4MRN9aj93mXg57pAHhJvuWybuNtY9i","length":"1:33"}],
  ["bgg-415776",{"bgg":415776,"title":"王國傳承：封建王國","drive":"1Jun9OAMNPf3qGdwQJSCNZq9v41w9uiBc","length":"1:30"}],
  ["bgg-270633",{"bgg":270633,"title":"末日決戰：新世紀","drive":"1KXbn17-D8cXsPPrcqG8dha7skvk6paj4","length":"1:32"}],
+ ["bgg-206480",{"bgg":206480,"title":"百年對峙","drive":"16RM51cZM2Gj2oNb6V-baAFW4145vpGWk","length":"1:36"}],
+ ["bgg-186751",{"bgg":186751,"title":"神話之戰：萬神殿","drive":"1ZAnvX8HZtR1kAyRGgPqbGu4aeECWWy7U","length":"1:33"}],
+ ["bgg-144189",{"bgg":144189,"title":"湖中之火","drive":"1DgW5_Un2-exJcZGC6tiBecTsRr6Z4YfL","length":"1:32"}],
 ]);
