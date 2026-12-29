@@ -704,6 +704,8 @@ const rows=[
  ["tw-s466","快手疊杯",["Speed Cups","Quick Cups"],146149,"2–4 人","15 分鐘","反應競速・圖像辨識","五隻小鳥要排成一列，換成高樓卻得把杯子疊起來。大家同時照圖排好五色杯再按鈴。搶快排錯了，題目卡就可能落到下一位手上。比賽結束時，收集最多張卡的人獲勝。","把鈴放在每個人都能輕鬆搆到的位置，先試按再開局。","新天鵝堡桌遊","https://www.swanpanasia.com/products/speed-cups",false],
  ["tw-s568","拔毛運動會",["Zicke Zacke","Zicke Zacke Hühnerkacke","Chicken Cha Cha Cha"],3570,"2–4 人","15–20 分鐘","圖像記憶・環形追逐","翻開雞窩卡，找出前方空格的圖案。猜對就能再跑一步，遇見對手還能一躍而過，連牠尾巴上的羽毛也帶走。誰先讓自己的雞插滿全場的羽毛，誰就贏得比賽。","用固定的行列排好中央雞窩卡，記位置比記一整片圖案容易。","新天鵝堡桌遊","https://www.swanpanasia.com/products/zicke-zack",false],
  ["tw-s555","女巫的佳釀",["Witch's Brew","Wie verhext!"],34084,"3–5 人","45 分鐘","角色選擇・風險判斷","大家從一樣的角色中暗選五張。跟出了同一個角色，你可以立即拿一份小好處，或是搶下強力效果，賭後面的人不會再把它搶走。收材料、調藥劑，在第四隻烏鴉現身的那輪結束時比總分。","第一局先看檯面上的藥劑配方，從缺少的材料倒推要選哪些角色。","新天鵝堡桌遊","https://www.swanpanasia.com/products/witchs-brew",false],
+ ["tw-s192","浮言浪語",["Fluxx"],258,"2–6 人","5–30 分鐘","手牌管理・規則變換","開局只要抽一張、打一張。接下來你可以改變抽牌量、換掉勝利條件，或搶走別人亮出的持有物。每當目標改變，立刻看看誰已經湊齊組合，連沒輪到的人也有機會獲勝。","把目前目標放正中央，不用問就能看到要湊什麼。","新天鵝堡桌遊","https://www.swanpanasia.com/products/fluxx",false],
+ ["tw-s275","K2",["K2 巔峰極限","K2: The Board Game"],73761,"1–5 人","60 分鐘","手牌規劃・登山競速","一人帶領兩名登山者，在十八天內挑戰高峰。每一天都要選三張牌，決定移動、紮營或補充體力。登山者即使下山也能保留到過的最高分，但要是沒撐過惡劣天氣，先前的努力就幾乎白費。","第一局選夏季和較容易的路線，熟悉天氣對不同高度的影響。","新天鵝堡桌遊","https://www.swanpanasia.com/products/k2",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
