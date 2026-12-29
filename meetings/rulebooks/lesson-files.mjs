@@ -715,4 +715,8 @@ export const lessonFiles=new Map([
  ["?平衡天使",{"bgg":293,"title":"平衡天使","drive":"148anh2nUXW1cAA_88ueshgzCuCgpxpw7","length":"1:37"}],
  ["?欲罷不能.極速版",{"bgg":217547,"title":"欲罷不能．極速版","drive":"1uMDdJhvEQDdljfJ4E2Stmpd_4wEnStqg","length":"1:33"}],
  ["?solo",{"bgg":3347,"title":"SOLO","drive":"11WCIjRjF-fYlsYD-W-QfCe_6BBBp6NRl","length":"1:33","note":"1:11 至 1:29 是無旁白的圖解練習，請對照畫面與字幕。"}],
+ ["?鼠國英雄",{"bgg":172507,"title":"鼠國英雄","drive":"1TwgX7jHo3zJjzKFydVCdJJ3op6cBRZdc","length":"1:20"}],
+ ["?冰山疊企鵝",{"bgg":1439,"title":"冰山疊企鵝","drive":"1cym4zbiLn4kcQGC-12dxGeSknj3xmjLG","length":"1:18"}],
+ ["?江洋大盜",{"bgg":171620,"title":"江洋大盜","drive":"1gj9UmKBYaXWvRox_AsnGoixZ8hlXZ96u","length":"1:37"}],
+ ["?彈彈兔拉力賽",{"bgg":194028,"title":"彈彈兔拉力賽","drive":"1vuOd5aYE1OcFdr5Qa8nYDzYxTAoEIpl3","length":"1:37"}],
 ]);
