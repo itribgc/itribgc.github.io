@@ -814,4 +814,8 @@ export const lessonFiles=new Map([
  ["?童樣聰明",{"bgg":354892,"title":"童樣聰明","drive":"1NGNI6I_i0OpNQ3-IqMM5lVbgu64P0yeF","length":"1:38"}],
  ["?獴鷲派對",{"bgg":175,"title":"獴鷲派對","drive":"1GEoOLAkgvlfVHvZ1Lzs2hewZnK0rYoWo","length":"1:37"}],
  ["?德國蟑螂 皇家版",{"bgg":129736,"title":"德國蟑螂 皇家版","drive":"1ZMt1uneRzZ7fKgwkMRXVStXyr172CZNX","length":"1:40"}],
+ ["?國王的早餐",{"bgg":6263,"title":"國王的早餐","drive":"1cQWT0Xi-Z81P58LBFV7Aseow73FEyMiS","length":"1:40"}],
+ ["?倉庫城",{"bgg":66505,"title":"倉庫城","drive":"1JBA6rFQ4OH_gkD18B14BvoSI2KZGc9CS","length":"1:41"}],
+ ["?命運重置・櫻花祭",{"bgg":271044,"title":"命運重置・櫻花祭","drive":"1ksk4fKf-Lh94WWBDnwuq-I1WD6rljUXi","length":"1:45"}],
+ ["?閃靈快手:魔法帽",{"bgg":197760,"title":"閃靈快手：魔法帽","drive":"1pidfAU5oetHecs9tsoO7gWm8MzXgaeEm","length":"1:43"}],
 ]);
