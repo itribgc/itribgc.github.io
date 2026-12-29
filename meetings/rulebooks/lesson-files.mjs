@@ -663,4 +663,7 @@ export const lessonFiles=new Map([
  ["bgg-206480",{"bgg":206480,"title":"百年對峙","drive":"16RM51cZM2Gj2oNb6V-baAFW4145vpGWk","length":"1:36"}],
  ["bgg-186751",{"bgg":186751,"title":"神話之戰：萬神殿","drive":"1ZAnvX8HZtR1kAyRGgPqbGu4aeECWWy7U","length":"1:33"}],
  ["bgg-144189",{"bgg":144189,"title":"湖中之火","drive":"1DgW5_Un2-exJcZGC6tiBecTsRr6Z4YfL","length":"1:32"}],
+ ["bgg-308119",{"bgg":308119,"title":"文藝復興第二版","drive":"12pvBJFnWg3i-8RXy2grjX-rs37L6kNJx","length":"1:34"}],
+ ["bgg-387866",{"bgg":387866,"title":"星際大戰：無極限","drive":"1Nj4jh0oqht6Vi2PDs1zs8erGmvXmFYMy","length":"1:39"}],
+ ["bgg-175095",{"bgg":175095,"title":"殭屍黎明：第三版","drive":"1vdnVma1SF_W0MJDYYPz6OeIk9Pd0_BtY","length":"1:34"}],
 ]);
