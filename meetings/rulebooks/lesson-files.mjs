@@ -649,4 +649,6 @@ export const lessonFiles=new Map([
  ["bgg-367041",{"bgg":367041,"title":"南河學者","drive":"1hhIKLmGVJdjj6fyIHgYX92lmFziSfuR1","length":"1:36","edition":"多人玩法"}],
  ["bgg-371433",{"bgg":371433,"title":"惡夜殺機","drive":"1KOYhmwHck-sPZ1wXYJZIMmExqhrpiNGX","length":"1:23"}],
  ["bgg-243",{"bgg":243,"title":"進階戰鬥班長","drive":"1x-aGGsvlUYhQfeZzC1w4VgoExYQrGhdC","length":"1:29"}],
+ ["bgg-359438",{"bgg":359438,"title":"月球礦業","drive":"132F8r223Bw-z7A993IlsX968XSMoPboQ","length":"1:29"}],
+ ["bgg-325635",{"bgg":325635,"title":"無出其右：小紅帽對貝武夫","drive":"1HJ2otUU80k65P6nWtNC3czGlVAtScD0n","length":"1:24"}],
 ]);
