@@ -647,4 +647,6 @@ export const lessonFiles=new Map([
  ["bgg-290484",{"bgg":290484,"title":"異星求生","drive":"1tDTZq3DqVPjktkg6JyEN5Oj1VS3a31-_","length":"1:40"}],
  ["bgg-17392",{"bgg":17392,"title":"這就是我的立場","drive":"1W1OuLmrB2QXr9oyPUCV1RYukEHQ4YxS3","length":"1:40","edition":"六人長局"}],
  ["bgg-367041",{"bgg":367041,"title":"南河學者","drive":"1hhIKLmGVJdjj6fyIHgYX92lmFziSfuR1","length":"1:36","edition":"多人玩法"}],
+ ["bgg-371433",{"bgg":371433,"title":"惡夜殺機","drive":"1KOYhmwHck-sPZ1wXYJZIMmExqhrpiNGX","length":"1:23"}],
+ ["bgg-243",{"bgg":243,"title":"進階戰鬥班長","drive":"1x-aGGsvlUYhQfeZzC1w4VgoExYQrGhdC","length":"1:29"}],
 ]);
