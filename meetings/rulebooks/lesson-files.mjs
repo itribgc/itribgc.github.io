@@ -783,4 +783,8 @@ export const lessonFiles=new Map([
  ["?哞哞穿新衣",{"bgg":244609,"title":"哞哞穿新衣","drive":"1GzAMV42ofhwTTsqR1mJA1AGMs_6ETwmH","length":"1:45"}],
  ["?火車快飛",{"bgg":256235,"title":"火車快飛","drive":"1fdvczS75jGhTUU2-ytiPkSyrLy5QrdCX","length":"1:41"}],
  ["?seven!",{"bgg":105866,"title":"SEVEN!","drive":"1w5OYNMQDwNSrkpNIElbNqcqC3Fsl76t6","length":"1:38"}],
+ ["?捕蜂高手",{"bgg":129492,"title":"捕蜂高手","drive":"1cekOQc_UWpxM-HlUxncWEBPrENbFNt9V","length":"1:40"}],
+ ["?伐木達人",{"bgg":39206,"title":"伐木達人","drive":"1i84NRaTtPZ1SOHS56bDzotc5meLZGs8J","length":"1:33"}],
+ ["?石器時代 兒童版",{"bgg":191004,"title":"石器時代 兒童版","drive":"1CkfMF2XH9RZptl70wghlYNurylMm9r_O","length":"1:42"}],
+ ["?動物將棋",{"bgg":56796,"title":"動物將棋","drive":"14O-FbXdqtRYPpmFUO3iO1YkaL6iW5BPE","length":"1:40"}],
 ]);

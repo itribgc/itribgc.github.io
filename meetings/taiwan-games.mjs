@@ -750,6 +750,10 @@ const rows=[
  ["tw-s188","哞哞穿新衣",["Flick Fleck","Flick-Fleck"],244609,"1–4 人","15 分鐘","圖形・拼接","乳牛身上少了好幾塊花紋，每回合同時翻開一片，試著旋轉方向，把相接的黑白花紋接好。找不到位置就先放到旁邊，第一個讓乳牛身上的空格全部接好的玩家獲勝。","先看外圈已印好的花紋，從規則較多的角落試起。","新天鵝堡桌遊","https://www.swanpanasia.com/products/flick-fleck",false],
  ["tw-s177","火車快飛",["Fairly Fast"],256235,"2–4 人","10–15 分鐘","蒐集・路線","讓小火車頭繞著車站移動，每到一邊就能從三疊圖板選一張。湊齊同一種車廂才能整組接到列車上，乘客還可能在終點替你添幾節車廂。最後直接量長度決勝。","先看清楚車廂上的點數，一個點和四個點需要的準備時間差很多。","新天鵝堡桌遊","https://www.swanpanasia.com/products/fairly-fast",false],
  ["tw-s445","SEVEN!",["Seven!","SEVEN"],105866,"3–5 人","20 分鐘","蒐集・推理","向指定玩家索取一張有名字的牌，猜中了就能繼續問。把某一類的七張湊齊就能亮出計分，富裕類還多半分。留意別人問過什麼，猜出手牌比等著抽到更快。","先翻看同類牌上的清單，確認你缺的是哪個名稱。","新天鵝堡桌遊","https://www.swanpanasia.com/products/seven",false],
+ ["tw-s249","捕蜂高手",["Bee Alert","Honigbienchen","Honig-Bienchen"],129492,"2–5 人","15 分鐘","記憶・觀察","記住六隻蜜蜂藏在哪裡，再跟著蜂巢移動的方向更新記憶。翻到蜜蜂就找出相同顏色，猜對便把蜂巢帶回自己面前。先集滿四個蜂巢，或牌翻完時擁有最多蜂巢就贏。","一開始先把相鄰兩種顏色記成一組，再找下一組。","新天鵝堡桌遊","https://www.swanpanasia.com/products/honigbienchen",false],
+ ["tw-s525","伐木達人",["Toc Toc Woodman","Toc Toc Wood Man","Click Clack Lumberjack","Tac Tac Jack"],39206,"2–7 人","10 分鐘","手感・平衡","拿起遊戲附的小斧頭，每回合輕敲樹塔兩次。掉下來的樹皮一片得一分，樹心卻要倒扣五分。等最後一片樹皮掉下來，看看誰能用最少的損失拿到最高分。","先從側面看哪層的樹皮已經突出，這些通常只要輕碰。","新天鵝堡桌遊","https://www.swanpanasia.com/products/toc-toc-wood-man",false],
+ ["tw-s480","石器時代 兒童版",["Stone Age Junior","My First Stone Age","Stone Age: Junior"],191004,"2–4 人","15 分鐘","記憶・建造","翻開森林卡，帶著族人去捕魚、蒐集物資，或請小狗幫忙補上一份材料。到村子時用手上的物資換小屋，接著重蓋森林卡並交換兩張的位置。搶先完成三間小屋就贏。","先看看展示的三間小屋，鎖定一間材料最好湊的。","新天鵝堡桌遊","https://www.swanpanasia.com/products/stone-age-junior",false],
+ ["tw-s454","動物將棋",["Let's Catch the Lion!","Shogi - Animal Edition","Dōbutsu Shōgi","Dobutsu Shogi"],56796,"2 人","10–20 分鐘","雙人・棋類","三乘四的棋盤上，動物只走一格，棋子上的點告訴你能往哪裡走。抓到對手的動物後，可以把牠放回空格當隊友。抓到對方的獅子，或讓自己的獅子在對面底線安全站穩就贏。","記得腳朝自己的是己方棋子，進場時先擺好方向。","新天鵝堡桌遊","https://www.swanpanasia.com/products/lets-catch-the-lion",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
