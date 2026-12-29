@@ -763,4 +763,9 @@ export const lessonFiles=new Map([
  ["?毒來毒往",{"bgg":182487,"title":"毒來毒往","drive":"1NNagX9ce1gl2v3CZFv1AAL3OMFKzf28g","length":"1:28"}],
  ["?蜈蚣曬鞋",{"bgg":112102,"title":"蜈蚣曬鞋","drive":"1dOgJqnhoqqzBj9lyn9WBb7kmmC9HFjf3","length":"1:30"}],
  ["?仙丹妙搖",{"bgg":181615,"title":"仙丹妙搖","drive":"1thzDigjYY0muSUyW3FNpETrsBEXFNyGB","length":"1:34"}],
+ ["?貓吃酸辣",{"bgg":355737,"title":"貓吃酸辣","drive":"13XSokVe2G24jv0p1KZ9TcuFzRkna5oS1","length":"1:34"}],
+ ["?小羊躲妙妙",{"bgg":40941,"title":"小羊躲妙妙","drive":"1LjPXa5FSANOp5pYZHaQBuzJ5iNswZryy","length":"1:35"}],
+ ["?抓得妙",{"bgg":17313,"title":"抓得妙","drive":"1b7azDW_2lOrFqFWAOcMCtxyAoytZKrj7","length":"1:32"}],
+ ["?汪汪大耳朵",{"bgg":237712,"title":"汪汪大耳朵","drive":"1mKSo0GdgtJBRBpgaFddYWYRQ_hUBH_9w","length":"1:35"}],
+ ["?洞洞打寶",{"bgg":218639,"title":"洞洞打寶","drive":"1gP3o3t8SXDuNfCCxXKhER82DOWd42_GF","length":"1:33"}],
 ]);

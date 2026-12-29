@@ -734,6 +734,11 @@ const rows=[
  ["tw-s314","毒來毒往",["Little Drop of Poison"],182487,"3–8 人","20–40 分鐘","暗置・推測","灰鼠和黃鼬各有盤算。大家輪流把手牌蓋在一名角色旁，一起翻開時，按顏色累計水滴。平民湊到同色三滴就出局，國王的門檻則看玩家人數。看準時機跟牌，才分得到這次的分數。","起手先看自己的動物，再認國王。同族與異族的國王分值不同。","新天鵝堡桌遊","https://www.swanpanasia.com/products/little-drop-of-poison",false],
  ["tw-s380","蜈蚣曬鞋",["Pantolino","Panto Lino"],112102,"2–4 人","10 分鐘","親子・擲骰","給自己的蜈蚣找鞋穿！每回合擲四顆骰子，湊出相同顏色，拿一塊相符的鞋子板塊接在尾巴。星星能代替任何一色，收手保住兩隻鞋，還是再試一次湊四隻？桌上沒鞋了，比一比誰最長。","先把板塊依顏色排成五列，再從短排到長。哪一色還有四隻鞋，看一眼就知道。","新天鵝堡桌遊","https://www.swanpanasia.com/products/pantolino",false],
  ["tw-s354","仙丹妙搖",["Nitro Glyxerol"],181615,"2–4 人","20 分鐘","手眼協調・競速","同時搖動手上的迷宮燒瓶，把五色方塊依照當輪配方送到出口。可以提前停手搶先拿卡，但順序一錯，後面排對也沒分。七輪後加總拿到的仙丹卡，比一比誰掌握得最好。","動手前先把配方念一遍，記住最前面兩色，才不會邊搖邊找第一張。","新天鵝堡桌遊","https://www.swanpanasia.com/products/nitro-glyxerol",false],
+ ["tw-s484","貓吃酸辣",["Sweet & Spicy","Sweet and Spicy"],355737,"2–6 人","15 分鐘","吹牛・推理","蓋一張牌，喊出食材和愈來愈大的數字。有人覺得你說謊，就得挑出哪一項有問題。抓對才能收走整疊牌，手上那張雙料萬用牌還得找時機先用掉。","上家喊到九，先想好自己要怎麼接十，或乾脆跳過抽一張。","新天鵝堡桌遊","https://www.swanpanasia.com/products/sweet-spicy",false],
+ ["tw-s245","小羊躲妙妙",["Hide the Kids!","Nicht zu fassen!"],40941,"2–8 人","20 分鐘","躲藏・心理","大野狼背過身數數，其他人把小羊藏進立體家具。野狼只有幾次翻找機會，水盆讓躲過搜查的小羊多拿一分，老爺鐘則能讓野狼吐回一分。","第一回合先輪流從野狼的座位看一眼，知道哪裡容易露出羊角。","新天鵝堡桌遊","https://www.swanpanasia.com/products/hide-the-kids-2",false],
+ ["tw-s021","抓得妙",["Auf Zack!!","Auf Zack"],17313,"2–5 人","15–20 分鐘","記憶・反應","翻出兩張同類圖案，所有人馬上加總圖案數，搶走答案對應的木片。想靠記憶配到一對還不夠，旁邊的人也能當場搶答，把你翻出來的牌帶走。","翻牌時記成「三朵雲在左上角」，比光記得圖案多一個提示。","新天鵝堡桌遊","https://www.swanpanasia.com/products/auf-zack",false],
+ ["tw-s191","汪汪大耳朵",["Floppy Ears","Schlappohr"],237712,"2–4 人","10 分鐘","記憶・接牌","每個人從五張牌裡挑兩張掛在左右耳。輪到你，得先從耳朵找顏色或圖案能接上的牌，兩邊都不行才輪到手牌。先出光所有的牌、記得學狗叫就贏了。","左右各挑一個容易念的組合，默念「左藍星、右綠心」。","新天鵝堡桌遊","https://www.swanpanasia.com/products/floppy-ears",false],
+ ["tw-s172","洞洞打寶",["Eye 'N Seek","Eye N Seek"],218639,"2–6 人","10 分鐘","觀察・競速","每人拿一個有三扇小窗的轉盤，跟著大家翻開的題目一起找圖。綠面找一個，紅面要讓兩個圖案同時出現。盤子轉得快有幫助，能在正確位置停下來才搶得到牌。","初次玩選全綠，先練習認出三個視窗的範圍。","新天鵝堡桌遊","https://www.swanpanasia.com/products/eye-n-seek",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
