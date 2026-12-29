@@ -653,4 +653,8 @@ export const lessonFiles=new Map([
  ["bgg-325635",{"bgg":325635,"title":"無出其右：小紅帽對貝武夫","drive":"1HJ2otUU80k65P6nWtNC3czGlVAtScD0n","length":"1:24"}],
  ["bgg-434367",{"bgg":434367,"title":"日本：財閥","drive":"1c7NGioQ3C5IWLzcyzMe9NHTw5-o0cbZ7","length":"1:28"}],
  ["bgg-444481",{"bgg":444481,"title":"星際大戰：霍斯戰役","drive":"1t6Tsk5GKvQA8RocXVaAi_rmfXyUEM8tf","length":"1:29"}],
+ ["bgg-367498",{"bgg":367498,"title":"靈跡島：地平線","drive":"1VHRKMOJLCvW6Dthad2xIbeWBwvtIUBr8","length":"1:26"}],
+ ["bgg-335764",{"bgg":335764,"title":"無出其右：傳奇之戰第二集","drive":"1gRE-3KJ60YuQGjHN2pPDRHBS1i3f_1YJ","length":"1:26"}],
+ ["bgg-386368",{"bgg":386368,"title":"以斯拉與尼希米","drive":"1muWKPUs9CklENkiiXRV7Byf6b9DPZgkP","length":"1:28"}],
+ ["bgg-404431",{"bgg":404431,"title":"孟菲斯","drive":"1DmiTvi2aUrmGgpkjb8J_B9gsO5kLGdml","length":"1:36"}],
 ]);
