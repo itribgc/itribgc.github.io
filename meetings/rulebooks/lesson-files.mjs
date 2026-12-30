@@ -897,4 +897,6 @@ export const lessonFiles=new Map([
  ["?妙筆神猜 骰子版",{"bgg":300094,"title":"妙筆神猜 骰子版","drive":"1W-AXkHGSyUqyd6gVsxcxs5JF_j03qy6c","length":"1:45"}],
  ["?力爭上游",{"bgg":929,"title":"力爭上游","drive":"1hj2Q52kSFY-XGDH65_14ppdLEsNlXofh","length":"1:49"}],
  ["?泡泡大探險",{"bgg":341178,"title":"泡泡大探險","drive":"1ys_ydEQq7uZVUkQbZjf6XGW8fCEKFgYy","length":"1:47"}],
+ ["?抓鬼大隊",{"bgg":8652,"title":"抓鬼大隊","drive":"1vCrmWoalgKbb91fhCX8MDJ3BWy7S9emq","length":"1:48"}],
+ ["?深海漁恨",{"bgg":397931,"title":"深海漁恨","drive":"1asnnhC_G2XvjiVbrUprK06gRxDN7YdWv","length":"1:45"}],
 ]);

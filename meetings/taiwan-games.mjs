@@ -814,6 +814,8 @@ const rows=[
  ["tw-s168","妙筆神猜 骰子版",["Draw'n'Roll","Draw N Roll","Droll","妙筆神猜骰子版"],300094,"3–6 人","20 分鐘","派對・繪圖猜題","把一個主題拆成六幅小圖，畫在自己那顆骰子上。擲出後一定有一面朝下，大家只好繞著看剩下的提示。猜出別人的題目能拿分，讓別人看懂你畫的線索也能拿分。","先從綠色題面開始，熟悉畫在小方格上的手感。","新天鵝堡桌遊","https://www.swanpanasia.com/products/draw-n-roll",false],
  ["tw-s229","力爭上游",["The Great Dalmuti","Great Dalmuti"],929,"4–8 人","15 分鐘","派對・手牌管理","當上國王，開局就能收稅，坐在末位的人得繳出最強的牌。每一墩都要出相同張數，而且數字要更小。手牌越早打光，下一局的位置越有利。兩張小丑甚至能讓局勢整個倒轉。","整理手牌時先分堆，數字越小的牌放越靠前，會比較好比較。","新天鵝堡桌遊","https://www.swanpanasia.com/products/great-dalmuti",false],
  ["tw-p075","泡泡大探險",["Bubble Stories","泡泡大探險1"],341178,"1–2 人","10 分鐘","親子・圖像探索","從插畫裡選一個想去的地方，再從桌上找出圖案相同的泡泡。翻開一張就像翻開故事書的下一頁，有時會找到星星，有時得回頭找路。可以自己玩，也可以兩人合作找齊目標。","第一次玩先用綠色教學牌，熟悉如何從場景找下一張。","2Plus 灣加遊戲","https://2plus.com.tw/product/q098-bubble-stories/",false],
+ ["tw-s213","抓鬼大隊",["Gespensterturm","The Haunted Clock Tower"],8652,"2–6 人","20 分鐘","親子・合作記憶","十點鐘，城堡裡的小鬼躲到了桌上的牌下。大家一同記住牠們的位置，連著翻出三隻同色小鬼，就能送牠們回房間。只要翻到不同顏色，時鐘就會往前走一格。能趕在午夜前找到八組嗎？","先用鐘面上的數字幫桌上的牌分區，比記左右更清楚。","新天鵝堡桌遊","https://www.swanpanasia.com/products/gespensterturm",false],
+ ["tw-a332","深海漁恨",["Deep Regrets"],397931,"1–5 人","30–150 分鐘","風險管理・擲骰","帶著有限的體力出海。魚牌背面的影子只能提示大小，翻開才知道能不能靠手邊的骰子釣起來。回港可以賣魚、買裝備，也能把最看好的漁獲掛上展示位。悔恨會影響魚價，還可能讓最值錢的戰利品付之一炬。","先看牌背的魚影，再衡量手邊還有多少點數，別急著往深海移動。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/dr01cnt-900",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
