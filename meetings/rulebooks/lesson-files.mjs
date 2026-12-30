@@ -844,4 +844,7 @@ export const lessonFiles=new Map([
  ["?字母瘋火輪",{"bgg":129556,"title":"字母瘋火輪","drive":"1Ln2Mq17Pt3c0D_XKqaTYtbml2XPU-xOR","length":"1:43"}],
  ["?dnup",{"bgg":432456,"title":"DNUP","drive":"1pbZ6hPJ6ezGfG8GgqVPgzrm-8qpZQT0g","length":"1:42"}],
  ["?木林幻境",{"bgg":225214,"title":"木林幻境","drive":"1i0_JQ8v18oBeHw8iAlg524SduKk_-u18","length":"1:44"}],
+ ["?燒杯博士",{"bgg":218637,"title":"燒杯博士","drive":"1zCEDwtKU2ijBpHCfkHU9FTBbBvNH_DyT","length":"1:42"}],
+ ["?青青珊瑚島",{"bgg":244331,"title":"青青珊瑚島","drive":"1jhksJvV_e79KKFEcgnMaZmuKRlHawVls","length":"1:46"}],
+ ["?卡卡頌 獵人與採集者",{"bgg":4390,"title":"卡卡頌 獵人與採集者","drive":"1oOaDefKv83U2QxrjKegzaFYWdFn_9mz6","length":"1:42"}],
 ]);

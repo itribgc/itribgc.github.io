@@ -786,6 +786,9 @@ const rows=[
  ["tw-p186","字母瘋火輪",["Tapple"],129556,"2–8 人","15 分鐘","派對・語文","抽出指定主題，在十秒內講出符合題目的詞，按下第一個字開頭的注音，再拍中央鍵交棒。能用的按鍵越來越少，留到最後的人贏得題目卡。","把火輪放在人人都能伸手按到的地方。","2Plus 灣加遊戲","https://2plus.com.tw/product/q028-tapple/",false],
  ["tw-a017","DNUP",["Down Up"],432456,"2–5 人","15 分鐘","手牌管理・數字","出一張或多張同數字的牌，只和桌上張數相同的牌組比大小。被壓制的牌要旋轉半圈再收回。你還能替對手加牌、取走整組或轉動整副手牌，搶先把手牌出完。","整理手牌時把相同數字放在一起，先不要改方向。","Asmodee Taiwan","https://shop.asmodee.com.tw/shop/dnu01cnt-dnup-cnt-851",false],
  ["tw-a191","木林幻境",["Legendary Forests","Legendary Forest"],225214,"2–5 人","20 分鐘","板塊拼放・同時行動","大家同時用同一編號的板塊，各自旋轉拼成不同的森林。數字底色為白色時依序種下神木。連成一片的森林要有神木才計分，補齊符文石還能讓分數翻倍。","先按號碼分排，園藝師報號時能很快找到板塊。","Asmodee Taiwan","https://shop.asmodee.com.tw/shop/lf01cnt-legendary-forests-1865",false],
+ ["tw-p222","燒杯博士",["Dr. Beaker","Dr Beaker"],218637,"2–4 人","15–20 分鐘","反應・圖形","外圈六格會一起轉，中間兩格用來暫放球。大家同時用攪拌棒撥動分子球，排成挑戰卡指定的圖案。不能跳過隔板與其他球，完成越快能拿到的卡片越多。","先檢查每色各兩顆，共六顆球。","2Plus 灣加遊戲","https://2plus.com.tw/product/z818-dr-beaker/",false],
+ ["tw-p181","青青珊瑚島",["Blue Lagoon"],244331,"2–4 人","30–45 分鐘","區域控制・連線","探索八座島嶼，選擇派船、登陸或建村，靠多數、連線與資源組合取分。第二階段只能從保留下來的村落向外延伸，兩次計分相加決定勝負。","探索時船能落在任一海上空格，找不容易靠近的島先卡位。","2Plus 灣加遊戲","https://2plus.com.tw/product/q031-blue-lagoon/",false],
+ ["tw-s071","卡卡頌 獵人與採集者",["Carcassonne: Hunters and Gatherers","Carcassonne Hunters & Gatherers","卡卡頌：獵人與採集者"],4390,"2–5 人","40 分鐘","拼放・區域控制","接出森林、草原與河流，派族人採集、狩獵或捕魚。完成帶有巨石柱的森林還可加放特殊板塊。營帳和獵人留到終局，再看整個流域的魚和草原上的獵物。","先把普通板塊和巨石柱板塊分堆，以新版巨石柱規則為準。","新天鵝堡桌遊","https://www.swanpanasia.com/products/carcassonne-hunter-gatherer",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
