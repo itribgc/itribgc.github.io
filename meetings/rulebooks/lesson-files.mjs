@@ -880,4 +880,7 @@ export const lessonFiles=new Map([
  ["?心靈圖解任務",{"bgg":141679,"title":"心靈圖解任務","drive":"1aC0QsL2_ObwVox6_RM6BveqOE367myHI","length":"1:41"}],
  ["?字跡探險隊",{"bgg":400508,"title":"字跡探險隊","drive":"1jNf8e0_r_Ip1P2ZU8j1m4FkFyf53H3WE","length":"1:31","note":"0:54 至 1:11 是無旁白的圖解練習，請對照畫面與字幕。 1:11 至 1:28 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?熱帶椰林雞尾酒",{"bgg":415054,"title":"熱帶椰林雞尾酒","drive":"1nBtz5b7N49bB--Go1TiORA0Mu8CAdyK-","length":"1:48"}],
+ ["?千面之王",{"bgg":453164,"title":"千面之王","drive":"1J0kl-hkhGvpsJAlhtbAkukq82qvm6pHr","length":"1:47"}],
+ ["?星際移民",{"bgg":315624,"title":"星際移民","drive":"1qov4GlLLHIAOeIiWd39iXo_1cyjAc0nS","length":"1:39"}],
+ ["?俠盜羅賓雞",{"bgg":234842,"title":"俠盜羅賓雞","drive":"134kUpnaRT69nIdy0QufEm7PBvkrjJmIU","length":"1:39"}],
 ]);

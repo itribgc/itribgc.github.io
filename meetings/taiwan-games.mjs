@@ -802,6 +802,9 @@ const rows=[
  ["tw-a347","心靈圖解任務",["PicWits!","PicWits"],141679,"4 人以上","30 分鐘","派對・聯想","一個題目，八張照片，你有辦法讓裁判一眼相中你的選擇嗎？輪流當裁判讀出任務，其他人暗中交圖。裁判洗混再翻開，選出心目中最貼題的一張。得主收下任務卡，先湊到人數表指定的張數就贏。","看清楚這輪誰當裁判，喜歡直覺答案和喜歡反差笑點的人，挑圖的標準可能差很多。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/736970560021-picwits-cnt-2783",false],
  ["tw-a190","字跡探險隊",["Word Traveler","Word Traveller"],400508,"2–5 人","30–45 分鐘","合作・聯想","你看得懂自己的祕密地圖，卻只能用方向和手上的形容詞問路。夥伴會依整串線索擺放足跡，停在地圖標記的格子才有分數。第二天從前一天的落腳處再出發，一起看看能收下多少黃金紀念品。","先找方向明確又能用手上的詞精準描述的目標，不必從最近的一格走起。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/odor01cnt-word-traveler-cnt-4180",false],
  ["tw-a205","熱帶椰林雞尾酒",["Piña Coladice","Pina Coladice"],415054,"2–4 人","10–20 分鐘","擲骰・連線","用五顆骰子挑戰十六張杯墊上的組合。每回合最多擲三次，選一個符合條件的空位放下自己的標記，除了格上的分數，旁邊每個自己的標記也能加分。湊成一條四連線就直接獲勝，連分數都不用比。","擲第一把前先找出兩個理想落點，看有沒有同時能保留的點數。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/pcl01cnt-2179",false],
+ ["tw-a030","千面之王",["Epic Melee"],453164,"3–6 人","20 分鐘","派對・心理戰","從七張手牌開始，每輪先蓋兩張，只亮出右邊那張。接到火炬才決定讓誰上場，並指定下一個做選擇的人。鬥士能力會攪亂強弱順序，名列前兩位就有機會拿到戰利品。六輪結束，點數和配對獎勵合計最高的人獲勝。","右邊放一張你真的願意出的牌，才不會在被迫先決定時進退兩難。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/em01cnts-epic-melee-cnts-4348",false],
+ ["tw-s562","星際移民",["World Changers"],315624,"1–4 人","10 分鐘","選牌・組合","太空船準備出發，輪到你時可從手上或太空區邀請一名成員。拿走公開牌後，要先用自己的手牌補空缺，交到桌上的那張牌可能正好幫了對手。等所有人連續跳過，或太空區和牌庫都空了，就比較各隊的總分。","拿太空區的牌之前，先想好要拿哪張手牌補空缺。","新天鵝堡桌遊","https://www.swanpanasia.com/products/world-changers",false],
+ ["tw-s117","俠盜羅賓雞",["Chickwood Forest","Chicken Wood Forest"],234842,"2–5 人","45 分鐘","選牌・區域控制","你們輪流把戰利品放進不同城堡，有些亮出來，有些蓋著。接著依序挑走一整座城堡，收走那裡所有的牌，還可能沿著村莊分送救濟品。城堡數字越小，下一輪越早挑選，數字越大則能賺到更多榮譽。","看自己城堡上的旗幟，先弄清楚這手牌哪張得蓋著出。","新天鵝堡桌遊","https://www.swanpanasia.com/products/chickwood-forest",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
