@@ -816,6 +816,9 @@ const rows=[
  ["tw-p075","泡泡大探險",["Bubble Stories","泡泡大探險1"],341178,"1–2 人","10 分鐘","親子・圖像探索","從插畫裡選一個想去的地方，再從桌上找出圖案相同的泡泡。翻開一張就像翻開故事書的下一頁，有時會找到星星，有時得回頭找路。可以自己玩，也可以兩人合作找齊目標。","第一次玩先用綠色教學牌，熟悉如何從場景找下一張。","2Plus 灣加遊戲","https://2plus.com.tw/product/q098-bubble-stories/",false],
  ["tw-s213","抓鬼大隊",["Gespensterturm","The Haunted Clock Tower"],8652,"2–6 人","20 分鐘","親子・合作記憶","十點鐘，城堡裡的小鬼躲到了桌上的牌下。大家一同記住牠們的位置，連著翻出三隻同色小鬼，就能送牠們回房間。只要翻到不同顏色，時鐘就會往前走一格。能趕在午夜前找到八組嗎？","先用鐘面上的數字幫桌上的牌分區，比記左右更清楚。","新天鵝堡桌遊","https://www.swanpanasia.com/products/gespensterturm",false],
  ["tw-a332","深海漁恨",["Deep Regrets"],397931,"1–5 人","30–150 分鐘","風險管理・擲骰","帶著有限的體力出海。魚牌背面的影子只能提示大小，翻開才知道能不能靠手邊的骰子釣起來。回港可以賣魚、買裝備，也能把最看好的漁獲掛上展示位。悔恨會影響魚價，還可能讓最值錢的戰利品付之一炬。","先看牌背的魚影，再衡量手邊還有多少點數，別急著往深海移動。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/dr01cnt-900",false],
+ ["tw-a039","話立積群",["Brick Like This!"],439310,"2–8 人","15 分鐘","派對・合作溝通","看得見圖的人不能動手，動手的人又看不見圖。兩人一組，靠說話把形狀卡上的輪廓拼出來。第一隊喊完成就翻沙漏，其他隊還能再拚三十秒。拼對的隊伍都得分，六輪後比總分。","兩個人並肩坐，約好左右以同一個方向為準。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/brlt01cnt-brick-like-this-cnt-112",false],
+ ["tw-s284","卡魯巴紙牌版",["Karuba: The Card Game","Karuba Card Game"],235465,"2–6 人","15 分鐘","拼圖・路線規劃","每個人都有一座最多四乘四格的小島。從手牌暗選兩張一起翻，數字總和最低的人得放棄一張。試著把探險家和同色寺廟接起來，沿路撿水晶、拿金塊，還要留意別讓其他探險家擋路。","起手三張先看道路的出口，再想哪兩張要一起打。","新天鵝堡桌遊","https://www.swanpanasia.com/products/karuba-cardgame",false],
+ ["tw-s237","德國心臟病眼花手亂版",["Halli Galli Twist","德國心臟病：眼花手亂版"],375700,"2–4 人","15 分鐘","派對・反應","紅色的帽子可以和藍色帽子湊一組，也可以跟紅色蠟燭湊一組。只要桌上看得見的同款圖案或同色符號剛好有五個，就搶先拍鈴，贏走所有明牌。每翻一張新牌，原本的答案都可能改變。","把鈴放在大家都能輕鬆碰到的地方，先約好輕拍即可。","新天鵝堡桌遊","https://www.swanpanasia.com/products/halli-galli-twist",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

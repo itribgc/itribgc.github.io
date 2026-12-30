@@ -899,4 +899,7 @@ export const lessonFiles=new Map([
  ["?泡泡大探險",{"bgg":341178,"title":"泡泡大探險","drive":"1ys_ydEQq7uZVUkQbZjf6XGW8fCEKFgYy","length":"1:47"}],
  ["?抓鬼大隊",{"bgg":8652,"title":"抓鬼大隊","drive":"1vCrmWoalgKbb91fhCX8MDJ3BWy7S9emq","length":"1:48"}],
  ["?深海漁恨",{"bgg":397931,"title":"深海漁恨","drive":"1asnnhC_G2XvjiVbrUprK06gRxDN7YdWv","length":"1:45"}],
+ ["?話立積群",{"bgg":439310,"title":"話立積群","drive":"1JuGlUQvvq2D8m5vjZSCT0pgu96xxeAIg","length":"1:50"}],
+ ["?卡魯巴紙牌版",{"bgg":235465,"title":"卡魯巴紙牌版","drive":"19S0D5oYLdmMwoMLDQlkTEX4EWqGeER9Q","length":"1:47"}],
+ ["?德國心臟病眼花手亂版",{"bgg":375700,"title":"德國心臟病眼花手亂版","drive":"1m3JJxVkuBgdUQxV5CiLRwqu3LsQWVGPd","length":"1:49"}],
 ]);
