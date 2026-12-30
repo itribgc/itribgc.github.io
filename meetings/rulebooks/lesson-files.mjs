@@ -833,4 +833,8 @@ export const lessonFiles=new Map([
  ["?當個創世神:衝出地獄門",{"bgg":368956,"title":"當個創世神：衝出地獄門","drive":"1hk6D3AjrWHLORtAGbN2AXWflRECaf09A","length":"1:43"}],
  ["?非洲之旅紙牌版",{"bgg":398,"title":"非洲之旅紙牌版","drive":"1k2hK8dHJbqYVCaZRAJu__aNuJYlkM5xY","length":"1:41"}],
  ["?狼人",{"bgg":63539,"title":"狼人","drive":"1ne9kA65c-yydVMeCahp4wo2AUWbYpcBv","length":"1:44"}],
+ ["?烏邦果3d兒童版",{"bgg":217229,"title":"烏邦果3D兒童版","drive":"1BIzfP49gpVCLCkqnH-6aeqAXptfu1rFF","length":"1:46"}],
+ ["?蟲蟲密碼",{"bgg":165796,"title":"蟲蟲密碼","drive":"1IPhXvdD-tYxb82LD3O52NPeZks9eolQz","length":"1:44"}],
+ ["?抖抖山大冒險",{"bgg":0,"title":"抖抖山大冒險","drive":"1aP-UTCTzgLSEMOIFe85EBxu70kvWW2a9","length":"1:41"}],
+ ["?侃侃而猜",{"bgg":0,"title":"侃侃而猜","drive":"17EzVBvGOfsIJ2UizCBzl1alj05S49gnZ","length":"1:45"}],
 ]);

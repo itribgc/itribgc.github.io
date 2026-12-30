@@ -778,6 +778,10 @@ const rows=[
  ["tw-s342","當個創世神：衝出地獄門",["Minecraft: Portal Dash","Minecraft Portal Dash","當個創世神 衝出地獄門"],368956,"1–4 人","30–60 分鐘","合作・冒險","隊友合力穿過危險的地城，得在方塊耗盡前完成三組交易，最後擊敗守門的魔王。每次挖到材料都得馬上決定，是替全隊交貨，還是先救援快沒愛心的同伴？","每回合先擲兩顆白骰，依序處理方塊和怪物，再進行兩次行動。","新天鵝堡桌遊","https://www.swanpanasia.com/products/minecraft-portal-dash",false],
  ["tw-s554","非洲之旅紙牌版",["Wildlife Safari","Wildlife Safari Card Game","Botswana","非洲之旅 紙牌版","非洲之旅"],398,"2–5 人","20–30 分鐘","手牌・估價","打出一張動物牌改變行情，再拿走任一種動物圓片。每種動物只看最後打出的數字，拿得多也可能一分都沒有。等到某種動物的第六張牌出現，這輪就要結帳了。","兩人或四人開局先隨機移除兩張，三人移除三張，五人全用。","新天鵝堡桌遊","https://www.swanpanasia.com/products/wildlife-safari-cg",false],
  ["tw-s323","狼人",["Lupus in Tabula","狼人 Lupus in Tabula","狼人 新天鵝堡"],63539,"8–24 人","20–40 分鐘","隱藏身分・推理","主持人帶領大家輪流經歷黑夜和白天。先知暗中查驗，狼人偷偷選擇目標，白天靠發言和兩階段投票揪出狼人。這一版出局後會變成鬼魂，雖然不能再說話，還能投票選嫌疑人。","基本局的八位玩家之外，另請一名主持人帶流程。","新天鵝堡桌遊","https://www.swanpanasia.com/products/lupus-in-tabula",false],
+ ["tw-s532","烏邦果3D兒童版",["Ubongo! Junior 3-D","Ubongo 3D Junior","烏邦果 3D 兒童版"],217229,"1–4 人","20 分鐘","空間・堆疊","跟著沙漏倒數，先用積木填滿任務板，再把剩下的積木往上疊。每輪用長頸鹿量表對照塔高領取寶石，六輪後看誰的收藏最豐富。","先從一星任務板練習，再往更複雜的拼放區挑戰。","新天鵝堡桌遊","https://www.swanpanasia.com/products/ubongo-junior-3d",false],
+ ["tw-s559","蟲蟲密碼",["Woodlouse Chaos","Assel Schlamassel"],165796,"3–6 人","15 分鐘","節奏・搶答","拍幾下桌子代表是哪種動物，拍幾下手則是牠們的數量。輪到你當馴蟲師時只能發出節奏，其他人要解開兩組數字，最快答出完整答案才能得分。","基礎玩法只取四種動物，把對應的順序卡從盒子旁向外排。","新天鵝堡桌遊","https://www.swanpanasia.com/products/woodlouse-chaos",false],
+ ["tw-s349","抖抖山大冒險",["Mystic Mountains Adventure","抖抖山 大冒險"],0,"2–5 人","15–20 分鐘","合作・記憶","你看得到隊友的牌，卻看不到自己的。一路上要靠彼此提醒，找到通往下一格的動物。有限的電力得分給提示和走錯路的代價，大家合力把隊伍帶到紅盒子前。","洗混路徑，抽十二片排成一條連續的山路。","新天鵝堡桌遊","https://www.swanpanasia.com/products/mystic-mountains-adventure",false],
+ ["tw-s498","侃侃而猜",["Talk'n Guess","Talk n Guess","侃侃而猜 Talk'n Guess"],0,"3–6 人","10–30 分鐘","提問・猜心","一個人背對謎底，其餘玩家看到同一件生活經歷，並照實說自己有沒有做過。推理玩家最多能提問五次，越早猜中分數越高，還能選出這輪最有幫助的隊友。","先把提示牌攤在桌上，推理玩家可以找適合的提問方向。","新天鵝堡桌遊","https://www.swanpanasia.com/products/talkn-guess",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
