@@ -808,6 +808,9 @@ const rows=[
  ["tw-s130","瘋探長",["Crazy Sherlock"],410231,"3–5 人","20 分鐘","推理・記憶","五類線索各有一張被蓋在中央，其餘全部在玩家手裡流傳。每隔十五秒就把手牌交給左邊的人，從看過的資料反推藏起來的五個答案。要搶先破案，也要小心猜錯會失去本輪的答題資格。","先用線索表確認五類線索各有幾種可能。","新天鵝堡桌遊","https://www.swanpanasia.com/products/crazy-sherlock",false],
  ["tw-p045","小小鯨算師",["Möbi","Mobi","mobi小小鯨算師"],198634,"1–6 人","15 分鐘","數字・拼接","每人各自排一張數學填字盤。你可以讓兩條等式共用同一個數字，也能拆掉重排。有人手上的數字只剩一塊，所有人都要一起追加。等中央不夠再發，誰先用光數字、通過全桌驗算，就成為鯨算師。","先從最有把握的一條短等式開始，在兩邊留下延伸空間。","2Plus 灣加遊戲","https://2plus.com.tw/product/q124-mobi/",false],
  ["tw-p154","智行棋",["Shibuya"],255165,"2、4 人","20–30 分鐘","抽象策略・路線規劃","兩方輪流鋪出一座路口，再想辦法送自己的米寶過街。每步都要符合出發格的一個特徵，選定顏色或形狀後，這趟就沿著相同特徵前進。也能花一個回合改鋪花磚，把斷掉的路接起來。","鋪第一排花磚前，先看自己有哪些入口可以接到中間。","2Plus 灣加遊戲","https://2plus.com.tw/product/q062-shibuya/",false],
+ ["tw-s121","永保聰明",["Clever 4Ever","Ganz schön clever 4ever"],366162,"1–4 人","30 分鐘","擲骰・規劃","選一顆骰子填記分紙，點數比它小的骰子都要送到銀盤，等其他人挑。你可以花道具調整記錄的數字，藉機完成成排的獎勵。留意黃色區域裡會扣分的一列，漂亮的連鎖不一定划算。","第一擲先比較小點數，給自己多留幾顆可以重擲的骰子。","新天鵝堡桌遊","https://www.swanpanasia.com/products/clever-4ever",false],
+ ["tw-s122","立方聰明",["Clever Cubed","Clever Hoch Drei"],316546,"1–4 人","30 分鐘","擲骰・連鎖","擲出六顆骰子後，最多分三次選骰。同一顆黃色骰子如果先拿或晚拿，會落在不同的橫排。再配合藍區的連號、棕區不能回頭的限制，以及粉紅區的分數與獎勵取捨，試著讓一次劃記帶來更多機會。","想劃黃區第二排，就把第二次選骰的機會留下來。","新天鵝堡桌遊","https://www.swanpanasia.com/products/clever-cubed",false],
+ ["tw-p093","聰明小火車",["The Brain Train"],0,"1 人以上","15–20 分鐘","數字・路線解謎","從十二塊軌道拼圖中，挑出題目指定的塊數，讓數字算出目標值，同時把鐵道接成一個環。上緊小火車的發條，看它能不能順暢地繞完一圈。四十道題目中，有些藏著不只一種接法。","把題號和目標數字分開看，別把題號也算進去。","2Plus 灣加遊戲","https://2plus.com.tw/product/q505-the-brain-train/",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

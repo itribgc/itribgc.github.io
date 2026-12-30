@@ -886,4 +886,7 @@ export const lessonFiles=new Map([
  ["?瘋探長",{"bgg":410231,"title":"瘋探長","drive":"1IIu4uuiJMTMtkv2hxWXdDaPnmGFOdgob","length":"1:46"}],
  ["?小小鯨算師",{"bgg":198634,"title":"小小鯨算師","drive":"1yPWQ821oCmBIDyPgrmN1y26QD5BScNj4","length":"1:41"}],
  ["?智行棋",{"bgg":255165,"title":"智行棋","drive":"1RVGLDTpk6-D4lYVgyo0vAyB-XlNFqn_S","length":"1:44"}],
+ ["?永保聰明",{"bgg":366162,"title":"永保聰明","drive":"1OKCSKi54I35P8zibeLTd6flank0UEhef","length":"1:41"}],
+ ["?立方聰明",{"bgg":316546,"title":"立方聰明","drive":"1tF5PXOHQV0sWxUVIi60xoOsOIgjeDUR4","length":"1:42"}],
+ ["?聰明小火車",{"bgg":0,"title":"聰明小火車","drive":"1UVKWkuEpV7YQMmzt5VNFtTnsnkvkWqSM","length":"1:43"}],
 ]);
