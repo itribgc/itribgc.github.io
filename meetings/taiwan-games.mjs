@@ -789,6 +789,9 @@ const rows=[
  ["tw-p222","燒杯博士",["Dr. Beaker","Dr Beaker"],218637,"2–4 人","15–20 分鐘","反應・圖形","外圈六格會一起轉，中間兩格用來暫放球。大家同時用攪拌棒撥動分子球，排成挑戰卡指定的圖案。不能跳過隔板與其他球，完成越快能拿到的卡片越多。","先檢查每色各兩顆，共六顆球。","2Plus 灣加遊戲","https://2plus.com.tw/product/z818-dr-beaker/",false],
  ["tw-p181","青青珊瑚島",["Blue Lagoon"],244331,"2–4 人","30–45 分鐘","區域控制・連線","探索八座島嶼，選擇派船、登陸或建村，靠多數、連線與資源組合取分。第二階段只能從保留下來的村落向外延伸，兩次計分相加決定勝負。","探索時船能落在任一海上空格，找不容易靠近的島先卡位。","2Plus 灣加遊戲","https://2plus.com.tw/product/q031-blue-lagoon/",false],
  ["tw-s071","卡卡頌 獵人與採集者",["Carcassonne: Hunters and Gatherers","Carcassonne Hunters & Gatherers","卡卡頌：獵人與採集者"],4390,"2–5 人","40 分鐘","拼放・區域控制","接出森林、草原與河流，派族人採集、狩獵或捕魚。完成帶有巨石柱的森林還可加放特殊板塊。營帳和獵人留到終局，再看整個流域的魚和草原上的獵物。","先把普通板塊和巨石柱板塊分堆，以新版巨石柱規則為準。","新天鵝堡桌遊","https://www.swanpanasia.com/products/carcassonne-hunter-gatherer",false],
+ ["tw-p139","鼻畫大師",["Pencil Nose!"],268839,"3–10 人","15 分鐘","派對・猜畫","把畫筆裝上眼鏡，靠移動畫板和轉動頭部畫出題目。大家同時搶答，三分鐘內盡可能畫更多題。自己猜對的牌和自己畫出來被猜中的題數都能得分。","先調整眼鏡和畫板距離，讓筆尖輕輕碰到板面。","2Plus 灣加遊戲","https://2plus.com.tw/product/q065-pencil-nose/",false],
+ ["tw-p169","世紀：新世界",["Century: A New World","世紀新世界"],270970,"2–4 人","30–45 分鐘","工人放置・交易","輪流派工生產、升級或交換資源，再去堡壘換取分數牌和獎勵板塊。想用別人佔據的地點，就多派一名工人把對方送回去。剛好回到手邊的人，可能讓你多做一次交易才需要休息。","第一次獨立遊玩按說明書選好地圖，不混用其他系列組合。","2Plus 灣加遊戲","https://2plus.com.tw/product/q049-century-a-new-world/",false],
+ ["tw-a097","璃光",["LUZ"],420862,"3–5 人","30 分鐘","吃墩・預測","理好一手牌再傳給左邊的人，自己只能看到新手牌的花色和相對大小。看著對手的數字，預測十墩裡自己會贏幾墩，再決定何時出王牌、何時刻意讓掉一墩。","每一種花色的大數字都要靠向同一端。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/luz01cnt-luz-cnt-1977",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

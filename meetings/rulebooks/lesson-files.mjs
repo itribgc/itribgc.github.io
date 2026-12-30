@@ -851,4 +851,7 @@ export const lessonFiles=new Map([
  ["?燒杯博士",{"bgg":218637,"title":"燒杯博士","drive":"1zCEDwtKU2ijBpHCfkHU9FTBbBvNH_DyT","length":"1:42"}],
  ["?青青珊瑚島",{"bgg":244331,"title":"青青珊瑚島","drive":"1jhksJvV_e79KKFEcgnMaZmuKRlHawVls","length":"1:46"}],
  ["?卡卡頌 獵人與採集者",{"bgg":4390,"title":"卡卡頌 獵人與採集者","drive":"1oOaDefKv83U2QxrjKegzaFYWdFn_9mz6","length":"1:42"}],
+ ["?鼻畫大師",{"bgg":268839,"title":"鼻畫大師","drive":"1owXDGcplNK5bwl8noRH9c0rj4UJeQ_oh","length":"1:43"}],
+ ["?世紀:新世界",{"bgg":270970,"title":"世紀：新世界","drive":"1ftz-7HVc_8NhWwBBeVmJUvAN2D4e-7PA","length":"1:48"}],
+ ["?璃光",{"bgg":420862,"title":"璃光","drive":"1vinOOmpNzHeyOMTZLw-ZOdNgnJ7K-WAz","length":"1:42"}],
 ]);
