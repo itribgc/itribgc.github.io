@@ -805,6 +805,9 @@ const rows=[
  ["tw-a030","千面之王",["Epic Melee"],453164,"3–6 人","20 分鐘","派對・心理戰","從七張手牌開始，每輪先蓋兩張，只亮出右邊那張。接到火炬才決定讓誰上場，並指定下一個做選擇的人。鬥士能力會攪亂強弱順序，名列前兩位就有機會拿到戰利品。六輪結束，點數和配對獎勵合計最高的人獲勝。","右邊放一張你真的願意出的牌，才不會在被迫先決定時進退兩難。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/em01cnts-epic-melee-cnts-4348",false],
  ["tw-s562","星際移民",["World Changers"],315624,"1–4 人","10 分鐘","選牌・組合","太空船準備出發，輪到你時可從手上或太空區邀請一名成員。拿走公開牌後，要先用自己的手牌補空缺，交到桌上的那張牌可能正好幫了對手。等所有人連續跳過，或太空區和牌庫都空了，就比較各隊的總分。","拿太空區的牌之前，先想好要拿哪張手牌補空缺。","新天鵝堡桌遊","https://www.swanpanasia.com/products/world-changers",false],
  ["tw-s117","俠盜羅賓雞",["Chickwood Forest","Chicken Wood Forest"],234842,"2–5 人","45 分鐘","選牌・區域控制","你們輪流把戰利品放進不同城堡，有些亮出來，有些蓋著。接著依序挑走一整座城堡，收走那裡所有的牌，還可能沿著村莊分送救濟品。城堡數字越小，下一輪越早挑選，數字越大則能賺到更多榮譽。","看自己城堡上的旗幟，先弄清楚這手牌哪張得蓋著出。","新天鵝堡桌遊","https://www.swanpanasia.com/products/chickwood-forest",false],
+ ["tw-s130","瘋探長",["Crazy Sherlock"],410231,"3–5 人","20 分鐘","推理・記憶","五類線索各有一張被蓋在中央，其餘全部在玩家手裡流傳。每隔十五秒就把手牌交給左邊的人，從看過的資料反推藏起來的五個答案。要搶先破案，也要小心猜錯會失去本輪的答題資格。","先用線索表確認五類線索各有幾種可能。","新天鵝堡桌遊","https://www.swanpanasia.com/products/crazy-sherlock",false],
+ ["tw-p045","小小鯨算師",["Möbi","Mobi","mobi小小鯨算師"],198634,"1–6 人","15 分鐘","數字・拼接","每人各自排一張數學填字盤。你可以讓兩條等式共用同一個數字，也能拆掉重排。有人手上的數字只剩一塊，所有人都要一起追加。等中央不夠再發，誰先用光數字、通過全桌驗算，就成為鯨算師。","先從最有把握的一條短等式開始，在兩邊留下延伸空間。","2Plus 灣加遊戲","https://2plus.com.tw/product/q124-mobi/",false],
+ ["tw-p154","智行棋",["Shibuya"],255165,"2、4 人","20–30 分鐘","抽象策略・路線規劃","兩方輪流鋪出一座路口，再想辦法送自己的米寶過街。每步都要符合出發格的一個特徵，選定顏色或形狀後，這趟就沿著相同特徵前進。也能花一個回合改鋪花磚，把斷掉的路接起來。","鋪第一排花磚前，先看自己有哪些入口可以接到中間。","2Plus 灣加遊戲","https://2plus.com.tw/product/q062-shibuya/",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

@@ -883,4 +883,7 @@ export const lessonFiles=new Map([
  ["?千面之王",{"bgg":453164,"title":"千面之王","drive":"1J0kl-hkhGvpsJAlhtbAkukq82qvm6pHr","length":"1:47"}],
  ["?星際移民",{"bgg":315624,"title":"星際移民","drive":"1qov4GlLLHIAOeIiWd39iXo_1cyjAc0nS","length":"1:39"}],
  ["?俠盜羅賓雞",{"bgg":234842,"title":"俠盜羅賓雞","drive":"134kUpnaRT69nIdy0QufEm7PBvkrjJmIU","length":"1:39"}],
+ ["?瘋探長",{"bgg":410231,"title":"瘋探長","drive":"1IIu4uuiJMTMtkv2hxWXdDaPnmGFOdgob","length":"1:46"}],
+ ["?小小鯨算師",{"bgg":198634,"title":"小小鯨算師","drive":"1yPWQ821oCmBIDyPgrmN1y26QD5BScNj4","length":"1:41"}],
+ ["?智行棋",{"bgg":255165,"title":"智行棋","drive":"1RVGLDTpk6-D4lYVgyo0vAyB-XlNFqn_S","length":"1:44"}],
 ]);
