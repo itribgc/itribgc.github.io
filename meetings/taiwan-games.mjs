@@ -792,6 +792,9 @@ const rows=[
  ["tw-p139","鼻畫大師",["Pencil Nose!"],268839,"3–10 人","15 分鐘","派對・猜畫","把畫筆裝上眼鏡，靠移動畫板和轉動頭部畫出題目。大家同時搶答，三分鐘內盡可能畫更多題。自己猜對的牌和自己畫出來被猜中的題數都能得分。","先調整眼鏡和畫板距離，讓筆尖輕輕碰到板面。","2Plus 灣加遊戲","https://2plus.com.tw/product/q065-pencil-nose/",false],
  ["tw-p169","世紀：新世界",["Century: A New World","世紀新世界"],270970,"2–4 人","30–45 分鐘","工人放置・交易","輪流派工生產、升級或交換資源，再去堡壘換取分數牌和獎勵板塊。想用別人佔據的地點，就多派一名工人把對方送回去。剛好回到手邊的人，可能讓你多做一次交易才需要休息。","第一次獨立遊玩按說明書選好地圖，不混用其他系列組合。","2Plus 灣加遊戲","https://2plus.com.tw/product/q049-century-a-new-world/",false],
  ["tw-a097","璃光",["LUZ"],420862,"3–5 人","30 分鐘","吃墩・預測","理好一手牌再傳給左邊的人，自己只能看到新手牌的花色和相對大小。看著對手的數字，預測十墩裡自己會贏幾墩，再決定何時出王牌、何時刻意讓掉一墩。","每一種花色的大數字都要靠向同一端。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/luz01cnt-luz-cnt-1977",false],
+ ["tw-p138","新翻滾路易",["Loopin' Louie","翻滾路易"],327,"2–8 人","10 分鐘","反應・時機","飛機繞著一圈雞舍忽高忽低，大家同時守住自己的三枚公雞硬幣。趁飛機靠近跳板時按下按鈕把它彈高，撐到最後還有雞就贏。五至八人遊玩要準備兩套。","先確認旋轉路線沒有被水杯或其他物品擋住。","2Plus 灣加遊戲","https://2plus.com.tw/product/q069-new-looping-louie/",false],
+ ["tw-p094","機智蜜蜂",["Bee Genius"],0,"1 人","15 分鐘","拼圖・空間","蜂后留在蜂巢正中央，六顆骰子替工蜂安排位置。把十一塊彩色積木拼進剩下的空格，不能重疊、出界或挪走蜜蜂。每次擲骰都有解，一個人可以慢慢試。","先把蜂后放在中央，免得拿中間的空格排出不成立的解法。","2Plus 灣加遊戲","https://2plus.com.tw/product/q504-bee-genius/",false],
+ ["tw-a344","海盜對決",["Jolly & Roger","Jolly and Roger"],205308,"2 人","20 分鐘","分堆・區域控制","兩人輪流把五張海盜牌分成兩堆，讓對手先選先打。用牌爭奪四艘商船的控制權，或趁自己占優時，把相同顏色的海盜牌收進寶箱。八回合後合計船隻與寶箱的金幣。","分牌時，把最想要的那堆先想像成交給對手，再決定要不要調整。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/4011898061635-jolly-roger-cnt-1194",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
