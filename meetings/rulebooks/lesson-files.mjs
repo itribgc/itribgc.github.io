@@ -906,4 +906,7 @@ export const lessonFiles=new Map([
  ["?話立積群",{"bgg":439310,"title":"話立積群","drive":"1JuGlUQvvq2D8m5vjZSCT0pgu96xxeAIg","length":"1:50"}],
  ["?卡魯巴紙牌版",{"bgg":235465,"title":"卡魯巴紙牌版","drive":"19S0D5oYLdmMwoMLDQlkTEX4EWqGeER9Q","length":"1:47"}],
  ["?德國心臟病眼花手亂版",{"bgg":375700,"title":"德國心臟病眼花手亂版","drive":"1m3JJxVkuBgdUQxV5CiLRwqu3LsQWVGPd","length":"1:49"}],
+ ["?超級犀牛 雙胞協尋",{"bgg":356301,"title":"超級犀牛 雙胞協尋","drive":"1-JAea_XYLp0anTcxhOi93QmskAS7AeJe","length":"1:50"}],
+ ["?牛頭老伯爵",{"bgg":433339,"title":"牛頭老伯爵","drive":"1mhOQaPG4RbZYP206sD07DEIwng19DBWK","length":"1:47"}],
+ ["?花磚密語兒童版",{"bgg":473359,"title":"花磚密語兒童版","drive":"1OLnitxIA0CTTb-Dw88xDaS1ydvhcsN64","length":"1:46"}],
 ]);

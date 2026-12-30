@@ -819,6 +819,9 @@ const rows=[
  ["tw-a039","話立積群",["Brick Like This!"],439310,"2–8 人","15 分鐘","派對・合作溝通","看得見圖的人不能動手，動手的人又看不見圖。兩人一組，靠說話把形狀卡上的輪廓拼出來。第一隊喊完成就翻沙漏，其他隊還能再拚三十秒。拼對的隊伍都得分，六輪後比總分。","兩個人並肩坐，約好左右以同一個方向為準。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/brlt01cnt-brick-like-this-cnt-112",false],
  ["tw-s284","卡魯巴紙牌版",["Karuba: The Card Game","Karuba Card Game"],235465,"2–6 人","15 分鐘","拼圖・路線規劃","每個人都有一座最多四乘四格的小島。從手牌暗選兩張一起翻，數字總和最低的人得放棄一張。試著把探險家和同色寺廟接起來，沿路撿水晶、拿金塊，還要留意別讓其他探險家擋路。","起手三張先看道路的出口，再想哪兩張要一起打。","新天鵝堡桌遊","https://www.swanpanasia.com/products/karuba-cardgame",false],
  ["tw-s237","德國心臟病眼花手亂版",["Halli Galli Twist","德國心臟病：眼花手亂版"],375700,"2–4 人","15 分鐘","派對・反應","紅色的帽子可以和藍色帽子湊一組，也可以跟紅色蠟燭湊一組。只要桌上看得見的同款圖案或同色符號剛好有五個，就搶先拍鈴，贏走所有明牌。每翻一張新牌，原本的答案都可能改變。","把鈴放在大家都能輕鬆碰到的地方，先約好輕拍即可。","新天鵝堡桌遊","https://www.swanpanasia.com/products/halli-galli-twist",false],
+ ["tw-s416","超級犀牛 雙胞協尋",["Rhino Hero: Missing Match","超級犀牛雙胞胎協尋"],356301,"2–4 人","10–15 分鐘","親子・觀察反應","把雙胞胎的圖案全攤在桌上。大家閉眼時，狐狸藏起其中一張，睜開眼要搶在沙漏流完前找出落單的那張。英雄每人只能猜一次，整輪都沒人猜中，這一對就讓狐狸帶走。","開始時把相同的一對分開，別讓它們一開始就排在一起。","新天鵝堡桌遊","https://www.swanpanasia.com/products/rhino-hero-missing-match",false],
+ ["tw-s491","牛頭老伯爵",["6 nimmt! Baron Oxx","Take 6! Baron Oxx","誰是牛頭王 牛頭老伯爵"],433339,"2–10 人","30 分鐘","派對・同步選牌","手上的牌能接在哪一列，要看最右邊那張的牛頭顏色。大家同時選牌，照數字從小到大行動。小心別放下第六張，或讓整列湊到六個同色牛頭，否則前面的牌全會變成你的負分。","先看五列最右邊有哪些顏色，才知道自己有幾條路可走。","新天鵝堡桌遊","https://www.swanpanasia.com/products/take-6-baron-oxx",false],
+ ["tw-a052","花磚密語兒童版",["Azul Kids","花磚密語 兒童版"],473359,"2–4 人","20 分鐘","親子・拼圖","從小碗拿走同色花磚，其他顏色滑進中央大碗。也可以直接從大碗拿一種顏色。對照拼圖上的空格，把放不下的花磚傳給左手邊。學徒比誰先拼滿一幅圖，大師則看完成的小圖有幾顆星。","第一次玩先翻到一顆星的學徒面，所有人選同一面。","Asmodee Taiwan","https://shop.asmodee.com.tw/shop/product/434",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
