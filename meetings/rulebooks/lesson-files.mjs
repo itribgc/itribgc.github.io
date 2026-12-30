@@ -779,6 +779,8 @@ export const lessonFiles=new Map([
  ["?七織鳥",{"bgg":387388,"title":"七織鳥","drive":"1XBBJHZfgwbjV60HcsTr00FXF9a6AxODL","length":"1:54"}],
  ["?閱讀空氣 究極二選一",{"bgg":0,"title":"閱讀空氣 究極二選一","drive":"1HPbF_AX_4-XaGHcSjga1EfmUTAngVZ_l","length":"1:48"}],
  ["?謝謝招待",{"bgg":448260,"title":"謝謝招待","drive":"1wd20u2lV4u0yCxEHQQQd0Fp7t2Z-3sNQ","length":"1:54"}],
+ ["?六華",{"bgg":410338,"title":"六華","drive":"1TupIqJf6KNWKOIdTnLC1P9NRaNG4a7T0","length":"1:52"}],
+ ["?噢!我的黃金!",{"bgg":290,"title":"噢！我的黃金！","drive":"1q9YzyxBID_MD-fT9vzFtI_MtMPf1hpTN","length":"1:58"}],
  ["?快手疊杯",{"bgg":146149,"title":"快手疊杯","drive":"15dLhBwZiO-kVQ9r1HcCaVRG4abBdJ_Vt","length":"1:31"}],
  ["?拔毛運動會",{"bgg":3570,"title":"拔毛運動會","drive":"1T1xIa3P-sN4x-fX8NzVW3H6yNItTo8Ap","length":"1:34"}],
  ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
