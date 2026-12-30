@@ -774,6 +774,8 @@ export const lessonFiles=new Map([
  ["?超級快手",{"bgg":58694,"title":"超級快手","drive":"1CFctpYkMqbB4UDGHrXsnbRl11CKKHUoW","length":"1:54"}],
  ["?好鬼難尋",{"bgg":2290,"title":"好鬼難尋","drive":"1DeDTrVf8v0abOtPlPAJs0Y8nMJYVyg2B","length":"1:38"}],
  ["?左鄰右舍",{"bgg":0,"title":"左鄰右舍","drive":"13OTSwCpwnYAbLJa0l6rtrX-7nXDuwiga","length":"1:52"}],
+ ["?首都華沙",{"bgg":206803,"title":"首都華沙","drive":"1HuZpTsopZJLU5V-JBfFph5qfCgO6Pofa","length":"1:49"}],
+ ["?咕啾咕啾",{"bgg":186421,"title":"咕啾咕啾","drive":"1AZ1NI4jBJKO4DWy69LY1jxYQT_dHKUYZ","length":"1:44"}],
  ["?快手疊杯",{"bgg":146149,"title":"快手疊杯","drive":"15dLhBwZiO-kVQ9r1HcCaVRG4abBdJ_Vt","length":"1:31"}],
  ["?拔毛運動會",{"bgg":3570,"title":"拔毛運動會","drive":"1T1xIa3P-sN4x-fX8NzVW3H6yNItTo8Ap","length":"1:34"}],
  ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
@@ -873,6 +875,6 @@ export const lessonFiles=new Map([
  ["?卡坦島 快速紙牌版",{"bgg":91534,"title":"卡坦島 快速紙牌版","drive":"1DcfYnp_9TGRCdJ5qagXf64XBQIlcUOs1","length":"1:48"}],
  ["?砰! 決鬥",{"bgg":182094,"title":"砰! 決鬥","drive":"15TdgZcI-7739dl0EdwVtGa8BI3-iTQd7","length":"1:50"}],
  ["?心靈圖解任務",{"bgg":141679,"title":"心靈圖解任務","drive":"1aC0QsL2_ObwVox6_RM6BveqOE367myHI","length":"1:41"}],
- ["?字跡探險隊",{"bgg":400508,"title":"字跡探險隊","drive":"1jNf8e0_r_Ip1P2ZU8j1m4FkFyf53H3WE","length":"1:31"}],
+ ["?字跡探險隊",{"bgg":400508,"title":"字跡探險隊","drive":"1jNf8e0_r_Ip1P2ZU8j1m4FkFyf53H3WE","length":"1:31","note":"0:54 至 1:11 是無旁白的圖解練習，請對照畫面與字幕。 1:11 至 1:28 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?熱帶椰林雞尾酒",{"bgg":415054,"title":"熱帶椰林雞尾酒","drive":"1nBtz5b7N49bB--Go1TiORA0Mu8CAdyK-","length":"1:48"}],
 ]);
