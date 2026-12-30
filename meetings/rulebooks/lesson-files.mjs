@@ -864,4 +864,6 @@ export const lessonFiles=new Map([
  ["?海盜對決",{"bgg":205308,"title":"海盜對決","drive":"13hlL6EQNA6kVXgMtvB11jlhz7uO2FWV6","length":"1:46"}],
  ["?got five!",{"bgg":453526,"title":"Got Five!","drive":"16mkd-Fw-A-6VRGM_syKU0OvXuKWBOyih","length":"1:49"}],
  ["?曼陀羅石",{"bgg":317504,"title":"曼陀羅石","drive":"1_FXntKnRt4nessPHahvrvuD-FWwuoYbV","length":"1:54"}],
+ ["?卡坦島 快速紙牌版",{"bgg":91534,"title":"卡坦島 快速紙牌版","drive":"1DcfYnp_9TGRCdJ5qagXf64XBQIlcUOs1","length":"1:48"}],
+ ["?砰! 決鬥",{"bgg":182094,"title":"砰! 決鬥","drive":"15TdgZcI-7739dl0EdwVtGa8BI3-iTQd7","length":"1:50"}],
 ]);

@@ -797,6 +797,8 @@ const rows=[
  ["tw-a344","海盜對決",["Jolly & Roger","Jolly and Roger"],205308,"2 人","20 分鐘","分堆・區域控制","兩人輪流把五張海盜牌分成兩堆，讓對手先選先打。用牌爭奪四艘商船的控制權，或趁自己占優時，把相同顏色的海盜牌收進寶箱。八回合後合計船隻與寶箱的金幣。","分牌時，把最想要的那堆先想像成交給對手，再決定要不要調整。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/4011898061635-jolly-roger-cnt-1194",false],
  ["tw-a031","Got Five!",["Got Five","Got 5!"],453526,"2–4 人","15 分鐘","推理・數字","桌上五個顏色的數字各有一張藏在自己的牌架上，偏偏只有別人看得見。每回合公開一張牌，再拿一張公開牌請鄰座協助排序或比較圓點數。任何時候都能照順序猜答案，一個數字猜錯就出局。","先劃掉所有你看得見的數字，包含對手牌架上的數字。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/gf0101cnt-got-five-cnt-4375",false],
  ["tw-d015","曼陀羅石",["Mandala Stones"],317504,"2–4 人","30 分鐘","圖案・堆疊","每回合選擇移動藝術家，把符合圖案又沒被別人擋住的頂石順時針疊成新塔，或移走自己塔頂的石頭計分。選顏色時要有至少兩座同色塔頂，選任意頂石則一顆一分。放上公共曼陀羅圖板還有機會拿獎勵。","先看想留在塔頂的顏色，再倒推要從哪一顆開始拿。","嘴嘴｜臺灣總經銷","https://jj-boardgame.com.tw/product/%e6%9b%bc%e9%99%80%e7%be%85%e7%9f%b3/",false],
+ ["tw-s101","卡坦島 快速紙牌版",["Catan Fast Card Game","The Struggle for Catan","Struggle for Catan","卡坦島快速紙牌版"],91534,"2–4 人","30 分鐘","資源交換・建設","把卡坦島的開發濃縮成一手資源牌。先用道路提供的額度交易，接著支付成本建村、升級城市或招募騎士，最後依照騎士數量補牌。道路和騎士可能易主，搶先在自己的回合湊到十分就獲勝。","先想好想建哪一種設施，再算要把手上的哪張資源拿去換。","新天鵝堡桌遊","https://www.swanpanasia.com/products/catan-fast-game",false],
+ ["tw-s036","砰! 決鬥",["BANG! The Duel","砰！決鬥"],182094,"2 人","30 分鐘","雙人對戰・手牌","警長和歹徒陣營各派一名前衛與一名後衛，用手牌發揮角色能力。抽兩張後可出牌，再選時機交替前後衛，最後依前衛剩餘體力整理手牌。讓對方的場上和預備隊都沒有角色就贏了。","把前衛標記放清楚，每次處理能力前先確定誰在前面。","新天鵝堡桌遊","https://www.swanpanasia.com/products/bang-the-duel",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
