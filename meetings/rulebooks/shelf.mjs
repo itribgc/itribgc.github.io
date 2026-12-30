@@ -2,7 +2,7 @@ import {guides} from './guides.mjs?v=tw2';
 import {canMove,completed} from '../../assets/js/club-feedback.mjs?v=d1';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonPlayers} from './lessons.mjs?v=film165';
+import {lessonPlayers} from './lessons.mjs?v=film166';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -55,6 +55,50 @@ export function driveLayout(width,screenWidth,screenHeight){
   zoom:Math.min(1,width/driveMinWidth),
   fullZoom:Math.min(1,Math.min(screenWidth,screenHeight)/driveMinHeight)
  };
+}
+
+// Keep the real Drive playback button and pop-out link exposed. A preview is
+// decoration only. Once focus enters the cross-origin player, never show it
+// over playback again, even when focus returns or the screen rotates.
+function addLessonPreview(viewer,frame,game,signal){
+ const cover=game.art().cover;
+ if(!cover)return;
+ const preview=document.createElement('aside');
+ preview.className='lesson-preview';
+ preview.setAttribute('aria-hidden','true');
+ const heading=document.createElement('section');
+ const category=document.createElement('small');
+ category.textContent='守夜人典籍';
+ const title=document.createElement('b');
+ title.textContent=game.name;
+ const chars=[...game.name].reduce((n,ch)=>n+(/^[\x00-\x7f]$/.test(ch)?0.58:1),0);
+ title.style.setProperty('--title-size',(chars>24?3.6:chars>14?4.7:chars>6?5.8:7.3)+'cqw');
+ const facts=document.createElement('small');
+ facts.textContent=game.genre||'規則教學';
+ heading.append(category,title,facts);
+ const art=document.createElement('img');
+ art.alt='';
+ art.decoding='async';
+ preview.append(heading,art);
+ viewer.append(preview);
+ const clear=()=>{
+  preview.remove();
+  window.removeEventListener('blur',onBlur);
+  frame.removeEventListener('focus',clear);
+  signal.removeEventListener('abort',clear);
+ };
+ // The active element of a shadow tree is the iframe, not its host.
+ const onBlur=()=>{
+  const check=()=>{if(viewer.getRootNode().activeElement===frame)clear()};
+  check();
+  if(preview.isConnected)requestAnimationFrame(check);
+ };
+ art.onerror=clear;
+ art.src=cover;
+ frame.addEventListener('focus',clear);
+ window.addEventListener('blur',onBlur);
+ signal.addEventListener('abort',clear,{once:true});
+ return clear;
 }
 
 function watchDriveSize(lesson,signal){
@@ -220,7 +264,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=d1';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=box1';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -249,18 +293,20 @@ export async function showShelf(cards,selected,controller,catalog){
  function elem(type,txt,cls){
   const e=document.createElement(type);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;
  }
- let sizingDrive=false;
+ let sizingDrive=false,clearPreview;
  // Only mount a reviewed single-video embed in the library, never on the seating board.
  function showLesson(game){
   const lesson=$('lesson');
   const players=catalog?lessonPlayers(game):[];
   if(!players.length){
+   clearPreview?.();
    lesson.hidden=true;
    lesson.replaceChildren();
    delete lesson.dataset.video;
    return;
   }
   if(lesson.dataset.video===game.id)return; // Preserve player and playhead on resize.
+  clearPreview?.();
   lesson.dataset.video=game.id;
   const caption=elem('div'),link=elem('a','在 Drive 觀看 ↗'),length=elem('span');
   const note=elem('div');
@@ -278,7 +324,10 @@ export async function showShelf(cards,selected,controller,catalog){
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen=true;
   frame.src=clip.embed;
-  lesson.prepend(frame);
+  const viewer=elem('article','','lesson-viewer');
+  viewer.append(frame);
+  lesson.prepend(viewer);
+  if(clip.faded)clearPreview=addLessonPreview(viewer,frame,game,signal);
   link.href=clip.url;
   length.textContent=clip.length;
   note.hidden=!clip.note;
@@ -421,6 +470,7 @@ export async function showShelf(cards,selected,controller,catalog){
    shadow.querySelector('nav').hidden=true;
    shadow.querySelector('main').classList.add('single');
    list.setAttribute('aria-label','編輯桌遊');
+   clearPreview?.();
    $('lesson').replaceChildren();
    $('lesson').hidden=true;
    list.scrollTop=0;

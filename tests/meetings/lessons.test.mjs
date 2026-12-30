@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {listedNames} from '../../meetings/library.mjs';
 import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
@@ -77,4 +78,26 @@ test('阿瓦隆的 Drive 網址固定，所有遊戲都不接受自訂的播放�
  assert.deepEqual(lessonPlayers({...game,bgg:0}),[]);
  assert.deepEqual(lessonPlayers({...game,canonical:'花磚物語'}),[]);
  assert.deepEqual(lessonPlayers(null),[]);
+});
+
+test('偏暗的 Drive 預覽使用對應盒圖，已更新影片沿用原生預覽',()=>{
+ const fronts=new Set();
+ for(const name of listedNames){
+  const game=catalogueEntry(name);
+  const [clip]=lessonPlayers(game);
+  if(!clip?.faded)continue;
+  const url=new URL(game.cover,'https://itribgc.github.io');
+  assert.equal(url.origin,'https://itribgc.github.io',name);
+  assert.match(url.pathname,/^\/meetings\/(?:box-fronts|covers)\//,name);
+  assert.ok(existsSync(new URL('../..'+url.pathname,import.meta.url)),name);
+  assert.ok(!fronts.has(url.pathname),name);
+  fronts.add(url.pathname);
+ }
+ assert.equal(fronts.size,408);
+ for(const name of ['乾杯','聖殿春秋']){
+  assert.equal(lessonPlayers(catalogueEntry(name))[0].faded,true,name);
+ }
+ for(const name of ['風聲','阿瓦隆','圍棋','快手疊杯']){
+  assert.equal(lessonPlayers(catalogueEntry(name))[0].faded,false,name);
+ }
 });

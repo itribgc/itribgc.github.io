@@ -54,6 +54,19 @@ a.action{text-decoration:none}
 #lesson iframe{display:block;width:100%;height:auto;min-height:200px;aspect-ratio:16/9;border:0;border-radius:12px;background:#080e10;box-shadow:0 5px 18px var(--shadow)}
 /* Keep the whole 16:9 picture at every width. Resize the same iframe on
    rotation so Drive keeps its playback position. */
+/* A faded first frame needs a box front. Leave the middle and the
+   top-right corner free for Drive's native controls, including touch. */
+.lesson-viewer{position:relative;container-type:inline-size}
+.lesson-preview{position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden;border-radius:12px;color:#fff2cf;line-height:1.35}
+.lesson-preview section,.lesson-preview img{position:absolute;top:50%;transform:translateY(-50%)}
+.lesson-preview section{left:4%;width:38%;display:grid;gap:2.1cqw;justify-items:center;text-align:center;background:radial-gradient(ellipse,#08131dd9 10%,transparent 72%);text-shadow:0 2px 6px #000}
+.lesson-preview small{font-size:2.65cqw;letter-spacing:.06em;font-weight:600;color:#d7e6ed}
+.lesson-preview small:first-child{font-size:2.4cqw;letter-spacing:.28em;color:#edce95}
+.lesson-preview small:first-child::after{content:"";display:block;width:70%;margin:1.4cqw auto 0;background:linear-gradient(90deg,transparent,#ceaa70,transparent);height:1px}
+.lesson-preview b{font:800 var(--title-size)/1.18 "Noto Serif TC","Songti TC","PMingLiU",serif;overflow-wrap:anywhere;text-wrap:balance;max-width:100%;max-height:29cqw;overflow:hidden}
+.lesson-preview img{left:75%;transform:translate(-50%,-50%);width:auto;height:auto;max-width:35%;max-height:68%;object-fit:contain;border-radius:.7cqw;outline:1px solid #dab77b;outline-offset:.65cqw;box-shadow:0 1cqw 3cqw #000b}
+.lesson-viewer:focus-within .lesson-preview,.lesson-viewer:has(iframe:fullscreen) .lesson-preview{display:none}
+@supports not (width:1cqw){.lesson-preview{display:none}}
 #lesson iframe.drive{min-height:0}
 #lesson iframe.drive:not(:fullscreen){zoom:var(--drive-zoom,1)}
 #lesson iframe.drive:fullscreen{zoom:var(--drive-full-zoom,1);border-radius:0}
