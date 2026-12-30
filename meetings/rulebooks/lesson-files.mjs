@@ -756,6 +756,9 @@ export const lessonFiles=new Map([
  ["?圓樓",{"bgg":205498,"title":"圓樓","drive":"1Dj1N3GSnJxs4BZx5qJ1duJ6oWjiNbbC3","length":"1:49"}],
  ["?星球防衛者",{"bgg":204879,"title":"星球防衛者","drive":"1WO45lO61P1jLEH6BjbriZdDMTwISKNtH","length":"1:51"}],
  ["?彩色島",{"bgg":181260,"title":"彩色島","drive":"13Peen2B0hCeT-jMrfzrVoOgY3C0HT5dt","length":"1:46"}],
+ ["?米莫漢堡",{"bgg":469761,"title":"米莫漢堡","drive":"1OBwjzbnKRcg3pOX0gT4vENvd-77leETz","length":"1:52"}],
+ ["?抹茶",{"bgg":166107,"title":"抹茶","drive":"16CHrs2ZVQfC9k1EBindPznhh5VXDLnfq","length":"1:47"}],
+ ["?犯人在跳舞",{"bgg":158991,"title":"犯人在跳舞","drive":"1APddS_znTsPuL4V3nZ04uQPeuKFkwPCw","length":"1:54"}],
  ["?快手疊杯",{"bgg":146149,"title":"快手疊杯","drive":"15dLhBwZiO-kVQ9r1HcCaVRG4abBdJ_Vt","length":"1:31"}],
  ["?拔毛運動會",{"bgg":3570,"title":"拔毛運動會","drive":"1T1xIa3P-sN4x-fX8NzVW3H6yNItTo8Ap","length":"1:34"}],
  ["?女巫的佳釀",{"bgg":34084,"title":"女巫的佳釀","drive":"1OEicsrgqyucZpw9L0H45uY1T3sNZPN20","length":"1:40"}],
@@ -835,6 +838,6 @@ export const lessonFiles=new Map([
  ["?狼人",{"bgg":63539,"title":"狼人","drive":"1ne9kA65c-yydVMeCahp4wo2AUWbYpcBv","length":"1:44"}],
  ["?烏邦果3d兒童版",{"bgg":217229,"title":"烏邦果3D兒童版","drive":"1BIzfP49gpVCLCkqnH-6aeqAXptfu1rFF","length":"1:46"}],
  ["?蟲蟲密碼",{"bgg":165796,"title":"蟲蟲密碼","drive":"1IPhXvdD-tYxb82LD3O52NPeZks9eolQz","length":"1:44"}],
- ["?抖抖山大冒險",{"bgg":0,"title":"抖抖山大冒險","drive":"1aP-UTCTzgLSEMOIFe85EBxu70kvWW2a9","length":"1:41"}],
+ ["?抖抖山大冒險",{"bgg":0,"title":"抖抖山大冒險","drive":"1aP-UTCTzgLSEMOIFe85EBxu70kvWW2a9","length":"1:41","note":"1:19 至 1:37 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?侃侃而猜",{"bgg":0,"title":"侃侃而猜","drive":"17EzVBvGOfsIJ2UizCBzl1alj05S49gnZ","length":"1:45"}],
 ]);
