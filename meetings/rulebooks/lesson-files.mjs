@@ -840,4 +840,8 @@ export const lessonFiles=new Map([
  ["?蟲蟲密碼",{"bgg":165796,"title":"蟲蟲密碼","drive":"1IPhXvdD-tYxb82LD3O52NPeZks9eolQz","length":"1:44"}],
  ["?抖抖山大冒險",{"bgg":0,"title":"抖抖山大冒險","drive":"1aP-UTCTzgLSEMOIFe85EBxu70kvWW2a9","length":"1:41","note":"1:19 至 1:37 是無旁白的圖解練習，請對照畫面與字幕。"}],
  ["?侃侃而猜",{"bgg":0,"title":"侃侃而猜","drive":"17EzVBvGOfsIJ2UizCBzl1alj05S49gnZ","length":"1:45"}],
+ ["?心流密碼",{"bgg":300753,"title":"心流密碼","drive":"1hW7a_bZyIyRshYJepE9MSQFlkMXj9a52","length":"1:43"}],
+ ["?字母瘋火輪",{"bgg":129556,"title":"字母瘋火輪","drive":"1Ln2Mq17Pt3c0D_XKqaTYtbml2XPU-xOR","length":"1:43"}],
+ ["?dnup",{"bgg":432456,"title":"DNUP","drive":"1pbZ6hPJ6ezGfG8GgqVPgzrm-8qpZQT0g","length":"1:42"}],
+ ["?木林幻境",{"bgg":225214,"title":"木林幻境","drive":"1i0_JQ8v18oBeHw8iAlg524SduKk_-u18","length":"1:44"}],
 ]);

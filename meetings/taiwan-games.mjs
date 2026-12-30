@@ -782,6 +782,10 @@ const rows=[
  ["tw-s559","蟲蟲密碼",["Woodlouse Chaos","Assel Schlamassel"],165796,"3–6 人","15 分鐘","節奏・搶答","拍幾下桌子代表是哪種動物，拍幾下手則是牠們的數量。輪到你當馴蟲師時只能發出節奏，其他人要解開兩組數字，最快答出完整答案才能得分。","基礎玩法只取四種動物，把對應的順序卡從盒子旁向外排。","新天鵝堡桌遊","https://www.swanpanasia.com/products/woodlouse-chaos",false],
  ["tw-s349","抖抖山大冒險",["Mystic Mountains Adventure","抖抖山 大冒險"],0,"2–5 人","15–20 分鐘","合作・記憶","你看得到隊友的牌，卻看不到自己的。一路上要靠彼此提醒，找到通往下一格的動物。有限的電力得分給提示和走錯路的代價，大家合力把隊伍帶到紅盒子前。","洗混路徑，抽十二片排成一條連續的山路。","新天鵝堡桌遊","https://www.swanpanasia.com/products/mystic-mountains-adventure",false],
  ["tw-s498","侃侃而猜",["Talk'n Guess","Talk n Guess","侃侃而猜 Talk'n Guess"],0,"3–6 人","10–30 分鐘","提問・猜心","一個人背對謎底，其餘玩家看到同一件生活經歷，並照實說自己有沒有做過。推理玩家最多能提問五次，越早猜中分數越高，還能選出這輪最有幫助的隊友。","先把提示牌攤在桌上，推理玩家可以找適合的提問方向。","新天鵝堡桌遊","https://www.swanpanasia.com/products/talkn-guess",false],
+ ["tw-p080","心流密碼",["Cross Clues"],300753,"2–6 人","10 分鐘","合作・聯想","從字詞排成的方格表抽出一組秘密座標。只能用一個詞，把交會的兩個詞串在一起。其他人商量後共同指認一格，看看整隊能填滿幾個空位。","第一次先排三乘三的九宮格。","2Plus 灣加遊戲","https://2plus.com.tw/product/q102-cross-clues/",false],
+ ["tw-p186","字母瘋火輪",["Tapple"],129556,"2–8 人","15 分鐘","派對・語文","抽出指定主題，在十秒內講出符合題目的詞，按下第一個字開頭的注音，再拍中央鍵交棒。能用的按鍵越來越少，留到最後的人贏得題目卡。","把火輪放在人人都能伸手按到的地方。","2Plus 灣加遊戲","https://2plus.com.tw/product/q028-tapple/",false],
+ ["tw-a017","DNUP",["Down Up"],432456,"2–5 人","15 分鐘","手牌管理・數字","出一張或多張同數字的牌，只和桌上張數相同的牌組比大小。被壓制的牌要旋轉半圈再收回。你還能替對手加牌、取走整組或轉動整副手牌，搶先把手牌出完。","整理手牌時把相同數字放在一起，先不要改方向。","Asmodee Taiwan","https://shop.asmodee.com.tw/shop/dnu01cnt-dnup-cnt-851",false],
+ ["tw-a191","木林幻境",["Legendary Forests","Legendary Forest"],225214,"2–5 人","20 分鐘","板塊拼放・同時行動","大家同時用同一編號的板塊，各自旋轉拼成不同的森林。數字底色為白色時依序種下神木。連成一片的森林要有神木才計分，補齊符文石還能讓分數翻倍。","先按號碼分排，園藝師報號時能很快找到板塊。","Asmodee Taiwan","https://shop.asmodee.com.tw/shop/lf01cnt-legendary-forests-1865",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
