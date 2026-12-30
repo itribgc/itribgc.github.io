@@ -811,6 +811,9 @@ const rows=[
  ["tw-s121","永保聰明",["Clever 4Ever","Ganz schön clever 4ever"],366162,"1–4 人","30 分鐘","擲骰・規劃","選一顆骰子填記分紙，點數比它小的骰子都要送到銀盤，等其他人挑。你可以花道具調整記錄的數字，藉機完成成排的獎勵。留意黃色區域裡會扣分的一列，漂亮的連鎖不一定划算。","第一擲先比較小點數，給自己多留幾顆可以重擲的骰子。","新天鵝堡桌遊","https://www.swanpanasia.com/products/clever-4ever",false],
  ["tw-s122","立方聰明",["Clever Cubed","Clever Hoch Drei"],316546,"1–4 人","30 分鐘","擲骰・連鎖","擲出六顆骰子後，最多分三次選骰。同一顆黃色骰子如果先拿或晚拿，會落在不同的橫排。再配合藍區的連號、棕區不能回頭的限制，以及粉紅區的分數與獎勵取捨，試著讓一次劃記帶來更多機會。","想劃黃區第二排，就把第二次選骰的機會留下來。","新天鵝堡桌遊","https://www.swanpanasia.com/products/clever-cubed",false],
  ["tw-p093","聰明小火車",["The Brain Train"],0,"1 人以上","15–20 分鐘","數字・路線解謎","從十二塊軌道拼圖中，挑出題目指定的塊數，讓數字算出目標值，同時把鐵道接成一個環。上緊小火車的發條，看它能不能順暢地繞完一圈。四十道題目中，有些藏著不只一種接法。","把題號和目標數字分開看，別把題號也算進去。","2Plus 灣加遊戲","https://2plus.com.tw/product/q505-the-brain-train/",false],
+ ["tw-s168","妙筆神猜 骰子版",["Draw'n'Roll","Draw N Roll","Droll","妙筆神猜骰子版"],300094,"3–6 人","20 分鐘","派對・繪圖猜題","把一個主題拆成六幅小圖，畫在自己那顆骰子上。擲出後一定有一面朝下，大家只好繞著看剩下的提示。猜出別人的題目能拿分，讓別人看懂你畫的線索也能拿分。","先從綠色題面開始，熟悉畫在小方格上的手感。","新天鵝堡桌遊","https://www.swanpanasia.com/products/draw-n-roll",false],
+ ["tw-s229","力爭上游",["The Great Dalmuti","Great Dalmuti"],929,"4–8 人","15 分鐘","派對・手牌管理","當上國王，開局就能收稅，坐在末位的人得繳出最強的牌。每一墩都要出相同張數，而且數字要更小。手牌越早打光，下一局的位置越有利。兩張小丑甚至能讓局勢整個倒轉。","整理手牌時先分堆，數字越小的牌放越靠前，會比較好比較。","新天鵝堡桌遊","https://www.swanpanasia.com/products/great-dalmuti",false],
+ ["tw-p075","泡泡大探險",["Bubble Stories","泡泡大探險1"],341178,"1–2 人","10 分鐘","親子・圖像探索","從插畫裡選一個想去的地方，再從桌上找出圖案相同的泡泡。翻開一張就像翻開故事書的下一頁，有時會找到星星，有時得回頭找路。可以自己玩，也可以兩人合作找齊目標。","第一次玩先用綠色教學牌，熟悉如何從場景找下一張。","2Plus 灣加遊戲","https://2plus.com.tw/product/q098-bubble-stories/",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,

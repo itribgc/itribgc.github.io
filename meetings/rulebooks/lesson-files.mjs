@@ -891,4 +891,7 @@ export const lessonFiles=new Map([
  ["?永保聰明",{"bgg":366162,"title":"永保聰明","drive":"1OKCSKi54I35P8zibeLTd6flank0UEhef","length":"1:41"}],
  ["?立方聰明",{"bgg":316546,"title":"立方聰明","drive":"1tF5PXOHQV0sWxUVIi60xoOsOIgjeDUR4","length":"1:42"}],
  ["?聰明小火車",{"bgg":0,"title":"聰明小火車","drive":"1UVKWkuEpV7YQMmzt5VNFtTnsnkvkWqSM","length":"1:43"}],
+ ["?妙筆神猜 骰子版",{"bgg":300094,"title":"妙筆神猜 骰子版","drive":"1W-AXkHGSyUqyd6gVsxcxs5JF_j03qy6c","length":"1:45"}],
+ ["?力爭上游",{"bgg":929,"title":"力爭上游","drive":"1hj2Q52kSFY-XGDH65_14ppdLEsNlXofh","length":"1:49"}],
+ ["?泡泡大探險",{"bgg":341178,"title":"泡泡大探險","drive":"1ys_ydEQq7uZVUkQbZjf6XGW8fCEKFgYy","length":"1:47"}],
 ]);
