@@ -2,7 +2,7 @@ import {guides} from './guides.mjs?v=tw2';
 import {canMove,completed} from '../../assets/js/club-feedback.mjs?v=d1';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonPlayers} from './lessons.mjs?v=film148';
+import {lessonPlayers} from './lessons.mjs?v=film149';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 

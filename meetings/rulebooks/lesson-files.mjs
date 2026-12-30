@@ -862,4 +862,6 @@ export const lessonFiles=new Map([
  ["?新翻滾路易",{"bgg":327,"title":"新翻滾路易","drive":"1S11SpV5Zi7zE7KWQOBu3uz-kryjnKgFy","length":"1:45"}],
  ["?機智蜜蜂",{"bgg":0,"title":"機智蜜蜂","drive":"1WMkOFIM_0MQC6xmJmi1Yq9uiLBdEmldL","length":"1:46"}],
  ["?海盜對決",{"bgg":205308,"title":"海盜對決","drive":"13hlL6EQNA6kVXgMtvB11jlhz7uO2FWV6","length":"1:46"}],
+ ["?got five!",{"bgg":453526,"title":"Got Five!","drive":"16mkd-Fw-A-6VRGM_syKU0OvXuKWBOyih","length":"1:49"}],
+ ["?曼陀羅石",{"bgg":317504,"title":"曼陀羅石","drive":"1_FXntKnRt4nessPHahvrvuD-FWwuoYbV","length":"1:54"}],
 ]);

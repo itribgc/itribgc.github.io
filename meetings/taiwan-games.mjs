@@ -795,6 +795,8 @@ const rows=[
  ["tw-p138","新翻滾路易",["Loopin' Louie","翻滾路易"],327,"2–8 人","10 分鐘","反應・時機","飛機繞著一圈雞舍忽高忽低，大家同時守住自己的三枚公雞硬幣。趁飛機靠近跳板時按下按鈕把它彈高，撐到最後還有雞就贏。五至八人遊玩要準備兩套。","先確認旋轉路線沒有被水杯或其他物品擋住。","2Plus 灣加遊戲","https://2plus.com.tw/product/q069-new-looping-louie/",false],
  ["tw-p094","機智蜜蜂",["Bee Genius"],0,"1 人","15 分鐘","拼圖・空間","蜂后留在蜂巢正中央，六顆骰子替工蜂安排位置。把十一塊彩色積木拼進剩下的空格，不能重疊、出界或挪走蜜蜂。每次擲骰都有解，一個人可以慢慢試。","先把蜂后放在中央，免得拿中間的空格排出不成立的解法。","2Plus 灣加遊戲","https://2plus.com.tw/product/q504-bee-genius/",false],
  ["tw-a344","海盜對決",["Jolly & Roger","Jolly and Roger"],205308,"2 人","20 分鐘","分堆・區域控制","兩人輪流把五張海盜牌分成兩堆，讓對手先選先打。用牌爭奪四艘商船的控制權，或趁自己占優時，把相同顏色的海盜牌收進寶箱。八回合後合計船隻與寶箱的金幣。","分牌時，把最想要的那堆先想像成交給對手，再決定要不要調整。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/4011898061635-jolly-roger-cnt-1194",false],
+ ["tw-a031","Got Five!",["Got Five","Got 5!"],453526,"2–4 人","15 分鐘","推理・數字","桌上五個顏色的數字各有一張藏在自己的牌架上，偏偏只有別人看得見。每回合公開一張牌，再拿一張公開牌請鄰座協助排序或比較圓點數。任何時候都能照順序猜答案，一個數字猜錯就出局。","先劃掉所有你看得見的數字，包含對手牌架上的數字。","Asmodee Taiwan","https://shop.asmodee.com.tw/zh_TW/shop/gf0101cnt-got-five-cnt-4375",false],
+ ["tw-d015","曼陀羅石",["Mandala Stones"],317504,"2–4 人","30 分鐘","圖案・堆疊","每回合選擇移動藝術家，把符合圖案又沒被別人擋住的頂石順時針疊成新塔，或移走自己塔頂的石頭計分。選顏色時要有至少兩座同色塔頂，選任意頂石則一顆一分。放上公共曼陀羅圖板還有機會拿獎勵。","先看想留在塔頂的顏色，再倒推要從哪一顆開始拿。","嘴嘴｜臺灣總經銷","https://jj-boardgame.com.tw/product/%e6%9b%bc%e9%99%80%e7%be%85%e7%9f%b3/",false],
 ];
 export const taiwanGames=rows.map(([slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,viaBGG])=>({
  slug,title,aliases,bgg,players,time,genre,how,tip,publisher,product,
