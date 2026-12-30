@@ -872,4 +872,7 @@ export const lessonFiles=new Map([
  ["?曼陀羅石",{"bgg":317504,"title":"曼陀羅石","drive":"1_FXntKnRt4nessPHahvrvuD-FWwuoYbV","length":"1:54"}],
  ["?卡坦島 快速紙牌版",{"bgg":91534,"title":"卡坦島 快速紙牌版","drive":"1DcfYnp_9TGRCdJ5qagXf64XBQIlcUOs1","length":"1:48"}],
  ["?砰! 決鬥",{"bgg":182094,"title":"砰! 決鬥","drive":"15TdgZcI-7739dl0EdwVtGa8BI3-iTQd7","length":"1:50"}],
+ ["?心靈圖解任務",{"bgg":141679,"title":"心靈圖解任務","drive":"1aC0QsL2_ObwVox6_RM6BveqOE367myHI","length":"1:41"}],
+ ["?字跡探險隊",{"bgg":400508,"title":"字跡探險隊","drive":"1jNf8e0_r_Ip1P2ZU8j1m4FkFyf53H3WE","length":"1:31"}],
+ ["?熱帶椰林雞尾酒",{"bgg":415054,"title":"熱帶椰林雞尾酒","drive":"1nBtz5b7N49bB--Go1TiORA0Mu8CAdyK-","length":"1:48"}],
 ]);
