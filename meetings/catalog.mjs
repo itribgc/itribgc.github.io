@@ -2,14 +2,14 @@ import {readLibrary} from './library-reader.mjs?v=ops1';
 import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=manual3';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=written1';
 import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film167';
 import {openLessonIndex} from './rulebooks/lesson-index.mjs?v=1';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=manual1';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
-import {manualStore} from './rulebooks/manual-store.mjs?v=1';
-import {manualEditor} from './manual-editor.mjs?v=2';
+import {manualStore} from './rulebooks/manual-store.mjs?v=w1';
+import {manualEditor} from './manual-editor.mjs?v=w1';
 import {introLink} from './rulebooks/intro-link.mjs?v=1';
 import {localMatch} from './rulebooks/manual-search.mjs?v=2';
 import {createCoverStore,withCover} from './cover-store.mjs?v=ops1';
@@ -132,7 +132,7 @@ function catalogue(uid,canEdit){
  const profile=name=>{
   const record=get(name),line=introLink(record?.how);
   const game=entry.catalogueEntry(name,line?{...record,how:line.text}:record);
-  return {...game,manual:line?.book,catalogKey:gameKey(name),clubLabel:stock?.items.get(gameKey(name))?.label};
+  return {...game,manual:line?.book,manualFormat:manuals?.formats.get(name),catalogKey:gameKey(name),clubLabel:stock?.items.get(gameKey(name))?.label};
  };
  function searchNames(pool,term){
   const matches=catalogueMatches(pool,term);
@@ -231,6 +231,11 @@ function catalogue(uid,canEdit){
    closeBooks=openBooks(button,names,covers,text=>say(text,true),{
     profile,
     hasManual,
+    async readText(name,revision){
+     const data=await manuals.text(name,revision);
+     if(!active())throw Error('請重新登入。');
+     return data.html;
+    },
     async detail(name){
      const data=await manuals?.get(name);
      const game=profile(name);

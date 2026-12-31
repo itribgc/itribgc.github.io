@@ -1,0 +1,128 @@
+/* Light DOM keeps native clipboard, selection and IME available in both dialogs. */
+dialog[data-scribe]{
+ --wr-bg:#f5f0e6;--wr-card:#fffdf8;--wr-ink:#243432;--wr-note:#5a6763;--wr-dim:#ded8c9;
+ --wr-ac:#0b6259;--wr-alt:#e4efea;--wr-gold:#916127;--wr-main:#105c55;--wr-on:#fff;--wr-warn:#9f3b26;
+ --wr-font:system-ui,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+ color-scheme:light;box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;
+ width:min(940px,96vw);height:min(96vh,990px);height:min(94dvh,990px);max-width:100vw;max-height:100dvh;
+ background:var(--wr-bg);border:1px solid var(--wr-dim);color:var(--wr-ink);
+ border-radius:18px;box-shadow:0 24px 100px #07151659;font:400 16px/1.55 var(--wr-font);
+ overflow:hidden;overscroll-behavior:contain;letter-spacing:normal;text-align:left;
+}
+body.dark-mode dialog[data-scribe]{
+ color-scheme:dark;--wr-bg:#121e21;--wr-card:#1c2b2e;--wr-ink:#f5f2e9;--wr-note:#b2c2bf;--wr-dim:#405354;
+ --wr-ac:#8ae2d2;--wr-alt:#253f41;--wr-gold:#e4bd7b;--wr-main:#8de2d3;--wr-on:#112a29;--wr-warn:#ffa795;
+}
+dialog[data-scribe]::backdrop{background:rgba(6,17,20,.7);backdrop-filter:blur(4px)}
+dialog[data-scribe][open]{display:flex;flex-direction:column}
+dialog[data-scribe] [hidden]{display:none!important}
+dialog[data-scribe] *,dialog[data-scribe] *::before,dialog[data-scribe] *::after{box-sizing:border-box}
+dialog[data-scribe] :where(button,select,input){margin:0;color:inherit;max-width:100%;min-width:0;min-height:38px;font:600 .94em/1.25 var(--wr-font);border:1px solid transparent;background:none;box-shadow:none;letter-spacing:normal;text-transform:none;padding:.42rem .64rem;border-radius:8px;cursor:pointer}
+dialog[data-scribe] :is(input,select){border-color:var(--wr-dim);background:var(--wr-card);font-size:16px}
+dialog[data-scribe] :is(button,select):disabled{opacity:.53;cursor:default}
+dialog[data-scribe] button:not(:disabled):hover{background:var(--wr-alt);color:var(--wr-ac);border-color:var(--wr-ac)}
+dialog[data-scribe] :focus-visible{outline:2px solid var(--wr-ac);outline-offset:-2px}
+[data-scribe] .wr-top,[data-scribe] .wr-bar,[data-scribe] .wr-actions{display:flex;gap:.65rem;align-items:center;flex:none;margin:0;min-width:0;background:var(--wr-card);padding:12px 22px;border-bottom:1px solid var(--wr-dim)}
+[data-scribe] .wr-top svg{flex:none;color:var(--wr-gold)}
+[data-scribe] .wr-top>div,[data-scribe] .wr-actions>div{min-width:0;flex:1}
+[data-scribe] .wr-top small{display:block;color:var(--wr-ac);font-size:13px;letter-spacing:.1em;font-weight:650}
+[data-scribe] .wr-top strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:700 20px/1.45 var(--wr-font)}
+dialog[data-scribe] button.wr-x{margin-left:auto;width:42px;min-height:42px;flex:none;border-radius:50%;font:400 27px/1 var(--wr-font);border-color:var(--wr-dim);padding:0}
+[data-scribe] .wr-bar{padding:7px 18px;color:var(--wr-ac);background:var(--wr-bg)}
+[data-scribe] [data-sections],[data-scribe] .wr-bar select{min-width:0;max-width:100%}
+[data-scribe] [data-back]{flex:none}
+dialog[data-scribe] [data-proof]{margin-left:auto;background:var(--wr-card);border-color:var(--wr-dim);min-width:76px}
+[data-scribe] .wr-body{min-height:0;flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding-top:110px}
+[data-scribe] .wr-compose,[data-scribe] .press-sheet{min-height:100%;display:flex;flex-direction:column}
+[data-scribe] .press-tools{display:flex;gap:3px;flex-wrap:wrap;position:sticky;top:0;z-index:1;padding:7px 16px;background:var(--wr-card);border-bottom:1px solid var(--wr-dim)}
+dialog[data-scribe] .press-tools button{min-width:36px;padding:.32rem .46rem}
+dialog[data-scribe] .press-tools select{font-size:15px;max-width:100px}
+[data-scribe] .press-tools button.bold{font-weight:850}
+[data-scribe] .press-tools button.italic{font-style:italic}
+[data-scribe] .press-tools button.underline{text-decoration:underline}
+dialog[data-scribe] .press-tools .press-photo{color:var(--wr-ac);background:var(--wr-alt);padding-inline:.6rem}
+[data-scribe] .press-link-form{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;
+ padding:14px 20px;border-bottom:1px solid var(--wr-dim);background:var(--wr-card);max-height:65dvh;overflow:auto}
+[data-scribe] .press-link-form label{display:grid;gap:.2rem;min-width:0;font:600 14px/1.5 var(--wr-font)}
+[data-scribe] .press-link-form input,[data-scribe] .press-link-form select{width:100%;font-weight:400;padding:.45rem}
+[data-scribe] .press-link-form :is(.press-dest-help,.press-dest-error,.press-link-caption,.press-row){grid-column:1/-1}
+[data-scribe] .press-link-form .press-row{display:flex;gap:1rem}
+[data-scribe] .press-dest-help{color:var(--wr-note)}
+[data-scribe] .press-error{color:var(--wr-warn)}
+[data-scribe] .wr-actions{border-top:1px solid var(--wr-dim);border-bottom:none;padding-block:10px}
+[data-scribe] .wr-actions small,[data-scribe] .press-feedback{display:block;font:400 13px/1.55 var(--wr-font);color:var(--wr-note);overflow-wrap:anywhere}
+[data-scribe] .press-feedback:not(:empty){font-weight:650;color:var(--wr-ac);overflow:auto;max-height:4.5em}
+[data-scribe] .press-feedback.press-error{color:var(--wr-warn)}
+[data-scribe] .wr-actions:has(.press-feedback:not(:empty)) [data-next]{display:none}
+dialog[data-scribe] :is([data-apply],.press-main){background:var(--wr-main);color:var(--wr-on);min-height:45px;flex:none;padding-inline:1rem}
+[data-scribe] .wr-notice{padding:2rem;text-align:center}
+[data-scribe] .wr-notice button{color:var(--wr-ac);text-decoration:underline}
+[data-scribe] .press-text{
+ background:var(--wr-card);position:relative;border:1px solid var(--wr-dim);border-radius:12px;
+ width:min(800px,calc(100% - 40px));margin:1rem auto;padding:clamp(18px,4vw,44px);
+ color:var(--wr-ink);font:400 clamp(16px,1.85vw,18px)/1.88 var(--wr-font);overflow-wrap:anywhere;
+ word-break:normal;white-space:pre-wrap;min-height:14rem;flex:1;scroll-margin-top:100px
+}
+[data-scribe] .press-edit:empty::before{content:attr(data-placeholder);pointer-events:none;position:absolute;inset-inline:clamp(18px,4vw,44px);color:var(--wr-note)}
+[data-scribe] .press-text :is(p,div,ol,ul){margin:.45em 0}
+[data-scribe] .press-text :is(li,ol,ul){list-style:revert}
+[data-scribe] .press-text :is(ol,ul){padding-left:1.55em}
+[data-scribe] .press-text :is(h2,h3){line-height:1.55;font-family:var(--wr-font);letter-spacing:.025em;
+ font-weight:750;margin:1.4em 0 .35em;color:var(--wr-ac);font-size:1.22em}
+[data-scribe] .press-text h2{border-bottom:1px solid var(--wr-dim);padding-bottom:.28em}
+[data-scribe] .press-text h3{font-size:1.08em;color:var(--wr-gold)}
+[data-scribe] .press-text>:first-child{margin-top:0}
+[data-scribe] .press-text blockquote{border-left:3px solid var(--wr-gold);color:inherit;background:var(--wr-bg);margin:1em 0;padding:.45em 1em}
+[data-scribe] .press-text img{height:auto;display:block;max-width:100%;max-height:none;margin:1em auto;border-radius:8px;object-fit:contain}
+[data-scribe] .wr-page img{cursor:zoom-in}
+[data-scribe] .press-text a{color:var(--wr-ac);text-decoration:underline;text-underline-offset:.2em}
+[data-scribe] .press-text table{display:table;white-space:normal;table-layout:fixed;max-width:100%;width:100%;border-collapse:collapse}
+[data-scribe] .press-text :is(td,th){border:1px solid var(--wr-dim);padding:.4rem;overflow-wrap:anywhere;white-space:normal}
+[data-scribe] .press-text :is(th,pre,code){color:inherit;background:var(--wr-bg);white-space:pre-wrap;overflow-wrap:anywhere}
+[data-scribe] .press-text pre{max-width:100%;margin-inline:0;padding:1em}
+dialog[data-scribe=image]{width:min(97vw,1350px)}
+[data-scribe] .wr-image{display:flex;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+[data-scribe] .wr-image img{display:block;flex:none;object-fit:contain;margin:auto;max-width:none;height:auto;cursor:zoom-in}
+@media(max-width:660px),(max-height:540px){
+ dialog[data-scribe][open]{width:100vw;max-width:100vw;height:100vh;height:100dvh;margin:0;top:0;border:none;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ [data-scribe] .wr-top,[data-scribe] .wr-bar,[data-scribe] .wr-actions{padding:7px 12px;gap:8px}
+ [data-scribe] .wr-top strong{font-size:17px}
+ [data-scribe] .wr-top small{font-size:12px}
+ [data-scribe] .wr-bar{padding-block:5px}
+ [data-scribe] .press-tools{gap:2px;padding:6px;max-height:34dvh;overflow-y:auto}
+ dialog[data-scribe] .press-tools button{min-width:36px;padding:.35rem .38rem;font-size:14px}
+ [data-scribe] .press-link-form{grid-template-columns:1fr;padding:10px}
+ [data-scribe] .press-text{margin:0;width:100%;border:none;border-radius:0}
+ [data-scribe] .wr-body{scroll-padding-top:140px}
+ [data-scribe] .wr-page{min-height:100%}
+ dialog[data-scribe] [data-apply]{padding-inline:.75rem}
+}
+@media(max-height:560px){
+ [data-scribe] .press-tools,[data-scribe] .press-link-form{position:relative}
+ [data-scribe] .wr-top small,[data-scribe] .wr-actions [data-next]{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog[data-scribe][open]{animation:wr-appear .18s cubic-bezier(.22,.8,.32,1)}
+ @keyframes wr-appear{from{opacity:0;transform:translateY(8px)}}
+}
+
+dialog[data-scribe] .wr-bar [data-limit]{color:var(--wr-note);font-size:13px}
+dialog[data-scribe] .wr-compose{height:auto;min-height:100%}
+dialog[data-scribe] .wr-compose .press-sheet{flex:1}
+dialog[data-scribe] .press-text,dialog[data-scribe] .press-text :is(p,span,li,ol,ul,div,b,strong,em,i,u,a,td,th,blockquote){font-family:var(--wr-font)!important}
+dialog[data-scribe] .press-text[contenteditable]:focus{outline:0;box-shadow:inset 0 0 0 1px var(--wr-ac)}
+dialog[data-scribe] .press-edit:empty::before{font-family:var(--wr-font)!important}
+dialog[data-scribe][open][data-keyboard]{height:var(--wr-keyboard);max-height:var(--wr-keyboard);top:var(--wr-offset);margin-top:0}
+dialog[data-scribe][data-keyboard] .wr-top{padding-block:0}
+dialog[data-scribe][data-keyboard] .wr-top small{display:none}
+dialog[data-scribe][data-keyboard] .wr-top .wr-x{min-height:34px;width:34px}
+dialog[data-scribe][data-keyboard] .press-tools{max-height:28%;flex-wrap:nowrap;overflow-x:auto}
+dialog[data-scribe][data-keyboard] .press-tools>*{flex:none}
+dialog[data-scribe][data-keyboard] .press-link-form{max-height:calc(var(--wr-keyboard) - 125px)}
+dialog[data-scribe][data-keyboard] .wr-body{scroll-padding-top:60px}
+dialog[data-scribe] .press-text a::after{display:none}
+@media(max-width:360px){
+ dialog[data-scribe] .press-tools button{min-width:32px;padding-inline:5px}
+ dialog[data-scribe] .press-tools select{padding-inline:4px;max-width:68px}
+ dialog[data-scribe] .press-tools .press-photo{padding-inline:6px}
+}

@@ -5,6 +5,7 @@ import {bggLink} from './entry.mjs?v=ops1';
 import {lessonPlayers} from './lessons.mjs?v=film167';
 import {isMatched} from './discover.mjs?v=cn12';
 import {validManual,languages,publishers,pdfData,drivePreview} from './manual-source.mjs?v=2';
+import {isWritten} from './written-store.mjs?v=w1';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
@@ -147,7 +148,7 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <div class="filters">
   <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
   <select id="lang" aria-label="規則語言"><option value="">全部語言</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option><option value="other">其他語言</option></select>
-  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="document">雲端文件</option><option value="tutorial">圖文教學</option><option value="text">文字版</option><option value="web">網頁原文</option></select>
+  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="written">社團圖文規則</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="document">雲端文件</option><option value="tutorial">圖文教學</option><option value="text">文字版</option><option value="web">網頁原文</option></select>
  </div>
  <div id="shelf"></div>
  <label class="select-wrap"><span>切換桌遊</span><strong id="selection" aria-hidden="true"></strong><select id="selector" aria-label="切換桌遊"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
@@ -347,9 +348,10 @@ export async function showShelf(cards,selected,controller,catalog){
  const compact=window.matchMedia('(max-width:805px)');
  const shelf=$('shelf'),selector=$('selector');
  const rows=games.map((g,i)=>{
-  if(validManual(g.manual)){
-   const code=g.manual.lang,type=g.manual.kind==='drive'?'cloud':g.manual.kind;
-   const caption=({cloud:'雲端 PDF',pdf:'PDF',web:'網頁原文'})[type]+' · '+languages.get(code);
+  if(g.manualFormat||validManual(g.manual)){
+   const [kind,code]=g.manualFormat?.split('/')||[g.manual.kind,g.manual.lang];
+   const type=kind==='drive'?'cloud':kind;
+   const caption=({cloud:'雲端 PDF',pdf:'PDF',web:'網頁原文',written:'社團圖文規則'})[type]+' · '+languages.get(code);
    return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
   }
   const code=(g.books[0]||g.text)?.language||'',type=g.format||(g.text?'text':g.books.length?'pdf':'');
@@ -519,6 +521,23 @@ export async function showShelf(cards,selected,controller,catalog){
     waiting.disabled=true;docs.append(waiting);
     detail.textContent=pending?'正在確認規則書…':'暫時無法確認規則書，請重新開啟桌遊。';
     $('source').parentElement.hidden=true;
+  }else if(isWritten(g.manual)&&catalog?.readText){
+    const btn=elem('button','','action main');
+    btn.type='button';btn.innerHTML=icon('book');btn.append('查看規則');btn.setAttribute('aria-haspopup','dialog');
+    btn.onclick=async()=>{
+     if(btn.disabled)return;
+     btn.disabled=true;
+     try{
+      const {readWritten}=await import('./written-view.mjs?v=w1');
+      if(!signal.aborted&&btn.isConnected)await readWritten(g,()=>catalog.readText(g.canonical,g.manual.textRev),signal);
+     }catch{detail.textContent='暫時無法開啟閱讀器，請再試一次。';}
+     finally{btn.disabled=false;}
+    };
+    docs.append(btn);
+    detail.textContent='社團圖文規則 · 點選圖片可放大';
+    $('source').textContent='守夜人典籍　社團編寫';
+    $('source').parentElement.hidden=false;
+    $('connection').textContent='圖文需連線閱讀';
   }else if(manual){
     const web=manual.kind==='web',cloud=manual.kind==='drive';
     const external=web||manual.provider==='gege';

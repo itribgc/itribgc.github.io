@@ -1,10 +1,15 @@
-    // A single published-name index; URLs and public Chinese rule metadata
+    // A single published-name and format index; URLs and public Chinese rule metadata
     // are isolated from the staff-only catalogue, uploader and video records.
     function rulebookReader() {
       return siteAccess() && request.auth.token.firebase.sign_in_provider!='anonymous' &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
     match /clubRulebooks/{gameId} {
+      function pairedText(b) {
+        let body=getAfter(/databases/$(database)/documents/clubRulebookTexts/$(gameId)).data;
+        return b.kind=='written' && b.provider=='club' && b.url=='' && b.lang=='zh-Hant' &&
+          b.textRev is int && b.textRev>0 && b.textRev==body.rev;
+      }
       function ruleLink(b) {
         return b.provider=='auto' ?
           b.kind=='auto' && b.url=='' && b.lang=='' :
@@ -25,24 +30,47 @@
         let game=getAfter(/databases/$(database)/documents/meetingGameLibrary/$(gameId)).data;
         let idx=getAfter(/databases/$(database)/documents/clubRulebookNames/current).data;
         return game.at==request.time && b.at==request.time &&
-          b.keys().hasOnly(['name','hidden','bgg','kind','url','lang','provider','at','ruleSource']) &&
+          b.keys().hasOnly(['name','hidden','bgg','kind','url','lang','provider','at','ruleSource','textRev']) &&
           b.name==game.name && b.hidden==game.hidden && b.bgg==game.get('bggId',0) &&
           b.get('ruleSource',{})==game.get('ruleSource',{}) &&
-          idx.key==gameId && idx.names[gameId]==(b.hidden?'':b.name) && ruleLink(b);
+          idx.key==gameId && idx.names[gameId]==(b.hidden?'':b.name) &&
+          idx.formats[gameId]==(b.hidden?'':b.kind+'/'+b.lang) &&
+          (b.kind=='written'?pairedText(b):(!('textRev' in b) && ruleLink(b)));
       }
-      allow get: if lessonStaff() || (rulebookReader() && resource.data.hidden==false);
+      allow get: if lessonStaff() || (rulebookReader() && resource.data.hidden==false &&
+        get(/databases/$(database)/documents/meetingGameLibrary/$(gameId)).data.hidden==false);
       allow create,update: if lessonStaff() && gameId.matches('^[0-9a-f]{64}$') && sameGame(request.resource.data);
     }
+    match /clubRulebookTexts/{gameId} {
+      function readableText() {
+        let book=get(/databases/$(database)/documents/clubRulebooks/$(gameId)).data;
+        return book.kind=='written' && !book.hidden && book.textRev==resource.data.rev &&
+          get(/databases/$(database)/documents/meetingGameLibrary/$(gameId)).data.hidden==false;
+      }
+      function writeText(old) {
+        let d=request.resource.data;
+        let book=getAfter(/databases/$(database)/documents/clubRulebooks/$(gameId)).data;
+        return gameId.matches('^[0-9a-f]{64}$') &&
+          d.keys().hasOnly(['rev','html','at']) && d.rev is int && d.rev==old+1 &&
+          d.at==request.time && d.html is string && d.html.size()>0 && d.html.toUtf8().size()<=720000 &&
+          book.at==request.time && !book.hidden && book.kind=='written' && book.textRev==d.rev;
+      }
+      allow get: if lessonStaff() || (rulebookReader() && readableText());
+      allow create: if lessonStaff() && writeText(0);
+      allow update: if lessonStaff() && writeText(resource.data.rev);
+    }
     match /clubRulebookNames/current {
-      function bookIndex(before) {
+      function bookIndex(before,formats) {
         let d=request.resource.data;
         let k=d.key;
         let book=getAfter(/databases/$(database)/documents/clubRulebooks/$(k)).data;
-        return d.keys().hasOnly(['key','names']) && k is string && k.matches('^[0-9a-f]{64}$') &&
+        return d.keys().hasOnly(['key','names','formats']) && k is string && k.matches('^[0-9a-f]{64}$') &&
           d.names is map && d.names.diff(before).affectedKeys().hasOnly([k]) &&
+          d.formats is map && d.formats.diff(formats).affectedKeys().hasOnly([k]) &&
+          d.formats[k]==(book.hidden?'':book.kind+'/'+book.lang) &&
           book.at==request.time && d.names[k]==(book.hidden?'':book.name);
       }
       allow get: if rulebookReader();
-      allow create: if lessonStaff() && bookIndex({});
-      allow update: if lessonStaff() && bookIndex(resource.data.names);
+      allow create: if lessonStaff() && bookIndex({},{});
+      allow update: if lessonStaff() && bookIndex(resource.data.names,resource.data.formats);
     }

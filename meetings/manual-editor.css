@@ -64,3 +64,8 @@
 #meeting-app.catalog [data-ref-info] small{display:block}
 #meeting-app.catalog [data-ref-info] [data-ref-count]{font-variant-numeric:tabular-nums;color:var(--accent)}
 #meeting-app.catalog [data-ref-info] [data-ref-count].manual-error{color:var(--gold);font-weight:700}
+#meeting-app.catalog [data-article]{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}
+#meeting-app.catalog [data-article] small{display:block;margin-top:.12rem}
+#meeting-app.catalog [data-edit-text]{background:var(--tint);color:var(--accent);border:1px solid var(--edge);font:650 .9rem/1.55 var(--plain);min-height:42px;padding:.35rem .65rem;border-radius:.6rem}
+#meeting-app.catalog [data-manual][aria-busy=true]{cursor:wait}
+@container(max-width:250px){#meeting-app.catalog .manual-tabs button{font-size:12px;padding-inline:0}}
