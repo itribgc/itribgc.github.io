@@ -1,6 +1,7 @@
 import {lessonClient,sizeText} from './lesson-upload.mjs?v=2';
-import {searchManual,browserSources} from './rulebooks/manual-search.mjs?v=1';
-import {classifyLink,drivePreview,languages,publishers,validManual,linkType,cleanLink} from './rulebooks/manual-source.mjs?v=1';
+import {searchManual,browserSources} from './rulebooks/manual-search.mjs?v=2';
+import {introLink,addIntroLink} from './rulebooks/intro-link.mjs?v=1';
+import {classifyLink,drivePreview,languages,publishers,validManual,linkType,cleanLink} from './rulebooks/manual-source.mjs?v=2';
 
 const panel='<div class="manual-head"><h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 5Q6 2 2 4v15q4-2 10 1 6-3 10-1V4q-4-2-10 1v15M5 8l4 1M5 12l4 1"/></svg>規則書</h3><small>選填</small></div>'+
  '<div class="manual-tabs" role="group" aria-label="規則書來源">'+
@@ -19,10 +20,11 @@ const panel='<div class="manual-head"><h3><svg width="20" height="20" viewBox="0
  '<a data-preview target="_blank" rel="noopener noreferrer" hidden>預覽原文 ↗</a> '+
  '<div data-choices hidden></div>'+
  '<button type="button" data-retry-match hidden>再找一次</button></div>'+
+ '<div data-ref-info hidden><small>儲存時會在「桌遊簡介／玩法」末尾加入一行規則網址。觀看權限與簡介相同。</small><small data-ref-count></small></div>'+
  '<progress aria-label="規則書上傳進度" max="1" hidden></progress>';
 const describe=kind=>kind==='drive'?'Google Drive 預覽':kind==='pdf'?'PDF 閱讀器':'另開網頁原文';
 
-export function manualEditor({host,uid,entry,original,current,canonical,title,bgg,store,active,markDirty,canPublish=true,canUpload=true}){
+export function manualEditor({host,uid,entry,original,current,canonical,title,bgg,how,store,active,markDirty,canPublish,canUpload}){
  const life=new AbortController(),live=()=>active()&&!life.signal.aborted;
  const send=lessonClient(uid,live);
  host.innerHTML=panel;
@@ -31,7 +33,17 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
  const input=q('[data-url]'),file=q('[data-file]'),kind=q('[data-kind] select'),lang=q('[data-lang]'),pick=q('[data-pick]');
  const bar=q('progress');
  let mode='auto',saved=null,previous=false,touched=false,loadingError=false;
- let timer,lookup,probe,selection,fileCheck,controller;
+ let timer,lookup,probe,selection,fileCheck,controller,inlineBook;
+ const refCount=q('[data-ref-count]');
+ function introCount(){
+  if(canPublish)return;
+  const text=inlineBook?addIntroLink(how.value,inlineBook):how.value.trim();
+  const left=how.maxLength-text.length;
+  refCount.classList.toggle('manual-error',left<0);
+  refCount.textContent=left<0?'簡介與連結合計超出 '+(-left)+' 字，請使用較短的網址或縮短簡介。':
+   '簡介與連結共 '+text.length+' / '+how.maxLength+' 字';
+ }
+ how.addEventListener('input',introCount,{signal:life.signal});
  function display(text,url='',error=false){
   if(!live())return;
   message.textContent=text;
@@ -42,7 +54,7 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
  }
  function reset(){
   clearTimeout(timer);lookup?.abort();probe?.abort();
-  probe=lookup=null;bar.hidden=true;
+  probe=lookup=null;bar.hidden=true;inlineBook=null;introCount();
  }
  function changeMode(next,manual=true){
   if(!live())return;
@@ -50,6 +62,7 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
   if(manual){markDirty();touched=true;}
   for(const button of modes)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   q('.manual-options').hidden=mode==='auto';
+  q('[data-ref-info]').hidden=canPublish||mode!=='link';
   q('[data-kind]').hidden=q('[data-link]').hidden=input.disabled=mode!=='link';
   q('[data-upload]').hidden=file.disabled=mode!=='upload';
   if(mode==='auto'){
@@ -67,7 +80,7 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
   if(mode!=='auto'||!live()||previous&&!touched)return;
   clearTimeout(timer);
   const label=title.value.trim();
-  if(!bgg.validity.valid||!label){display('輸入名稱或 BGG 編號後，會先找繁中規則，再找簡中。');return;}
+  if(!bgg.validity.valid||(!label&&!bgg.value.trim())){display('輸入名稱或 BGG 編號後，會先找繁中規則，再找簡中。');return;}
   const number=entry.parseBGG(bgg.value),key=JSON.stringify([label,number]);
   if(!retry&&lookup?.key===key)return lookup.result;
   reset();
@@ -83,7 +96,7 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
     if(hit.built)display('已收錄「'+hit.name+'」的'+(hit.language==='zh-Hans'?'簡中':'繁中')+hit.kind+'規則。',hit.url);
     else if(hit.book)display('找到'+publishers.get(hit.book.provider)+'的'+(hit.book.kind==='web'?'繁中規則介紹':'繁中 PDF')+'，儲存後可在「查看規則」開啟。',hit.url);
     else if(hit.source)display('找到 BGG #'+hit.number+' 的'+languages.get(hit.source.language)+'圖文規則，儲存時一併連結。',hit.url);
-    else if(canPublish&&hit.candidates?.length){
+    else if(hit.candidates?.length){
      display('找到同名資料，請先預覽後再選擇版本。未選擇時不會自動套用。');
      choose.hidden=false;choose.replaceChildren();
      for(const [index,book] of hit.candidates.entries()){
@@ -132,6 +145,7 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
     if(!validManual(book))throw Error('請輸入公開可讀的 https:// 網址。');
     const hint=type==='drive'?'請確認已開放連結檢視權限。':
       !hit.checked?'來源未開放檢查，請先預覽。':hit.kind!==type?'與檢查結果不同，請先預覽。':'';
+    inlineBook=book;introCount();
     display(describe(type)+' · '+new URL(target).hostname+' '+hint,target);
     return book;
    }catch(e){
@@ -172,10 +186,6 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
  input.onchange=kind.onchange=lang.onchange=()=>checkLink();
  const init=(async()=>{
   host.inert=true;
-  if(!canPublish){
-   q('.manual-tabs').hidden=true;
-   q('.manual-head small').textContent='自動尋找';
-  }
   if(!canUpload)modes[2].hidden=true;
   try{
    if(original&&canPublish){
@@ -183,16 +193,17 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
     saved=await store.get(canonical,true);
    }
    if(!live())return;
-   previous=!!saved&&saved.kind!=='auto';
+   previous=!!saved&&saved.kind!=='auto'||!saved&&!!current.manual;
    if(previous){
+    const activeBook=saved||current.manual;
     q('[data-existing]').hidden=false;
-    q('[data-existing] span').textContent='目前使用 '+languages.get(saved.lang)+' · '+describe(saved.kind);
-    q('[data-current]').href=saved.url;
-    lang.value=saved.lang;
-    if(saved.provider==='link'){
-     input.value=saved.url;kind.value=saved.kind==='drive'?'detect':saved.kind;
+    q('[data-existing] span').textContent='目前使用 '+languages.get(activeBook.lang)+' · '+describe(activeBook.kind);
+    q('[data-current]').href=activeBook.url;
+    lang.value=activeBook.lang;
+    if(activeBook.provider==='link'){
+     input.value=activeBook.url;kind.value=activeBook.kind==='drive'?'detect':activeBook.kind;
     }
-    display('保留目前的規則書，或選擇上方來源來替換。');
+    display(saved?'保留目前的規則書，或選擇上方來源來替換。':'沿用簡介末尾的規則網址，選「自動尋找」可移除這行連結。');
     for(const btn of modes)btn.setAttribute('aria-pressed','false');
    }else changeMode('auto',false);
   }catch(e){loadingError=true;display(e.message,'',true);}
@@ -202,7 +213,9 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
   await init;
   if(!live())throw Error('請重新登入。');
   if(loadingError)throw Error('尚未確認目前的規則書。請重新整理後再儲存。');
-  let book=saved,matched;
+  let book=saved,matched,intro=how.value.trim();
+  const line=introLink(intro);
+  if(!saved&&line&&!touched)book=line.book;
   if(!hide&&(!previous||touched)){
    if(mode==='auto'){
     matched=await search();
@@ -233,10 +246,17 @@ export function manualEditor({host,uid,entry,original,current,canonical,title,bg
     display('雲端檔案已就緒，正在儲存桌遊…',book.url);
    }
   }
+  if(!hide&&touched&&!canPublish&&mode==='link'){
+   intro=addIntroLink(intro,book);
+   if(intro.length>how.maxLength)throw Error('簡介與連結合計超出 '+(intro.length-how.maxLength)+' 字。請縮短網址或簡介，原文字已保留。');
+  }else if(!hide&&touched&&line){
+   intro=line.text;
+  }
   const link=book&&book.kind!=='auto';
-  const mirror=!!(saved||link||changes.ruleSource||matched?.built&&!canonical);
+  const mirror=!!(saved||link||changes.ruleSource||matched?.built&&!canonical)&&!(line&&!touched&&!saved);
   if(mirror&&canPublish&&!Object.hasOwn(changes,'bggId'))changes.bggId=hide?(current.bgg||0):entry.parseBGG(bgg.value);
   return {
+   intro,
    writeManual:mirror&&canPublish?await store.stage(name,hide,changes,book):null,
    notice:hide?'':link||changes.ruleSource||matched?.built?'已連結規則書。':'尚未連結規則，可稍後從編輯頁補上。'
   };

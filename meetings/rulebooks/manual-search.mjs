@@ -1,4 +1,4 @@
-import {matchPublisher,matchArticle,cleanLink} from './manual-source.mjs?v=1';
+import {matchPublisher,matchArticle,cleanLink} from './manual-source.mjs?v=2';
 import {discover,validSource,directory} from './discover.mjs?v=cn14';
 
 let cached,until=0;
@@ -76,7 +76,9 @@ export async function searchManual({entry,canonical,label,number,original,signal
  if(signal.aborted)throw Error('timeout');
  // A links-only fallback can persist a BGG-backed Chinese dossier through
  // the original schema. Never imply a publisher title overrides that ID.
- if(localOnly&&(found.source||number))
-  return found.source?{...found,url:directory+found.source.page}:found;
+ if(localOnly&&found.source)return {...found,url:directory+found.source.page};
+ // If the typed BGG code has no dossier, still offer any name matches
+ // for an explicit preview. Never silently override the editor's BGG code.
+ if(localOnly&&number)return pickMatch(catalogue,label,number,{...found,titleMatch:false});
  return pickMatch(catalogue,label,number,found);
 }

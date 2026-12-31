@@ -35,6 +35,9 @@ test('sniff files without extensions, reject HTML disguised as PDF, bound size a
  fetch.mock.mockImplementation(async()=>new Response('<html>',{headers:{'Content-Type':'text/html'}}));
  assert.equal((await classifyLink(testURL+'.pdf',signal)).kind,'web');
  await assert.rejects(pdfData(testURL,signal));
+ fetch.mock.mockImplementation(async(_url,opts)=>opts.method==='HEAD'?
+  new Response(null,{headers:{'content-type':'application/pdf; charset=binary'}}):new Response('',{status:416}));
+ assert.equal((await classifyLink(testURL,signal)).kind,'pdf');
  fetch.mock.mockImplementation(async()=>new Response('%PDF-1.4',{headers:{'content-length':String(manualLimit+1)}}));
  await assert.rejects(pdfData(testURL,signal));
  fetch.mock.mockImplementation(async()=>{throw Error('cors');});
@@ -75,4 +78,22 @@ test('preserve verified sources, default to local title matches during outages',
  assert.equal((await run('拉密兒童')).book.provider,'gege');
  assert.equal((await run('誰是默契王')).book.provider,'punch');
  assert.equal((await run('暫時沒有規則的隔離測試')).offline,true);
+});
+
+
+import {introLink,addIntroLink} from '../../meetings/rulebooks/intro-link.mjs';
+test('visible introduction references preserve prose, unrelated links and explicit display type',()=>{
+ const original='設定好起始手牌。\n出版社 https://example.org/';
+ const pdf={kind:'pdf',url:testURL,provider:'link',lang:'zh-Hant'};
+ const first=addIntroLink(original,pdf);
+ assert(first.includes('規則書（繁體中文 PDF） '+testURL));
+ assert.deepEqual(introLink(first),{book:pdf,text:original});
+ assert.equal(introLink(original),null);
+ assert.equal(introLink('規則書（繁體中文 PDF） javascript:alert(1)'),null);
+ assert.equal(introLink(first+'\n其他內容'),null);
+ const web={kind:'web',url:'https://example.org/article',provider:'link',lang:'zh-Hans'};
+ assert.deepEqual(introLink(addIntroLink(first,web)),{book:web,text:original});
+ assert.deepEqual(introLink(addIntroLink('',pdf)),{book:pdf,text:''});
+ const drive={...pdf,kind:'drive',url:'https://drive.google.com/file/d/abcdefghijklmnopqrstu123456789/view'};
+ assert.deepEqual(introLink(addIntroLink(first,drive)),{book:drive,text:original});
 });

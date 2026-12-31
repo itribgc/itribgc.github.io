@@ -9,8 +9,9 @@ import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=manual1';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
 import {manualStore} from './rulebooks/manual-store.mjs?v=1';
-import {manualEditor} from './manual-editor.mjs?v=1';
-import {localMatch} from './rulebooks/manual-search.mjs?v=1';
+import {manualEditor} from './manual-editor.mjs?v=2';
+import {introLink} from './rulebooks/intro-link.mjs?v=1';
+import {localMatch} from './rulebooks/manual-search.mjs?v=2';
 import {createCoverStore,withCover} from './cover-store.mjs?v=ops1';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=ops1';
@@ -128,7 +129,11 @@ function catalogue(uid,canEdit){
  }
  const problem=e=>say(e.code?'無法載入守夜人典籍，請確認連線後重試。':e.message,true);
  function get(name){return overrides.get(gameKey(name));}
- const profile=name=>({...entry.catalogueEntry(name,get(name)),catalogKey:gameKey(name),clubLabel:stock?.items.get(gameKey(name))?.label});
+ const profile=name=>{
+  const record=get(name),line=introLink(record?.how);
+  const game=entry.catalogueEntry(name,line?{...record,how:line.text}:record);
+  return {...game,manual:line?.book,catalogKey:gameKey(name),clubLabel:stock?.items.get(gameKey(name))?.label};
+ };
  function searchNames(pool,term){
   const matches=catalogueMatches(pool,term);
   if(stock&&term.trim()){
@@ -219,12 +224,12 @@ function catalogue(uid,canEdit){
      const data=await manuals?.get(name);
      const game=profile(name);
      if(!data){
-      if(!game.books.length&&!game.text&&!game.bgg)game.manual=await localMatch(game.name).catch(()=>null);
+      if(!game.manual&&!game.books.length&&!game.text&&!game.bgg)game.manual=await localMatch(game.name).catch(()=>null);
       return game;
      }
      if(data.unavailable)return {...game,manualUnavailable:true};
      const augmented={...game,...entry.catalogueEntry(name,{...get(name),bggId:data.bgg,ruleSource:data.ruleSource})};
-     return data.kind==='auto'?augmented:{...augmented,manual:data};
+     return {...augmented,manual:data.kind==='auto'?undefined:data};
     },
     origin:canEdit&&button.closest('.catalog-row')?()=>button.closest('.catalog-row')?.querySelector('[data-art] img'):null,
     editorParent:canEdit?area:null,
@@ -593,7 +598,7 @@ function catalogue(uid,canEdit){
   }
   const prefill=(restore?.stock?stockView.search:query).trim();
   title.value=current.name||(!builtin.has(gameKey(prefill))&&!get(prefill)?prefill:'');
-  how.value=current.intro;tip.value=current.tips.join('\n');
+  how.value=current.manual?original.how:current.intro;tip.value=current.tips.join('\n');
   const tipCount=()=>{q('[data-tip-count]').textContent=tip.value.length+' / 400';};
   tip.oninput=tipCount;tipCount();
   const bgg=q('[name=bgg]'),link=q('[data-bgg]'),error=q('[data-bgg-error]');
@@ -633,7 +638,7 @@ function catalogue(uid,canEdit){
    else link.removeAttribute('href');
   };
   bgg.oninput=checkBGG;checkBGG();
-  const manualsUI=manualEditor({host:q('[data-manual]'),uid,entry,original,current,canonical:name,title,bgg,
+  const manualsUI=manualEditor({host:q('[data-manual]'),uid,entry,original,current,canonical:name,title,bgg,how,
    store:manuals,active:here,canPublish,canUpload,markDirty:()=>{dirty=true;}});
   stopLookup=manualsUI.close;
   let image=null,working=false,turn=0;
@@ -735,7 +740,7 @@ function catalogue(uid,canEdit){
      stockChange={before:stock,items};
     }
     await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,stockChange,image:hide?null:image,
-      writeManual:manual.writeManual,profile:changes,how:hide?original?.how??current.intro:how.value.trim(),
+      writeManual:manual.writeManual,profile:changes,how:hide?original?.how??current.intro:manual.intro,
       tip:hide?original?.tip??current.tips.join('\n'):entry.tipLines(tip.value).join('\n')},here);
     if(!here())return;
     dirty=false;

@@ -42,6 +42,17 @@ export function drivePreview(url){
 const net={credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',redirect:'error'};
 // A short probe also handles download URLs without a filename. Do not send
 // private form text or append authentication to third party links.
+async function checkHeaders(url,guess,signal){
+ const fallback={url,kind:guess,checked:false};
+ if(signal?.aborted||guess==='pdf')return fallback;
+ try{
+  const r=await fetch(url,{...net,method:'HEAD',signal});
+  const mime=r.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if(r.ok&&mime==='application/pdf')return {url,kind:'pdf',checked:true};
+  if(r.ok&&mime==='text/html')return {url,kind:'web',checked:true};
+ }catch{ /* Some file hosts also deny HEAD. Keep the manual override. */ }
+ return fallback;
+}
 export async function classifyLink(value,signal){
  const url=cleanLink(value),guess=linkType(url);
  if(!guess)throw Error('請輸入公開可讀的 https:// 網址。');
@@ -49,7 +60,7 @@ export async function classifyLink(value,signal){
  let response,reader;
  try{
   response=await fetch(url,{...net,signal,headers:{Range:'bytes=0-1023'}});
-  if(!response.ok)return {url,kind:guess,checked:false};
+  if(!response.ok)return checkHeaders(url,guess,signal);
   const mime=(response.headers.get('content-type')||'').toLowerCase().split(';')[0].trim();
   if(mime==='text/html'||mime==='application/xhtml+xml')return {url,kind:'web',checked:true};
   reader=response.body?.getReader();
@@ -62,7 +73,7 @@ export async function classifyLink(value,signal){
   return {url,kind:pdf?'pdf':'web',checked:true};
  }catch{
   if(signal?.aborted)throw Error('已中止檢查。');
-  return {url,kind:guess,checked:false};
+  return checkHeaders(url,guess,signal);
  }finally{
   (reader||response?.body)?.cancel().catch(()=>{});
  }

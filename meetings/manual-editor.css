@@ -60,3 +60,7 @@
 
 #meeting-app.catalog [data-choices] > div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;border-top:1px solid var(--edge);margin-top:.4rem;padding:.45rem 0}
 #meeting-app.catalog [data-choices] button{background:var(--tint);border-radius:.5rem;padding:.38rem .6rem;text-decoration:none;min-height:40px}
+
+#meeting-app.catalog [data-ref-info] small{display:block}
+#meeting-app.catalog [data-ref-info] [data-ref-count]{font-variant-numeric:tabular-nums;color:var(--accent)}
+#meeting-app.catalog [data-ref-info] [data-ref-count].manual-error{color:var(--gold);font-weight:700}
