@@ -38,7 +38,7 @@ function fetchStub(url,o){
  assert.equal(o.headers.Authorization,'Bearer mock-owner');
  if(o.method==='post'){
   const data=JSON.parse(o.payload);
-  assert.deepEqual(data.parents,[folder]);assert.equal(data.mimeType,'video/mp4');
+  assert.deepEqual(data.parents,[data.mimeType==='application/pdf'?folder+'-pdf':folder]);assert(['video/mp4','application/pdf'].includes(data.mimeType));
   const location=url+'&id='+data.id;
   uploads.set(data.id,{...data,ownedByMe:true,progress:0,total:Number(o.headers['X-Upload-Content-Length']),permissions:[{type:'user',role:'owner'}]});
   return response(200,{}, {Location:location});
@@ -56,8 +56,8 @@ function fetchStub(url,o){
 }
 const server={console,Drive:{
  About:{get:()=>({user:{emailAddress:'test@example.invalid'},storageQuota:{usage:0,limit:String(limit)}})},
- Files:{generateIds:()=>({ids:[driveId()]}),create:f=>{assert.equal(f.mimeType,'application/vnd.google-apps.folder');return {id:folder};},
- get:id=>id===folder?{id,ownedByMe:true,mimeType:'application/vnd.google-apps.folder',appProperties:{catalog:'lessons'},permissions:[{}]}:
+ Files:{generateIds:()=>({ids:[driveId()]}),create:f=>{assert.equal(f.mimeType,'application/vnd.google-apps.folder');return {id:f.appProperties.catalog==='rulebooks'?folder+'-pdf':folder};},
+ get:id=>id===folder+'-pdf'?{id,ownedByMe:true,mimeType:'application/vnd.google-apps.folder',appProperties:{catalog:'rulebooks'},permissions:[{}]}:id===folder?{id,ownedByMe:true,mimeType:'application/vnd.google-apps.folder',appProperties:{catalog:'lessons'},permissions:[{}]}:
   {...uploads.get(id),videoMediaMetadata:ready?{width:1280,height:720,durationMillis:'72513'}:null,hasThumbnail:ready}},
  Permissions:{create:(perm,id)=>{assert.equal(perm.role,'reader');assert.equal(perm.type,'anyone');assert.equal(perm.allowFileDiscovery,false);
   assert(uploads.get(id)?.size>0);uploads.get(id).permissions.push(perm);shareCount++;return {id:'viewer'};}}
@@ -137,3 +137,29 @@ assert.equal(mutate(admin,game.key,2,'base').clip.rev,3);
 assert.equal((await call('owner',idx)).status,200);
 assert.equal(shareCount,1);assert.equal(uploads.size,1);
 console.log('OK: mocked Drive, real local rules, publisher, roles, annual access, isolation, quota, resume, retries, metadata, CAS, hide and restore');
+
+// Test the independent PDF channel with an invalid header, truncated tail,
+// permission change during upload, lost receipt, and a same-job retry.
+const pdf={job:driveId(),title:'測試規則',bytes:n+200,fingerprint:hash('document')};
+const pdfOp=(op,q={})=>invoke(staff,'pdf'+op,{job:pdf.job,...q});
+assert.equal(invoke(member,'manualSources').error,'denied');
+assert.equal(invoke(member,'pdfStart',pdf).error,'denied');
+assert.equal(pdfOp('Start',{...pdf,bytes:26*1024*1024}).error,'file');
+assert.equal(pdfOp('Start',pdf).offset,0);
+assert.equal(invoke(other,'pdfProbe',{job:pdf.job}).error,'expired');
+assert.equal(pdfOp('Part',{offset:0,data:buf.toString('base64')}).error,'file');
+const documentBytes=Buffer.alloc(n,32);documentBytes.write('%PDF-1.7\n');
+drop=true;
+assert.equal(pdfOp('Part',{offset:0,data:documentBytes.toString('base64')}).error,'temporary');
+assert.equal(pdfOp('Probe').offset,n);
+assert.equal(pdfOp('Part',{offset:n,data:Buffer.alloc(200,32).toString('base64')}).error,'file');
+const end=Buffer.alloc(200,32);end.write('%%EOF\n',194);
+assert.equal(pdfOp('Part',{offset:n,data:end.toString('base64')}).offset,pdf.bytes);
+await active(staff,false);assert.equal(pdfOp('Finish').error,'denied');await active(staff,true);
+const book=pdfOp('Finish');
+assert(book.published&&uploads.has(book.drive));
+assert.equal(pdfOp('Start',pdf).offset,pdf.bytes);
+assert.equal(pdfOp('Finish').drive,book.drive);assert.equal(shareCount,2);
+assert.equal(uploads.get(book.drive).parents[0],folder+'-pdf');
+assert.equal(invoke(staff,'probe',{job:pdf.job}).error,'expired');
+console.log('OK: separate PDF folder, type and size, part retry, access revocation and idempotent sharing');

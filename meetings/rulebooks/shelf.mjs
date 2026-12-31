@@ -4,12 +4,13 @@ import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
 import {lessonPlayers} from './lessons.mjs?v=film167';
 import {isMatched} from './discover.mjs?v=cn12';
+import {validManual,languages,publishers,pdfData,drivePreview} from './manual-source.mjs?v=1';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
 
-// Only reviewed static PDFs enter PDF.js. Live matches are restricted to
-// the exact public dossier for the game's BGG id.
+// Keep the static source allowlists separate from staff-published links.
+// Arbitrary publisher pages open externally. Never embed raw third-party HTML.
 const verified=new Set(guides.flatMap(g=>[...g.books,...g.aids].map(f=>f.url)));
 const texts=new Map(guides.filter(g=>g.text).map(g=>[g.id,g.text]));
 export function allowedText(game){
@@ -180,11 +181,11 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
 <dialog id="reader" aria-labelledby="readTitle">
  <div class="read-head">
   <h2 id="readTitle"></h2>
-  <a id="original" href="#" target="_blank" rel="noopener noreferrer" aria-label="另開官方 PDF 原檔"><svg aria-hidden="true"><use href="#open"/></svg>原檔<span>另開</span></a>
+  <a id="original" href="#" target="_blank" rel="noopener noreferrer" aria-label="另開 PDF 原檔"><svg aria-hidden="true"><use href="#open"/></svg>原檔<span>另開</span></a>
   <button class="icon" id="dismiss" aria-label="關閉規則書" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
  </div>
  <div id="viewport" tabindex="0" aria-label="PDF 內容">
-  <div id="notice" role="status"><span id="status"></span><progress id="load" max="1" aria-label="載入進度"></progress><a id="alternative" target="_blank" rel="noopener noreferrer" hidden>直接開啟官方中文 PDF ↗</a></div>
+  <div id="notice" role="status"><span id="status"></span><progress id="load" max="1" aria-label="載入進度"></progress><a id="alternative" target="_blank" rel="noopener noreferrer" hidden>直接開啟 PDF 原檔 ↗</a></div>
   <canvas id="sheet" hidden></canvas>
  </div>
  <div class="tools">
@@ -255,6 +256,10 @@ export async function showShelf(cards,selected,controller,catalog){
    const c=cards.get(g.id);
    return {...g,...c,...(catalog?catalog.profile(c.canonical):{})};
   });
+ if(cards.size>1&&catalog?.hasManual){
+  const existing=new Set(games.map(g=>g.canonical));
+  for(const c of cards.values())if(!existing.has(c.canonical)&&catalog.hasManual(c.canonical))games.push({...c,...catalog.profile(c.canonical)});
+ }
  if(signal.aborted||!games.length)return;
  const host=document.createElement('div');
  host.dataset.rulebooks='';
@@ -264,7 +269,7 @@ export async function showShelf(cards,selected,controller,catalog){
  const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
  shadow.innerHTML=markup;
  const list=$('booklist'),css=document.createElement('link');
- css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=box1';
+ css.rel='stylesheet';css.href='/meetings/rulebooks/shelf.css?v=manual1';
  const ready=new Promise((resolve,reject)=>{
   css.onload=resolve;
   css.onerror=()=>reject(Error('style unavailable'));
@@ -439,6 +444,14 @@ export async function showShelf(cards,selected,controller,catalog){
  },signal);
  function choose(i){
   const g=games[i],books=allowed(g.books),aids=allowed(g.aids),doc=books[0];
+  const pending=catalog?.detail&&!g.manualChecked&&(games.length===1||catalog.hasManual(g.canonical));
+  if(pending&&!g.manualTask){
+   g.manualTask=catalog.detail(g.canonical).then(data=>{
+    if(signal.aborted)return;
+    Object.assign(g,data,{manualChecked:true});
+    if(current===i&&!list.classList.contains('editing'))choose(i);
+   });
+  }
   buttons.get(current)?.removeAttribute('aria-current');
   current=i;
   buttons.get(i)?.setAttribute('aria-current','true');
@@ -495,11 +508,41 @@ export async function showShelf(cards,selected,controller,catalog){
    if(!file.external)btn.onclick=()=>openPDF(g,sources,kind);
    docs.append(btn);
   }
-  if(doc){
+  const manual=validManual(g.manual)?g.manual:null;
+  if(pending||g.manualUnavailable){
+    const waiting=elem('button','查看規則','action main');
+    waiting.disabled=true;docs.append(waiting);
+    detail.textContent=pending?'正在確認規則書…':'暫時無法確認規則書，請重新開啟桌遊。';
+    $('source').parentElement.hidden=true;
+  }else if(manual){
+    const web=manual.kind==='web',cloud=manual.kind==='drive';
+    const external=web||manual.provider==='gege';
+    const btn=external?link(manual.url,'','action main'):elem('button','','action main');
+    btn.innerHTML=icon(external?'open':'book');btn.append('查看規則');
+    if(!external){
+     btn.setAttribute('aria-haspopup','dialog');
+     btn.onclick=()=>openPDF(g,[{url:manual.url,language:manual.lang,manual:true,cloud}],'規則書');
+    }
+    docs.append(btn);
+    const source=publishers.get(manual.provider)||(manual.provider==='upload'?'社團上傳':new URL(manual.url).hostname);
+    detail.append(languages.get(manual.lang)+(web?'網頁版':' PDF')+' · '+source);
+    if(!external)detail.append(' · ',link(manual.url,'開啟原檔 ↗'));
+    else if(!web)detail.append(' · 另開原檔');
+    $('source').textContent='規則書來源　'+source;
+    $('source').parentElement.hidden=false;
+    $('connection').textContent=external?'另開原站閱讀':cloud?'Google Drive 預覽':'PDF 需連線閱讀';
+  }else if(doc){
     action(books,'規則書',true);
     detail.append(labels.get(doc.language)+' PDF · '+doc.pages+' 頁 · '+(doc.bytes/1e6).toFixed(1)+' MB');
     if(!doc.external)detail.append(' · ',link(pdfLink(doc),'開啟原檔 ↗'));
     if(g.note)detail.append(' · '+g.note);
+  }else if(allowedText(g)&&g.format==='cloud'&&drivePreview(g.text.url)){
+    const btn=elem('button','','action main');
+    btn.innerHTML=icon('book');btn.append('查看規則');
+    btn.onclick=()=>openPDF(g,[{...g.text,cloud:true}],'規則書');
+    docs.append(btn);
+    detail.append(labels.get(g.text.language)+' PDF · ',link(g.text.url,'開啟原檔 ↗'));
+    $('connection').textContent='Google Drive 預覽';
   }else if(allowedText(g)&&hasIllustrations(g)){
     const btn=elem('button','','action main');
     btn.innerHTML=icon('book');
@@ -550,10 +593,13 @@ export async function showShelf(cards,selected,controller,catalog){
   return lib;
  }
  const dialog=$('reader'),pane=$('viewport'),canvas=$('sheet');
- let serial=0,paint=0,task,doc,job,number=1,zoom=1,lastFocus,timer;
+ let serial=0,paint=0,task,doc,job,number=1,zoom=1,lastFocus,timer,download;
  const valid=s=>dialog.open&&s===serial;
  function dispose(){
   ++paint;clearTimeout(timer);
+  download?.abort();download=null;
+  pane.querySelector('iframe')?.remove();
+  dialog.classList.remove('cloud-reader');
   job?.cancel();job=null;doc=null;
   if(task)task.destroy().catch(()=>{});
   task=null;
@@ -606,7 +652,7 @@ export async function showShelf(cards,selected,controller,catalog){
    pane.scrollTop=reset?0:cy*pane.scrollHeight-h/2;
    pane.scrollLeft=(reset ? .5 : cx)*pane.scrollWidth-w/2;
    page.cleanup();
-  }catch(e){if(current===paint&&e.name!=='RenderingCancelledException')notify('這一頁無法預覽，請直接開啟官方中文 PDF。',true)}
+  }catch(e){if(current===paint&&e.name!=='RenderingCancelledException')notify('這一頁無法預覽，請直接開啟 PDF 原檔。',true)}
  }
  async function openPDF(game,files,kind){
   const s=++serial;
@@ -616,13 +662,29 @@ export async function showShelf(cards,selected,controller,catalog){
   for(let index=0;index<files.length;index++){
    const file=files[index];
    $('original').href=$('alternative').href=pdfLink(file);
-   $('readTitle').replaceChildren(game.name+' · '+kind+' ',elem('small',labels.get(file.language)));
+   const language=labels.get(file.language)||languages.get(file.language)||'';
+   $('readTitle').replaceChildren(game.name+' · '+kind+' ',elem('small',language));
    $('load').removeAttribute('value');
-   notify('正在載入'+labels.get(file.language)+kind+'，共 '+file.pages+' 頁…');
+   notify('正在載入'+language+kind+(file.pages?'，共 '+file.pages+' 頁':'')+'…');
    try{
+    if(file.cloud){
+     const src=drivePreview(file.url);
+     if(!src)throw Error('link');
+     const frame=elem('iframe','','rule-drive');
+     frame.title=game.name+' · 規則書 PDF';frame.referrerPolicy='no-referrer';
+     frame.src=src;dialog.classList.add('cloud-reader');
+     $('notice').hidden=true;pane.append(frame);return;
+    }
     const lib=await library();
     if(!valid(s))return;
-    const request=task=lib.getDocument({url:file.url,withCredentials:false,isEvalSupported:false,
+    let source={url:file.url};
+    if(file.manual){
+     const controller=download=new AbortController(),limit=setTimeout(()=>controller.abort(),30000);
+     try{source={data:await pdfData(file.url,controller.signal,p=>{if(valid(s))$('load').value=p})};}
+     finally{clearTimeout(limit);}
+     if(!valid(s))return;
+    }
+    const request=task=lib.getDocument({...source,withCredentials:false,isEvalSupported:false,
      disableAutoFetch:true,disableStream:true,rangeChunkSize:524288,useSystemFonts:true,
      wasmUrl:new URL(assets+"wasm/",location.origin).href,
      iccUrl:new URL(assets+"iccs/",location.origin).href,useWorkerFetch:true,stopAtErrors:false});
@@ -632,13 +694,13 @@ export async function showShelf(cards,selected,controller,catalog){
     try{loaded=await Promise.race([request.promise,new Promise((_,reject)=>{limit=setTimeout(()=>reject(Error('timeout')),45000)})])}
     finally{clearTimeout(limit)}
     if(!valid(s))return;
-    if(loaded.numPages!==file.pages)throw Error('edition changed');
+    if(!file.manual&&loaded.numPages!==file.pages)throw Error('edition changed');
     number=file.startPage||1;doc=loaded;await draw();return;
    }catch(e){
     if(!valid(s))return;
     dispose();sync();
     if(index+1===files.length||e.message==='edition changed'){
-     notify(e.message==='edition changed'?'官方檔案頁數已變更，請先確認版本。':'目前無法在這裡顯示。請確認網路連線，或直接開啟官方檔案。',true);return;
+     notify(e.message==='edition changed'?'官方檔案頁數已變更，請先確認版本。':'來源限制預覽或檔案暫時無法載入。請直接開啟原檔。',true);return;
     }
    }
   }

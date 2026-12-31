@@ -1,0 +1,62 @@
+/* One compact section within both catalogue editing surfaces. */
+#meeting-app.catalog [data-manual]{
+ display:grid;gap:.68rem;min-width:0;padding:.95rem clamp(.5rem,2vw,1rem);border-block:1px solid var(--edge);background:var(--paper);
+ font-family:var(--plain);color:var(--ink);line-height:1.55;container-type:inline-size;
+}
+#meeting-app.catalog [data-manual] > *{min-width:0}
+#meeting-app.catalog .manual-head,#meeting-app.catalog .manual-head h3{
+ display:flex;align-items:center;gap:.5rem;margin:0;padding:0;font:700 1.04rem/1.5 var(--plain);
+ color:var(--ink);letter-spacing:.02em;
+}
+#meeting-app.catalog .manual-head svg{color:var(--accent)}
+#meeting-app.catalog .manual-head small{margin-left:auto}
+#meeting-app.catalog [data-manual] small,#meeting-app.catalog [data-existing],#meeting-app.catalog .manual-result{
+ font:400 .88rem/1.65 var(--plain);color:var(--muted);overflow-wrap:anywhere;
+}
+#meeting-app.catalog .manual-tabs{
+ display:flex;gap:3px;background:var(--ghost);border-radius:.78rem;padding:4px;
+}
+#meeting-app.catalog .manual-tabs button{
+ flex:1 1 0;min-width:0;min-height:42px;padding:.35rem .12rem;border-radius:.56rem;color:var(--muted);
+ border:0;background:none;font:650 .92rem/1.32 var(--plain);transition:background-color .15s,color .15s;
+}
+#meeting-app.catalog .manual-tabs button:hover{color:var(--accent);background:var(--tint)}
+#meeting-app.catalog .manual-tabs button[aria-pressed=true]{
+ color:var(--accent);background:var(--paper);box-shadow:0 1px 5px #15241724,inset 0 -2px var(--accent);
+}
+#meeting-app.catalog [data-manual] label{font:600 .92rem/1.55 var(--plain);color:var(--ink);min-width:0}
+#meeting-app.catalog [data-manual] :is(input,select){width:100%;background:var(--field);min-width:0;min-height:44px;font:400 16px/1.35 var(--plain);padding:.55rem .6rem;color:var(--ink);border:1px solid var(--outline);border-radius:.6rem}
+#meeting-app.catalog .manual-options{display:grid;gap:.72rem;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr))}
+#meeting-app.catalog [data-link],#meeting-app.catalog [data-upload]{display:grid;gap:.45rem}
+#meeting-app.catalog [data-upload] button[data-pick]{
+ display:flex;align-items:center;justify-content:center;gap:1rem;padding:1rem;width:100%;min-width:0;
+ color:var(--accent);background:var(--tint);border:1px dashed var(--accent);font:600 1rem/1.5 var(--plain);
+ text-align:left;border-radius:.85rem;
+}
+#meeting-app.catalog [data-pick] span{min-width:0}
+#meeting-app.catalog [data-pick] small{display:block;margin-top:.2rem}
+#meeting-app.catalog [data-pick] b{overflow-wrap:anywhere;white-space:normal}
+#meeting-app.catalog [data-thumbnail]{flex-shrink:0}
+#meeting-app.catalog [data-thumbnail]:empty::before{
+ content:'PDF';display:grid;place-items:end center;padding-bottom:.36rem;box-sizing:border-box;
+ color:var(--primary-ink);background:var(--primary);width:2.5rem;height:3.1rem;font:800 12px/1 var(--plain);
+ border-radius:.16rem;clip-path:polygon(0 0,70% 0,100% 24%,100% 100%,0 100%);
+}
+#meeting-app.catalog [data-thumbnail] canvas{display:block;max-width:4.4rem;max-height:5.6rem;box-shadow:0 2px 5px #0003}
+#meeting-app.catalog [data-manual] a,#meeting-app.catalog .manual-result button{
+ color:var(--accent);text-decoration:underline;text-underline-offset:.21rem;font:650 .9rem/1.65 var(--plain);
+ padding:.15rem 0;border:0;min-height:0;min-width:0;background:none;
+}
+#meeting-app.catalog [data-manual] a:focus-visible,#meeting-app.catalog [data-manual] button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#meeting-app.catalog [data-manual] a{white-space:nowrap}
+#meeting-app.catalog [data-manual] a::after{display:none}
+#meeting-app.catalog .manual-result .manual-error{color:var(--gold);font-weight:650}
+#meeting-app.catalog [data-manual] progress{width:100%;height:.48rem;accent-color:var(--accent)}
+@container (max-width:310px){
+ #meeting-app.catalog .manual-tabs button{font-size:.79rem}
+ #meeting-app.catalog .manual-options{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){#meeting-app.catalog .manual-tabs button{transition:none}}
+
+#meeting-app.catalog [data-choices] > div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;border-top:1px solid var(--edge);margin-top:.4rem;padding:.45rem 0}
+#meeting-app.catalog [data-choices] button{background:var(--tint);border-radius:.5rem;padding:.38rem .6rem;text-decoration:none;min-height:40px}

@@ -1,0 +1,48 @@
+    // A single published-name index; URLs and public Chinese rule metadata
+    // are isolated from the staff-only catalogue, uploader and video records.
+    function rulebookReader() {
+      return siteAccess() && request.auth.token.firebase.sign_in_provider!='anonymous' &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    match /clubRulebooks/{gameId} {
+      function ruleLink(b) {
+        return b.provider=='auto' ?
+          b.kind=='auto' && b.url=='' && b.lang=='' :
+          b.lang in ['zh-Hant','zh-Hans','other'] && b.url is string && b.url.size()<=1600 &&
+          b.url.matches('^https://([a-z0-9][a-z0-9-]*[.])+[a-z]{2,63}/[^\\s<>\\\\\\p{Cc}]*$') &&
+          !b.url.matches('^https://([^/]+[.])?(local|internal|localhost|test|invalid|lan|onion|home|intranet|arpa|example|nip[.]io|sslip[.]io)/.*$') &&
+          ((b.provider=='link' && b.kind in ['web','pdf']) ||
+           (b.provider=='punch' && b.kind=='web' && b.lang=='zh-Hant' &&
+             b.url.matches('^https://www[.]punchboardgame[.]com/zh-hant/blog/posts/[^/?#]+$')) ||
+           (b.provider in ['link','upload'] && b.kind=='drive' &&
+             b.url.matches('^https://drive[.]google[.]com/file/d/[a-zA-Z0-9_-]{20,100}/view([?]resourcekey=[a-zA-Z0-9_-]{4,160})?$')) ||
+           (b.kind=='pdf' && b.lang=='zh-Hant' &&
+             ((b.provider=='swan' && b.url.matches('^https://cdn[.]prod[.]website-files[.]com/57516ebd5650b01552cd9f03/[^?#]+[.]pdf$')) ||
+              (b.provider=='pwud' && b.url.matches('^https://pwud[.]ga/rules/[a-zA-Z0-9_-]+-zh-hant[.]pdf$')) ||
+              (b.provider=='gege' && b.url.matches('^https://www[.]gegego[.]com[.]tw/DOC/[^?#]+[.]pdf$')))));
+      }
+      function sameGame(b) {
+        let game=getAfter(/databases/$(database)/documents/meetingGameLibrary/$(gameId)).data;
+        let idx=getAfter(/databases/$(database)/documents/clubRulebookNames/current).data;
+        return game.at==request.time && b.at==request.time &&
+          b.keys().hasOnly(['name','hidden','bgg','kind','url','lang','provider','at','ruleSource']) &&
+          b.name==game.name && b.hidden==game.hidden && b.bgg==game.get('bggId',0) &&
+          b.get('ruleSource',{})==game.get('ruleSource',{}) &&
+          idx.key==gameId && idx.names[gameId]==(b.hidden?'':b.name) && ruleLink(b);
+      }
+      allow get: if lessonStaff() || (rulebookReader() && resource.data.hidden==false);
+      allow create,update: if lessonStaff() && gameId.matches('^[0-9a-f]{64}$') && sameGame(request.resource.data);
+    }
+    match /clubRulebookNames/current {
+      function bookIndex(before) {
+        let d=request.resource.data;
+        let k=d.key;
+        let book=getAfter(/databases/$(database)/documents/clubRulebooks/$(k)).data;
+        return d.keys().hasOnly(['key','names']) && k is string && k.matches('^[0-9a-f]{64}$') &&
+          d.names is map && d.names.diff(before).affectedKeys().hasOnly([k]) &&
+          book.at==request.time && d.names[k]==(book.hidden?'':book.name);
+      }
+      allow get: if rulebookReader();
+      allow create: if lessonStaff() && bookIndex({});
+      allow update: if lessonStaff() && bookIndex(resource.data.names);
+    }

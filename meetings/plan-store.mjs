@@ -108,6 +108,7 @@ export function gameCatalog(db){
    const stock=info.stockChange;
    const writeStock=stock&&await checkStock(db,tx,stock.before,stock.items);
    await write(tx);
+   info.writeManual?.(tx);
    writeStock?.();
   });
   list=null;

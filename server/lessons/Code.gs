@@ -54,24 +54,26 @@ function inspect_(q){
 }
 function doGet(){
  const p=props_(),seal=p.getProperty('seal');
- return out_({service:VERSION_,ready:!!seal&&p.getProperty('version')===VERSION_,fingerprint:seal?digest_(seal):''});
+ return out_({service:VERSION_,manuals:1,ready:!!seal&&p.getProperty('version')===VERSION_,fingerprint:seal?digest_(seal):''});
 }
 function doPost(e){
  try{
   const raw=e&&e.postData&&e.postData.contents;
   if(!raw||raw.length>CHUNK_*4/3+18000)fail_('request');
   const q=JSON.parse(raw);
-  if(!q||!['check','start','part','probe','finish','hide','base'].includes(q.action))fail_('request');
+  if(!q||!['check','start','part','probe','finish','hide','base',
+    'manualSources','pdfStart','pdfPart','pdfProbe','pdfFinish'].includes(q.action))fail_('request');
   if(!/^[\w-]{1,128}$/.test(q.uid||'')||typeof q.token!=='string'||q.token.length>12000||
      !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(q.token))fail_('denied');
   if(props_().getProperty('version')!==VERSION_||!props_().getProperty('seal'))fail_('setup');
   authorize_(q);
   if(q.action==='check')return out_(inspect_(q));
+  if(q.action==='manualSources')return out_({ok:true,rows:manualSources_(),articles:articleSources_()});
   if(typeof q.job!=='string'||!/^[0-9a-f]{32}$/.test(q.job))fail_('request');
   // The lock is held for one slice, never while the browser selects or reads a file.
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(12000))fail_('busy');
-  try{return out_(Object.assign({ok:true},dispatch_(q)));}
+  try{return out_(Object.assign({ok:true},q.action.indexOf('pdf')===0?dispatchPDF_(q):dispatch_(q)));}
   finally{lock.releaseLock();}
  }catch(err){
   return out_({ok:false,error:err&&err.catalogCode||'temporary'});
@@ -139,17 +141,18 @@ function publish_(q,j,mode,seconds){
  fire_(q,':commit',{writes:writes});
  return {published:true,key:j.key,clip:unwrap_(clip)};
 }
-function folder_(){
- const p=props_(),old=p.getProperty('folder');
+function folder_(pdf){
+ const slot=pdf?'pdfFolder':'folder',kind=pdf?'rulebooks':'lessons';
+ const p=props_(),old=p.getProperty(slot);
  if(old){
   const f=Drive.Files.get(old,{fields:'id,trashed,ownedByMe,mimeType,permissions(type),appProperties'});
-  if(!f.ownedByMe||f.trashed||f.mimeType!=='application/vnd.google-apps.folder'||f.appProperties.catalog!=='lessons'||
+  if(!f.ownedByMe||f.trashed||f.mimeType!=='application/vnd.google-apps.folder'||f.appProperties.catalog!==kind||
      !f.permissions||f.permissions.length!==1)fail_('folder');
   return old;
  }
- const id=Drive.Files.create({name:'守夜人典籍｜規則教學影片',mimeType:'application/vnd.google-apps.folder',
-    appProperties:{catalog:'lessons'}},null,{fields:'id'}).id;
- p.setProperty('folder',id);
+ const id=Drive.Files.create({name:pdf?'守夜人典籍｜規則書':'守夜人典籍｜規則教學影片',mimeType:'application/vnd.google-apps.folder',
+    appProperties:{catalog:kind}},null,{fields:'id'}).id;
+ p.setProperty(slot,id);
  return id;
 }
 function drive_(url,method,type,headers,body){
@@ -183,9 +186,10 @@ function create_(q){
   key:q.key,bgg:q.bgg,rev:q.rev,offset:0,fingerprint:q.fingerprint};
 }
 function meta_(j){
- const data=Drive.Files.get(j.id,{fields:'id,ownedByMe,parents,trashed,mimeType,size,videoMediaMetadata,hasThumbnail,permissions(type,role,allowFileDiscovery),appProperties'});
+ const data=Drive.Files.get(j.id,{fields:'id,ownedByMe,parents,trashed,mimeType,size,resourceKey,videoMediaMetadata,hasThumbnail,permissions(type,role,allowFileDiscovery),appProperties'});
  if(data.id!==j.id||!data.ownedByMe||data.trashed||!data.parents||data.parents[0]!==j.folder||
-   !data.appProperties||data.appProperties.lesson!==j.job||Number(data.size)!==j.bytes||data.mimeType!==j.mime)fail_('verify');
+   !data.appProperties||data.appProperties[j.mime==='application/pdf'?'rulebook':'lesson']!==j.job||
+   Number(data.size)!==j.bytes||data.mimeType!==j.mime)fail_('verify');
  return data;
 }
 function transfer_(j,body){
@@ -213,6 +217,13 @@ function bytes_(q,j){
  if(n<=0||typeof q.data!=='string'||q.data.length!==4*Math.ceil(n/3))fail_('file');
  const bytes=Utilities.base64Decode(q.data);
  if(bytes.length!==n)fail_('file');
+ if(j.mime==='application/pdf'){
+  if(!j.offset&&!/^%PDF-[12]\.[0-9]/.test(String.fromCharCode.apply(null,bytes.slice(0,10))))fail_('file');
+  const tail=(j.tail||'')+String.fromCharCode.apply(null,bytes.slice(-1024));
+  if(j.offset+n===j.bytes&&!/%%EOF[\s\x00]*$/.test(tail))fail_('file');
+  j.tail=tail.slice(-1024).replace(/[^\x20-\x7e\s]/g,' ');
+  return bytes;
+ }
  if(!j.offset){
   const head=bytes.slice(0,16).map(function(b){return b&255;});
   if(j.mime==='video/webm'?(head.slice(0,4).join(',')!=='26,69,223,163'):
@@ -270,4 +281,176 @@ function dispatch_(q){
   p.setProperty(slot,JSON.stringify(j));
  }
  return {offset:j.offset};
+}
+
+// The rulebook channel shares only the authenticated transport. PDFs and
+// videos have different job slots, private folders, MIME checks and receipts.
+function startPDF_(q){
+ if(!Number.isSafeInteger(q.bytes)||q.bytes<128||q.bytes>25*1024*1024||
+    typeof q.title!=='string'||!q.title.trim()||q.title.length>200||
+    typeof q.fingerprint!=='string'||!/^[a-f0-9]{64}$/.test(q.fingerprint))fail_('file');
+ const quota=quota_();
+ if(quota.remaining!==null&&quota.remaining<q.bytes)fail_('space');
+ const mime='application/pdf',folder=folder_(true),id=Drive.Files.generateIds({count:1,space:'drive'}).ids[0];
+ const name=q.title.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,' ').trim().slice(0,100);
+ const meta={id:id,name:name+'｜規則書 · '+q.job.slice(0,8)+'.pdf',mimeType:mime,
+   parents:[folder],appProperties:{rulebook:q.job}};
+ const r=drive_('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id','post','application/json',
+  {'X-Upload-Content-Type':mime,'X-Upload-Content-Length':String(q.bytes)},JSON.stringify(meta));
+ const url=header_(r,'location');
+ if(r.getResponseCode()!==200||!url)fail_('drive');
+ return {job:q.job,started:Date.now(),id:id,folder:folder,mime:mime,bytes:q.bytes,url:url,
+   offset:0,fingerprint:q.fingerprint};
+}
+function dispatchPDF_(q){
+ const p=props_(),slot='pdf.'+digest_(q.uid);
+ let j=JSON.parse(p.getProperty(slot)||'null');
+ if(q.action==='pdfStart'){
+  if(j&&j.job===q.job&&Date.now()-j.started<DAY_){
+   if(j.fingerprint!==q.fingerprint||j.bytes!==q.bytes)fail_('conflict');
+  }else{
+   // A new selection may retire only this uploader's unfinished PDF session.
+   j=startPDF_(q);
+   p.setProperty(slot,JSON.stringify(j));
+   return {offset:0};
+  }
+ }
+ if(!j||j.job!==q.job||Date.now()-j.started>=DAY_||j.mime!=='application/pdf')fail_('expired');
+ if(q.action==='pdfFinish'){
+  if(j.offset!==j.bytes)fail_('probe');
+  const shared=function(data){
+   return (data.permissions||[]).some(function(a){return a.type==='anyone'&&a.role==='reader'&&a.allowFileDiscovery===false;});
+  };
+  let data=meta_(j);
+  if(!shared(data)){
+   Drive.Permissions.create({type:'anyone',role:'reader',allowFileDiscovery:false},j.id,{fields:'id'});
+   data=meta_(j);
+   if(!shared(data))fail_('sharing');
+  }
+  // Keep a small retry receipt, no live upload URL, after the last response.
+  delete j.url;delete j.tail;
+  p.setProperty(slot,JSON.stringify(j));
+  return {published:true,drive:j.id,resourceKey:data.resourceKey||''};
+ }
+ if(j.offset<j.bytes){
+  if(q.action==='pdfPart'&&q.offset===j.offset)transfer_(j,bytes_(q,j));
+  else if(q.action!=='pdfPart')transfer_(j,[]);
+  p.setProperty(slot,JSON.stringify(j));
+ }
+ return {offset:j.offset};
+}
+
+// Only fetch fixed, public publisher catalogues. No member input, Drive
+// credentials, Firebase tokens or arbitrary target URLs go to publishers.
+const PUBLISHERS_={
+ swan:'https://www.swanpanasia.com/online-game/rules',
+ pwud:'https://pwud.ga/zh-hant/resources/',
+ gege:'https://www.gegego.com.tw/products.html'
+};
+function publisherRows_(provider,html){
+ const rows=[];
+ if(!html||html.length>1600000)return rows;
+ function clean(s){
+  return s.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/(?:&nbsp;|\s)+/g,' ').trim();
+ }
+ function add(url,labels){
+  const parts=labels.map(clean).filter(function(name){return name&&name.length<=140;});
+  if(!parts.length||url.length>1000||!parts.some(function(s){return /[\u3400-\u9fff]/.test(s);})||
+     /擴充|扩充|推廣卡|卡表|小幫手|勘誤|速查|Expansion|Promo|Summary/i.test(parts.join(' ')))return;
+  if(rows.length<160)rows.push({provider:provider,labels:parts,url:url.replace(/ /g,'%20')});
+ }
+ if(provider==='swan'){
+  const re=/<a\s[^>]*href="(https:\/\/cdn[.]prod[.]website-files[.]com\/57516ebd5650b01552cd9f03\/[\w%().~!'-]+[.]pdf)"[^>]*>([\s\S]{1,900}?)<\/a>/gi;
+  let m;
+  while((m=re.exec(html))){
+   const label=clean(m[2]);
+   if(/卡表|擴充|推廣|勘誤|速查|補充/.test(label))continue;
+   add(m[1],label.split('｜').slice(0,2));
+  }
+ }else if(provider==='pwud'){
+  const blocks=html.split('<section class="resource-row">').slice(1);
+  for(const block of blocks){
+   const line=block.split('</section>')[0],head=line.match(/<h2>([\s\S]{1,320}?)<\/h2>\s*<p>([^<]*)<\/p>/i);
+   const file=line.match(/href="(\/rules\/[\w-]+-zh-hant[.]pdf)"/i);
+   if(head&&file)add('https://pwud.ga'+file[1],[head[1],head[2]]);
+  }
+ }else if(provider==='gege'){
+  const re=/<a\s[^>]*href="(DOC\/[\w -]+_T *[.]pdf)"[^>]*>([^<]{1,160})<\/a>/gi;
+  let m;
+  while((m=re.exec(html))){
+   const title=clean(m[2]).replace(/(?:中文)?說明書$/,'');
+   const parts=title.split(/\s+(?=[\u3400-\u9fff])/);
+   if(/擴充/.test(title))continue;
+   add('https://www.gegego.com.tw/'+m[1],parts.length>1?parts:[title,m[1].slice(4).replace(/_T *[.]pdf$/,'')]);
+  }
+ }
+ return rows;
+}
+function articleSlugs_(xml){
+ if(!xml||xml.length>6000000)return [];
+ const re=/<loc>https:\/\/www[.]punchboardgame[.]com\/zh-hant\/blog\/posts\/([^<]{1,220})<\/loc>/g;
+ const slugs=[];
+ let m;
+ while(slugs.length<2000&&(m=re.exec(xml))){
+  const slug=m[1];
+  if(/^[^/?#%&=\\'"]+-繁體中文版-(?:開箱及)?規則介紹-(?:by-)?高雄龐奇桌遊/.test(slug)&&
+    !/[<>/?#%&=\\'"]|擴充|expansion|勘誤/i.test(slug))slugs.push(slug);
+ }
+ return slugs;
+}
+// Cache the public sitemap in small blocks. Never fetch individual posts,
+// copy article contents, or query the site once per game.
+function articleSources_(){
+ try{
+  const cache=CacheService.getScriptCache(),tag='manual-articles-v1-';
+  const count=Number(cache.get(tag+'size'));
+  if(count>0&&count<24){
+   let rows=[];
+   for(let n=0;n<count;n++){
+    const part=cache.get(tag+n);
+    if(!part){rows=[];break;}
+    rows=rows.concat(JSON.parse(part));
+   }
+   if(rows.length)return rows;
+  }
+  const res=UrlFetchApp.fetch('https://www.punchboardgame.com/sitemap.xml?locale=zh-hant',
+   {followRedirects:false,muteHttpExceptions:true});
+  if(res.getResponseCode()!==200)return [];
+  const slugs=articleSlugs_(res.getContentText('UTF-8'));
+  for(let i=0;i<slugs.length;i+=120)cache.put(tag+i/120,JSON.stringify(slugs.slice(i,i+120)),21600);
+  if(slugs.length)cache.put(tag+'size',String(Math.ceil(slugs.length/120)),21500);
+  return slugs;
+ }catch(e){return [];}
+}
+function manualSources_(){
+ const cache=CacheService.getScriptCache(),tag='manual-sources-v1';
+ const cached=cache.get(tag);
+ if(cached)return JSON.parse(cached);
+ const names=Object.keys(PUBLISHERS_);
+ const results=UrlFetchApp.fetchAll(names.map(function(key){
+  return {url:PUBLISHERS_[key],followRedirects:false,muteHttpExceptions:true};
+ }));
+ let rows=[];
+ for(let i=0;i<names.length;i++){
+  if(results[i].getResponseCode()!==200)continue;
+  rows=rows.concat(publisherRows_(names[i],results[i].getContentText('UTF-8')));
+ }
+ const text=JSON.stringify(rows);
+ if(rows.length&&text.length<31000)cache.put(tag,text,rows.length>=45?21600:1800);
+ return rows;
+}
+// Owner-only probe. Never completes, lists or shares a test document.
+function verifyManualTransfer(){
+ quota_();
+ const rows=manualSources_();
+ const j={bytes:524288,offset:0,mime:'application/pdf'};
+ const r=drive_('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id','post','application/json',
+  {'X-Upload-Content-Type':j.mime,'X-Upload-Content-Length':String(j.bytes)},JSON.stringify({name:'transport-check.pdf',mimeType:j.mime}));
+ j.url=header_(r,'location');
+ if(r.getResponseCode()!==200||!j.url)throw Error('session '+r.getResponseCode());
+ transfer_(j,[37,80,68,70,45,49,46,55,10].concat(new Array(262135).fill(32)));
+ if(j.offset!==262144)throw Error('part');
+ transfer_(j,[]);
+ if(j.offset!==262144)throw Error('resume');
+ console.log('PDF transport verified / '+rows.length+' publisher entries / '+articleSources_().length+' article links');
 }

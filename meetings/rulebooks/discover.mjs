@@ -1,4 +1,5 @@
-// A new game may link only to this public rules directory. Search locally:
+import {titleForm} from './name-forms.mjs?v=1';
+// This source type may link only to the public rules directory. Search locally:
 // unsubmitted names, member data and Firebase credentials never leave the site.
 export const directory='https://cunlema.cn/rules/';
 const chineseFile=/^rules_zh_[^\/\\?#<>\u0000-\u001f]+\.md$/u;
@@ -19,18 +20,23 @@ export function isMatched(game){
 export function fileName(summary){
  return summary?.textContent?.trim().match(/^(rules_zh_[^\r\n]+?\.md)(?=\s|$)/u)?.[1];
 }
-const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s.,：:!'“”’「」【】《》·－–—-]/gu,'');
+const normalize=s=>titleForm(s.normalize('NFKC').toLowerCase().replace(/[\s.,：:!'“”’「」【】《》·－–—-]/gu,'')).replace(/游戏|游戲/g,'遊戲');
 const template=html=>{
  const t=document.createElement('template');
  t.innerHTML=html;
  return t.content;
 };
-function parseDirectory(html){
+export function parseDirectory(html){
  const rows=[];
  for(const el of template(html).querySelectorAll('a[href^="/rules/"]')){
   const page=el.getAttribute('href').slice('/rules/'.length),id=pageNumber(page);
   if(!id||page.length>220)continue;
   const labels=['.nm','.en'].map(sel=>el.querySelector(sel)?.textContent.trim()||'').filter(Boolean);
+  // The current grid uses plain links. Keep the old structured layout and
+  // the complete English slug as well; never strip edition suffixes.
+  if(!labels.length&&el.textContent.trim())labels.push(el.textContent.trim());
+  const english=page.match(/^\d+_\d+_([a-z0-9_-]+)\.html$/i)?.[1]?.replace(/[-_]+/g,' ');
+  if(english&&/[a-z]/i.test(english))labels.push(english);
   if(labels.length)rows.push({id,page,labels});
  }
  if(!rows.length)throw Error('目錄暫時無法使用。');
@@ -60,7 +66,7 @@ export function documentLanguage(file,text){
  if(Math.max(hant,hans)<8)return;
  return hant>hans?'zh-Hant':'zh-Hans';
 }
-function findSource(row,html){
+export function findSource(row,html){
  const hits=[];
  let section=0;
  for(const d of template(html).querySelectorAll('details')){
@@ -102,5 +108,6 @@ export async function discover(number,name,signal){
  }
  const hit=findPage(cache,number,name);
  if(!hit.row)return hit;
- return findSource(hit.row,await getPage(hit.row.page,signal));
+ const result=findSource(hit.row,await getPage(hit.row.page,signal));
+ return {...result,titleMatch:hit.row.labels.some(label=>normalize(label)===normalize(name))};
 }

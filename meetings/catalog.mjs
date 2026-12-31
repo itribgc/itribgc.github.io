@@ -2,13 +2,15 @@ import {readLibrary} from './library-reader.mjs?v=ops1';
 import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film167';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=manual1';
 import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film167';
 import {openLessonIndex} from './rulebooks/lesson-index.mjs?v=1';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
-import {gameCatalog} from './plan-store.mjs?v=hosts3';
+import {gameCatalog} from './plan-store.mjs?v=manual1';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
-import {discover,validSource} from './rulebooks/discover.mjs?v=cn12';
+import {manualStore} from './rulebooks/manual-store.mjs?v=1';
+import {manualEditor} from './manual-editor.mjs?v=1';
+import {localMatch} from './rulebooks/manual-search.mjs?v=1';
 import {createCoverStore,withCover} from './cover-store.mjs?v=ops1';
 import {thumbnail} from './table-info.mjs?v=games1';
 import {weightId,defaultWeight,ratingSource,weightValue,parseWeight,difficulty} from './difficulty.mjs?v=ops1';
@@ -73,6 +75,10 @@ function pointToClear(dial,clear,typing){
  return ()=>{clearTimeout(timer);resize?.disconnect();spin?.cancel();pulse?.cancel();};
 }
 const root=document.querySelector('#meeting-app[data-page=library]');
+// Keep search available independently of the optional, separately deployed
+// rulebook index and Drive service. A UI flag never grants cloud permissions.
+const canPublish=['links','drive'].includes(root.dataset.manuals);
+const canUpload=root.dataset.manuals==='drive';
 const db=firebase.firestore(),size=12;
 const builtin=new Map(gameNames.map(name=>[gameKey(name),name]));
 const noop=()=>{};
@@ -107,6 +113,7 @@ function catalogue(uid,canEdit){
   enrollment.ready(uid)&&enrollment.staff(uid)===canEdit;
  const covers=createCoverStore(db,active,key=>{paint(key);paintDetail(key);});
  const lessons=openLessonIndex(db,active);
+ const manuals=canPublish?manualStore(db,active):null;
  let stopStudio=noop,videoBusy=false,videoSelected=false;
  function detachStudio(){
   stopStudio();stopStudio=noop;videoSelected=videoBusy=false;
@@ -150,7 +157,7 @@ function catalogue(uid,canEdit){
   stopDial();clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   const guide=import('./rulebooks/entry.mjs?v=ops1'),videoReady=lessons.load();
+   const guide=import('./rulebooks/entry.mjs?v=ops1'),videoReady=lessons.load(),manualReady=manuals?.load();
    let local=false;
    if(canEdit){
     [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),guide]);
@@ -161,7 +168,11 @@ function catalogue(uid,canEdit){
     entry=module;
     ({overrides,stock,names:activeNames,local}=shelf);
    }
-   await videoReady;
+   await Promise.all([videoReady,manualReady]);
+   if(!canEdit&&manuals?.names.size){
+    const keys=new Set(activeNames.map(gameKey));
+    for(const name of manuals.names)if(!keys.has(gameKey(name))){activeNames.push(name);keys.add(gameKey(name));}
+   }
    if(!active()||seq!==version)return;
    if(local)say(stock?'目前顯示例會可用的桌遊。':'目前顯示內建館藏。');
    else if(stock)say(notice);
@@ -203,6 +214,18 @@ function catalogue(uid,canEdit){
    const top=window.scrollY;
    closeBooks=openBooks(button,names,covers,text=>say(text,true),{
     profile,
+    hasManual:name=>manuals?.names.has(name),
+    async detail(name){
+     const data=await manuals?.get(name);
+     const game=profile(name);
+     if(!data){
+      if(!game.books.length&&!game.text&&!game.bgg)game.manual=await localMatch(game.name).catch(()=>null);
+      return game;
+     }
+     if(data.unavailable)return {...game,manualUnavailable:true};
+     const augmented={...game,...entry.catalogueEntry(name,{...get(name),bggId:data.bgg,ruleSource:data.ruleSource})};
+     return data.kind==='auto'?augmented:{...augmented,manual:data};
+    },
     origin:canEdit&&button.closest('.catalog-row')?()=>button.closest('.catalog-row')?.querySelector('[data-art] img'):null,
     editorParent:canEdit?area:null,
     watch(fn,signal){
@@ -384,7 +407,7 @@ function catalogue(uid,canEdit){
   layout();draw();
   if(showRules){
    showRules=false;
-   const names=selected?[selected]:activeNames.filter(n=>hasBook(card(n)));
+   const names=selected?[selected]:activeNames.filter(n=>manuals?.names.has(n)||hasBook(card(n)));
    if(names.length)read(search,names);
   }
   if(restore){
@@ -535,9 +558,8 @@ function catalogue(uid,canEdit){
      <div class="bgg-field">
       <label>BGG 連結或編號<input name="bgg" autocomplete="off" inputmode="url" maxlength="500" placeholder="貼上桌遊網址，或輸入 BGG 編號"></label>
       <small class="edit-meta"><a data-bgg target="_blank" rel="noopener noreferrer" hidden></a><span data-bgg-error role="status"></span></small>
-      <small class="edit-meta"><span data-match role="status" aria-live="polite"></span>
-       <button type="button" data-retry-match hidden>再找一次</button></small>
      </div>
+     <section data-manual aria-label="規則書管理"></section>
      <div class="weight-form">
       <label for="weight-score">複雜度</label>
       <div><input id="weight-score" name="difficulty" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="未設定" aria-describedby="weight-help">
@@ -611,68 +633,9 @@ function catalogue(uid,canEdit){
    else link.removeAttribute('href');
   };
   bgg.oninput=checkBGG;checkBGG();
-  const message=q('[data-match]'),again=q('[data-retry-match]');
-  const waiting='輸入名稱或 BGG 編號後會自動尋找中文規則。';
-  let lookup,debounce;
-  stopLookup=()=>{
-   clearTimeout(debounce);
-   lookup?.controller.abort();
-   lookup=null;
-  };
-  const preview=(retry=false)=>{
-   if(!here()||!bgg.validity.valid||!title.value.trim())return;
-   clearTimeout(debounce);
-   const number=entry.parseBGG(bgg.value),label=title.value.trim();
-   const key=JSON.stringify([number,label]);
-   if(!retry&&key===lookup?.key)return lookup.result;
-   stopLookup();
-   const controller=new AbortController(),{signal}=controller;
-   again.hidden=true;
-   const builtinGuide=entry.verifiedGuide(name||label,number);
-   if(builtinGuide){
-    const source=builtinGuide.books?.[0]||builtinGuide.text;
-    message.textContent='已比對「'+builtinGuide.name+'」的'+
-     (source?.language==='zh-Hans'?'簡中':'繁中')+(builtinGuide.text?'網頁規則。':' PDF 規則書。');
-    return;
-   }
-   if(validSource(number,original?.ruleSource)&&number===current.bgg){
-    message.textContent='已收錄中文網頁規則。';
-    return;
-   }
-   message.textContent='正在比對中文規則…';
-   const result=(async()=>{
-    const timeout=setTimeout(()=>controller.abort(),8500);
-    try{
-     const hit=await discover(number,label,signal);
-     if(!here()||lookup?.controller!==controller)return;
-     if(hit.source){
-      message.textContent='已找到'+(hit.source.language==='zh-Hant'?'繁中':'簡中')+
-       '網頁規則，儲存時一併連結 BGG #'+hit.number+'。';
-      return hit;
-     }
-     message.textContent=hit.ambiguous?'有多個可能版本，請確認 BGG 編號。仍可先儲存。':
-      '暫時找不到可確認的中文規則，仍可儲存桌遊。';
-     again.hidden=false;
-    }catch{
-     if(here()&&lookup?.controller===controller){
-      message.textContent='規則目錄暫時無法連線，仍可儲存桌遊。';
-      again.hidden=false;
-     }
-    }finally{clearTimeout(timeout);}
-   })();
-   lookup={controller,key,result};
-   return result;
-  };
-  function changed(){
-   stopLookup();again.hidden=true;message.textContent=waiting;
-   debounce=setTimeout(()=>preview(),700);
-  }
-  for(const field of [title,bgg]){
-   field.addEventListener('input',changed);
-   field.addEventListener('change',()=>preview());
-  }
-  again.onclick=()=>preview(true);
-  if(title.value)preview();else message.textContent=waiting;
+  const manualsUI=manualEditor({host:q('[data-manual]'),uid,entry,original,current,canonical:name,title,bgg,
+   store:manuals,active:here,canPublish,canUpload,markDirty:()=>{dirty=true;}});
+  stopLookup=manualsUI.close;
   let image=null,working=false,turn=0;
   const discard=q('[data-discard-cover]');
   const score=q('[name=difficulty]'),resetScore=q('[data-reset-score]'),scoreState=q('[data-score-status]');
@@ -761,11 +724,8 @@ function catalogue(uid,canEdit){
      if(value!==(remote?.weight100??null))rating={value,rev:scoreRev};
     }
     saving=true;form.inert=true;save.disabled=true;
-    if(!hide&&!changes.ruleSource){
-     const matched=await preview();
-     if(!here())return;
-     if(matched){changes.bggId=matched.number;changes.ruleSource=matched.source;}
-    }
+    const manual=await manualsUI.prepare(hide,titleText,label,changes);
+    if(!here())return;
     say('正在儲存…');
     let stockChange=name&&(hide||label!==current.name)?{before:stock,items:null}:null;
     if(restore?.stock||owned&&(hide||label!==current.name)){
@@ -775,10 +735,11 @@ function catalogue(uid,canEdit){
      stockChange={before:stock,items};
     }
     await store.save({name:titleText,original,hidden:hide,saveDefault:true,rating,stockChange,image:hide?null:image,
-      profile:changes,how:hide?original?.how??current.intro:how.value.trim(),
+      writeManual:manual.writeManual,profile:changes,how:hide?original?.how??current.intro:how.value.trim(),
       tip:hide?original?.tip??current.tips.join('\n'):entry.tipLines(tip.value).join('\n')},here);
     if(!here())return;
     dirty=false;
+    if(manual.writeManual)manuals.changed();
     if(!hide)await savedCue(save);
     if(!here())return;
     if(inline)closeBooks();
@@ -786,7 +747,7 @@ function catalogue(uid,canEdit){
     else if(!name||removed||label!==current.name){group='all';query=label;page=1;}
     stopLookup();
     await render((restore?.stock?'已新增社產':hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。'+
-     (!hide&&changes.ruleSource?'已連結中文規則。':!hide&&!again.hidden?'尚未連結規則，可稍後從編輯頁再查。':''));
+     manual.notice);
     if(!name&&active()&&activeNames.some(n=>gameKey(n)===gameKey(titleText))){
      const addVideo=document.createElement('button'),resultSeq=seq;
      addVideo.type='button';addVideo.textContent='上傳規則影片';
@@ -811,5 +772,5 @@ function catalogue(uid,canEdit){
   }
  }
  render();
- return ()=>{live=false;seq++;detachStudio();lessons.close();stopDial();stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;detachStudio();lessons.close();manuals?.close();stopDial();stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }
