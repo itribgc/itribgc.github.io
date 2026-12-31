@@ -1,6 +1,6 @@
 // The public Apps Script deployment ID is pinned here. Never use a caller URL,
 // forward the owner's Drive token or put an officer's Firebase token in a URL.
-const GATEWAY='';
+const GATEWAY='https://script.google.com/macros/s/AKfycbwVyRKXmf2ERp1A-TqU_fces2VdUTQ-I38VBXn7rDE1L_-KMm3sNkpmIKu99KEV7G99/exec';
 export const MAX_BYTES=100*1024*1024,CHUNK=3*1024*1024;
 const transient=new Set(['busy','network','temporary','probe','firestore']);
 export const explanations={
