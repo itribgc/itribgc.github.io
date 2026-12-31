@@ -2,8 +2,9 @@ import {readLibrary} from './library-reader.mjs?v=ops1';
 import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film166';
-import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film166';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=film167';
+import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film167';
+import {openLessonIndex} from './rulebooks/lesson-index.mjs?v=1';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
 import {gameCatalog} from './plan-store.mjs?v=hosts3';
 import {readStock,saveStock,stockMatches} from './club-stock.mjs?v=ops1';
@@ -79,6 +80,8 @@ const enrollment=window.BGCEnrollment;
 let stop=noop;
 function enter(user){
  stop();stop=noop;
+ root.classList.remove('catalog-reader');
+ root.classList.add('meeting-office');
  root.textContent='請使用社員帳號登入守夜人典籍。';
  if(!user||user.isAnonymous||user.uid!==firebase.auth().currentUser?.uid||!enrollment.ready(user.uid))return;
  stop=catalogue(user.uid,enrollment.staff(user.uid));
@@ -87,6 +90,9 @@ if(enrollment?.watch)enrollment.watch(enter);
 else root.textContent='無法確認社員身分，請重新整理後再試。';
 
 function catalogue(uid,canEdit){
+ // The global staff-only .meeting-office rule must not hide a signed-in
+ // member's read-only catalogue. The staff editor still needs that class.
+ root.classList.toggle('meeting-office',canEdit);
  root.classList.toggle('catalog-reader',!canEdit);
  const store=canEdit?gameCatalog(db):null;
  let live=true,seq=0,overrides,activeNames=[],paint=noop,paintDetail=noop,entry,dirty=false,saving=false;
@@ -100,6 +106,11 @@ function catalogue(uid,canEdit){
  const active=()=>live&&root.isConnected&&firebase.auth().currentUser?.uid===uid&&
   enrollment.ready(uid)&&enrollment.staff(uid)===canEdit;
  const covers=createCoverStore(db,active,key=>{paint(key);paintDetail(key);});
+ const lessons=openLessonIndex(db,active);
+ let stopStudio=noop,videoBusy=false,videoSelected=false;
+ function detachStudio(){
+  stopStudio();stopStudio=noop;videoSelected=videoBusy=false;
+ }
  root.innerHTML=`<p class="catalog-msg" role="status" aria-live="polite"></p><div data-shelf></div>`;
  const area=root.querySelector('[data-shelf]'),msg=root.querySelector('.catalog-msg');
  const q=s=>area.querySelector(s);
@@ -110,7 +121,7 @@ function catalogue(uid,canEdit){
  }
  const problem=e=>say(e.code?'無法載入守夜人典籍，請確認連線後重試。':e.message,true);
  function get(name){return overrides.get(gameKey(name));}
- const profile=name=>({...entry.catalogueEntry(name,get(name)),clubLabel:stock?.items.get(gameKey(name))?.label});
+ const profile=name=>({...entry.catalogueEntry(name,get(name)),catalogKey:gameKey(name),clubLabel:stock?.items.get(gameKey(name))?.label});
  function searchNames(pool,term){
   const matches=catalogueMatches(pool,term);
   if(stock&&term.trim()){
@@ -130,15 +141,16 @@ function catalogue(uid,canEdit){
   }
   return [...new Set([...exact,...partial,...matches])];
  }
- const canLeave=()=>!saving&&(!dirty||confirm('放棄尚未儲存的桌遊變更？'));
- function beforeUnload(e){if(dirty||saving||stockView?.changes.size){e.preventDefault();e.returnValue='';}}
+ const canLeave=()=>!saving&&!videoBusy&&(!(dirty||videoSelected)||confirm('離開編輯？未儲存的變更與選檔會清除，已上架的影片不受影響。'));
+ function beforeUnload(e){if(dirty||saving||videoBusy||videoSelected||stockView?.changes.size){e.preventDefault();e.returnValue='';}}
  window.addEventListener('beforeunload',beforeUnload);
  async function render(notice=''){
   const version=++seq;
+  detachStudio();
   stopDial();clearTimeout(watchTimer);paint=noop;covers.watch([]);area.replaceChildren();
   say('正在整理桌遊列表…');
   try{
-   const guide=import('./rulebooks/entry.mjs?v=ops1');
+   const guide=import('./rulebooks/entry.mjs?v=ops1'),videoReady=lessons.load();
    let local=false;
    if(canEdit){
     [overrides,stock,entry]=await Promise.all([store.records(),readStock(db).catch(()=>null),guide]);
@@ -149,6 +161,7 @@ function catalogue(uid,canEdit){
     entry=module;
     ({overrides,stock,names:activeNames,local}=shelf);
    }
+   await videoReady;
    if(!active()||seq!==version)return;
    if(local)say(stock?'目前顯示例會可用的桌遊。':'目前顯示內建館藏。');
    else if(stock)say(notice);
@@ -183,7 +196,7 @@ function catalogue(uid,canEdit){
   }
  }
  function list(restore){
-  stopLookup();
+  stopLookup();detachStudio();
   function read(button,names){
    if(!active()||version!==seq||button.hasAttribute('aria-busy'))return;
    closeBooks();
@@ -380,6 +393,7 @@ function catalogue(uid,canEdit){
   }
  }
  function manage(){
+  detachStudio();
   if(!canEdit||!active()||!stock)return;
   stopDial();stopLookup();clearTimeout(watchTimer);covers.watch([]);paint=noop;
   const version=++seq;
@@ -494,6 +508,7 @@ function catalogue(uid,canEdit){
  }
  function edit(name,restore){
   if(!canEdit||!active())return;
+  detachStudio();
   const inline=restore?.inline,target=inline?.host||area;
   const q=selector=>target.querySelector(selector);
   dirty=false;
@@ -506,6 +521,7 @@ function catalogue(uid,canEdit){
   target.innerHTML=`<form class="catalog-edit">
    <div class="edit-head"><button type="button" data-cancel>${icon('left')}返回列表</button>
     <h2>${removed?'已移除的桌遊':name?'編輯桌遊':restore?.stock?'新增社產':'新增桌遊'}</h2></div>
+   ${name&&!removed?'<section data-studio aria-label="規則教學影片管理"></section>':''}
    <div class="edit-content">
     <div class="cover-field">
      <div data-art></div>
@@ -540,7 +556,7 @@ function catalogue(uid,canEdit){
     <button class="primary" type="submit">${removed?'復原桌遊':'儲存桌遊'}</button>
    </div>
   </form>`;
-  const form=q('form'),title=q('[name=title]'),how=q('[name=how]'),tip=q('[name=tip]'),file=q('[type=file]'),save=q('[type=submit]');
+  const form=q('form'),title=q('[name=title]'),how=q('[name=how]'),tip=q('[name=tip]'),file=q('.cover-field [type=file]'),save=q('[type=submit]');
   if(inline){
    form.slot='editor';
    const status=document.createElement('p');
@@ -560,6 +576,31 @@ function catalogue(uid,canEdit){
   tip.oninput=tipCount;tipCount();
   const bgg=q('[name=bgg]'),link=q('[data-bgg]'),error=q('[data-bgg-error]');
   bgg.value=entry.bggLink(current.bgg);
+  if(name&&!removed){
+   const studio=q('[data-studio]'),bggText=bgg.value;
+   const mount=()=>import('./lesson-studio.mjs?v=1').then(({mountStudio})=>{
+    if(!here()||!studio.isConnected)return;
+    stopStudio=mountStudio(form,{
+     game:current,uid,key:gameKey(name),index:lessons,live:here,
+     freeze(value){
+      videoBusy=value;
+      for(const el of form.querySelectorAll('.edit-head,.edit-content,.catalog-actions'))el.inert=value;
+     },
+     selecting(value){videoSelected=value;},
+     unchanged:()=>title.value.trim()===current.name&&bgg.value.trim()===bggText
+    });
+    if(restore?.openVideo){
+     const toggle=studio.querySelector('.ls-fold');
+     toggle.click();toggle.focus({preventScroll:true});
+     studio.scrollIntoView({block:'nearest'});
+    }
+   }).catch(()=>{
+    if(!here())return;
+    studio.innerHTML='<button type="button">重新載入影片管理</button>';
+    studio.querySelector('button').onclick=mount;
+   });
+   mount();
+  }
   const checkBGG=()=>{
    let id=0;
    error.textContent='';bgg.setCustomValidity('');
@@ -658,7 +699,7 @@ function catalogue(uid,canEdit){
    discard.hidden=!image;
   };
   covers.watch([name]);paint();
-  form.oninput=()=>{dirty=true;};
+  form.oninput=e=>{if(!e.target.closest('[data-studio]'))dirty=true;};
   if(!name)title.oninput=()=>paint();
   q('[data-cancel]').onclick=()=>{
    if(!canLeave())return;
@@ -683,7 +724,8 @@ function catalogue(uid,canEdit){
    finally{if(here()&&token===turn)working=save.disabled=false;}
   };
   async function submit(hide){
-   if(saving||working||!here())return;
+   if(saving||working||videoBusy||!here())return;
+   if(videoSelected&&!confirm('目前選取的影片尚未上架。確定要清除選檔，只儲存桌遊資料？'))return;
    try{
     const label=hide?current.name:customTitle(title.value);
     const titleText=name||label,old=get(titleText);
@@ -745,6 +787,15 @@ function catalogue(uid,canEdit){
     stopLookup();
     await render((restore?.stock?'已新增社產':hide?'已移除':removed?'已復原':'已儲存')+'「'+label+'」。'+
      (!hide&&changes.ruleSource?'已連結中文規則。':!hide&&!again.hidden?'尚未連結規則，可稍後從編輯頁再查。':''));
+    if(!name&&active()&&activeNames.some(n=>gameKey(n)===gameKey(titleText))){
+     const addVideo=document.createElement('button'),resultSeq=seq;
+     addVideo.type='button';addVideo.textContent='上傳規則影片';
+     addVideo.onclick=()=>{
+      if(!active()||resultSeq!==seq)return;
+      say();edit(titleText,{openVideo:true,stock:!!restore?.stock,top:window.scrollY});
+     };
+     msg.append(' ',addVideo);
+    }
    }catch(e){if(here())problem(e);}
    finally{saving=false;form.inert=false;save.disabled=false;}
   }
@@ -760,5 +811,5 @@ function catalogue(uid,canEdit){
   }
  }
  render();
- return ()=>{live=false;seq++;stopDial();stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
+ return ()=>{live=false;seq++;detachStudio();lessons.close();stopDial();stopLookup();closeBooks();clearTimeout(watchTimer);covers.close();window.removeEventListener('beforeunload',beforeUnload);};
 }

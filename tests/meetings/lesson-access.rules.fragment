@@ -1,0 +1,63 @@
+    // Dedicated catalogue video service. Replace the fingerprint at release.
+    // Neither the relay seal nor recorder identity is in the member index.
+    function lessonStaff() {
+      return attUser() && attStaff();
+    }
+    function lessonAuthorized(d) {
+      return d.keys().hasOnly(['at','uid','proof','job']) && d.at==request.time &&
+        d.uid==request.auth.uid && d.job is string && d.job.matches('^[0-9a-f]{32}$') &&
+        d.proof is string && d.proof.size()==72 &&
+        hashing.sha256(d.proof).toHexString().upper()=='__LESSON_SERVICE_FINGERPRINT__';
+    }
+    function lessonRelay() {
+      return getAfter(/databases/$(database)/documents/clubLessonRelay/last).data;
+    }
+    match /clubLessonGate/{uid} {
+      // batchGet must explicitly confirm this caller's authorized missing marker.
+      allow get: if lessonStaff() && request.auth.uid==uid;
+    }
+    match /clubLessonRelay/last {
+      function paired(d) {
+        let change=getAfter(/databases/$(database)/documents/clubLessonChanges/$(d.job)).data;
+        return change.at==request.time && change.uid==request.auth.uid;
+      }
+      allow create, update: if lessonStaff() && lessonAuthorized(request.resource.data) && paired(request.resource.data);
+    }
+    match /clubLessonChanges/{job} {
+      function recorded(d) {
+        let index=/databases/$(database)/documents/clubLessonIndexes/current;
+        let after=getAfter(index).data;
+        let relay=lessonRelay();
+        return lessonAuthorized(relay) && relay.job==job &&
+          d.keys().hasOnly(['uid','key','previous','clip','bytes','at']) &&
+          d.uid==request.auth.uid && d.at==request.time && d.key==after.key &&
+          d.clip==after.clips[d.key] && d.bytes is int && d.bytes>=0 && d.bytes<=104857600 &&
+          (d.clip.mode=='show' ? d.bytes>=128 : d.bytes==0) &&
+          d.previous==(exists(index) ? get(index).data.clips.get(d.key,null) : null) &&
+          d.previous!=d.clip;
+      }
+      allow get: if lessonStaff() && job.matches('^[0-9a-f]{32}$') &&
+        (resource==null || resource.data.uid==request.auth.uid);
+      allow create: if lessonStaff() && recorded(request.resource.data);
+    }
+    match /clubLessonIndexes/current {
+      function validClip(c,rev) {
+        return c is map && c.keys().hasOnly(['mode','drive','seconds','bgg','rev']) &&
+          c.rev is int && c.rev==rev && c.bgg is int && c.bgg>=0 && c.bgg<=999999999 &&
+          c.drive is string && c.seconds is int &&
+          (c.mode=='show' ? c.drive.matches('^[A-Za-z0-9_-]{20,100}$') && c.seconds>=1 && c.seconds<=600 :
+           c.mode in ['hide','base'] && c.drive=='' && c.seconds==0);
+      }
+      function validIndex(before) {
+        let value=request.resource.data;
+        let key=value.key;
+        return lessonStaff() && lessonAuthorized(lessonRelay()) &&
+          value.keys().hasOnly(['key','clips']) && key is string && key.size()>0 && key.size()<=400 &&
+          value.clips is map && value.clips.diff(before).affectedKeys().hasOnly([key]) &&
+          validClip(value.clips[key],key in before ? before[key].rev+1 : 1);
+      }
+      allow get: if siteAccess() && request.auth.token.firebase.sign_in_provider!='anonymous' &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow create: if validIndex({});
+      allow update: if validIndex(resource.data.clips);
+    }

@@ -2,7 +2,7 @@ import {guides} from './guides.mjs?v=tw2';
 import {canMove,completed} from '../../assets/js/club-feedback.mjs?v=d1';
 import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
-import {lessonPlayers} from './lessons.mjs?v=film166';
+import {lessonPlayers} from './lessons.mjs?v=film167';
 import {isMatched} from './discover.mjs?v=cn12';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
@@ -315,7 +315,7 @@ export async function showShelf(cards,selected,controller,catalog){
   const [clip]=players;
   caption.append(elem('strong',clip.edition?'規則教學 · '+clip.edition:'規則教學'));
   // Drive selects its own initial stream. Its quality menu stays inside the frame.
-  const hint=elem('small','播放後點齒輪，選「設定 → 品質 → 720p」。','quality-tip');
+  const hint=elem('small','播放後點齒輪，可在「品質」調整畫質。','quality-tip');
   caption.append(length,hint,link);
   lesson.replaceChildren(caption,note);
   const frame=elem('iframe','','drive');

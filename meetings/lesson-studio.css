@@ -1,0 +1,124 @@
+/* A hinged film ticket between the game title and the existing editor. */
+#meeting-app.catalog [data-studio]{
+ container:lesson / inline-size;min-width:0;isolation:isolate;border-radius:1rem;
+ background:var(--paper);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--shadow);
+ font-family:var(--plain);font-size:1rem;line-height:1.5;
+}
+#meeting-app.catalog [data-studio]:empty{display:none}
+#meeting-app.catalog [data-studio] :is(button,span,strong,a,small,.ls-report){font-family:var(--plain)!important;letter-spacing:normal}
+#meeting-app.catalog [data-studio] button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#meeting-app.catalog [data-studio] button.ls-fold{
+ display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ border:0;gap:.85rem;color:inherit;border-radius:1rem;text-align:left;box-shadow:none;
+ background:linear-gradient(100deg,var(--tint),transparent 65%);padding:.85rem 1rem;
+}
+#meeting-app.catalog [data-studio] .ls-ticket{
+ background:radial-gradient(ellipse at 68% 20%,#2d6660,#133f3e);border-radius:.7rem;
+ width:3rem;height:3rem;display:grid;place-items:center;color:#ffdb96;box-shadow:inset 0 0 0 1px #c3fff125;
+}
+#meeting-app.catalog [data-studio] .ls-ticket svg{width:2.15rem;height:2.15rem}
+#meeting-app.catalog [data-studio] .ls-title{display:grid;gap:.1rem}
+#meeting-app.catalog [data-studio] .ls-title strong{font-size:1rem;line-height:1.4}
+#meeting-app.catalog [data-studio] [data-summary]{
+ display:flex;align-items:center;gap:.42rem;font-size:.83rem;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums;
+}
+#meeting-app.catalog [data-summary]::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:var(--outline)}
+#meeting-app.catalog .ls-on [data-summary]::before{background:#24a787;box-shadow:0 0 0 3px #24a7871f}
+#meeting-app.catalog [data-studio] .ls-manage{
+ display:flex;align-items:center;gap:.25rem;font-size:.88rem;color:var(--accent);white-space:nowrap;
+}
+#meeting-app.catalog [data-studio] .ls-manage svg{transition:transform .25s}
+#meeting-app.catalog [aria-expanded=true] .ls-manage svg{transform:rotate(180deg)}
+#meeting-app.catalog [data-studio] #lesson-controls{padding:0 1rem 1rem;}
+#meeting-app.catalog [data-studio] .ls-current{
+ display:flex;flex-wrap:wrap;gap:.25rem .65rem;align-items:center;justify-content:space-between;
+ border-block:1px solid var(--edge);min-height:3rem;
+}
+#meeting-app.catalog [data-studio] [data-watch]{color:var(--accent);font-size:.94rem;font-weight:600;padding:.55rem 0}
+#meeting-app.catalog [data-studio] [data-watch]::after{content:none}
+#meeting-app.catalog [data-studio] :is(.ls-alter,.ls-file-actions){display:flex;gap:.7rem;flex-wrap:wrap}
+#meeting-app.catalog [data-studio] :is(.ls-alter,.ls-file-actions) button{
+ border:none;background:transparent;font-size:.9rem;line-height:1.35;min-height:44px;
+ padding:.3rem .2rem;color:var(--accent);text-decoration:underline;text-underline-offset:.25em;
+}
+#meeting-app.catalog [data-studio] .ls-alter [data-hide-lesson]{color:var(--gold)}
+#meeting-app.catalog [data-studio] .ls-work{
+ display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1.15rem;align-items:center;margin-top:.9rem;
+}
+#meeting-app.catalog [data-studio] .ls-media{
+ display:grid;position:relative;align-self:stretch;align-items:stretch;min-width:0;
+ border-radius:.85rem;overflow:hidden;min-height:10rem;
+}
+#meeting-app.catalog [data-studio] .ls-media [data-pick]{
+ position:relative;min-height:10.3rem;width:100%;overflow:hidden;flex-direction:column;gap:.1rem;
+ border-radius:.8rem;border:0;box-shadow:none;padding:1.12rem .7rem;
+ background:radial-gradient(ellipse at 50% 103%,#35746a55,transparent 75%),linear-gradient(140deg,#214f4b,#0c272c);
+ color:#feebc5;
+}
+#meeting-app.catalog [data-studio] .ls-media [data-pick]::before{
+ position:absolute;content:"";inset:0;pointer-events:none;
+ background:radial-gradient(circle at 16% 22%,#fed492 1.6px,transparent 2px),
+ radial-gradient(circle at 78% 69%,#fae5ba99 1px,transparent 1.5px),
+ radial-gradient(circle at 32% 73%,#fff6da70 1px,transparent 1.5px),
+ radial-gradient(circle at 86% 25%,#fff6da50 1.8px,transparent 2px);
+}
+#meeting-app.catalog [data-studio] .ls-media [data-pick]::after{
+ content:"";position:absolute;inset:10px 0;pointer-events:none;opacity:.52;
+ background:linear-gradient(90deg,transparent 3px,#9fc3b5 3px 11px,transparent 11px) 0 0/17px 5px repeat-x,
+ linear-gradient(90deg,transparent 3px,#9fc3b5 3px 11px,transparent 11px) 0 100%/17px 5px repeat-x;
+}
+#meeting-app.catalog [data-studio] [data-pick] svg{width:2.9rem;height:2.6rem;color:#ffce83;margin-bottom:.18rem}
+#meeting-app.catalog [data-studio] [data-pick] small{font-size:.82rem;font-weight:400;color:#bbe1da}
+#meeting-app.catalog [data-studio] .ls-media :focus-visible{outline:2px solid #ffd483;outline-offset:-5px}
+#meeting-app.catalog [data-studio] .ls-media.ls-over{outline:3px dashed var(--accent);outline-offset:2px}
+#meeting-app.catalog [data-studio] .ls-media video{
+ width:100%;height:100%;object-fit:contain;aspect-ratio:16/9;max-height:22rem;min-height:10.5rem;
+ background:#091b1c;display:block;align-self:center;border:0;margin:0;
+}
+#meeting-app.catalog [data-studio] .ls-side{display:grid;gap:.45rem;min-width:0;overflow-wrap:anywhere;align-content:center}
+#meeting-app.catalog [data-studio] [data-filename]{font-size:1.02rem;line-height:1.4}
+#meeting-app.catalog [data-studio] :is([data-info],.ls-quota,.ls-report){font-size:.89rem;line-height:1.6;color:var(--muted)}
+#meeting-app.catalog [data-studio] .ls-quota{display:flex;align-items:center;gap:.35rem;color:var(--accent);font-weight:550}
+#meeting-app.catalog [data-studio] .ls-quota svg{width:1.3rem;height:1.3rem}
+#meeting-app.catalog [data-studio] .ls-report:empty{display:none}
+#meeting-app.catalog [data-studio] .ls-report[data-kind=error]{color:var(--ink);border-inline-start:3px solid #d57355;padding:.15rem 0 .15rem .6rem}
+#meeting-app.catalog [data-studio] .ls-report[data-kind=done]{color:var(--accent);font-weight:700}
+#meeting-app.catalog [data-studio] .ls-report[data-kind=done]::before{content:'✓ ';color:var(--accent)}
+#meeting-app.catalog [data-studio] .ls-stages{display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;color:var(--muted)}
+#meeting-app.catalog [data-studio] :is([data-stage="0"] .ls-stages span:first-child,[data-stage="1"] .ls-stages span:nth-child(2),[data-stage="2"] .ls-stages span:last-child){color:var(--gold);text-decoration:underline;text-underline-offset:.16em}
+#meeting-app.catalog [data-studio] progress{
+ display:block;border:0;height:.5rem;appearance:none;width:100%;margin:.6rem 0 .12rem;
+ background:var(--ghost);border-radius:1rem;overflow:hidden;accent-color:var(--accent);
+}
+#meeting-app.catalog [data-studio] progress::-webkit-progress-bar{background:var(--ghost)}
+#meeting-app.catalog [data-studio] progress::-webkit-progress-value{border-radius:1rem;background:linear-gradient(90deg,#219d8b,#5dc6ac,#dfab52);transition:width .3s}
+#meeting-app.catalog [data-studio] progress::-moz-progress-bar{background:var(--accent)}
+#meeting-app.catalog [data-studio] .ls-foot{
+ display:block;margin-top:.9rem;color:var(--muted);font-size:.8rem;line-height:1.65;
+}
+@container lesson (max-width: 34rem){
+ #meeting-app.catalog [data-studio] .ls-work{grid-template-columns:minmax(0,1fr);gap:.85rem}
+ #meeting-app.catalog [data-studio] button.ls-fold{gap:.55rem;padding:.75rem}
+ #meeting-app.catalog [data-studio] #lesson-controls{padding:0 .75rem .8rem}
+ #meeting-app.catalog [data-studio] .ls-ticket{width:2.4rem;height:2.5rem}
+ #meeting-app.catalog [data-studio] .ls-ticket svg{width:1.85rem;height:1.85rem}
+ #meeting-app.catalog [data-studio] .ls-manage{font-size:.83rem;gap:.1rem}
+ #meeting-app.catalog [data-studio] .ls-file-actions{gap:1.3rem}
+}
+@container lesson (max-width: 19rem){
+ #meeting-app.catalog [data-studio] .ls-manage span{display:none}
+}
+@media(pointer:coarse){#meeting-app.catalog .ls-drag{display:none}}
+@media(prefers-reduced-motion:reduce){
+ #meeting-app.catalog [data-studio] *{transition:none!important;animation:none!important}
+ #meeting-app.catalog [data-studio] progress::-webkit-progress-value{transition:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #meeting-app.catalog [data-studio] #lesson-controls{animation:lesson-unfold .24s ease-out both}
+ #meeting-app.catalog [data-studio] [data-pick]:is(:hover,:focus-visible) svg{animation:lesson-clap .48s ease-out}
+ #meeting-app.catalog [data-studio].ls-busy .ls-ticket svg{animation:lesson-reel 1.5s ease-in-out infinite}
+ #meeting-app.catalog [data-studio] .ls-report[data-kind=done]{animation:lesson-unfold .32s ease-out}
+}
+@keyframes lesson-unfold{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes lesson-clap{0%,100%{transform:none}35%{transform:rotate(-12deg) translateY(-3px)}70%{transform:rotate(4deg)}}
+@keyframes lesson-reel{0%,100%{transform:translateX(-2px) rotate(-6deg)}50%{transform:translateX(2px) rotate(6deg);color:#c4ffe8}}
