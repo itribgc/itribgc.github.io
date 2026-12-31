@@ -2,7 +2,7 @@ import {readLibrary} from './library-reader.mjs?v=ops1';
 import {expandFields,savedCue} from '../assets/js/club-feedback.mjs?v=d1';
 import {catalogueMatches} from './catalog-search.mjs?v=ops1';
 import {listedNames as gameNames,card} from './library.mjs?v=tw2';
-import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=manual1';
+import {visual,esc,hasBook,openBooks} from './game-view.mjs?v=manual3';
 import {lessonFor,hasLessonKey} from './rulebooks/lessons.mjs?v=film167';
 import {openLessonIndex} from './rulebooks/lesson-index.mjs?v=1';
 import {gameKey,customTitle} from './planning.mjs?v=hosts3';
@@ -213,13 +213,24 @@ function catalogue(uid,canEdit){
  }
  function list(restore){
   stopLookup();detachStudio();
+  // Only inspect entries already visible to this reader. Opening the full
+  // bookshelf must not make a per-game lookup against Firestore or publishers.
+  function hasManual(name){
+   if(manuals?.names.has(name))return true;
+   const row=get(name);
+   if(!row||row.hidden)return false;
+   if(introLink(row.how))return true;
+   if(!row.bggId)return false;
+   const game=entry.catalogueEntry(name,row);
+   return !!(game.text||game.books.length);
+  }
   function read(button,names){
    if(!active()||version!==seq||button.hasAttribute('aria-busy'))return;
    closeBooks();
    const top=window.scrollY;
    closeBooks=openBooks(button,names,covers,text=>say(text,true),{
     profile,
-    hasManual:name=>manuals?.names.has(name),
+    hasManual,
     async detail(name){
      const data=await manuals?.get(name);
      const game=profile(name);
@@ -412,7 +423,7 @@ function catalogue(uid,canEdit){
   layout();draw();
   if(showRules){
    showRules=false;
-   const names=selected?[selected]:activeNames.filter(n=>manuals?.names.has(n)||hasBook(card(n)));
+   const names=selected?[selected]:activeNames.filter(n=>hasBook(card(n))||hasManual(n));
    if(names.length)read(search,names);
   }
   if(restore){

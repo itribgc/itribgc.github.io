@@ -4,7 +4,7 @@ import {filterTitles,identify} from '../library.mjs?v=tw2';
 import {bggLink} from './entry.mjs?v=ops1';
 import {lessonPlayers} from './lessons.mjs?v=film167';
 import {isMatched} from './discover.mjs?v=cn12';
-import {validManual,languages,publishers,pdfData,drivePreview} from './manual-source.mjs?v=1';
+import {validManual,languages,publishers,pdfData,drivePreview} from './manual-source.mjs?v=2';
 import {alternateIllustrations,hasIllustrations,readIllustrated} from './illustrated.mjs?v=cn13';
 
 const labels=new Map([['zh-Hant-TW','臺灣繁中'],['zh-Hant','繁體中文'],['zh-Hans','簡體中文']]);
@@ -146,8 +146,8 @@ const markup=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-
  <div class="heading"><h2>桌遊清單</h2><small id="amount" aria-live="polite"></small></div>
  <div class="filters">
   <input id="lookup" type="search" autocomplete="off" placeholder="中文、英文或別名" aria-label="搜尋桌遊">
-  <select id="lang" aria-label="規則語言"><option value="">全部中文</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option></select>
-  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="document">雲端文件</option><option value="tutorial">圖文教學</option><option value="text">文字版</option></select>
+  <select id="lang" aria-label="規則語言"><option value="">全部語言</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">簡體中文</option><option value="other">其他語言</option></select>
+  <select id="format" aria-label="規則格式"><option value="">全部格式</option><option value="pdf">PDF</option><option value="cloud">雲端 PDF</option><option value="document">雲端文件</option><option value="tutorial">圖文教學</option><option value="text">文字版</option><option value="web">網頁原文</option></select>
  </div>
  <div id="shelf"></div>
  <label class="select-wrap"><span>切換桌遊</span><strong id="selection" aria-hidden="true"></strong><select id="selector" aria-label="切換桌遊"></select><svg aria-hidden="true"><use href="#down"/></svg></label>
@@ -347,6 +347,11 @@ export async function showShelf(cards,selected,controller,catalog){
  const compact=window.matchMedia('(max-width:805px)');
  const shelf=$('shelf'),selector=$('selector');
  const rows=games.map((g,i)=>{
+  if(validManual(g.manual)){
+   const code=g.manual.lang,type=g.manual.kind==='drive'?'cloud':g.manual.kind;
+   const caption=({cloud:'雲端 PDF',pdf:'PDF',web:'網頁原文'})[type]+' · '+languages.get(code);
+   return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
+  }
   const code=(g.books[0]||g.text)?.language||'',type=g.format||(g.text?'text':g.books.length?'pdf':'');
   const caption=(type==='cloud'?'雲端 PDF':type==='document'?'雲端文件':type==='tutorial'?'圖文教學':hasIllustrations(g)?'圖文版':g.text?'文字版':'PDF')+' · '+(code==='zh-Hans'?'簡中':'繁中');
   return {i,g,code,type,caption,option:new Option(g.name+' ｜ '+caption,i)};
