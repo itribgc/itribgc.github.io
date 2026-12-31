@@ -578,7 +578,7 @@ function catalogue(uid,canEdit){
   bgg.value=entry.bggLink(current.bgg);
   if(name&&!removed){
    const studio=q('[data-studio]'),bggText=bgg.value;
-   const mount=()=>import('./lesson-studio.mjs?v=1').then(({mountStudio})=>{
+   const mount=()=>import('./lesson-studio.mjs?v=2').then(({mountStudio})=>{
     if(!here()||!studio.isConnected)return;
     stopStudio=mountStudio(form,{
      game:current,uid,key:gameKey(name),index:lessons,live:here,

@@ -4,7 +4,7 @@ import {catalogueEntry} from '../../meetings/rulebooks/entry.mjs';
 import {identify} from '../../meetings/library.mjs';
 import {lessonFor,hasLessonKey,lessonPlayers} from '../../meetings/rulebooks/lessons.mjs';
 import {lessonState,openLessonIndex,validChange} from '../../meetings/rulebooks/lesson-index.mjs?v=1';
-import {CHUNK,MAX_BYTES,fingerprint,inspectFile,jobId,problem,uploadLesson} from '../../meetings/lesson-upload.mjs';
+import {CHUNK,MAX_BYTES,fingerprint,inspectFile,movieInfo,jobId,problem,uploadLesson} from '../../meetings/lesson-upload.mjs';
 const game=catalogueEntry('阿瓦隆'),first=lessonFor(game),id=game.id;
 const record={drive:'uploaded_mock_not_a_file_12345678',seconds:105,rev:1,bgg:game.bgg,mode:'show'};
 const store=get=>({collection(k){assert.equal(k,'clubLessonIndexes');return {doc(id){assert.equal(id,'current');return {get};}};}});
@@ -54,6 +54,37 @@ test('拒絕超限與偽裝檔案，同一檔案依內容續傳',async()=>{
  assert.equal(await fingerprint(f),await fingerprint(same));
  assert.notEqual(await fingerprint(f),await fingerprint(diff));
  assert.match(jobId(),/^[0-9a-f]{32}$/);
+});
+test('無法直接預覽時從前置或尾端的影片標頭讀尺寸和片長，不讀取媒體內容',async()=>{
+ const atom=(key,data,wide=false)=>{
+  const header=Buffer.alloc(wide?16:8);header.write(key,4);
+  header.writeUInt32BE(wide?1:header.length+data.length);
+  if(wide)header.writeBigUInt64BE(BigInt(16+data.length),8);
+  return Buffer.concat([header,data]);
+ };
+ const build=({v=0,kind='vide',ms=20500,scale=1000,mdat=true}={})=>{
+  const mv=Buffer.alloc(v?112:100),tk=Buffer.alloc(v?96:84),hdlr=Buffer.alloc(24);
+  mv[0]=tk[0]=v;hdlr.write(kind,8);
+  mv.writeUInt32BE(scale,v?20:12);
+  if(v)mv.writeBigUInt64BE(BigInt(ms),24);else mv.writeUInt32BE(ms,16);
+  tk.writeUInt16BE(1280,tk.length-8);tk.writeUInt16BE(720,tk.length-4);
+  const trak=atom('trak',Buffer.concat([atom('tkhd',tk),atom('mdia',atom('hdlr',hdlr))]));
+  const moov=atom('moov',Buffer.concat([atom('mvhd',mv),trak]));
+  const data=mdat?atom('mdat',Buffer.alloc(512),!!v):Buffer.alloc(0);
+  return new File([atom('ftyp',Buffer.from('isom')),v?data:moov,v?moov:data],v?'片尾.mov':'片頭.mp4');
+ };
+ for(const v of [0,1]){
+  const file=build({v}),reads=[];
+  const info=await movieInfo({size:file.size,slice(a,b){reads.push(b-a);return file.slice(a,b);}});
+  assert.deepEqual(info,{duration:20.5,width:1280,height:720,offline:true});
+  assert(Math.max(...reads)<=96);
+ }
+ assert.equal((await movieInfo(build({ms:600000}))).duration,600);
+ for(const f of [build({kind:'soun'}),build({scale:0}),build({mdat:false}),build().slice(0,-1),
+  new Blob([Buffer.from('000000016d6f6f76ffffffffffffffff','hex')]),
+  new Blob([Buffer.from('000000026d6f6f76','hex')]),new Blob(Array(300).fill(atom('free',Buffer.alloc(0))))])
+  await assert.rejects(movieInfo(f),e=>e.code==='codec');
+ await assert.rejects(movieInfo(build({v:1,ms:600001})),e=>e.code==='duration');
 });
 test('重試先查伺服器進度，不重送已傳區段，等待處理後才回報上架',async()=>{
  const before=globalThis.FileReader;

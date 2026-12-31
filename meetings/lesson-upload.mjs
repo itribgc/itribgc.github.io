@@ -41,6 +41,63 @@ export async function inspectFile(file){
    String.fromCharCode(...head.slice(4,8))!=='ftyp'))throw problem('file');
  return ext;
 }
+// Some mobile media engines support a movie over HTTPS but cannot preview
+// a local object URL. Read only bounded ISO BMFF headers, never the mdat body.
+// This is an offline hint. Publication still requires Drive's video metadata.
+export async function movieInfo(file){
+ const invalid=()=>{throw problem('codec');};
+ if(!file?.size||file.size>MAX_BYTES)invalid();
+ let budget=256;
+ async function read(pos,length,end){
+  if(pos<0||pos+length>end)invalid();
+  return new DataView(await file.slice(pos,pos+length).arrayBuffer());
+ }
+ function wide(data,pos){
+  const n=data.getUint32(pos)*4294967296+data.getUint32(pos+4);
+  if(!Number.isSafeInteger(n))invalid();
+  return n;
+ }
+ const tag=(data,pos)=>String.fromCharCode(...new Uint8Array(data.buffer,pos,4));
+ async function boxes(start,end){
+  const found=Object.create(null);
+  for(let pos=start;pos<end;){
+   if(--budget<0)invalid();
+   const data=await read(pos,8,end),type=tag(data,4),n=data.getUint32(0);
+   const at=pos+(n===1?16:8);
+   const to=n===1?pos+wide(await read(pos+8,8,end),0):n?pos+n:end;
+   if(to<at||to>end)invalid();
+   (found[type]??=[]).push({at,to});
+   pos=to;
+  }
+  return found;
+ }
+ async function children(box){
+  if(!box)invalid();
+  return boxes(box.at,box.to);
+ }
+ async function header(box,short,long){
+  if(!box)invalid();
+  const version=(await read(box.at,1,box.to)).getUint8(0);
+  if(version>1)invalid();
+  return read(box.at,version?long:short,box.to);
+ }
+ const top=await boxes(0,file.size);
+ if(!top.ftyp||!top.mdat?.some(m=>m.to>m.at))invalid();
+ const movie=await children(top.moov?.[0]),mv=await header(movie.mvhd?.[0],20,32);
+ const scale=mv.getUint32(mv.getUint8(0)?20:12);
+ const duration=(mv.getUint8(0)?wide(mv,24):mv.getUint32(16))/scale;
+ if(!Number.isFinite(duration)||duration<=0)invalid();
+ if(duration>600)throw problem('duration');
+ for(const track of movie.trak||[]){
+  const tr=await children(track),media=await children(tr.mdia?.[0]);
+  const handler=media.hdlr?.[0];
+  if(!handler||tag(await read(handler.at,12,handler.to),8)!=='vide')continue;
+  const tk=await header(tr.tkhd?.[0],84,96);
+  const width=tk.getUint16(tk.byteLength-8),height=tk.getUint16(tk.byteLength-4);
+  if(width&&height)return {duration,width,height,offline:true};
+ }
+ invalid();
+}
 // Bind resume to the exact file even on a different device. Work one chunk
 // at a time so phones need not materialize a complete movie in memory.
 export async function fingerprint(file,signal){

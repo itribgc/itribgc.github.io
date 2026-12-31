@@ -1,6 +1,6 @@
 import {lessonFor,originalLesson} from './rulebooks/lessons.mjs?v=film167';
 import {describeTime,lessonState} from './rulebooks/lesson-index.mjs?v=1';
-import {inspectFile,problem,explanations,lessonClient,uploadLesson,jobId,fingerprint,sizeText} from './lesson-upload.mjs?v=1';
+import {inspectFile,movieInfo,problem,explanations,lessonClient,uploadLesson,jobId,fingerprint,sizeText} from './lesson-upload.mjs?v=2';
 
 // Mounted only from the two authenticated editor entry points. Publishing and
 // saving the catalogue form are separate actions. Never submit an implicit file.
@@ -26,7 +26,8 @@ export function mountStudio(host,{game,uid,key,index,live,freeze,selecting,uncha
      <svg viewBox="0 0 64 54" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m7 22 46-12 2 8L9 30zM17 20l7 6m5-9 7 6m5-9 7 6M9 30v15a4 4 0 0 0 4 4h39a4 4 0 0 0 4-4V30H9"/>
       <path d="m30 35 7 4-7 4z" fill="currentColor"/><path d="M10 4v10m-5-5h10m10-6v6m-3-3h6"/></svg>
-     <strong>選擇影片</strong><small>從裝置選檔<span class="ls-drag">，或拖放至此</span></small>
+     <strong>選擇影片</strong><small data-pick-hint>從裝置選檔<span class="ls-drag">，或拖放至此</span></small>
+     <small data-no-preview hidden>此裝置無法預覽，點此重新選檔</small>
     </button>
     <input type="file" hidden aria-label="選擇規則教學影片" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm">
     <video hidden controls playsinline preload="metadata" aria-label="本機影片預覽"></video>
@@ -90,12 +91,21 @@ export function mountStudio(host,{game,uid,key,index,live,freeze,selecting,uncha
    detail.textContent=waiting?'再次確認 Drive 處理結果，就能完成上架。':match?'請重選同一支影片，接續已傳送的 '+sizeText(resume.offset)+'。':hint;
   }
  }
- function discard(){
-  revision++;chosen=null;queued=false;savedRequest=null;selecting(false);
+ function releasePreview(){
   video.onloadedmetadata=video.onerror=null;
   video.pause();video.removeAttribute('src');video.load();video.hidden=true;
   if(previewUrl)URL.revokeObjectURL(previewUrl);
-  previewUrl=null;input.value='';pick.hidden=false;
+  previewUrl=null;
+ }
+ function fileTile(selected){
+  pick.hidden=false;
+  find('[data-pick] strong').textContent=selected?'已選取影片':'選擇影片';
+  find('[data-no-preview]').hidden=!selected;
+  find('[data-pick-hint]').hidden=find('[data-another]').hidden=selected;
+ }
+ function discard(){
+  revision++;chosen=null;queued=false;savedRequest=null;selecting(false);
+  releasePreview();input.value='';fileTile(false);
  }
  function progressAt(event,n){
   if(!active())return;
@@ -144,16 +154,25 @@ export function mountStudio(host,{game,uid,key,index,live,freeze,selecting,uncha
    const metadata=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(problem('codec')),16000);
     video.onerror=()=>{clearTimeout(timer);reject(problem('codec'));};
-    video.onloadedmetadata=()=>{clearTimeout(timer);resolve();};
+    video.onloadedmetadata=()=>{
+     clearTimeout(timer);
+     const {videoWidth:width,videoHeight:height,duration}=video;
+     if(width&&height&&Number.isFinite(duration)&&duration>0)resolve({width,height,duration});
+     else reject(problem('codec'));
+    };
     video.src=previewUrl;video.load();
+   }).catch(error=>{
+    if(!relevant()||ext==='webm')throw error;
+    return movieInfo(file);
    });
-   const [signature]=await Promise.all([fingerprint(file,session.signal),metadata]);
+   const [signature,info]=await Promise.all([fingerprint(file,session.signal),metadata]);
    if(!relevant())return;
-   if(!video.videoWidth||!video.videoHeight||!Number.isFinite(video.duration)||video.duration<=0)throw problem('codec');
-   if(video.duration>600)throw problem('duration');
-   detail.textContent=[describeTime(Math.ceil(video.duration)),video.videoWidth+' × '+video.videoHeight,sizeText(file.size)].join(' · ');
+   if(info.duration>600)throw problem('duration');
+   if(info.offline){releasePreview();fileTile(true);}
+   detail.textContent=[describeTime(Math.ceil(info.duration)),info.width+' × '+info.height,sizeText(file.size)].join(' · ');
    chosen={file,signature,ext,valid:true};
    if(service?.remaining!=null&&file.size>service.remaining)status(explanations.space,'error');
+   else if(info.offline)status('已讀取影片資訊。請先在相簿或播放器確認內容，再按上傳。');
    else if(service)status('選檔完成，可先預覽影片。');
   }catch(e){if(relevant()){discard();showError(e);}}
   finally{if(active())draw();}
